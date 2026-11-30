@@ -26,13 +26,13 @@ namespace VisualCommit.App.Accessibility;
 /// </para>
 /// <para>
 /// A backend that has latched (<see cref="ISpeechBackend.IsBroken"/>) is dropped as soon as this
-/// class finds it so: after every call into it, and at <see cref="IsAnnouncing"/>,
-/// <see cref="IsListening"/> and <see cref="LiveSettingFor"/> before they answer. A dropped backend
-/// leaves its window at once (a kept none from then on, <see cref="UseBackend"/> aside), the
-/// window's live elements are Polite again, its handlers are detached, and it is disposed once in a
-/// job posted at <see cref="DispatcherPriority.Background"/>, never inside a call of the backend. The
-/// backend writes its own Warning; this class writes none, and no announced word reaches the log
-/// (15.1.8).
+/// class finds it so: when it comes into its window, after every call into it, and at
+/// <see cref="IsAnnouncing"/>, <see cref="IsListening"/> and <see cref="LiveSettingFor"/> before they
+/// answer. A dropped backend leaves its window at once (a kept none from then on,
+/// <see cref="UseBackend"/> aside), the window's live elements are Polite again, its handlers are
+/// detached, and it is disposed once in a job posted at <see cref="DispatcherPriority.Background"/>,
+/// never inside a call of the backend. The backend writes its own Warning; this class writes none,
+/// and no announced word reaches the log (15.1.8).
 /// </para>
 /// <para>
 /// The window's <c>Activated</c> does not call the backend: Avalonia raises it inside the window
@@ -174,9 +174,10 @@ public static class Speech
 
     /// <summary>
     /// For the tests: gives <paramref name="topLevel"/> <paramref name="backend"/>, or none for null,
-    /// in place of what it had (disposing that, unless it is the same), and applies 15.1.5's rule
-    /// again to the window's live elements. <see cref="Configure"/>'s answer does not touch it. A
-    /// backend put in so is disposed when the window closes, like a made one.
+    /// in place of what it had (disposing that, unless it is the same), drops it at once when it is
+    /// broken already, and applies 15.1.5's rule again to the window's live elements.
+    /// <see cref="Configure"/>'s answer does not touch it. A backend put in so is disposed when the
+    /// window closes, like a made one.
     /// </summary>
     public static void UseBackend(TopLevel topLevel, ISpeechBackend? backend)
     {
@@ -200,6 +201,8 @@ public static class Speech
             AttachHandlers(window);
         }
 
+        // A backend broken already leaves at once, before the rule is applied (15.1.5: Off only where IsAnnouncing).
+        Working(window);
         Apply(window);
     }
 
@@ -210,8 +213,9 @@ public static class Speech
     /// <summary>
     /// The window's entry, made at its first use. A window with no backend kept yet is asked for one:
     /// no handle or a zero handle is asked again at the next use; a non-zero handle is handed to
-    /// <see cref="WindowsSpeech.TryMake"/>, whose answer, a backend or null, is kept. Nothing is made
-    /// while <see cref="Configure"/> last read <see cref="Off"/>.
+    /// <see cref="WindowsSpeech.TryMake"/>, whose answer, a backend or null, is kept (a backend broken
+    /// already is dropped at once, before the rule is applied). Nothing is made while
+    /// <see cref="Configure"/> last read <see cref="Off"/>.
     /// </summary>
     private static WindowSpeech Resolve(TopLevel topLevel)
     {
@@ -231,6 +235,7 @@ public static class Speech
         {
             window.Backend = made;
             AttachHandlers(window);
+            Working(window);
             Apply(window);
         }
 

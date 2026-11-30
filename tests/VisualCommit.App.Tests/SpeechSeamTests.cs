@@ -332,6 +332,55 @@ public sealed class SpeechSeamTests
     }
 
     [AvaloniaFact]
+    public void A_backend_broken_already_when_UseBackend_puts_it_in_is_dropped_at_once_and_the_live_elements_are_never_Off()
+    {
+        // 15.1.5: Off only where IsAnnouncing; D475: never Off without a backend that works.
+        var stages = new Stages();
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        try
+        {
+            var settings = new List<AutomationLiveSetting>();
+            live.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == AutomationProperties.LiveSettingProperty)
+                {
+                    settings.Add(change.GetNewValue<AutomationLiveSetting>());
+                }
+            };
+            var backend = new ScriptedSpeech(stages) { IsBroken = true };
+
+            Speech.UseBackend(window, backend);
+
+            // At once, with no other call of Speech: the element was never set Off and is Polite.
+            Assert.DoesNotContain(AutomationLiveSetting.Off, settings);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+            Assert.Empty(backend.Disposes);
+
+            // Its handlers detached: an activation posts nothing that reaches it. Disposed once, in a
+            // job at Background after UseBackend, never inside it.
+            Activate(window);
+            RunJobsByStages(stages);
+            Assert.Empty(backend.CameToFronts);
+            Assert.Equal(["RunJobs(Background)"], backend.Disposes);
+
+            Assert.False(Speech.IsAnnouncing(live));
+            Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
+            Assert.Empty(backend.Announces);
+            Assert.Equal(0, backend.ClientsAreListeningReads);
+
+            // The window counts as one without a backend: its close disposes nothing more.
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(backend.Disposes);
+        }
+        finally
+        {
+            CloseIfOpen(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void UseBackend_alone_attaches_the_windows_Activated_handler()
     {
         var stages = new Stages();
