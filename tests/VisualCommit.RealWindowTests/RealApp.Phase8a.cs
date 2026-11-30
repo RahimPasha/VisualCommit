@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
@@ -6,10 +5,8 @@ using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
-using FlaUI.Core.EventHandlers;
 using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
-using FlaUI.UIA3;
 using VisualCommit.App.Services;
 using VisualCommit.Git;
 using VisualCommit.Testing;
@@ -22,9 +19,10 @@ namespace VisualCommit.RealWindowTests;
 /// this project's output and the variables that point the app at it; a second start beside a running
 /// app; the window's state on the desktop (minimised, visible, the foreground window) read and set
 /// through Win32; the window's icons and a capture of any part of the screen, the taskbar's button
-/// among them; another top-level window of the app's process; the graph row's events recorded for a
-/// screen reader's route, and reads through UI Automation that never throw (<see cref="ReadOr{T}"/>);
-/// Windows' Open dialog confirmed only while it is the foreground window.
+/// among them; another top-level window of the app's process; reads through UI Automation that never
+/// throw (<see cref="ReadOr{T}"/>); Windows' Open dialog confirmed only while it is the foreground window.
+/// The graph row's events are recorded by the cold listener's recorder since D474 (RealApp.ColdListener.cs,
+/// design 15.4.6), and the focus in the graph read by RealApp.GraphFocus.cs.
 /// Every wait is on a condition with a limit, never on a fixed time, and no call into the app's process
 /// waits without one. Nothing here changes a setting of the desktop (D224).
 /// </summary>
@@ -563,17 +561,6 @@ public sealed partial class RealApp
     /// </summary>
     public static string BuiltVersionDisplay() => AppVersionInfo.Parse(BuiltProductVersion()).Display;
 
-    /// <summary>
-    /// Starts recording the events a screen reader hears from the graph's row: UI Automation's
-    /// <c>Name</c> property changes and <c>LiveRegionChanged</c> events on <c>GraphRows</c>' subtree,
-    /// each queued with its kind, its sender and its time and nothing else done in the handler (no UI
-    /// Automation call there). The senders' ids are read when <see cref="SelectedRowEvents.Events"/>
-    /// is asked, outside the handlers, and never throw (<see cref="SelectedRowEvents"/> says how). Read
-    /// the graph's first child before (D455): cold, a move raises no event from the row. Dispose it to
-    /// stop recording.
-    /// </summary>
-    public SelectedRowEvents RecordSelectedRowEvents() => new(_automation, Find("GraphRows"));
-
     /// <summary><c>VisualCommit.dll</c> beside the executable: the app's own assembly, whose version resource holds the product version.</summary>
     private static string BuiltAssemblyPath => Path.Combine(Path.GetDirectoryName(Executable)!, "VisualCommit.dll");
 
@@ -729,145 +716,6 @@ public sealed partial class RealApp
         {
             Stop(_process);
             _process.Dispose();
-        }
-    }
-
-    /// <summary>
-    /// One event from <c>GraphRows</c>' subtree: its kind (<see cref="SelectedRowEvents.NameChanged"/> or
-    /// <see cref="SelectedRowEvents.LiveRegionChanged"/>), its sender's automation id (<see cref="NotReadable"/>
-    /// where no read of the sender, outside the handlers, gave it, null where the sender gives none), and when
-    /// it came, from the recording's start.
-    /// </summary>
-    public sealed record RowEvent(string Kind, string? AutomationId, TimeSpan At);
-
-    /// <summary>
-    /// The graph row's events while recording (<see cref="RecordSelectedRowEvents"/>). The handlers
-    /// queue the kind, the sender and the time only. <see cref="Events"/>, outside any handler, reads
-    /// each sender's id from UI Automation at that moment, keeps it once read, and never throws: a read
-    /// that fails leaves <see cref="NotReadable"/>, which later calls try again,
-    /// <see cref="IdReadAttempts"/> reads in all. Disposing it removes both handlers.
-    /// </summary>
-    public sealed class SelectedRowEvents : IDisposable
-    {
-        /// <summary>The kind of a <c>Name</c> property change.</summary>
-        public const string NameChanged = "Name";
-
-        /// <summary>The kind of a <c>LiveRegionChanged</c> event.</summary>
-        public const string LiveRegionChanged = "LiveRegionChanged";
-
-        /// <summary>
-        /// How many calls of <see cref="Events"/> read a sender's id that could not be read before
-        /// <see cref="NotReadable"/> stands for it: a sender that was busy may answer the next call, one that
-        /// went answers none, and each failed read costs a call into the app.
-        /// </summary>
-        private const int IdReadAttempts = 3;
-
-        private readonly ConcurrentQueue<(string Kind, AutomationElement Sender, TimeSpan At)> _queue = new();
-        private readonly List<Received> _received = [];
-        private readonly Lock _gate = new();
-        private readonly Stopwatch _clock = Stopwatch.StartNew();
-        private readonly PropertyChangedEventHandlerBase _names;
-        private readonly AutomationEventHandlerBase _live;
-
-        internal SelectedRowEvents(UIA3Automation automation, AutomationElement rows)
-        {
-            // No cache request: FlaUI 5.0.0 passes none to UI Automation when it registers an event
-            // handler, so a sender comes with no property cached, and a cached read of its id fails every
-            // time. The id is read now, outside the handlers (TryReadId).
-            _names = rows.RegisterPropertyChangedEvent(
-                TreeScope.Subtree,
-                (sender, _, _) => _queue.Enqueue((NameChanged, sender, _clock.Elapsed)),
-                automation.PropertyLibrary.Element.Name);
-            try
-            {
-                _live = rows.RegisterAutomationEvent(
-                    automation.EventLibrary.Element.LiveRegionChangedEvent,
-                    TreeScope.Subtree,
-                    (sender, _) => _queue.Enqueue((LiveRegionChanged, sender, _clock.Elapsed)));
-            }
-            catch
-            {
-                _names.Dispose();
-                throw;
-            }
-        }
-
-        /// <summary>How long the recording has run: a mark to compare the events' times with.</summary>
-        public TimeSpan Now => _clock.Elapsed;
-
-        /// <summary>
-        /// Every event so far, in the order they came, outside the handlers: the events queued since the last
-        /// call taken in, the ids not read yet read (<see cref="TryReadId"/>), and none of it throws.
-        /// </summary>
-        public IReadOnlyList<RowEvent> Events()
-        {
-            lock (_gate)
-            {
-                while (_queue.TryDequeue(out var queued))
-                {
-                    _received.Add(new Received(queued.Kind, queued.Sender, queued.At));
-                }
-
-                foreach (var received in _received.Where(item => !item.Settled))
-                {
-                    var read = TryReadId(received.Sender, out var id);
-                    received.Took(read, id);
-                }
-
-                return [.. _received.Select(item => new RowEvent(item.Kind, item.Id, item.At))];
-            }
-        }
-
-        public void Dispose()
-        {
-            _live.Dispose();
-            _names.Dispose();
-        }
-
-        /// <summary>
-        /// A sender's automation id, read from UI Automation now, outside the handlers, never throwing: false
-        /// with <see cref="NotReadable"/> when the read fails (<see cref="IsReadFailure"/>). No cache is read:
-        /// FlaUI 5.0.0 registers both handlers without handing UI Automation a cache request (it passes
-        /// none), so a sender comes with no property cached and a cached read would fail every time.
-        /// </summary>
-        private static bool TryReadId(AutomationElement sender, out string? id)
-        {
-            try
-            {
-                id = sender.Properties.AutomationId.ValueOrDefault;
-                return true;
-            }
-            catch (Exception ex) when (IsReadFailure(ex))
-            {
-                id = NotReadable;
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// One event taken from the queue, with its sender's id as read so far: settled once read, or once
-        /// <see cref="IdReadAttempts"/> reads have failed, when <see cref="NotReadable"/> stands.
-        /// </summary>
-        private sealed class Received(string kind, AutomationElement sender, TimeSpan at)
-        {
-            private int _attempts;
-
-            public string Kind { get; } = kind;
-
-            public AutomationElement Sender { get; } = sender;
-
-            public TimeSpan At { get; } = at;
-
-            public string? Id { get; private set; } = NotReadable;
-
-            public bool Settled { get; private set; }
-
-            /// <summary>Takes one read's result: the id when <paramref name="read"/>, else one failed attempt more.</summary>
-            public void Took(bool read, string? id)
-            {
-                Id = id;
-                Settled = read || ++_attempts >= IdReadAttempts;
-            }
         }
     }
 
