@@ -511,6 +511,21 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46419800504](https://github.com/RahimPasha/VisualCommit/actions/runs/46419800504), for `20c9b1e`
+  (the narrator package's contract, merged at `7db9a00`: the announcement seam, the row cursor's
+  class and the tests' helpers, with no change of behaviour): **success in all six jobs**, at its
+  first attempt, 46 min 37 s. `windows-latest`: 8,959 tests, 8,952 passed, 7 skipped, Test step 43
+  min 5 s of 70. `macos-latest`: 8,956 tests, 8,953 passed, 3 skipped, Test step 34 min 19 s.
+  `ubuntu-latest`: 8,956 tests, 8,952 passed, 4 skipped, Test step 5 min 39 s. The floor's job (git
+  2.34.1): 8,956 tests, 8,949 passed, 7 skipped, Test step 5 min 56 s; the two containers 8,956
+  tests with 7 skipped each, Test steps 8 min 36 s with Microsoft's installer and 6 min 40 s with
+  Ubuntu's packages. 23 tests more than the run before in every job, the contract's
+  (`SpeechSeamTests` 19, and one each in `AvaloniaPinTests`, `GraphFocusDescriptionTests`,
+  `GitIsolationTests` and `Phase8aSupportTests`): they pass on every platform, so the seam and the
+  helpers hold off Windows too (design 15.5.2's "Done when"). **The guide's workflow** on the same
+  push, which changed the app's source,
+  [46419800569](https://github.com/RahimPasha/VisualCommit/actions/runs/46419800569): **success**
+  (the guide's pages did not change; its site is not read again until they do).
 - [46405340006](https://github.com/RahimPasha/VisualCommit/actions/runs/46405340006), for `20a3f28`
   (the narrator package's design merged at `e4cfdfa`, which brought the cold listener's four files
   in `tests/VisualCommit.RealWindowTests`; no product code and no default test changed): **success
@@ -1261,8 +1276,9 @@ is "In progress" again since 2026-11-29.
   built the real-window and the guide's projects in Release with no warning, and merged it as
   `7db9a00` (`--no-ff`). It changes no behaviour and no picture: the Windows maker still gives no
   backend, no view uses the live-text property yet, and the row's cursors are no children of the
-  graph yet. CI's run of its push is read and recorded when it ends; `rows` and `speech` branched
-  from it at once (ruling 119).
+  graph yet. CI's run of its push, 46419800504, is green in all six jobs, its 23 new tests passing
+  on every platform (the CI section), which closes the contract's "Done when"; `rows` and `speech`
+  had branched from it at once (ruling 119).
 - *Under way: `rows` and `speech`, side by side* (two workflows, Opus agents; no agent runs the
   real-window project or starts the app). `rows`, the row's keyboard focus (design 15.2, 15.5.3), in
   `C:/vc-wt/p8a-rows` on `wip/p8a-rows`; `speech`, the announcements and the Windows backend (design
