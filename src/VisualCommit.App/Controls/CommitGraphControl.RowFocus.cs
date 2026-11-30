@@ -49,6 +49,9 @@ public sealed partial class CommitGraphControl
     /// <summary>A row update is posted for this dispatcher turn and has not run yet.</summary>
     private bool _rowUpdatePosted;
 
+    /// <summary>A row update is running: a cursor that its move focuses needs no update of its own.</summary>
+    private bool _rowUpdateRunning;
+
     /// <summary>Counts the changes of the data context (R4, D478): a cursor keyed in another generation stands for another tab's row.</summary>
     private int _generation;
 
@@ -146,17 +149,27 @@ public sealed partial class CommitGraphControl
     /// client is told of): keyed to the exposed row, it becomes the active one and the tab stop, and
     /// the graph's peer renews its children before the focus event goes out (15.2.3).
     /// </summary>
+    /// <remarks>
+    /// The cursor is keyed afresh at every focus, not only when its key or generation differs (15.2.3
+    /// step 1's words): a cursor that takes the focus back onto the row it was last keyed to keeps the
+    /// words and the hint it had then, and the update's step 4 would compare the row's hint now with
+    /// that old one and raise a help text change right after the focus event, which gave the hint
+    /// already (a move raises none, 15.2.6). A cursor taken from outside an update (a client's
+    /// <c>SetFocus</c> on a peer it kept, B2) that becomes the active one posts the update, which
+    /// raises the graph's Selection change, now that cursor's peer, after the focus event.
+    /// </remarks>
     internal void OnCursorFocused(GraphRowCursor cursor)
     {
         var key = ExposedRow().Key;
-        if (cursor.Key != key || cursor.Generation != _generation)
-        {
-            Rekey(cursor, key);
-        }
-
+        Rekey(cursor, key);
+        var becameActive = !ReferenceEquals(_activeRowCursor, cursor);
         _activeRowCursor = cursor;
         SetTabStops(key.Exists);
         GraphPeer?.RenewChildren(key.Exists, cursor);
+        if (becameActive && !_rowUpdateRunning)
+        {
+            ScheduleRowUpdate();
+        }
     }
 
     /// <summary>The words of the row the cursor now stands for and its hint, its key and the generation (15.2.1).</summary>
@@ -205,6 +218,20 @@ public sealed partial class CommitGraphControl
     private void RunRowUpdate()
     {
         _rowUpdatePosted = false;
+        _rowUpdateRunning = true;
+        try
+        {
+            UpdateRow();
+        }
+        finally
+        {
+            _rowUpdateRunning = false;
+        }
+    }
+
+    /// <summary><see cref="RunRowUpdate"/>'s steps, while <see cref="_rowUpdateRunning"/> is set.</summary>
+    private void UpdateRow()
+    {
         var key = ExposedRow().Key;
         var exposed = key.Exists;
 
@@ -248,6 +275,21 @@ public sealed partial class CommitGraphControl
             {
                 // Rows after none, or a focus that found the graph before a row came (B2).
                 ActiveRowCursor.Focus(method);
+            }
+
+            if (!exposed)
+            {
+                // The graph itself holds the focus with no row (moved onto it above, or focused so
+                // before, A1, B1): the active cursor now stands for no row, in this generation, as
+                // step 3 keys it with the focus elsewhere. Rows that come once the focus has left are
+                // then rows after none: told with no old words (R8, 15.2.6, 15.2.7), and no switch of
+                // tabs made meanwhile is taken for theirs. Nothing is raised: the list's focus event
+                // has spoken.
+                var active = ActiveRowCursor;
+                if (active.Key != key || active.Generation != _generation)
+                {
+                    Rekey(active, key);
+                }
             }
         }
         else

@@ -17,8 +17,9 @@ namespace VisualCommit.App.Controls;
 /// </summary>
 /// <remarks>
 /// The graph alone keys a cursor to a row (<see cref="Key"/>, <see cref="Generation"/>,
-/// <see cref="Words"/>, <see cref="Hint"/>): when the cursor takes the focus, and when the row changes
-/// while the focus is elsewhere (CommitGraphControl.RowFocus.cs). No style, control theme or focus
+/// <see cref="Words"/>, <see cref="Hint"/>): each time the cursor takes the focus, when the row changes
+/// while the focus is elsewhere, and to no row while the graph itself holds the focus with none
+/// (CommitGraphControl.RowFocus.cs). No style, control theme or focus
 /// adorner names the type, so that the frame Avalonia draws for it is the theme's default adorner,
 /// round the graph (<see cref="GetTemplateFocusTarget"/>).
 /// </remarks>

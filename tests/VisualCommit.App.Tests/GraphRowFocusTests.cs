@@ -51,6 +51,12 @@ namespace VisualCommit.App.Tests;
 /// by an assertion but F25, F33, F34 and F35, which hold behaviour the contract has already. Each
 /// fact that says what is not announced or not moved holds it beside something that is (15.2.10).
 /// </para>
+/// <para>
+/// The readers' first round added F29b (R8's old value after a time with no row on the focused
+/// graph) and sharpened F4, F10, F20, F28, F29 and F39 (a move raises no help text change; the
+/// order of the children, focus and Selection changes against the announcement and the Name change;
+/// the recorders behind F39's silences shown to hear).
+/// </para>
 /// </remarks>
 public sealed class GraphRowFocusTests
 {
@@ -147,7 +153,12 @@ public sealed class GraphRowFocusTests
         Assert.All(events.Events, focus => AssertRowShape(focus));
     }
 
-    /// <summary>F4 (R3, R5): Shift with an arrow moves the focus with the focus row, whose hint counts the selection.</summary>
+    /// <summary>
+    /// F4 (R3, R5): Shift with an arrow moves the focus with the focus row, whose hint counts the
+    /// selection; and a move back onto a cursor last keyed to that row under another count (Up alone
+    /// after two Shift+Downs, onto the row now selected alone) gives the hint by its focus event alone,
+    /// with no help text change after it (15.2.6: a move raises none; the readers' P-1 and F-2).
+    /// </summary>
     [AvaloniaFact]
     public void F4_Shift_and_an_arrow_move_the_focus_with_the_focus_row_and_its_hint_counts_the_selection()
     {
@@ -157,11 +168,21 @@ public sealed class GraphRowFocusTests
         using var events = scene.RecordFocus();
         scene.Tab();
         AssertRow(Assert.Single(events.Events), Words(graph, 4), selected: true);
+        var changes = new PeerChanges(graph.RowCursors.Select(cursor => ControlAutomationPeer.CreatePeerForElement(cursor)));
 
-        foreach (var (key, row, count) in new[] { (Key.Down, 5, 2), (Key.Down, 6, 3), (Key.Up, 5, 2) })
+        foreach (var (key, modifiers, row, count) in new[]
+        {
+            (Key.Down, RawInputModifiers.Shift, 5, 2),
+            (Key.Down, RawInputModifiers.Shift, 6, 3),
+            (Key.Up, RawInputModifiers.Shift, 5, 2),
+            (Key.Down, RawInputModifiers.Shift, 6, 3),
+
+            // Up alone selects row 5 alone: back onto the cursor last keyed to row 5 with two selected.
+            (Key.Up, RawInputModifiers.None, 5, 1),
+        })
         {
             var mark = events.Count;
-            scene.Press(key, RawInputModifiers.Shift);
+            scene.Press(key, modifiers);
             var moved = Assert.Single(events.Since(mark));
             AssertRow(moved, Words(graph, row), selected: true);
             Assert.Equal(GraphRowSpeech.Hint(graph.Data!.CommitAt(row), count, matchesSearch: false), moved.HelpText);
@@ -170,6 +191,8 @@ public sealed class GraphRowFocusTests
         }
 
         Assert.Same(events.Last.Peer, Assert.Single(SelectionOf(ControlAutomationPeer.CreatePeerForElement(graph))));
+        Assert.Empty(changes.HelpTexts);
+        Assert.Empty(changes.Names);
     }
 
     /// <summary>
@@ -361,7 +384,11 @@ public sealed class GraphRowFocusTests
         Assert.Equal(-1, graph.SelectedIndex);
     }
 
-    /// <summary>F10 (R2, case B2; 15.2.3; R5, R6): the other cursor asked for from outside becomes the active one, keyed to the row.</summary>
+    /// <summary>
+    /// F10 (R2, case B2; 15.2.3; R5, R6): the other cursor asked for from outside becomes the active
+    /// one, keyed to the row; the graph's children are renewed before its focus event and its
+    /// Selection change, the selection now its peer, follows the event (15.2.6; the readers' F-3, P-2).
+    /// </summary>
     [AvaloniaFact]
     public void F10_The_other_cursor_asked_for_from_outside_becomes_the_active_one_keyed_to_the_row()
     {
@@ -375,6 +402,7 @@ public sealed class GraphRowFocusTests
         var stale = scene.Other;
         scene.FocusAbove();
         var graphPeer = ControlAutomationPeer.CreatePeerForElement(graph);
+        var order = InOrder(graphPeer, scene.Window);
         var mark = events.Count;
 
         stale.Focus(NavigationMethod.Tab);
@@ -385,6 +413,8 @@ public sealed class GraphRowFocusTests
         var arrived = Assert.Single(events.Since(mark));
         AssertRow(arrived, Words(graph, 3), selected: true);
         Assert.Same(arrived.Peer, Assert.Single(graphPeer.GetChildren()));
+        Assert.Same(arrived.Peer, Assert.Single(SelectionOf(graphPeer)));
+        Assert.Equal(["Children", "Focus", "Selection"], order);
         AssertTabStops(graph);
         Assert.True(KeyboardNavigation.GetIsTabStop(stale));
     }
@@ -812,8 +842,10 @@ public sealed class GraphRowFocusTests
     }
 
     /// <summary>
-    /// F20 (R5; 15.2.3 step 4): the graph's children are the active cursor's peer alone, and are
-    /// renewed before each focus event: from the entry row, each Down adds Children, then Focus.
+    /// F20 (R5; 15.2.3 step 4; 15.2.6's order): the graph's children are the active cursor's peer
+    /// alone, and are renewed before each focus event: from the entry row, each Down adds Children,
+    /// then Focus, then the graph's Selection change (the readers' P-4); the rows' going, Children, the
+    /// focus event onto the list, then Selection.
     /// </summary>
     [AvaloniaFact]
     public void F20_The_graphs_children_are_the_active_cursors_peer_alone_and_are_renewed_before_each_focus_event()
@@ -823,12 +855,10 @@ public sealed class GraphRowFocusTests
         scene.FocusAbove();
         var graphPeer = ControlAutomationPeer.CreatePeerForElement(graph);
         var window = (WindowBaseAutomationPeer)ControlAutomationPeer.CreatePeerForElement(scene.Window);
-        var order = new List<string>();
+        var order = InOrder(graphPeer, scene.Window);
         var childrenAtFocus = new List<(int Count, bool IsTheFocused)>();
-        graphPeer.ChildrenChanged += (_, _) => order.Add("Children");
         window.FocusChanged += (_, _) =>
         {
-            order.Add("Focus");
             var children = graphPeer.GetChildren();
             childrenAtFocus.Add((children.Count, children.Count == 1 && ReferenceEquals(children[0], window.GetFocus())));
         };
@@ -846,7 +876,7 @@ public sealed class GraphRowFocusTests
         for (var move = 1; move <= 3; move++)
         {
             scene.Press(Key.Down);
-            Assert.Equal(Enumerable.Repeat(new[] { "Children", "Focus" }, move).SelectMany(pair => pair), order);
+            Assert.Equal(Enumerable.Repeat(new[] { "Children", "Focus", "Selection" }, move).SelectMany(each => each), order);
             var child = Assert.Single(graphPeer.GetChildren());
             Assert.Same(window.GetFocus(), child);
             Assert.Same(child, Assert.Single(SelectionOf(graphPeer)));
@@ -855,10 +885,13 @@ public sealed class GraphRowFocusTests
         Assert.Equal(3, childrenAtFocus.Count);
         Assert.All(childrenAtFocus, atFocus => Assert.Equal((1, true), atFocus));
 
-        // No row at all: both empty.
+        // No row at all: both empty; the children renewed, the focus event onto the list, then the
+        // Selection change of a selection gone (15.2.6, no rows after some).
+        order.Clear();
         graph.Data = Linear(0);
         graph.SelectedIndex = -1;
         RunJobs();
+        Assert.Equal(["Children", "Focus", "Selection"], order);
         Assert.Empty(graphPeer.GetChildren());
         Assert.Empty(SelectionOf(graphPeer));
         Assert.Equal(GraphFocus.Graph, scene.Shape);
@@ -1171,7 +1204,8 @@ public sealed class GraphRowFocusTests
 
     /// <summary>
     /// F28 (R8, with the backend): a move with the focus on another element is no focus event and one
-    /// announcement of the row's words, no Name change; nothing is asked while no client listens.
+    /// announcement of the row's words, no Name change; nothing is asked while no client listens. The
+    /// graph's Selection change comes before the announcement (15.2.4 step 4, 15.2.6; the readers' P-4).
     /// </summary>
     [AvaloniaFact]
     public void F28_A_move_with_the_focus_on_another_element_is_no_focus_event_and_one_announcement_of_the_rows_words()
@@ -1183,6 +1217,16 @@ public sealed class GraphRowFocusTests
         using var events = scene.RecordFocus();
         var changes = new PeerChanges(graph.RowCursors.Select(cursor => ControlAutomationPeer.CreatePeerForElement(cursor)));
 
+        // How many requests had come at each of the graph's Selection changes.
+        var requestsAtSelection = new List<int>();
+        ControlAutomationPeer.CreatePeerForElement(graph).PropertyChanged += (_, e) =>
+        {
+            if (e.Property == SelectionPatternIdentifiers.SelectionProperty)
+            {
+                requestsAtSelection.Add(speech.Count);
+            }
+        };
+
         graph.SelectedIndex = 5;
         RunJobs();
 
@@ -1190,6 +1234,7 @@ public sealed class GraphRowFocusTests
         Assert.Equal(new SpeechRequest(Words(graph, 5), SpeechActivities.GraphRow, SpeechProcessing.MostRecent), Assert.Single(speech.Requests));
         Assert.False(speech.Last.WaitsForFront);
         Assert.Empty(changes.Names);
+        Assert.Equal([0], requestsAtSelection);
 
         // No client listens: the graph builds and asks nothing (the recorder records whatever it is asked).
         speech.ClientsAreListening = false;
@@ -1201,6 +1246,7 @@ public sealed class GraphRowFocusTests
         graph.SelectedIndex = 7;
         RunJobs();
         Assert.Equal(Words(graph, 7), Assert.Single(speech.Since(1)).Text);
+        Assert.Equal([0, 1, 1], requestsAtSelection);
 
         Assert.Empty(changes.Names);
         Assert.Empty(events.Events);
@@ -1211,7 +1257,8 @@ public sealed class GraphRowFocusTests
     /// F29 (R8 without the backend, D435's live region): a move elsewhere is one Name change of the
     /// active cursor's peer, its old value the cursor's last words: the previous row's, the entry
     /// row's after a time with nothing selected, null after no row at all; none before a client made
-    /// the peer; Polite.
+    /// the peer; Polite. Each Name change follows the graph's Selection change (15.2.4 step 4, 15.2.6;
+    /// the readers' P-4).
     /// </summary>
     [AvaloniaFact]
     public void F29_Without_the_backend_a_move_elsewhere_is_one_Name_change_its_old_value_the_cursors_last_words()
@@ -1229,6 +1276,26 @@ public sealed class GraphRowFocusTests
 
         var active = ControlAutomationPeer.CreatePeerForElement(graph.ActiveRowCursor);
         var changes = new PeerChanges(graph.RowCursors.Select(cursor => ControlAutomationPeer.CreatePeerForElement(cursor)));
+
+        // The graph's Selection changes and the cursors' Name changes, in one list, in order.
+        var order = new List<string>();
+        ControlAutomationPeer.CreatePeerForElement(graph).PropertyChanged += (_, e) =>
+        {
+            if (e.Property == SelectionPatternIdentifiers.SelectionProperty)
+            {
+                order.Add("Selection");
+            }
+        };
+        foreach (var cursor in graph.RowCursors)
+        {
+            ControlAutomationPeer.CreatePeerForElement(cursor).PropertyChanged += (_, e) =>
+            {
+                if (e.Property == AutomationElementIdentifiers.NameProperty)
+                {
+                    order.Add("Name");
+                }
+            };
+        }
 
         graph.SelectedIndex = 5;
         RunJobs();
@@ -1253,8 +1320,79 @@ public sealed class GraphRowFocusTests
         Assert.Equal(3, changes.Names.Count);
         Assert.Equal((active, (string?)null, Words(graph, 4)), changes.Names[^1]);
 
+        // Rows 5 and 7 and the rows after none each a Selection change, then the Name change; the
+        // selection gone, twice, a Selection change alone.
+        Assert.Equal(["Selection", "Name", "Selection", "Selection", "Name", "Selection", "Selection", "Name"], order);
         Assert.Equal(AutomationLiveSetting.Polite, active.GetLiveSetting());
         Assert.Empty(events.Events);
+    }
+
+    /// <summary>
+    /// F29b (R8, "null when the graph had no row"; 15.2.6, rows after none with the focus elsewhere;
+    /// the readers' F-1): a time with no row spent with the graph itself focused leaves the active
+    /// cursor standing for no row, in the graph's generation, so that rows that come later with the
+    /// focus elsewhere are told as rows after none: with the backend one announcement, also when the
+    /// row selected before the rows went comes back, and after a switch of tabs made while the graph
+    /// had no row (no switch happens at the rows' arrival); without it one Name change of the active
+    /// cursor whose old value is null. Each part fails on a graph that leaves the cursor keyed to the
+    /// row from before the rows went; the one assertion shows all three.
+    /// </summary>
+    [AvaloniaFact]
+    public void F29b_Rows_that_come_with_the_focus_elsewhere_after_the_graph_held_it_with_no_row_are_told_as_rows_after_none()
+    {
+        var sameRow = ToldOfRowsAfterTheFocusedGraphHadNone(withBackend: true, switchMeanwhile: false, selectedAfter: 2);
+        var withoutBackend = ToldOfRowsAfterTheFocusedGraphHadNone(withBackend: false, switchMeanwhile: false, selectedAfter: 5);
+        var afterSwitch = ToldOfRowsAfterTheFocusedGraphHadNone(withBackend: true, switchMeanwhile: true, selectedAfter: 4);
+
+        var rows = Linear(10);
+        Assert.Equal(
+            ($"announced {Words(rows, 2)}", $"the active cursor's Name: null -> {Words(rows, 5)}", $"announced {Words(rows, 4)}"),
+            (sameRow, withoutBackend, afterSwitch));
+    }
+
+    /// <summary>
+    /// For F29b: ten rows, row 2 focused by Tab; the rows taken away with the focus on it, which the
+    /// update moves onto the list; a switch of tabs with no row when asked, the list keeping the focus;
+    /// the box focused; then ten rows with row <paramref name="selectedAfter"/> selected, one update:
+    /// what a client was told of that, the announcements with the backend, the cursors' Name changes
+    /// without it (no focus event, the box keeping the focus).
+    /// </summary>
+    private static string ToldOfRowsAfterTheFocusedGraphHadNone(bool withBackend, bool switchMeanwhile, int selectedAfter)
+    {
+        using var scene = Scene.Show(new CommitGraphControl { Data = Linear(10), Dates = Utc, SelectedIndex = 2 });
+        var graph = scene.Graph;
+        scene.FocusAbove();
+        using var events = scene.RecordFocus();
+        scene.Tab();
+        AssertRow(Assert.Single(events.Events), Words(graph, 2), selected: true);
+
+        // No rows after some, the focus in the graph: onto the list itself.
+        graph.Data = Linear(0);
+        graph.SelectedIndex = -1;
+        RunJobs();
+        AssertGraphRows(events.Last);
+        Assert.Equal(GraphFocus.Graph, scene.Shape);
+        if (switchMeanwhile)
+        {
+            SwitchTo(graph, Linear(0), -1);
+            Assert.Equal(GraphFocus.Graph, scene.Shape);
+        }
+
+        scene.FocusAbove();
+        var speech = withBackend ? scene.RecordSpeech() : null;
+        var names = withBackend ? null : new PeerChanges(graph.RowCursors.Select(cursor => ControlAutomationPeer.CreatePeerForElement(cursor)));
+        var mark = events.Count;
+
+        graph.Data = Linear(10);
+        graph.SelectedIndex = selectedAfter;
+        RunJobs();
+
+        Assert.Empty(events.Since(mark));
+        Assert.Same(scene.Above, scene.Focused);
+        var active = ControlAutomationPeer.FromElement(graph.ActiveRowCursor);
+        return speech is not null
+            ? string.Join(" / ", speech.Requests.Select(request => $"announced {request.Text}"))
+            : string.Join(" / ", names!.Names.Select(change => $"{(ReferenceEquals(change.Peer, active) ? "the active cursor's" : "the other cursor's")} Name: {change.Old ?? "null"} -> {change.New}"));
     }
 
     /// <summary>
@@ -1636,8 +1774,9 @@ public sealed class GraphRowFocusTests
 
     /// <summary>
     /// F39 (D481; 15.2.4 step 2): an entry row that changes with the focus on it is re-keyed in place:
-    /// no focus event, no announcement, no Name, HelpText, children or Selection change; the next Down
-    /// is one focus event onto the other cursor.
+    /// no focus event, no announcement, no Name, HelpText, children or Selection change; a search's
+    /// mark on it then is its HelpText change alone; the next Down is one focus event onto the other
+    /// cursor, one children change and one Selection change.
     /// </summary>
     [AvaloniaFact]
     public void F39_An_entry_row_that_changes_with_the_focus_on_it_is_re_keyed_in_place_with_no_focus_event()
@@ -1685,10 +1824,26 @@ public sealed class GraphRowFocusTests
         scene.Host.Capture();
         AssertReKeyedInPlace(Words(graph, 0), Hint(graph, 0), scene.InWindow(graph.RowBounds(0)));
 
+        // The same entry row with a new hint, a search's mark: the active cursor's HelpText change
+        // alone (15.2.6, the same row, a new hint), so that the recorders behind the silences above
+        // are shown to hear (the readers' T-1).
+        graph.Search = new GraphSearchMarks([graph.Data!.CommitAt(0).Sha], isActive: true);
+        RunJobs();
+        Assert.Equal([(peer, Hint(graph, 0), Hint(graph, 0, matches: true))], changes.HelpTexts);
+        Assert.Empty(events.Since(mark));
+        Assert.Empty(changes.Names);
+        Assert.Empty(speech.Requests);
+        Assert.Equal((0, 0), (graphEvents.ChildrenChanged, graphEvents.SelectionChanges));
+
         scene.Press(Key.Down);
         var selected = Assert.Single(events.Since(mark));
         Assert.NotSame(peer, selected.Peer);
         AssertRow(selected, Words(graph, 0), selected: true);
+
+        // The move: the children renewed once (another active cursor) and the selection changed once
+        // (a selection made from the entry row); no help text change more.
+        Assert.Equal((1, 1), (graphEvents.ChildrenChanged, graphEvents.SelectionChanges));
+        Assert.Single(changes.HelpTexts);
     }
 
     /// <summary>
@@ -2062,6 +2217,26 @@ public sealed class GraphRowFocusTests
 
         private List<(AutomationPeer Peer, string? Old, string? New)> Of(AutomationProperty property) =>
             [.. _changes.Where(change => change.Property == property).Select(change => (change.Peer, change.Old as string, change.New as string))];
+    }
+
+    /// <summary>
+    /// One list, in the order raised, of the graph peer's children changes ("Children"), the window's
+    /// focus events ("Focus") and the graph peer's Selection changes ("Selection"), as a client's
+    /// handlers of the three would see them (15.2.6's order).
+    /// </summary>
+    private static List<string> InOrder(AutomationPeer graphPeer, Window window)
+    {
+        var order = new List<string>();
+        graphPeer.ChildrenChanged += (_, _) => order.Add("Children");
+        graphPeer.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == SelectionPatternIdentifiers.SelectionProperty)
+            {
+                order.Add("Selection");
+            }
+        };
+        ((WindowBaseAutomationPeer)ControlAutomationPeer.CreatePeerForElement(window)).FocusChanged += (_, _) => order.Add("Focus");
+        return order;
     }
 
     /// <summary>Stands for a client's handlers of the graph peer's children changes (StructureChanged) and its Selection changes.</summary>
