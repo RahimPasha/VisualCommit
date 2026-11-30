@@ -1,30 +1,95 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.EventHandlers;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
+using VisualCommit.App.Services;
+using VisualCommit.Core;
+using VisualCommit.Core.Session;
 using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
 using UIA = Interop.UIAutomationClient;
 
 namespace VisualCommit.RealWindowTests;
 
 /// <summary>
-/// The cold listener's driver (Phase8aColdListener; D:/Projects/Personal/phase8-work/gate/narrator/found-prove.md
-/// sections 0 to 2): a recording of what UI Automation tells a screen reader that never reads below what it is handed,
-/// and the focused element in words. Added beside the other drivers; nothing of theirs changes. Every call here is one
-/// a screen reader certainly makes: the desktop's root element, the window this <see cref="RealApp"/> already took by its
-/// handle, event registrations, UI Automation's focused element, and reads of the properties of the focused element and
-/// of event senders, their own properties alone (one <c>GetCurrentPropertyValueEx</c> each, no cache). None returns
-/// another element of the app's tree: no search, no walk, no parent, no Selection pattern, no point.
+/// The cold listener's driver (Phase8aColdListener; D474 (3), D477; docs/phase-8a-design.md 15.4.2): a recording of
+/// what UI Automation tells a screen reader that never reads below what it is handed, and the focused element in words.
+/// Every call here is one a screen reader certainly makes: the desktop's root element, the window taken by its handle,
+/// event registrations, UI Automation's focused element, and reads of the properties of the focused element and of event
+/// senders, their own properties alone (one <c>GetCurrentPropertyValueEx</c> each, no cache). None returns another element
+/// of the app's tree: no search, no walk, no parent, no Selection pattern, no point. Two calls read an element a test
+/// found on purpose, and only a control or a fact warm by design makes them: <see cref="LiveSettingOf"/>. The keys of one
+/// input (<see cref="PressInOneInput"/>) and a start whose process the listener knows from its first instant
+/// (<see cref="LaunchHeard"/>) are the listener's too.
 /// </summary>
 public sealed partial class RealApp
 {
     /// <summary>
-    /// Starts the cold listener on this app (<see cref="ColdListener"/>): call it before the first key, and dispose it
-    /// before the app closes.
+    /// Starts the cold listener on this app (<see cref="ColdListener"/>), with this app's own UI Automation, after its
+    /// start: call it before the first key, and dispose it before the app closes. Launch 13 records with it too (design
+    /// 15.4.6).
     /// </summary>
-    public ColdListener ListenCold() => new(_automation, Window, _process.Id);
+    public ColdListener ListenCold() => new(_automation, ownsAutomation: false, Window, _process.Id);
+
+    /// <summary>
+    /// Starts the built app as <see cref="Launch(string, SessionState, IReadOnlyDictionary{string, string?}?)"/> does (the
+    /// session written first when one is given; none written when <paramref name="session"/> is null), for a listener
+    /// registered before the start (<see cref="ColdListener.BeforeLaunch"/>): the listener is told the app's process the
+    /// moment <c>Process.Start</c> returns, before the app can have made a window or raised an event, so that its reader
+    /// reads the app's senders as they arrive from the first one on (a notification held for the front and raised at the
+    /// start, design 15.4.4 fact 7). The rest is <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/>'s, line
+    /// for line: the main window waited for, kept above every other window, the app idle. The caller then calls
+    /// <see cref="ColdListener.Attach"/>.
+    /// </summary>
+    public static RealApp LaunchHeard(ColdListener ears, string dataDirectory, SessionState? session, IReadOnlyDictionary<string, string?>? environment = null)
+    {
+        ArgumentNullException.ThrowIfNull(ears);
+        ArgumentException.ThrowIfNullOrEmpty(dataDirectory);
+        if (session is not null)
+        {
+            JsonSessionStore.Write(new AppPaths(dataDirectory).SessionFile, session);
+        }
+
+        if (!File.Exists(Executable))
+        {
+            throw new FileNotFoundException(
+                "The app has not been built. Build it in the configuration the tests run in, for example: dotnet build -c Release",
+                Executable);
+        }
+
+        var process = Process.Start(StartInfoFor(dataDirectory, environment)) ?? throw new InvalidOperationException("The app did not start.");
+        ears.Expect(process.Id);
+        process.OutputDataReceived += (_, _) => { };
+        process.ErrorDataReceived += (_, _) => { };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        var automation = new UIA3Automation();
+        try
+        {
+            // As Launch: attached by id, so that FlaUI has a process object of its own.
+            var application = FlaUI.Core.Application.Attach(process.Id);
+            var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
+                ?? throw new TimeoutException("The app's main window did not appear within 30 seconds.");
+
+            var app = new RealApp(process, automation, application, window, dataDirectory);
+            NativeMethods.SetWindowPos(
+                app.Handle, NativeMethods.HwndTopMost, 0, 0, 0, 0,
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow);
+            WaitUntilIdle();
+            return app;
+        }
+        catch
+        {
+            automation.Dispose();
+            Stop(process);
+            process.Dispose();
+            throw;
+        }
+    }
 
     /// <summary>
     /// UI Automation's focused element in words for run.txt, read as a screen reader reads it: <c>GetFocusedElement</c>,
@@ -46,25 +111,101 @@ public sealed partial class RealApp
     }
 
     /// <summary>
-    /// The events a screen reader that never reads below what it is handed is told, recorded from before the first key:
+    /// UI Automation's focused element's automation id and runtime id (its parts joined by dots, as the listener writes a
+    /// sender's), read as a screen reader reads them: <c>GetFocusedElement</c>, then two of its own properties. Both null when
+    /// nothing has the focus or it cannot be read; <see cref="NotReadable"/> for a read that fails. The cold facts compare the
+    /// runtime id with the one of the last focus event onto the row (design 15.4.4 fact 1).
+    /// </summary>
+    public (string? Id, string? RuntimeId) FocusedIdAndRuntimeId()
+    {
+        if (FocusedElement() is not { } focused)
+        {
+            return (null, null);
+        }
+
+        return (
+            ReadOr(() => focused.Properties.AutomationId.ValueOrDefault, NotReadable),
+            ReadOr(() => ColdHearing.Words(focused.Properties.RuntimeId.ValueOrDefault), NotReadable));
+    }
+
+    /// <summary>
+    /// The live setting of <paramref name="element"/> itself, read raw as the listener's reader reads a sender's
+    /// (<c>GetCurrentPropertyValueEx</c> with the default ignored) and put into <see cref="ColdHearing.LiveSettingName"/>'s
+    /// words: <c>Off</c>, <c>Polite</c>, <c>Assertive</c>, <c>not supported</c>, or <see cref="NotReadable"/> when the read
+    /// fails. For an element a control found on purpose (design 15.4.2, 15.4.5); never for one the listener was not handed.
+    /// </summary>
+    public string LiveSettingOf(AutomationElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        try
+        {
+            var native = ((UIA3FrameworkAutomationElement)element.FrameworkAutomationElement).NativeElement;
+            var value = native.GetCurrentPropertyValueEx(_automation.PropertyLibrary.Element.LiveSetting.Id, 1);
+            return Equals(value, element.Automation.NotSupportedValue) ? "not supported" : ColdHearing.LiveSettingName(value);
+        }
+        catch (Exception ex) when (IsReadFailure(ex) || ex is InvalidCastException)
+        {
+            return NotReadable;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="key"/> pressed <paramref name="times"/> times in one input (design 15.4.2; D478, R3): one
+    /// <c>SendInput</c> call of <c>2 × times</c> key events, down and up by turns, so that the app receives every press
+    /// before it has handled the first, as from a key held down; a navigation key goes as its extended scan code, as
+    /// <see cref="PressKeys"/> sends it. Sent only while the window is the foreground window (else an
+    /// <see cref="InvalidOperationException"/> and nothing is sent); a call that Windows takes only in part throws a
+    /// <see cref="System.ComponentModel.Win32Exception"/>. Then the app idle, as after every input.
+    /// </summary>
+    public void PressInOneInput(VirtualKeyShort key, int times)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(times, 1);
+        if (!ForegroundIsThis)
+        {
+            throw new InvalidOperationException($"The app's window is not the foreground window: {times} × {key} in one input would reach another window, so none is sent.");
+        }
+
+        var scanCode = ExtendedScanCode(key);
+        var inputs = new OneInput.Input[2 * times];
+        for (var press = 0; press < times; press++)
+        {
+            inputs[2 * press] = OneInput.Key(key, scanCode, up: false);
+            inputs[(2 * press) + 1] = OneInput.Key(key, scanCode, up: true);
+        }
+
+        var sent = OneInput.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<OneInput.Input>());
+        if (sent != inputs.Length)
+        {
+            var error = Marshal.GetLastPInvokeError();
+            throw new System.ComponentModel.Win32Exception(error, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"SendInput took {sent} of {inputs.Length} key events of {times} × {key} (error {error})."));
+        }
+
+        WaitUntilIdle();
+    }
+
+    /// <summary>
+    /// The events a screen reader that never reads below what it is handed is told:
     /// <list type="bullet">
     /// <item>focus changes, system-wide (<c>AddFocusChangedEventHandler</c>, which cannot be narrowed);</item>
     /// <item>LiveRegionChanged and Notification events on the desktop's subtree;</item>
     /// <item>for the record only, never counted: Name, HelpText, ItemStatus and the Selection pattern's Selection changes,
-    /// and StructureChanged, on the window's subtree (the spike's S1 had Name, HelpText and Selection registered so on
+    /// and StructureChanged, on the app's window's subtree (the spike's S1 had Name, HelpText and Selection registered so on
     /// the window and the row stayed cold).</item>
     /// </list>
-    /// Each handler only queues its kind, its sender, its arguments and the time, and makes no UI Automation call. A reader
-    /// thread of the listener's own, started before the first registration, takes each queued event at once and reads its
-    /// sender's own properties then, within milliseconds of the event's arrival, as a screen reader reads a live region's
-    /// name on its event: never later, when a text that moved on would give its later words. It reads the process id
-    /// first; for a sender of another process nothing more (another program is not asked); for a sender of the app's
-    /// process, or one whose process could not be read, its id, control type, class, name, live setting (raw, and through
-    /// FlaUI's typed property for the record) and runtime id, and for a focus event from the app onto
-    /// <c>GraphSelectedRow</c> also its PositionInSet, SizeOfSet and SelectionItem's IsSelected, what Narrator's ListItem
-    /// template adds. No cache request is made: FlaUI 5.0.0 passes none to the registrations, and every read is a current
-    /// one. <see cref="Drain"/> gives what the reader has read, once it has caught up. Disposing it removes every handler and
-    /// stops the reader.
+    /// Made after the app's start (<see cref="RealApp.ListenCold"/>, with the app's own UI Automation, all of it registered
+    /// at once), or before it (<see cref="BeforeLaunch"/>, with a UI Automation of its own: the first two registered at
+    /// once, the window's at <see cref="Attach"/>). Each handler only queues its kind, its sender, its arguments and the time,
+    /// and makes no UI Automation call. A reader thread of the listener's own, started before the first registration, takes
+    /// each queued event at once and reads its sender's own properties then, within milliseconds of the event's arrival, as a
+    /// screen reader reads a live region's name on its event: never later, when a text that moved on would give its later
+    /// words. It reads the process id first; for a sender of another process nothing more (another program is not asked), and
+    /// while the app's process is not known yet every sender counts as another program's; for a sender of the app's process,
+    /// or one whose process could not be read, its id, control type, class, name, live setting (raw, and through FlaUI's
+    /// typed property for the record) and runtime id, for a focus event from the app its help text, and for a focus event
+    /// from the app onto <c>GraphSelectedRow</c> also its PositionInSet, SizeOfSet and SelectionItem's IsSelected, what
+    /// Narrator's ListItem template adds. No cache request is made: FlaUI 5.0.0 passes none to the registrations, and every
+    /// read is a current one. <see cref="Drain"/> gives what the reader has read, once it has caught up. Disposing it removes
+    /// every handler, stops the reader and, for a listener made before the start, releases its UI Automation.
     /// </summary>
     public sealed class ColdListener : IDisposable
     {
@@ -88,7 +229,7 @@ public sealed partial class RealApp
         private static readonly TimeSpan CatchUpLimit = TimeSpan.FromSeconds(1);
 
         private readonly UIA3Automation _automation;
-        private readonly int _appProcessId;
+        private readonly bool _ownsAutomation;
         private readonly int _isSelectedPropertyId;
         private readonly int _liveSettingPropertyId;
         private readonly ConcurrentQueue<Queued> _queue = new();
@@ -99,14 +240,20 @@ public sealed partial class RealApp
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly List<IDisposable> _handlers = [];
         private readonly List<string> _registered = [];
+
+        /// <summary>The app's process id; 0 while it is not known (a listener made before the start, before <see cref="Expect"/>).</summary>
+        private int _appProcessId;
+
         private int _unread;
         private volatile bool _stopping;
+        private bool _windowRegistered;
         private bool _disposed;
 
-        internal ColdListener(UIA3Automation automation, AutomationElement window, int appProcessId)
+        internal ColdListener(UIA3Automation automation, bool ownsAutomation, AutomationElement? window, int? appProcessId)
         {
             _automation = automation;
-            _appProcessId = appProcessId;
+            _ownsAutomation = ownsAutomation;
+            _appProcessId = appProcessId ?? 0;
 
             // FlaUI's own ids, from its property table: no number typed by hand stands between a read and the one id
             // that would warm the graph (SelectionContainer, 30080, beside IsSelected's 30079).
@@ -137,20 +284,11 @@ public sealed partial class RealApp
                     })));
                 _registered.Add("Notification (the desktop's subtree)");
 
-                var properties = automation.PropertyLibrary;
-                _handlers.Add(window.RegisterPropertyChangedEvent(
-                    TreeScope.Subtree,
-                    (sender, property, value) => Arrive(new Queued(ColdEventKind.Property, sender, _clock.Elapsed) { Property = property.Name, Value = value }),
-                    properties.Element.Name,
-                    properties.Element.HelpText,
-                    properties.Element.ItemStatus,
-                    properties.Selection.Selection));
-                _registered.Add("PropertyChanged Name, HelpText, ItemStatus, Selection.Selection (the window's subtree; recorded, never counted)");
+                if (window is not null)
+                {
+                    RegisterWindow(window);
+                }
 
-                _handlers.Add(window.RegisterStructureChangedEvent(
-                    TreeScope.Subtree,
-                    (sender, change, _) => Arrive(new Queued(ColdEventKind.Structure, sender, _clock.Elapsed) { Change = change })));
-                _registered.Add("StructureChanged (the window's subtree; recorded, never counted)");
                 _registered.Add("each sender's own properties read by a reader thread of the listener's own as its event arrives; the handlers only queue");
             }
             catch
@@ -161,13 +299,91 @@ public sealed partial class RealApp
         }
 
         /// <summary>What was registered, in order, for run.txt.</summary>
-        public IReadOnlyList<string> Registered => _registered;
+        public IReadOnlyList<string> Registered
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return [.. _registered];
+                }
+            }
+        }
 
         /// <summary>How long the listener has run: a mark to take before a key.</summary>
         public TimeSpan Now => _clock.Elapsed;
 
         /// <summary>The events that have arrived and that the reader has not read yet: 0 unless a read is held up (a hung sender).</summary>
         public int Unread => Math.Max(0, Volatile.Read(ref _unread));
+
+        /// <summary>
+        /// A listener registered before the app starts (design 15.4.2, D477): a UI Automation of its own, focus changes
+        /// system-wide, and LiveRegionChanged and Notification on the desktop's subtree, registered now, so that a screen
+        /// reader's registrations are in place when the app makes its window and asks whether a client listens (D484: what
+        /// the first-run screen holds for the front is dropped while none does). Every sender counts as another program's
+        /// until the app's process is known: <see cref="RealApp.LaunchHeard"/> tells it the moment the process starts, and
+        /// <see cref="Attach"/> registers the window's record-only events.
+        /// </summary>
+        public static ColdListener BeforeLaunch()
+        {
+            var automation = new UIA3Automation();
+            try
+            {
+                return new ColdListener(automation, ownsAutomation: true, window: null, appProcessId: null);
+            }
+            catch
+            {
+                automation.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// The app's process, as <see cref="RealApp.LaunchHeard"/> knows it right after <c>Process.Start</c>: from now on its
+        /// senders are the app's, their own properties read as they arrive.
+        /// </summary>
+        internal void Expect(int processId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
+            var known = Interlocked.CompareExchange(ref _appProcessId, processId, 0);
+            if (known != 0 && known != processId)
+            {
+                throw new InvalidOperationException($"The listener already listens to the app's process {known}, not {processId}.");
+            }
+        }
+
+        /// <summary>
+        /// Names the app's process, if <see cref="Expect"/> did not, and marks what came from it before as the app's: such a
+        /// sender was read as another program's, its process id alone, and is marked so in its <see cref="ColdEvent.Detail"/>
+        /// (with <see cref="RealApp.LaunchHeard"/> there is none). Then registers the window's record-only events, on the
+        /// window taken by its handle through the listener's own UI Automation. Once.
+        /// </summary>
+        public void Attach(RealApp app)
+        {
+            ArgumentNullException.ThrowIfNull(app);
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            Expect(app.ProcessId);
+            lock (_gate)
+            {
+                for (var index = 0; index < _events.Count; index++)
+                {
+                    var heard = _events[index];
+                    if (!heard.FromApp && heard.ProcessId == app.ProcessId)
+                    {
+                        _events[index] = heard with
+                        {
+                            FromApp = true,
+                            Detail = (heard.Detail is null ? string.Empty : heard.Detail + "; ") + "it came before the app's process was known: its sender's own properties were not read",
+                        };
+                    }
+                }
+            }
+
+            if (!_windowRegistered)
+            {
+                RegisterWindow(_automation.FromHandle(app.Handle));
+            }
+        }
 
         /// <summary>
         /// Every event so far, in the order the reader read them, each with its sender's own properties as they were read
@@ -218,10 +434,39 @@ public sealed partial class RealApp
             _arrived.Release();
 
             // A reader held up in a read of a hung sender is left to end by itself (it is a background thread); its
-            // semaphore is then left too, since a late handler may still release it.
+            // semaphore, and a UI Automation of the listener's own, are then left too, since a late handler or that read
+            // may still use them.
             if (_reader.Join(TimeSpan.FromSeconds(5)))
             {
                 _arrived.Dispose();
+                if (_ownsAutomation)
+                {
+                    _automation.Dispose();
+                }
+            }
+        }
+
+        /// <summary>The window's record-only events (Name, HelpText, ItemStatus, Selection; StructureChanged) on its subtree, registered once.</summary>
+        private void RegisterWindow(AutomationElement window)
+        {
+            var properties = _automation.PropertyLibrary;
+            var names = window.RegisterPropertyChangedEvent(
+                TreeScope.Subtree,
+                (sender, property, value) => Arrive(new Queued(ColdEventKind.Property, sender, _clock.Elapsed) { Property = property.Name, Value = value }),
+                properties.Element.Name,
+                properties.Element.HelpText,
+                properties.Element.ItemStatus,
+                properties.Selection.Selection);
+            var structure = window.RegisterStructureChangedEvent(
+                TreeScope.Subtree,
+                (sender, change, _) => Arrive(new Queued(ColdEventKind.Structure, sender, _clock.Elapsed) { Change = change }));
+            lock (_gate)
+            {
+                _handlers.Add(names);
+                _handlers.Add(structure);
+                _registered.Add("PropertyChanged Name, HelpText, ItemStatus, Selection.Selection (the window's subtree; recorded, never counted)");
+                _registered.Add("StructureChanged (the window's subtree; recorded, never counted)");
+                _windowRegistered = true;
             }
         }
 
@@ -276,23 +521,25 @@ public sealed partial class RealApp
 
         /// <summary>
         /// One queued event with its sender's own properties read now, on the reader thread, as it arrives: the process id
-        /// first; for a sender of another process nothing more (another program is not asked); for the app's, and for one
-        /// whose process could not be read (so that a lost (N) or (L) still shows its words in run.txt; it is never
-        /// counted), its id, control type, class, name, live setting (raw, put into words by
-        /// <see cref="ColdHearing.LiveSettingName"/>, and through FlaUI's typed property) and runtime id, and for a focus
-        /// event from the app onto <c>GraphSelectedRow</c> its PositionInSet, SizeOfSet and IsSelected. A read that fails
-        /// gives <see cref="RealApp.NotReadable"/>.
+        /// first; for a sender of another process nothing more (another program is not asked), and while the app's process
+        /// is not known every sender counts as another program's; for the app's, and for one whose process could not be read
+        /// (so that a lost (N) or (L) still shows its words in run.txt; it is never counted), its id, control type, class,
+        /// name, live setting (raw, put into words by <see cref="ColdHearing.LiveSettingName"/>, and through FlaUI's typed
+        /// property) and runtime id, for a focus event from the app its help text (design 15.4.2: D463 (3)'s outcomes on a
+        /// button, the row's hint), and for a focus event from the app onto <c>GraphSelectedRow</c> its PositionInSet,
+        /// SizeOfSet and IsSelected. A read that fails gives <see cref="RealApp.NotReadable"/>.
         /// </summary>
         private ColdEvent Read(Queued queued)
         {
             var sender = queued.Sender;
             var process = Safe<int?>(() => sender.Properties.ProcessId.ValueOrDefault, null);
+            var app = Volatile.Read(ref _appProcessId);
             var heard = new ColdEvent
             {
                 Kind = queued.Kind,
                 At = queued.At,
                 ProcessId = process,
-                FromApp = process == _appProcessId,
+                FromApp = app != 0 && process == app,
                 NotificationKind = queued.Notified?.ToString(),
                 NotificationProcessing = queued.Processing?.ToString(),
                 DisplayString = queued.DisplayString,
@@ -310,13 +557,15 @@ public sealed partial class RealApp
             }
 
             var id = Safe(() => sender.Properties.AutomationId.ValueOrDefault, NotReadable);
-            var ontoRow = heard.FromApp && queued.Kind == ColdEventKind.Focus && id == U.SelectedRowId;
+            var focusFromApp = heard.FromApp && queued.Kind == ColdEventKind.Focus;
+            var ontoRow = focusFromApp && id == U.SelectedRowId;
             return heard with
             {
                 AutomationId = id,
                 ControlType = Safe(() => sender.Properties.ControlType.ValueOrDefault.ToString(), NotReadable),
                 ClassName = Safe(() => sender.Properties.ClassName.ValueOrDefault, NotReadable),
                 Name = Safe(() => sender.Properties.Name.ValueOrDefault, NotReadable),
+                HelpText = focusFromApp ? Safe(() => sender.Properties.HelpText.ValueOrDefault ?? string.Empty, NotReadable) : null,
                 LiveSetting = Raw(sender, _liveSettingPropertyId, ColdHearing.LiveSettingName),
                 LiveSettingTyped = Safe(() => sender.Properties.LiveSetting.ValueOrDefault.ToString(), NotReadable),
                 RuntimeId = Safe(() => ColdHearing.Words(sender.Properties.RuntimeId.ValueOrDefault), NotReadable),
@@ -379,6 +628,69 @@ public sealed partial class RealApp
             public object? Value { get; init; }
 
             public StructureChangeType? Change { get; init; }
+        }
+    }
+
+    /// <summary>
+    /// <c>SendInput</c> for <see cref="PressInOneInput"/>: the keyboard's <c>INPUT</c> as Windows lays it out (its union as
+    /// large as a mouse input, so that <c>cbSize</c> is Windows' own), a key's down and up by its virtual key or by its
+    /// extended scan code.
+    /// </summary>
+    private static class OneInput
+    {
+        private const uint InputKeyboard = 1;
+        private const uint KeyEventExtendedKey = 0x0001;
+        private const uint KeyEventKeyUp = 0x0002;
+        private const uint KeyEventScanCode = 0x0008;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern uint SendInput(uint count, [In] Input[] inputs, int size);
+
+        /// <summary>One key's down or up: by its extended scan code when it has one (a navigation key), else by its virtual key.</summary>
+        public static Input Key(VirtualKeyShort key, ushort? scanCode, bool up)
+        {
+            var keyboard = scanCode is { } scan
+                ? new KeyboardInput { VirtualKey = 0, ScanCode = scan, Flags = KeyEventScanCode | KeyEventExtendedKey | (up ? KeyEventKeyUp : 0) }
+                : new KeyboardInput { VirtualKey = (ushort)key, ScanCode = 0, Flags = up ? KeyEventKeyUp : 0 };
+            return new Input { Type = InputKeyboard, Union = new InputUnion { Keyboard = keyboard } };
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct Input
+        {
+            public uint Type;
+            public InputUnion Union;
+        }
+
+        [StructLayout(LayoutKind.Explicit)]
+        public struct InputUnion
+        {
+            [FieldOffset(0)]
+            public MouseInput Mouse;
+
+            [FieldOffset(0)]
+            public KeyboardInput Keyboard;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MouseInput
+        {
+            public int X;
+            public int Y;
+            public uint Data;
+            public uint Flags;
+            public uint Time;
+            public IntPtr ExtraInfo;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct KeyboardInput
+        {
+            public ushort VirtualKey;
+            public ushort ScanCode;
+            public uint Flags;
+            public uint Time;
+            public IntPtr ExtraInfo;
         }
     }
 }
