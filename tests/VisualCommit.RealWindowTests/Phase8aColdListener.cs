@@ -1539,9 +1539,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             && item.DisplayString is { } text && text.StartsWith(prefix, StringComparison.Ordinal) && text.Length > prefix.Length;
         var key = ears.Now;
         var heldBefore = HeldLines(app, U.Activities.GitSetupError);
+
+        // The Enter goes to Choose while it has the focus, so a focus event onto Choose in this step is one after the dialog:
+        // the window's activation as the dialog closes, or the focus given back when the run ends (FocusReturn.AfterRun).
         KeysOn(app, F.ChooseId, VirtualKeyShort.RETURN);
 
-        // Not cold, by design: the dialog found and confirmed through UI Automation.
+        // Not cold, by design: the dialog found and confirmed through UI Automation. The call returns once the dialog has
+        // gone and the app has been idle a moment, so what the close gave may have come already: the step's events run
+        // from before the Enter, and the wait counts its U.EventWait from the return.
         var guard = app.ChooseFileInDialogGuarded(F.NativePickerTitle, program, F.NativePickerWithin);
         var closed = ears.Now;
         Note($"{label}: Windows' Open dialog \"{F.NativePickerTitle}\" was given {program} and confirmed: {guard}");
@@ -1550,7 +1555,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             app,
             ears,
             key,
-            events => events.Any(item => ColdHearing.IsFocusOnto(item, F.ChooseId) && item.At >= closed) && events.Any(IsRefusal),
+            events => events.Any(item => ColdHearing.IsFocusOnto(item, F.ChooseId)) && events.Any(IsRefusal),
             U.EventWait,
             closed,
             events => events.Where(IsRefusal).Select(item => (TimeSpan?)item.At).Max() + U.EventWait);
@@ -1560,12 +1565,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         List<ColdExpectation> noted = [];
         noted.Add(expected ?? Nothing);
         NoteStep(label, heard, noted, [F.Checking]);
-        Note($"{label}: the dialog closed at +{(closed - key).TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture)} ms; {errors.Count} notification(s) of {U.Activities.GitSetupError}; the app's log's \"held until the window is in front\" lines of {U.Activities.GitSetupError}: {heldBefore}, then {HeldLines(app, U.Activities.GitSetupError)}");
+        Note($"{label}: the dialog's call returned at +{(closed - key).TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture)} ms after the Enter; {errors.Count} notification(s) of {U.Activities.GitSetupError}; the app's log's \"held until the window is in front\" lines of {U.Activities.GitSetupError}: {heldBefore}, then {HeldLines(app, U.Activities.GitSetupError)}");
 
-        var chooseFocus = heard.Events.LastOrDefault(item => ColdHearing.IsFocusOnto(item, F.ChooseId) && item.At >= closed);
+        var chooseFocus = heard.Events.LastOrDefault(item => ColdHearing.IsFocusOnto(item, F.ChooseId));
         if (chooseFocus is null)
         {
-            Problem(problems, $"{label}: no focus event onto {F.ChooseId} within {Seconds(U.EventWait)} s of the dialog's close: the focus is not given back to the button.");
+            Problem(problems, $"{label}: no focus event onto {F.ChooseId} after the dialog, within {Seconds(U.EventWait)} s of its close: the focus is not given back to the button.");
         }
 
         if (expected is null)
