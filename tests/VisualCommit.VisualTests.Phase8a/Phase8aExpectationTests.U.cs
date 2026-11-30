@@ -1,8 +1,14 @@
 using System.Globalization;
+using System.Reflection;
+using VisualCommit.App.Accessibility;
+using VisualCommit.App.Accessibility.Win32;
 using VisualCommit.App.Controls;
+using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Commands;
 using VisualCommit.App.ViewModels.Graph;
+using VisualCommit.App.ViewModels.Operations;
 using VisualCommit.App.ViewModels.Shell;
+using VisualCommit.App.Views.Commands;
 using VisualCommit.Core;
 using VisualCommit.Core.Git;
 using Xunit;
@@ -16,7 +22,10 @@ namespace VisualCommit.VisualTests.Phase8a;
 /// constants and formats; the rows' words equal what <c>GraphRowSpeech</c> builds from the
 /// scenario's commits; the tooltips and keys the names keep are the app's, in Windows' words; every
 /// picture name is of design 0.3's form and named once; the moves follow from the display rows;
-/// launch 13 reads method 2's rows.
+/// launch 13 reads method 2's rows; and since D474 the announcements' constants are the app's
+/// (design 15.4.9): the activity ids and processings, the palette's words of the same entries, its
+/// opening, moves and "No matches", the fetch's two texts, the notifications' sender and the speech
+/// variable.
 /// </summary>
 public sealed class Phase8aExpectationTestsU
 {
@@ -149,6 +158,113 @@ public sealed class Phase8aExpectationTestsU
         Assert.Equal(U.ResolverIds.Concat(U.LogAndSplitterIds).Concat(U.SearchIds), U.LaunchNameIds);
         Assert.Equal([U.StageUntracked, U.DiscardUntracked, U.UnstageUntracked], U.LaunchRowNames.Select(row => row.Name));
     }
+
+    /// <summary>
+    /// U4's activity ids and processings (design 15.4.9): each the app's, <c>SpeechActivities</c>'
+    /// constants and <c>SpeechProcessing</c>'s names (UI Automation's, which FlaUI's
+    /// <c>NotificationProcessing</c> shares), and the app has no other.
+    /// </summary>
+    [Fact]
+    public void The_announcements_activities_and_processings_are_the_apps()
+    {
+        Assert.Equal(
+            [U.Activities.OperationStatus, U.Activities.GraphRow, U.Activities.Palette, U.Activities.GitSetup, U.Activities.GitSetupError, U.Activities.InstanceNotice],
+            [SpeechActivities.OperationStatus, SpeechActivities.GraphRow, SpeechActivities.Palette, SpeechActivities.GitSetup, SpeechActivities.GitSetupError, SpeechActivities.InstanceNotice]);
+        Assert.Equal(ConstantsOf(typeof(SpeechActivities)), ConstantsOf(typeof(U.Activities)));
+
+        Assert.Equal(
+            [U.Processings.ImportantMostRecent, U.Processings.All, U.Processings.MostRecent],
+            [SpeechProcessing.ImportantMostRecent.ToString(), SpeechProcessing.All.ToString(), SpeechProcessing.MostRecent.ToString()]);
+        Assert.Equal(Enum.GetNames<SpeechProcessing>().Order(StringComparer.Ordinal), ConstantsOf(typeof(U.Processings)));
+    }
+
+    /// <summary>
+    /// The palette's words (design 15.4.9; 15.1.4's join, D482): <c>PaletteWords</c> of the opening's
+    /// entry, the three moves' entries and a disabled entry with its reason (<c>Undo</c>,
+    /// <c>Ctrl+Z</c>, <c>Nothing to undo</c>) are the report's words and what
+    /// <c>CommandPaletteView.SpokenWords</c> says of the same entries; an entry without a key, and a
+    /// disabled one without a reason, the same.
+    /// </summary>
+    [Fact]
+    public void The_palettes_words_are_what_the_palette_speaks_of_the_same_entries()
+    {
+        // The report's words (U4's table; the walk-through's step 16).
+        Assert.Equal("Fetch all remotes, Ctrl+Shift+F", U.PaletteOpening.Words);
+        Assert.Equal(["Pull, Ctrl+Shift+L", "Push, Ctrl+Shift+K", "Pull, Ctrl+Shift+L"], U.PaletteMoves.Select(move => move.Words));
+        Assert.Equal("Undo, Ctrl+Z, Nothing to undo", U.PaletteWords("Undo", "Ctrl+Z", "Nothing to undo"));
+
+        // The app's join of the same entries.
+        foreach (var move in U.PaletteMoves.Prepend(U.PaletteOpening))
+        {
+            Assert.Equal(CommandPaletteView.SpokenWords(Entry(move.Label, move.KeyText)), move.Words);
+            Assert.Equal(move.Words, U.PaletteWords(move.Label, move.KeyText));
+        }
+
+        Assert.Equal(
+            CommandPaletteView.SpokenWords(Entry("Undo", Windows.Of(AppCommand.Undo), ToolbarViewModel.NothingToUndoText)),
+            U.PaletteWords("Undo", "Ctrl+Z", "Nothing to undo"));
+        Assert.Equal(CommandPaletteView.SpokenWords(Entry("Show backups", null)), U.PaletteWords("Show backups", null));
+        Assert.Equal(CommandPaletteView.SpokenWords(Entry("Undo", "Ctrl+Z", reason: null, enabled: false)), U.PaletteWords("Undo", "Ctrl+Z"));
+        Assert.Equal(CommandPaletteView.SpokenWords(Entry("Undo", "Ctrl+Z", reason: string.Empty, enabled: false)), U.PaletteWords("Undo", "Ctrl+Z", string.Empty));
+    }
+
+    /// <summary>
+    /// The palette's opening, its moves, its typed word and "No matches" (design 15.4.2, 15.4.9): the
+    /// app's labels and keys of its first three commands in Windows' words (the empty palette's order,
+    /// phase 6's K10, which phase 6's checks hold against the app), the palette's own key, the word's
+    /// first entry the opening's, and the palette's own "No matches".
+    /// </summary>
+    [Fact]
+    public void The_palettes_opening_moves_and_texts_are_the_apps_in_windows_words()
+    {
+        Assert.Equal(
+            (Windows.Of(AppCommand.CommandPalette), OperationTexts.MenuTexts.FetchAllRemotes, Windows.Of(AppCommand.Fetch)),
+            (U.PaletteOpening.Key, U.PaletteOpening.Label, U.PaletteOpening.KeyText));
+        Assert.Equal(
+            [
+                ("Down", OperationTexts.MenuTexts.ToolbarPull, Windows.Of(AppCommand.Pull)),
+                ("Down", OperationTexts.MenuTexts.ToolbarPush, Windows.Of(AppCommand.Push)),
+                ("Up", OperationTexts.MenuTexts.ToolbarPull, Windows.Of(AppCommand.Pull)),
+            ],
+            U.PaletteMoves.Select(move => (move.Key, move.Label, (string?)move.KeyText)));
+
+        Assert.Equal(U.PaletteOpening.Label, U.PaletteQueryLabels[0]);
+        Assert.Equal(2, U.PaletteQueryLabels.Count);
+        Assert.All(U.PaletteQueryLabels, label => Assert.StartsWith(U.PaletteQuery, label, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("fetzz", U.PaletteQuery + U.PaletteNoMatchLetters);
+        Assert.Equal(U.PaletteNoMatches, CommandPaletteViewModel.NoMatchesText);
+    }
+
+    /// <summary>
+    /// The fetch's two texts, the notifications' sender and the speech variable (design 15.1.7,
+    /// 15.3.4, 15.4.2): the app's <c>OperationTexts</c>, the sender's automation id and window class
+    /// (internal to the app, read by reflection, as the app has no <c>InternalsVisibleTo</c>), and
+    /// <c>Speech.Variable</c> and <c>Speech.Off</c>.
+    /// </summary>
+    [Fact]
+    public void The_fetchs_texts_the_sender_and_the_speech_variable_are_the_apps()
+    {
+        Assert.Equal((OperationTexts.FetchAll.RunningText, OperationTexts.FetchedAll), (U.FetchRunning, U.FetchedAll));
+
+        var provider = typeof(SpeechProvider);
+        Assert.Equal(U.SpeechSenderId, provider.GetField("AutomationId", BindingFlags.NonPublic | BindingFlags.Static)?.GetRawConstantValue());
+        var window = provider.Assembly.GetType("VisualCommit.App.Accessibility.Win32.SpeechWindow");
+        Assert.True(window is not null, "The app has no type VisualCommit.App.Accessibility.Win32.SpeechWindow: the sender's window class is read elsewhere now.");
+        Assert.Equal(U.SpeechSenderClass, window.GetField("ClassName", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue());
+
+        Assert.Equal((Speech.Variable, Speech.Off), (U.SpeechVariable, U.SpeechOff));
+    }
+
+    /// <summary>A palette command entry as the palette builds it (<c>AppCommands.PaletteCommands</c>): enabled, or disabled with <paramref name="reason"/>.</summary>
+    private static PaletteEntry Entry(string label, string? key, string? reason = null, bool? enabled = null) =>
+        new(label, null, key, enabled ?? reason is null, reason, IsDestructive: false, PaletteEntryKind.Command, 0, () => { });
+
+    /// <summary>The string constants of <paramref name="type"/>, in ordinal order.</summary>
+    private static IEnumerable<string> ConstantsOf(Type type) =>
+        type.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .Order(StringComparer.Ordinal);
 
     private static string Format(string format, string value) => string.Format(CultureInfo.InvariantCulture, format, value);
 

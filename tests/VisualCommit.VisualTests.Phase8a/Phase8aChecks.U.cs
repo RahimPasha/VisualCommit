@@ -2,10 +2,13 @@
 // docs/phase-8a-design.md 9.5, 15.2.12; D411, D435, D450, D474): the graph's selected row as a
 // client meets it on D474's route, each move with the focus in the graph one focus event onto one
 // of the graph's two row cursors by turns, and a move with the focus elsewhere the active cursor's
-// name change (U1), the sweep on the ops tab's busiest state (U2), and the fixed names of 1.12's
-// table read with every tooltip, help text and key as they were (U3). Three methods, three starts,
-// as the report's methods table has them; method 2 is the scripted counterpart of the real window's
-// launch 13 (no twin: that launch takes no capture). Its helpers are at the end of this file.
+// name change (U1), the sweep on the ops tab's busiest state (U2), the fixed names of 1.12's
+// table read with every tooltip, help text and key as they were (U3), and what takes no focus,
+// announced where the window has a backend, a recorder standing for Windows' (U4; design 15.4.8).
+// Four methods, four starts, as the report's methods table has them; method 2 is the scripted
+// counterpart of the real window's launch 13 (no twin: that launch takes no capture); method 4 takes
+// no picture. Its helpers are at the end of this file.
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
@@ -15,13 +18,16 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Commands;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Graph;
+using VisualCommit.App.ViewModels.Operations;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.App.ViewModels.Shell;
+using VisualCommit.App.Views.Commands;
 using VisualCommit.Testing;
 using VisualCommit.Testing.Headless;
 using Xunit;
@@ -376,6 +382,183 @@ public sealed class Phase8aChecksU : Phase8aChecks
         Assert.Equal("?? " + U.Untracked, (await repo.GitAsync("status", "--porcelain", "--", U.Untracked)).StandardOutput.TrimEnd('\r', '\n'));
     }
 
+    /// <summary>
+    /// Method 4, U4 on a fresh "ops" with README.md changed, a <see cref="RecordingSpeech"/> the
+    /// window's backend from its start, as Windows' backend stands for it (D474 (2); design 15.4.8):
+    /// the palette's opening, Down, Down, Up, "fet" and "zz" typed, and Esc; the search's Enter, F3,
+    /// Shift+F3 and Esc; main, the folder feature and alpha clicked in the left panel; a fetch by its
+    /// key. After each input the requests since it are exactly the report's, their words, activity
+    /// and processing, none held for the front, or none where the report says none; the focus where
+    /// the report has it; no focus event onto the row but at the search's Esc, and no name change of
+    /// either row cursor (one channel). One start, no picture.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Check_U4_what_takes_no_focus_is_announced()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        repo.WriteFile(U.Readme, U.ReadmeChanged);
+        using var data = new TempDirectory("data");
+        var speech = new RecordingSpeech();
+
+        // Step 1: the recorder from the start; the focus events and both cursors' name changes
+        // recorded. Nothing is asked at a start with git, no row selected and no operation run.
+        using var app = await OpenAsync(data, repo.Path, speech: speech);
+        var repository = Repository(app);
+        using var ears = new Ears(app, speech);
+        await app.WaitForAsync(() => repository.Graph.IsComplete && app.GraphControl().ShowsWorkingRow, "the graph with the working-changes row");
+        await app.WaitForIdleAsync();
+        await app.WaitForWatchersQuietAsync();
+        var exact = await repo.ExactStateAsync();
+        Assert.True(speech.Count == 0, $"The start asked to say {DescribeRequests(speech.Requests)}.");
+        Assert.True(ears.Names.Count == 0, $"A cursor raised a name change at the start: {ears.Names.Describe()}.");
+
+        // Step 2: the palette's opening, after the focus moved to its box.
+        var focusedBefore = app.FocusedElement;
+        var mark = ears.Mark();
+        app.PressPalette();
+        await app.WaitForAsync(() => app.IsPaletteOpen && app.PaletteBox.IsFocused, "the palette with its box focused");
+        var focus = await AssertHeardAsync(app, ears, mark, "Ctrl+Shift+P", Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
+        var ontoBox = focus.Select((each, index) => (each, index)).FirstOrDefault(pair => pair.each.AutomationId == U.PaletteBoxId);
+        Assert.True(ontoBox.each is not null, $"Ctrl+Shift+P gave no focus event onto {U.PaletteBoxId}: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
+        Assert.True(
+            ears.RequestsBefore(mark.Focus + ontoBox.index) == mark.Requests,
+            "The palette's opening was asked for before the focus event onto its box, not after it.");
+        AssertPaletteHighlight(app, U.PaletteOpening, 0, "Ctrl+Shift+P");
+        AssertFocusOnlyOntoPaletteBox(focus, "Ctrl+Shift+P");
+
+        // Step 2: Down, Down, Up, each heard at once; the focus stays on the box, no row of the
+        // palette takes it (phase 6's 5.8).
+        foreach (var move in U.PaletteMoves)
+        {
+            mark = ears.Mark();
+            app.PressKey(move.Key == "Down" ? Key.Down : Key.Up);
+            focus = await AssertHeardAsync(app, ears, mark, $"{move.Key} in the palette", Said(SpokenHere(move), U.Activities.Palette, U.Processings.ImportantMostRecent));
+            AssertPaletteHighlight(app, move, null, move.Key);
+            AssertFocusOnlyOntoPaletteBox(focus, $"{move.Key} in the palette");
+        }
+
+        // Step 2: "fet" typed, nothing between the letters; one request once the typing has paused.
+        mark = ears.Mark();
+        var paused = TypeLetterByLetter(app, ears, mark, U.PaletteQuery);
+        await app.WaitForAsync(
+            () => app.Palette.Shown.Select(entry => entry.Label).SequenceEqual(U.PaletteQueryLabels) && app.Palette.HighlightedIndex == 0,
+            $"the palette listing {string.Join(" and ", U.PaletteQueryLabels)}, the first highlighted");
+        await app.WaitForAsync(() => paused.Elapsed >= CommandPaletteView.TypingPause && speech.Count > mark.Requests, "the typing pause and the palette's request after it");
+        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteQuery}\" typed", Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
+        AssertPaletteHighlight(app, U.PaletteOpening, 0, $"\"{U.PaletteQuery}\" typed");
+        AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteQuery}\" typed");
+
+        // Step 2: "zz" typed, the box holding "fetzz", which lists nothing: "No matches" once the
+        // typing has paused.
+        mark = ears.Mark();
+        paused = TypeLetterByLetter(app, ears, mark, U.PaletteNoMatchLetters);
+        Assert.Equal((U.PaletteQuery + U.PaletteNoMatchLetters, true), (app.PaletteBox.Text, app.Palette.ShowsNothing));
+        await app.WaitForAsync(() => TextOf(app, "CommandPaletteEmpty") == U.PaletteNoMatches, $"the palette showing \"{U.PaletteNoMatches}\"");
+        await app.WaitForAsync(() => paused.Elapsed >= CommandPaletteView.TypingPause && speech.Count > mark.Requests, "the typing pause and the palette's request after it");
+        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteNoMatchLetters}\" typed", Said(U.PaletteNoMatches, U.Activities.Palette, U.Processings.MostRecent));
+        Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
+        AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteNoMatchLetters}\" typed");
+
+        // Step 2: Esc: nothing; the focus where it was before the palette.
+        mark = ears.Mark();
+        app.PressKey(Key.Escape);
+        await app.WaitForAsync(() => !app.IsPaletteOpen, "the palette to close");
+        focus = await AssertHeardAsync(app, ears, mark, "Esc in the palette");
+        Assert.True(ReferenceEquals(focusedBefore, app.FocusedElement), $"After the palette's Esc the focus is on {DescribeFocused(app)}, not where it was before the palette ({DescribeElement(focusedBefore)}).");
+        AssertNoFocusOntoRow(focus, "Esc in the palette");
+
+        // Step 3: the search, "alpha" typed: nothing until its keys.
+        mark = ears.Mark();
+        app.PressSearch();
+        await app.WaitForAsync(() => repository.Search is not null && app.FindByAutomationId(U.SearchBoxId).IsFocused, "the search bar with its box focused");
+        app.Type(U.Alpha);
+        await app.WaitForSearchAsync();
+        Assert.Equal(2, repository.Search!.MatchRows.Count);
+        focus = await AssertHeardAsync(app, ears, mark, $"Ctrl+F and \"{U.Alpha}\" typed");
+        AssertNoFocusOntoRow(focus, $"Ctrl+F and \"{U.Alpha}\" typed");
+
+        // Step 3: Enter, F3, Shift+F3: each the row it lands on, the focus kept in the box (R8).
+        foreach (var (key, modifiers, landing, what) in new[]
+        {
+            (Key.Enter, RawInputModifiers.None, U.AlphaTwo, "Enter in the search box"),
+            (Key.F3, RawInputModifiers.None, U.AlphaOne, "F3 in the search box"),
+            (Key.F3, RawInputModifiers.Shift, U.AlphaTwo, "Shift+F3 in the search box"),
+        })
+        {
+            mark = ears.Mark();
+            app.PressKey(key, modifiers);
+            focus = await AssertHeardAsync(app, ears, mark, what, Said(landing.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+            Assert.Equal([landing.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
+            Assert.Equal((U.SearchBoxId, GraphFocus.Elsewhere), (app.FocusedAutomationId(), app.GraphFocusNow()));
+            AssertNoFocusOntoRow(focus, what);
+        }
+
+        // Step 3: Esc: no request; one focus event onto the row instead, Alpha two's words (the
+        // events onto elements: the search box leaves the window first).
+        mark = ears.Mark();
+        app.PressKey(Key.Escape);
+        await app.WaitForAsync(() => repository.Search is null, "the search bar to close");
+        await app.WaitForGraphFocusAsync("the focus in the graph after the search's Esc");
+        focus = await AssertHeardAsync(app, ears, mark, "Esc in the search bar");
+        var ontoElements = focus.Where(each => each.Peer is not null).ToList();
+        Assert.True(ontoElements.Count == 1, $"The search's Esc gave {ontoElements.Count} focus events onto elements: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
+        Assert.True(
+            (U.SelectedRowId, U.SelectedRowClass, (AutomationControlType?)AutomationControlType.ListItem, (bool?)true, U.AlphaTwo.Name)
+                == (ontoElements[0].AutomationId, ontoElements[0].ClassName, ontoElements[0].ControlType, ontoElements[0].IsSelected, ontoElements[0].Name),
+            $"The search's Esc gave a focus event that is not onto Alpha two's row: {DescribeFocusEvent(ontoElements[0])}.");
+        Assert.Equal((GraphFocus.Row, U.GraphRowsId), (app.GraphFocusNow(), app.FocusedAutomationId()));
+
+        // Step 4: main clicked: its commit's row; the folder feature: nothing, the selection the
+        // same; alpha: its commit's row. The focus on each clicked row.
+        mark = ears.Mark();
+        app.Click(await app.RefRowAsync(U.LocalBranches, U.Main));
+        focus = await AssertHeardAsync(app, ears, mark, "the click on main", Said(U.MainWork.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+        Assert.Equal([U.MainWork.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
+        AssertFocusOnRefRow(app, U.Main, "the click on main");
+        AssertNoFocusOntoRow(focus, "the click on main");
+
+        mark = ears.Mark();
+        app.Click(await app.RefRowAsync(U.LocalBranches, U.Feature));
+        var alpha = await app.RefRowAsync(U.LocalBranches, U.Feature, U.Alpha);
+        focus = await AssertHeardAsync(app, ears, mark, "the click on the folder feature");
+        Assert.Equal([U.MainWork.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
+        AssertFocusOnRefRow(app, U.Feature, "the click on the folder feature");
+        AssertNoFocusOntoRow(focus, "the click on the folder feature");
+
+        mark = ears.Mark();
+        app.Click(alpha);
+        focus = await AssertHeardAsync(app, ears, mark, "the click on alpha", Said(U.AlphaTwo.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+        Assert.Equal([U.AlphaTwo.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
+        AssertFocusOnRefRow(app, U.Alpha, "the click on alpha");
+        AssertNoFocusOntoRow(focus, "the click on alpha");
+        Assert.Equal(exact, await repo.ExactStateAsync());
+
+        // Step 5: a fetch by its key: its start and its result, in order, and nothing else of the
+        // status bar; the focus where it was. The status text's and the exposed row's live setting Off.
+        mark = ears.Mark();
+        app.PressKey(Key.F, Command(app) | RawInputModifiers.Shift);
+        await app.WaitForAsync(() => app.Session.Shell.ActiveTab.OperationStatus.Text == U.FetchedAll, "the fetch's result in the status bar");
+        focus = await AssertHeardAsync(
+            app,
+            ears,
+            mark,
+            "Ctrl+Shift+F",
+            Said(U.FetchRunning, U.Activities.OperationStatus, U.Processings.MostRecent),
+            Said(U.FetchedAll, U.Activities.OperationStatus, U.Processings.MostRecent));
+        AssertFocusOnRefRow(app, U.Alpha, "Ctrl+Shift+F");
+        AssertNoFocusOntoRow(focus, "Ctrl+Shift+F");
+        var status = ControlAutomationPeer.CreatePeerForElement(app.FindByAutomationId(U.OperationStatusId));
+        var row = app.GraphRowPeer();
+        Assert.Equal((AutomationLiveSetting.Off, AutomationLiveSetting.Off), (status.GetLiveSetting(), row.GetLiveSetting()));
+        Assert.Equal((U.SelectedRowId, U.AlphaTwo.Name), (row.GetAutomationId(), row.GetName()));
+
+        // After every step: one focus event onto the row, the search's Esc's; no request held for the
+        // front; no name change of either cursor.
+        Assert.Single(ears.Focus.Events, each => each.AutomationId == U.SelectedRowId);
+        Assert.DoesNotContain(speech.Requests, request => request.WaitsForFront);
+        Assert.True(ears.Names.Count == 0, $"A cursor raised a name change: {ears.Names.Describe()}.");
+    }
+
     // ---- Helpers ------------------------------------------------------------------------------
 
     private static RepositoryViewModel Repository(ShellDriver app) => app.Session.Shell.ActiveTab.Repository!;
@@ -693,6 +876,184 @@ public sealed class Phase8aChecksU : Phase8aChecks
             foreach (var below in Descendants(child))
             {
                 yield return below;
+            }
+        }
+    }
+
+    // ---- Method 4's helpers (U4) --------------------------------------------------------------
+
+    /// <summary>A request as the report writes it: the words, the activity, the processing by its name (<see cref="U.Processings"/>), not held for the front.</summary>
+    private static SpeechRequest Said(string words, string activity, string processing) =>
+        new(words, activity, Enum.Parse<SpeechProcessing>(processing));
+
+    /// <summary>
+    /// What the palette speaks of <paramref name="move"/>'s entry on this platform: its label and its
+    /// key in the platform's words (<see cref="KeyTexts.Current"/>, the report's conventions), which are
+    /// <see cref="U.PaletteMove.Words"/>, Windows' words, wherever the command modifier is Control.
+    /// </summary>
+    private static string SpokenHere(U.PaletteMove move) => U.PaletteWords(move.Label, KeyTexts.Current.Of(move.Label switch
+    {
+        OperationTexts.MenuTexts.FetchAllRemotes => AppCommand.Fetch,
+        OperationTexts.MenuTexts.ToolbarPull => AppCommand.Pull,
+        OperationTexts.MenuTexts.ToolbarPush => AppCommand.Push,
+        _ => throw new ArgumentOutOfRangeException(nameof(move), move.Label, "No such entry among U4's."),
+    }));
+
+    /// <summary>The platform's command modifier (Control headless), as <see cref="ShellDriver.PressPalette"/> and <see cref="ShellDriver.PressSearch"/> press it.</summary>
+    private static RawInputModifiers Command(ShellDriver app) =>
+        app.CommandModifier.HasFlag(KeyModifiers.Meta) ? RawInputModifiers.Meta : RawInputModifiers.Control;
+
+    /// <summary>
+    /// Types <paramref name="letters"/> into the open palette's box one letter at a time, the dispatcher
+    /// settled after each (<see cref="ShellDriver.Type"/>), and asserts that no request came between
+    /// them (the typing pause has not run: its timer runs only while the check awaits); returns a clock
+    /// started after the last letter, for the pause.
+    /// </summary>
+    private static Stopwatch TypeLetterByLetter(ShellDriver app, Ears ears, Mark mark, string letters)
+    {
+        Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
+        foreach (var letter in letters)
+        {
+            app.Type(letter.ToString());
+            Assert.True(ears.Speech.Count == mark.Requests, $"A request came between the letters of \"{letters}\": {DescribeRequests(ears.Speech.Since(mark.Requests))}.");
+        }
+
+        return Stopwatch.StartNew();
+    }
+
+    /// <summary>
+    /// After an input made at <paramref name="mark"/>: waits until as many requests as
+    /// <paramref name="expected"/> holds have come (none to wait for when it is empty), then until the
+    /// app is idle and its watchers quiet, the dispatcher settled; asserts that the requests since the
+    /// mark are exactly <paramref name="expected"/>, in order (the words, the activity, the processing,
+    /// not held for the front), and that neither cursor raised a name change. Returns the focus events
+    /// since the mark.
+    /// </summary>
+    private static async Task<IReadOnlyList<RecordedFocus>> AssertHeardAsync(ShellDriver app, Ears ears, Mark mark, string what, params SpeechRequest[] expected)
+    {
+        if (expected.Length > 0)
+        {
+            try
+            {
+                await app.WaitForAsync(() => ears.Speech.Count - mark.Requests >= expected.Length, $"{expected.Length} request(s) after {what}");
+            }
+            catch (TimeoutException timedOut)
+            {
+                throw new TimeoutException($"{timedOut.Message} Heard since the input: {DescribeRequests(ears.Speech.Since(mark.Requests))}; expected {DescribeRequests(expected)}.", timedOut);
+            }
+        }
+
+        await app.WaitForIdleAsync();
+        await app.WaitForWatchersQuietAsync();
+        app.Settle();
+        var heard = ears.Speech.Since(mark.Requests);
+        Assert.True(heard.SequenceEqual(expected), $"After {what} the window was asked to say {DescribeRequests(heard)}, not {DescribeRequests(expected)}.");
+        Assert.True(ears.Names.Count == mark.Names, $"After {what} a cursor raised a name change: {ears.Names.Describe()}.");
+        return ears.Focus.Since(mark.Focus);
+    }
+
+    /// <summary>Requests in words, for a failure's message.</summary>
+    private static string DescribeRequests(IEnumerable<SpeechRequest> requests)
+    {
+        var list = requests.ToList();
+        return list.Count == 0
+            ? "nothing"
+            : string.Join("; ", list.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held for the front" : string.Empty)})"));
+    }
+
+    /// <summary>No focus event of <paramref name="focus"/> onto the graph's row: what takes no focus is announced, and the focus stays where it was (one channel, D474 (2)).</summary>
+    private static void AssertNoFocusOntoRow(IReadOnlyList<RecordedFocus> focus, string what) =>
+        Assert.True(
+            !focus.Any(each => each.AutomationId == U.SelectedRowId),
+            $"After {what} the focus went onto the graph's row: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
+
+    /// <summary>
+    /// While the palette is open every focus event goes onto its box, none onto a row of the palette,
+    /// which takes none (phase 6's 5.8), nor onto the graph's row (U4's "After step 2").
+    /// </summary>
+    private static void AssertFocusOnlyOntoPaletteBox(IReadOnlyList<RecordedFocus> focus, string what) =>
+        Assert.True(
+            focus.All(each => each.AutomationId == U.PaletteBoxId),
+            $"After {what} the focus went elsewhere than the palette's box: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
+
+    /// <summary>The palette's highlighted entry after <paramref name="what"/>: <paramref name="expected"/>'s label, enabled (no entry U4 meets is disabled), at <paramref name="index"/> when given; the focus on the box.</summary>
+    private static void AssertPaletteHighlight(ShellDriver app, U.PaletteMove expected, int? index, string what)
+    {
+        var palette = app.Palette;
+        Assert.True(palette.Highlighted is { } entry && entry.Label == expected.Label && entry.IsEnabled, $"After {what} the palette highlights \"{palette.Highlighted?.Label}\" (enabled {palette.Highlighted?.IsEnabled}), not \"{expected.Label}\", enabled.");
+        if (index is { } at)
+        {
+            Assert.Equal(at, palette.HighlightedIndex);
+        }
+
+        Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
+    }
+
+    /// <summary>The focus on the left panel's row named <paramref name="name"/> (<c>RefItem</c>), outside the graph.</summary>
+    private static void AssertFocusOnRefRow(ShellDriver app, string name, string what)
+    {
+        Assert.True(app.FocusedAutomationId() == U.RefItemId, $"After {what} the focus is on {DescribeFocused(app)}, not a row of the left panel.");
+        Assert.Equal(name, ControlAutomationPeer.CreatePeerForElement((Control)app.FocusedElement!).GetName());
+        Assert.Equal(GraphFocus.Elsewhere, app.GraphFocusNow());
+    }
+
+    private static string DescribeFocused(ShellDriver app) => DescribeElement(app.FocusedElement);
+
+    private static string DescribeElement(IInputElement? element) => element switch
+    {
+        null => "nothing",
+        Control control => $"{control.GetType().Name} {AutomationProperties.GetAutomationId(control) ?? control.Name ?? "(no id)"} \"{AutomationProperties.GetName(control)}\"",
+        _ => element.GetType().Name,
+    };
+
+    /// <summary>The counts of what <see cref="Ears"/> holds at a moment: a mark before an input.</summary>
+    private readonly record struct Mark(int Requests, int Focus, int Names);
+
+    /// <summary>
+    /// What a client of method 4's window is told (design 15.4.8): the window's announcements (the
+    /// <see cref="RecordingSpeech"/> given at the start), its focus events (<see cref="FocusEventRecorder"/>)
+    /// with the number of announcements heard before each, so that a check can tell a request's order
+    /// against a focus event, and both row cursors' name changes. Dispose it to stop.
+    /// </summary>
+    private sealed class Ears : IDisposable
+    {
+        private readonly WindowBaseAutomationPeer _window;
+        private readonly List<int> _requestsBefore = [];
+
+        public Ears(ShellDriver app, RecordingSpeech speech)
+        {
+            Speech = speech;
+            Focus = app.RecordFocusEvents();
+
+            // After the recorder's own handler, which runs first, so that its count holds the event.
+            _window = (WindowBaseAutomationPeer)ControlAutomationPeer.CreatePeerForElement(app.Window);
+            _window.FocusChanged += OnFocusChanged;
+            Names = new CursorNames(app.GraphControl());
+        }
+
+        public RecordingSpeech Speech { get; }
+
+        public FocusEventRecorder Focus { get; }
+
+        public CursorNames Names { get; }
+
+        public Mark Mark() => new(Speech.Count, Focus.Count, Names.Count);
+
+        /// <summary>How many requests had come when the focus event at <paramref name="index"/> (of <see cref="FocusEventRecorder.Events"/>) came.</summary>
+        public int RequestsBefore(int index) => _requestsBefore[index];
+
+        public void Dispose()
+        {
+            _window.FocusChanged -= OnFocusChanged;
+            Names.Dispose();
+            Focus.Dispose();
+        }
+
+        private void OnFocusChanged(object? sender, EventArgs e)
+        {
+            while (_requestsBefore.Count < Focus.Count)
+            {
+                _requestsBefore.Add(Speech.Count);
             }
         }
     }

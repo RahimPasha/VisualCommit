@@ -2,9 +2,9 @@
 // names: Shot and its picture and timing helpers (artifacts/visual/phase-8a/timings/), the menu,
 // dialog, status, clipped-text, tooltip and error-dialog assertions, the call assertions (a long
 // mark, presence and order only), and the picture pattern of design 0.3; the start of a check on an
-// empty tab or on one repository (StartEmptyAsync, OpenAsync), which takes a probe for git and the
-// helper's path. Every provider stays off. Shared helpers live here only; a part's own go in its
-// part files.
+// empty tab or on one repository (StartEmptyAsync, OpenAsync), which takes a probe for git, the
+// helper's path and a backend for the window's announcements. Every provider stays off. Shared
+// helpers live here only; a part's own go in its part files.
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
@@ -75,7 +75,10 @@ public abstract partial class Phase8aChecks
     /// One tab on the repository at <paramref name="folder"/>, at the given size in the given theme,
     /// git looked for by <paramref name="gitProbe"/> (the machine's search when null); waits for the
     /// repository (<see cref="ShellDriver.WaitForRepositoryAsync"/>) and for the watchers to be
-    /// quiet, and rests the pointer. Dispose the driver at the end of the check.
+    /// quiet, and rests the pointer. <paramref name="speech"/> is <c>ShellDriver.StartWithTabs</c>'s:
+    /// the window's backend from its start, such as a <see cref="RecordingSpeech"/> that stands for
+    /// Windows' backend in part U's method 4 (docs/phase-8a-design.md 15.4.8). Dispose the driver at
+    /// the end of the check.
     /// </summary>
     protected static async Task<ShellDriver> OpenAsync(
         TempDirectory data,
@@ -84,12 +87,13 @@ public abstract partial class Phase8aChecks
         int height = 700,
         AppTheme theme = AppTheme.Dark,
         bool systemDark = true,
-        IGitSetupProbe? gitProbe = null)
+        IGitSetupProbe? gitProbe = null,
+        ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(folder);
         UseTheme(data, theme);
-        var app = ShellDriver.StartWithTabs(data.Path, [folder], width: width, height: height, systemDark: systemDark, gitProbe: gitProbe);
+        var app = ShellDriver.StartWithTabs(data.Path, [folder], width: width, height: height, systemDark: systemDark, gitProbe: gitProbe, speech: speech);
         try
         {
             await app.WaitForRepositoryAsync();
