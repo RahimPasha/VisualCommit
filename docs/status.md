@@ -1365,23 +1365,40 @@ is "In progress" again since 2026-11-29.
   kind, as rows' "As built" already says). **The lead ran the three classes that open no window**,
   `ColdListenerRuleTests`, `Phase8aOrderTests` and `WaitForRuleTests`, on `639dada`: 90 tests, all
   passed (the log outside the repository, `…/gate/narrator/proof/rule-classes-run1.log`). **Its
-  review is under way**: six readers, read only (facts 1 to 4, facts 5 to 9, the listener's driver,
-  the rules and their tests, launch 13 with the focus helper and its call sites, the headless side),
-  one fixer, two fresh final checks. The lead's rulings given to it: the turns rule follows D477's
-  words; a notification step rejects any focus event onto the row and any live region's event of the
-  app; the launch's body is made one private method of `RealApp.cs` with a hook after
-  `Process.Start`, the one change outside 15.5.5's table. **Then**, the lead: the three classes
-  again; the merge; the lagged list as 15.6 says; the push and CI's run; and, each announced to the
-  owner in the chat just before it starts, `Phase8aColdListener` whole (all nine facts must hold;
-  the builders estimate 5 to 6 minutes) and phase 8a's, phase 5's and phase 6's real-window parts.
-  What the builders could not settle by reading, each a possible failure of the first run that would
-  not be the listener's: whether the focus comes back onto Choose before the refusal's text after
-  Windows' Open dialog (`Cold_first_run`), whether the disabled Check again loses the focus during
-  the search, the order of the summary's focus and the row's at Ctrl+Shift+M from the stash's
-  details, the two Downs in one input (D478's inference), and whether the focused element and the
-  graph's one child give the same runtime id (if not, every graph-focus wait of phases 5 and 6 times
-  out at once: suspect the helper first). The owner's two start files for the walk by hand now clear
-  `VISUALCOMMIT_SPEECH`; their data folder still holds its two tabs.
+  review** (2026-11-30). Round 1: six readers, read only, found 3 majors (one defect seen by three:
+  the listener read a focus event's sender after the app had handled the next key, so the keys in
+  one input would have failed for a reason that is not the app's), 10 minors and 33 notes; one fixer
+  mended 44 and left 2 to the lead; two fresh final checks said ready. The lead's rulings: the
+  refusal's first line stays untyped in the test, as 15.4.4's fact 7 settled; phase 5's and 6's ten
+  graph-focus waits go through `WaitForGraphFocus`, so that a time-out says the focus's shape
+  (`GraphHasKeyboardFocus` is gone; 15.5.5 said they keep their lines); whether the listener
+  registers with a cache request, which alone would give the values of the raise, is decided on the
+  first run's run.txt, which now says per focus event of a burst when its name was read. Round 2:
+  one fixer for the final checks' ten notes and the ten waits, one fresh final check, ready, three
+  comments left. The lead ran the three classes that open no window on `f73a959`: 100 tests
+  (`ColdListenerRuleTests` 69, `Phase8aOrderTests` 10, `WaitForRuleTests` 21), all passed
+  (`…/gate/narrator/proof/rule-classes-run2.log`). Beside round 2 a read-only hunt found that
+  `PaletteSpeechTests`' facts 3, 4, 7 and 9 (App.Tests, merged with speech) and method 4 can fail on
+  a slow machine while the app is right: Avalonia's headless dispatcher promotes a due timer after
+  every job, so the palette's 300 ms typing pause can run out inside or between two sends. **Round 3
+  is under way** in the same worktree: those tests by a bound or in one turn, nothing loosened and
+  nothing under `src/`; a rule test with no window for the graph-focus shape
+  (`GraphFocusShapeTests`); the three comments. A read-only research on UI Automation's cache
+  requests for event handlers runs beside it, for the decision named above. **Then**, the lead: the
+  classes that open no window again; the merge; the lagged list as 15.6 says; the push and CI's run;
+  and, each announced to the owner in the chat just before it starts, `Phase8aColdListener` whole
+  (all nine facts must hold; the builders estimate 5 to 6 minutes) and phase 8a's, phase 5's and
+  phase 6's real-window parts. What the builders could not settle by reading, each a possible
+  failure of the first run that would not be the listener's: whether the focus comes back onto
+  Choose before the refusal's text after Windows' Open dialog (`Cold_first_run`), whether the
+  disabled Check again loses the focus during the search, the order of the summary's focus and the
+  row's at Ctrl+Shift+M from the stash's details (the review read the app's order as right; the
+  order of arrival at a client is not readable), and the two Downs in one input (D478's inference).
+  Settled by the review's reading: the focused element and the graph's one child reach one peer and
+  one runtime id, so if every graph-focus wait of phases 5 and 6 times out at once, read the
+  time-out's line for the shape and for whether the window was in front first (the new look reads
+  the system's focused element, which the old one did not). The owner's two start files for the walk
+  by hand now clear `VISUALCOMMIT_SPEECH`; their data folder still holds its two tabs.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
