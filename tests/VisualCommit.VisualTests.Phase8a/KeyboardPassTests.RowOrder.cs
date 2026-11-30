@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.App.Views.Rebase;
 using VisualCommit.App.Views.Shell;
@@ -404,10 +405,20 @@ public sealed partial class KeyboardPassTests
 
     /// <summary>
     /// The focused element as a walk writes it: an element of a row by its automation id and its
-    /// row's key; any other by its automation id, else its name, else its type.
+    /// row's key; any other by its automation id, else its name, else its type. The graph's stop is
+    /// <c>GraphRows</c> in D474's shape (15.1.6): the graph itself while it has no row, its active
+    /// row cursor while it has one; in any other way the graph's own description of its focus.
     /// </summary>
     private static string StopOf(ShellDriver app)
     {
+        switch (app.FocusedElement)
+        {
+            case CommitGraphControl graph:
+                return GraphStopOf(graph);
+            case GraphRowCursor cursor:
+                return GraphStopOf(cursor.Graph);
+        }
+
         if (app.FocusedElement is not Control control)
         {
             return app.FocusedElement?.GetType().Name ?? "nothing";
@@ -422,6 +433,12 @@ public sealed partial class KeyboardPassTests
         };
         return (string.IsNullOrEmpty(id) ? control.Name ?? control.GetType().Name : id) + (key is null ? string.Empty : " " + key);
     }
+
+    /// <summary>The graph's stop as <see cref="StopOf"/> writes it: the graph's own automation id, <c>GraphRows</c>.</summary>
+    private static string GraphStopOf(CommitGraphControl graph) =>
+        ShellDriver.GraphFocusOf(graph) is GraphFocus.Graph or GraphFocus.Row
+            ? AutomationProperties.GetAutomationId(graph) ?? "GraphRows"
+            : "GraphRows in the wrong shape: " + ShellDriver.DescribeGraphFocus(graph);
 
     /// <summary>
     /// The stops a left panel row holds in Tab's order: its own button, then its eye and its solo

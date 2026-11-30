@@ -414,14 +414,14 @@ public sealed partial class KeyboardPassTests
             app.Click(app.GraphRowPoint(0));
             await app.WaitForIdleAsync();
             app.MoveToNeutral();
-            Assert.True(ReferenceEquals(app.FocusedElement, graph) && !app.FocusVisible, $"The click left the focus on {FocusFact(app)}.");
+            Assert.True(app.GraphHoldsFocus() && !app.FocusVisible, $"The click left the focus on {FocusFact(app)}.");
         }
 
         var closed = FirstTabsRepository(app.Session.Shell);
         app.PressKey(Key.W, RawInputModifiers.Control);
         await app.WaitForAsync(() => app.Session.Shell.Tabs.Count == 1, "the first tab to close");
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph), $"After Ctrl+W the focus is on {FocusFact(app)}, not the graph.");
+        Assert.True(app.GraphHoldsFocus(), $"After Ctrl+W the focus is on {FocusFact(app)}, not the graph.");
 
         await AssertLetGoAsync(app, closed);
     }
@@ -447,13 +447,13 @@ public sealed partial class KeyboardPassTests
         app.PressKey(Key.F10, RawInputModifiers.Shift);
         await app.WaitForAsync(() => app.IsMenuOpen, "the graph's menu");
         app.PressKey(Key.Escape);
-        await app.WaitForAsync(() => !app.IsMenuOpen && ReferenceEquals(app.FocusedElement, graph), "the menu to close, the graph focused");
+        await app.WaitForAsync(() => !app.IsMenuOpen && app.GraphHoldsFocus(), "the menu to close, the graph focused");
         app.Settle();
 
         var closed = CloseFirstTab(app.Session.Shell);
         await app.WaitForAsync(() => app.Session.Shell.Tabs.Count == 1, "the first tab to close");
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph), $"After the close the focus is on {FocusFact(app)}, not the graph.");
+        Assert.True(app.GraphHoldsFocus(), $"After the close the focus is on {FocusFact(app)}, not the graph.");
 
         await AssertLetGoAsync(app, closed);
     }
@@ -482,7 +482,7 @@ public sealed partial class KeyboardPassTests
         }
 
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph) && app.FocusVisible, $"After F5 the focus is on {FocusFact(app)}, not the framed graph.");
+        Assert.True(app.GraphHoldsFocus() && app.FocusVisible, $"After F5 the focus is on {FocusFact(app)}, not the framed graph.");
         Assert.Equal(1, FollowersOfLoss(graph));
     }
 

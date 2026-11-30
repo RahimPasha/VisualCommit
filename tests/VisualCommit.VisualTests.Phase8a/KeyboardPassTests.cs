@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Pages;
@@ -749,9 +750,9 @@ public sealed partial class KeyboardPassTests
 
     /// <summary>
     /// Ctrl+Tab from the graph, focused by the click on the working-changes row, nothing running: the
-    /// graph's control is shared by the tabs and keeps the focus, now showing the second tab's graph;
-    /// the first F6 then goes to the next region, the second tab's stage panel, on its first row's
-    /// own button with the keyboard's frame.
+    /// graph's control is shared by the tabs and keeps the focus in the graph, on the other cursor
+    /// (R4), now showing the second tab's graph; the first F6 then goes to the next region, the
+    /// second tab's stage panel, on its first row's own button with the keyboard's frame.
     /// </summary>
     [AvaloniaFact]
     public async Task Ctrl_Tab_from_the_graph_keeps_the_focus_on_the_graph_and_F6_then_goes_to_the_other_tabs_first_stage_row()
@@ -759,7 +760,7 @@ public sealed partial class KeyboardPassTests
         var facts = await CtrlTabFromAsync(app => app.WaitForAsync(() => app.FocusedAutomationId() == "GraphRows", $"the focus on the graph (it is on {app.DescribeFocus()})"));
 
         Assert.Equal(GraphFact, facts.Placed);
-        Assert.True(facts.SameAfterSwitch, "Another element than the graph has the focus after Ctrl+Tab.");
+        Assert.True(facts.MovedToTheOtherCursor, "The focus did not move to the graph's other row cursor after Ctrl+Tab (R4).");
         Assert.Equal(GraphFact, facts.AfterSwitch);
         Assert.Equal(ReadmesRowFact, facts.AfterF6);
     }
@@ -840,7 +841,10 @@ public sealed partial class KeyboardPassTests
     /// <summary>
     /// The focused element: "nothing", "the window", or its type, its own automation id, its name,
     /// the stage row and list it lies in, its region, and ", framed" when it shows the keyboard's
-    /// frame.
+    /// frame. The graph's focus is written in D474's shape (15.1.6): <see cref="GraphFact"/> for the
+    /// graph itself while it has no row and for its active row cursor while it has one, ", framed"
+    /// when that element shows the frame; in any other way <see cref="GraphFact"/> followed by
+    /// " in the wrong shape: " and the graph's own description of its focus.
     /// </summary>
     private static string FocusFact(ShellDriver app)
     {
@@ -850,6 +854,10 @@ public sealed partial class KeyboardPassTests
                 return NothingFact;
             case Window:
                 return "the window";
+            case CommitGraphControl graph:
+                return GraphFocusFact(app, graph);
+            case GraphRowCursor cursor:
+                return GraphFocusFact(app, cursor.Graph);
             case Control control:
                 var id = AutomationProperties.GetAutomationId(control);
                 var fact = $"{control.GetType().Name} {(string.IsNullOrEmpty(id) ? "(no id)" : id)} \"{AutomationProperties.GetName(control)}\"";
@@ -869,8 +877,18 @@ public sealed partial class KeyboardPassTests
         }
     }
 
-    /// <summary>Where the focus was put, whether that element is still in the window and has the focus after Ctrl+Tab, and the focus after Ctrl+Tab and after the first F6.</summary>
-    private sealed record TabSwitchFacts(string Placed, bool PlacedStillInWindow, bool SameAfterSwitch, string AfterSwitch, string AfterF6);
+    /// <summary>The focus in <paramref name="graph"/> as <see cref="FocusFact"/> writes it, in R1's shape.</summary>
+    private static string GraphFocusFact(ShellDriver app, CommitGraphControl graph) =>
+        ShellDriver.GraphFocusOf(graph) is GraphFocus.Graph or GraphFocus.Row
+            ? GraphFact + (app.FocusVisible ? ", framed" : string.Empty)
+            : $"{GraphFact} in the wrong shape: {ShellDriver.DescribeGraphFocus(graph)}";
+
+    /// <summary>
+    /// Where the focus was put, whether that element is still in the window and has the focus after
+    /// Ctrl+Tab, whether the focus moved from one of the graph's row cursors to its other one (R4),
+    /// and the focus after Ctrl+Tab and after the first F6.
+    /// </summary>
+    private sealed record TabSwitchFacts(string Placed, bool PlacedStillInWindow, bool SameAfterSwitch, string AfterSwitch, string AfterF6, bool MovedToTheOtherCursor);
 
     /// <summary>What a tab of <see cref="CtrlTabFromAsync"/> shows: its stage panel, or HEAD's commit, "Add calculator", in the details.</summary>
     private enum TabShows
@@ -916,11 +934,15 @@ public sealed partial class KeyboardPassTests
         app.Settle();
         var stillInWindow = placed?.IsAttachedToVisualTree() == true;
         var same = placed is not null && ReferenceEquals(app.FocusedElement, placed);
+        var movedToTheOtherCursor = placed is GraphRowCursor placedCursor
+            && app.FocusedElement is GraphRowCursor focusedCursor
+            && !ReferenceEquals(focusedCursor, placedCursor)
+            && ReferenceEquals(focusedCursor.Graph, placedCursor.Graph);
         var afterSwitch = FocusFact(app);
 
         app.PressF6();
         app.Settle();
-        return new TabSwitchFacts(placedFact, stillInWindow, same, afterSwitch, FocusFact(app));
+        return new TabSwitchFacts(placedFact, stillInWindow, same, afterSwitch, FocusFact(app), movedToTheOtherCursor);
     }
 
     /// <summary>The active tab shows <paramref name="shows"/>: its working-changes row clicked, or its first commit row, HEAD's, with its changed files; the app idle and the pointer at rest.</summary>
