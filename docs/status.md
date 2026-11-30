@@ -1186,6 +1186,20 @@ is "In progress" again since 2026-11-29.
   `spike-*.md`, `found-*.md`, `route-*.md`, `verdict.md`). The cold listener's facts skip unless
   `VISUALCOMMIT_COLD_LISTENER=1` is set, so that a pass on the old code does not fail in them; the
   package decides when they run in every pass.
+- *Under way: the package's design* (the workflow `phase8a-narrator-design`, run `wf_78e067bb-061`,
+  started on 2026-11-29 at 22:40; ten Opus agents; no product or test code is written in it). In the
+  worktree `C:/vc-wt/p8a-narrator`, which now holds the phase's head merged in (`8279eba`), an
+  architect writes the shared contracts and the split into work packages, three designers write the
+  rows, the announcements, and the proof with the walk-through's rewritten expected results, an
+  integrator writes them into the design as section 15 and into the report's part U, four
+  adversaries read it (Avalonia's focus and input; UI Automation and the announcements; what the
+  owner will hear, step by step; the tests, the packages and the project's rules), a fixer judges
+  and fixes every finding, and a fresh reader says whether a builder can start. The drafts are
+  outside the repository in `…/gate/narrator/design/`. The agents commit nothing: the lead reads the
+  diff of the two files (`docs/phase-8a-design.md`, `docs/test-reports/phase-8a.md`), settles the
+  open points and the proposed decisions (D475 and up), and commits. If the session ends first: the
+  workflow's result is in the session's task output, and the worktree's uncommitted diff is the
+  design as far as it got.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) The package's design is
   written as the design's section 15 from the prototypes and the runs, read by adversaries and
   fixed, and the lead reads it; with it the expected results that the route changes are rewritten in
