@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-27
+Last updated: 2026-11-29
 
 Remote: `origin` is https://github.com/RahimPasha/VisualCommit.git, a public repository. The local
 folder on the development machine is still named "Visual Git"; that has no effect on the build.
@@ -18,7 +18,7 @@ folder on the development machine is still named "Visual Git"; that has no effec
 | 6. Multi-repo and productivity | Done | `phase/6-multi-repo` | [phase-6](handoffs/phase-6.md) | [phase-6](test-reports/phase-6.md) |
 | 7a. Hosting foundation and GitHub | Done | `phase/7a-hosting-github` | [phase-7a](handoffs/phase-7a.md) | [phase-7a](test-reports/phase-7a.md) |
 | 7b. Azure DevOps and GitLab | Done | `phase/7b-hosting-azure-gitlab` | [phase-7b](handoffs/phase-7b.md) | [phase-7b](test-reports/phase-7b.md) |
-| 8a. Release readiness in the app | Blocked | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
+| 8a. Release readiness in the app | In progress | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
 | 8b. Packaging and public beta | Not started | `phase/8b-packaging-beta` | | |
 
 States: Not started, In progress, Blocked (cannot continue or close without the owner, or without
@@ -27,25 +27,30 @@ acceptance (whole gate passed, not yet merged), Done (merged).
 
 ## Current phase
 
-Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **Blocked** on
-`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`: the automated part
-of its gate passed on 2026-11-27, every picture was inspected, and the report, the closing docs and
-the cold-read check are in; three checks by hand of the gate need the owner ("Waiting on the owner",
-first bullet; "Next step"). It is the in-app half of the public release; 8b, the packaging, follows
-it. Phase 7b was accepted by the owner on 2026-11-08 and merged into `master` (merge commit
-`3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`),
-phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`),
-phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`),
-phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and
-phase 0 on 2026-10-06 (merge commit `b5f4723`).
+Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In progress** on
+`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`. The automated part
+of its gate passed on 2026-11-27 on `750eb33`, every picture was inspected, and the report, the
+closing docs and the cold-read check were in. On 2026-11-29 the owner made the first six steps of
+the Narrator walk-through, one of the gate's three checks by hand, and Narrator spoke no row of the
+commit graph: the fault D455 and D460 had named as the route's open risk. Its fix is code, so the
+state went from "Blocked" back to "In progress" that day; the route gets a new decision, the fix is
+built, the gate's passes run again on its commit, and the owner then makes the three checks by hand
+("Next step"). It is the in-app half of the public release; 8b, the packaging, follows it. Phase 7b
+was accepted by the owner on 2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate
+ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on
+2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on
+2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on
+2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on
+2026-10-06 (merge commit `b5f4723`).
 
-Gate commit: `750eb33`, the commit of the gate's real-window pass, which changes only
+Gate commit: none stands for acceptance at the moment. `750eb33` is the commit of the counted round
+of 2026-11-27: its real-window pass ran on it, and it changes only
 `tests/VisualCommit.RealWindowTests` after `0f9099a`, the commit its default run ran on (D246;
-design 13.1's ruling 116). The phase is set to "Awaiting acceptance" on it when the owner's checks
-by hand are in. When a phase is set to "Awaiting acceptance", this line names the commit that both
-passes of the gate ran on (or, by D246, the real-window pass's commit when it changes only
-`tests/VisualCommit.RealWindowTests` after the commit the default run ran on); "Phase N accepted"
-checks that nothing but docs changed after it.
+design 13.1's ruling 116). The fix of the screen reader's route changes the app, so both passes of
+the gate run again on the fix's commit, and this line then names that commit. When a phase is set to
+"Awaiting acceptance", this line names the commit that both passes of the gate ran on (or, by D246,
+the real-window pass's commit when it changes only `tests/VisualCommit.RealWindowTests` after the
+commit the default run ran on); "Phase N accepted" checks that nothing but docs changed after it.
 
 ### Progress
 
@@ -450,13 +455,17 @@ Gate:
   accepted, so nothing is corrected (ruling 112). The tokens were not made again: they serve until
   GitHub's expires on 2026-11-29 (Azure DevOps' and GitLab's on 2026-12-04), and the counted round's
   run must come before that.
-- [ ] 21. The visual test gate: D246's two runs of 8a's real-window checks on their own, the
-  owner present; `dotnet test` and the real-window pass on one commit; the list of pictures; the
-  live command on the counted round; every picture of both passes inspected, the changed earlier
-  ones against the references; the guide's site from the gate commit's `guide-site` artifact; the
-  checks by hand (the Narrator walk-through of 21 steps, D411 and D450; phase 6's System step,
-  D224; a second start from the lead's isolating start file); `docs/test-reports/phase-8a.md`
-  completed.
+- [ ] 21. The visual test gate: D246's two runs of 8a's real-window checks on their own, the owner
+  present; `dotnet test` and the real-window pass on one commit; the list of pictures; the live
+  command on the counted round; every picture of both passes inspected, the changed earlier ones
+  against the references; the guide's site from the gate commit's `guide-site` artifact; the checks
+  by hand (the Narrator walk-through of 21 steps, D411 and D450; phase 6's System step, D224; a
+  second start from the lead's isolating start file); `docs/test-reports/phase-8a.md` completed. The
+  counted round of 2026-11-27 passed on `750eb33` (ruling 116) and stands as a record. The owner's
+  first listen on 2026-11-29 (steps 1 to 6 of the walk-through) found Narrator silent on the graph's
+  rows, so this step is open again as a whole: after the fix both passes, the list of pictures, the
+  live command, the inspection and the guide's site are taken again on the fix's commit, and then
+  the three checks by hand ("Next step").
 
 Closing (CLAUDE.md's "Closing a phase"):
 
@@ -1114,39 +1123,57 @@ Test step for minutes again, read "Known issues" in the phase 0 handoff first.
 
 ### Next step
 
-**The owner's three checks by hand, then step 27.** Everything else of phase 8a's gate and close is
-done (2026-11-27), and the phase is "Blocked" on these alone:
+**The fix of the screen reader's route for the graph's rows (D460), built as a package; then the
+gate's passes again on its commit; then the owner's three checks by hand, and step 27.** The phase
+is "In progress" again since 2026-11-29.
 
-- *What stands.* The gate's counted round (design 13.1's rulings 115 and 116; the report's "Run"):
-  the default run on `0f9099a`, the real-window pass on `750eb33`, **the Gate commit**, the list of
-  pictures, the live command, every one of the 1,696 pictures inspected and 45 of CI's, the guide's
-  site, CI's run 46007767846 green in all six jobs. Only docs changed after `750eb33`. The report
-  (step 21 but for the three checks), architecture.md, plan.md and the handoff (steps 22 to 24), the
-  cold-read check (step 25) and CI's record (step 26) are in.
-- *What waits* ("Waiting on the owner", first bullet): the Narrator walk-through of 21 steps and
-  step 21a, a second start behind another window, and phase 6's System step, on the pass's Release
-  build of `750eb33`. Their start files are in `D:/Projects/Personal/phase8-work/gate/hand/` (its
-  `README.txt` says what each is), outside the repository; the steps and what to expect at each are
-  on the owner's page, https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, and in the report's part U
-  ("The Narrator walk-through by hand"). The owner pastes the page's summary into the chat.
-- *When the results are in* (a session told "Continue" does this): (1) write each result into the
-  report's "Checks by hand", in the three rows marked `[LEAD: the owner's results]`, with the words
-  heard where they differ from the expected ones, and the owner's answer on D246's two runs into the
-  report's "Run" ("Waiting on the owner"). (2) If each check is as expected: fill the marks `[LEAD:
-  …]` on the whole gate and on the checks by hand in `docs/handoffs/phase-8a.md` (two) and in
-  `docs/plan.md`'s phase 8a Outcome (three); tick step 21; then step 27: the state "Awaiting
-  acceptance" in the Phases table and under "Current phase", "Waiting on the owner" brought down to
-  what waits after the gate; commit, push, and tell the owner what passed and what needs their
-  decision. `git grep -n "\[LEAD" -- docs` then prints nothing. (3) If a check shows a fault of the
-  app, and silence where a row's name is expected is one (D460): its fix is code, built as a
-  package; the state goes to "In progress", and the gate's passes run again on the new commit, the
-  real-window pass alone when only that project changes (D246; CLAUDE.md's rule for a change after
-  the gate). The live command then runs on the new round too: GitHub's token serves until
-  2026-11-29.
+- *What the owner heard* (2026-11-29; the report's "Checks by hand", the Narrator row, has the
+  words): the window, the tab's button and the left panel were named, but on the graph Narrator said
+  "No item in view" where "Commit graph, list" was expected (step 2) and then nothing at all on
+  Down, Home, End, PageDown and Shift+Down (steps 3 to 6). The owner stopped there and asked for the
+  fix before listening again; steps 7 to 21a, the second start and phase 6's System step are not
+  made yet.
+- *Why* (D455, D460; design 9.9 item 1): the selected row is a live region below the graph's List,
+  and Avalonia makes a peer's UI Automation node only when a client reaches it. Narrator never reads
+  below the graph by itself, so nothing it hears is raised. Launch 13 of the real-window pass reads
+  the graph's first child before it listens, which is why it passed. The status bar's announcements,
+  the search's match, the row spoken after a click in the left panel and the first-run screen's
+  title rest on live regions too (D463 (3)) and are checked with the same fix, not left to a second
+  listen.
+- *Under way* (started on 2026-11-29): a workflow of Opus readers, read-only, on five questions (the
+  app's route as built and what a change touches; Avalonia 12.1.3's UI Automation bridge on Windows,
+  read from the shipped code; what Narrator speaks and how its speech can be read back; which of
+  steps 7 to 21a share the cause; how the fix is proven before the owner listens again, above all by
+  a listener that stays "cold", never reading below the graph, and fails on today's code), then
+  three designers with a route each (UI Automation's focus on the row; an announcement that needs no
+  node; a real focusable control) and a judge. Its files are outside the repository in
+  `D:/Projects/Personal/phase8-work/gate/narrator/`. Nothing of the app is changed yet.
+- *Then, in order:* (1) the lead decides the route: D474 in `docs/decisions.md` and ruling 117 in
+  design 13.1 (D435 and D455 name Avalonia's `[PrivateApi]` embedded-root focus event as the
+  fallback, "or another the build finds"); if the facts do not decide, a spike of an hour first. (2)
+  The expected results that the route changes are rewritten in the report's part U before the code,
+  each with its reason under "Changes to expected results". (3) The package on a `wip/p8a-…` branch
+  in a worktree: the cold listener and the other tests first, failing; the builder; readers; a
+  fixer; a final check; the lead reads and merges with `--no-ff`. No agent runs the real-window
+  project or starts the app. The merge's commit unticks steps 22 to 26 for what the fix changes in
+  the docs they wrote. (4) CI's run of the merge read and recorded. (5) The gate again on that
+  commit, alone on the laptop (ruling 115): the whole default run, a rest, the real-window pass (the
+  owner told), the list of pictures, the live command (the owner told), every changed picture
+  inspected, the guide's site if its pages change. (6) The report, architecture.md, plan.md, the
+  handoff, the guide's page on screen readers and the owner's page
+  (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new route. (7) The owner
+  makes the three checks by hand; their results go into the rows marked `[LEAD: the owner's
+  results]`, the other `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21
+  is ticked, and step 27 sets "Awaiting acceptance" with the new Gate commit.
+- *What the new round needs from the owner* ("Waiting on the owner", first bullet): GitHub's live
+  token expires on 2026-11-29, before the new round can run, so the live command of the new counted
+  round needs it made again (Azure DevOps' and GitLab's serve until 2026-12-04, and a round after
+  that day needs those too); and the owner at the machine for the real-window pass, told before it
+  starts.
 - *Nothing else of phase 8a is open, and phase 8b is not started unasked.* How the phase went, step
   by step, is the first of the Notes below; the gate's working files (the two rounds' logs,
-  pictures, batches and verdicts, the drafts' copies, the workflows' results) are outside the
-  repository in `D:/Projects/Personal/phase8-work/gate/`.
+  pictures, batches and verdicts, the drafts' copies, the workflows' results, the start files of the
+  checks by hand in `hand/`) are outside the repository in `D:/Projects/Personal/phase8-work/gate/`.
 
 Once a phase is running, this always names the single next thing to do and is kept accurate in
 every commit.
@@ -2604,11 +2631,24 @@ risks to watch.
 
 ## Waiting on the owner
 
-- **The gate's three checks by hand (asked on 2026-11-27, when the gate's automated part had
-  passed).** They are all that is left of step 21, and the phase is "Blocked" on them: it cannot be
-  set to "Awaiting acceptance" before them. (1) The Narrator walk-through, 21 steps and step 21a,
-  about 20 minutes: start `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`,
-  turn Narrator on (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
+- **The gate's three checks by hand: the first listen is in, and they are made again after the fix
+  (2026-11-29).** On 2026-11-29 the owner made steps 1 to 6 of the Narrator walk-through: Narrator
+  spoke no row of the commit graph (the report's "Checks by hand" has the words heard), and the
+  owner asked for the fix before listening again. Nothing is asked of the owner until the fix is
+  built and the gate's passes have run again on its commit ("Next step"); the lead then says so,
+  with what to expect at each step on the owner's page, brought up to the new route. Then all three
+  checks are made on the new build: the walk-through from step 1, the second start and phase 6's
+  System step, which have no answer yet. **For the new round, from the owner:** GitHub's live token
+  expires on 2026-11-29, before the new round can run; the live command of the new counted round
+  needs a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through
+  the Environment Variables dialog or the lead's script that reads it from the clipboard, never
+  typed in a shell and never pasted into a chat (Azure DevOps' and GitLab's serve until 2026-12-04).
+  What the bullet said when the checks were first asked, still the way to make them, but for the
+  build, which will be the new round's: They are all that is left of step 21, and the phase is
+  "Blocked" on them: it cannot be set to "Awaiting acceptance" before them. (1) The Narrator
+  walk-through, 21 steps and step 21a, about 20 minutes: start
+  `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
+  (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
   `narrator-walk-no-git.cmd` beside it. (2) A second start behind another window: start
   `D:/Projects/Personal/phase8-work/gate/hand/second-start/second-start.cmd` twice, the second time
   with another window in front; say what came to the front. (3) Phase 6's System step: in that app,
