@@ -812,8 +812,12 @@ public class GraphRowFocusShellTests
         AssertRow(back, RowWords(app, 0), selected: true);
         Assert.Same(rowPeer, back.Peer);
 
-        // A click on the working-changes row with the focus in the commit's details.
-        app.Find<Button>("FlatFilesButton").Focus();
+        // A click on the working-changes row with the focus in the commit's details, once they have
+        // loaded (their content shows only with the commit read, HasCommit).
+        var flat = app.Find<Button>("FlatFilesButton");
+        await app.WaitForAsync(() => flat.IsEffectivelyVisible, "the commit's details with their Flat button");
+        await app.WaitForIdleAsync();
+        flat.Focus();
         app.Settle();
         Assert.Equal("FlatFilesButton", app.FocusedAutomationId());
         mark = events.Count;
