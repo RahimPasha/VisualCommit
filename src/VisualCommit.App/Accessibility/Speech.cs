@@ -56,7 +56,9 @@ public static class Speech
     /// <see cref="AutomationProperties.LiveSettingProperty"/> equal to <see cref="LiveSettingFor"/>,
     /// set when the element is attached to a window's visual tree and again when that window's
     /// backend is made, replaced or dropped. It announces nothing itself. Set back to false, the
-    /// element is no longer followed and keeps the live setting it last had.
+    /// element is no longer followed, and one whose live setting this class has set is made Polite,
+    /// the answer without a backend: an element this class no longer follows is never left Off, since
+    /// a later drop of the backend would not reach it (15.1.3: never Off without a backend that works).
     /// </summary>
     public static readonly AttachedProperty<bool> LiveTextProperty =
         AvaloniaProperty.RegisterAttached<Control, bool>("LiveText", typeof(Speech));
@@ -386,6 +388,12 @@ public static class Speech
             control.AttachedToVisualTree -= OnLiveTextAttached;
             control.DetachedFromVisualTree -= OnLiveTextDetached;
             Leave(control, state);
+            if (state.Set)
+            {
+                // No longer followed, so no later drop reaches it: never left Off.
+                state.Set = false;
+                AutomationProperties.SetLiveSetting(control, AutomationLiveSetting.Polite);
+            }
         }
     }
 
@@ -422,6 +430,7 @@ public static class Speech
         }
 
         // Read after joining: a backend this read makes applies the rule to the list, this element in it.
+        state.Set = true;
         AutomationProperties.SetLiveSetting(control, LiveSettingFor(control));
     }
 
@@ -468,11 +477,14 @@ public static class Speech
         public EventHandler OnClosed { get; }
     }
 
-    /// <summary>A live element's state: whether it is followed, and the window whose list holds it.</summary>
+    /// <summary>A live element's state: whether it is followed, the window whose list holds it, and whether this class has set its live setting.</summary>
     private sealed class LiveText
     {
         public bool Followed { get; set; }
 
         public WindowSpeech? Window { get; set; }
+
+        /// <summary>This class has set the element's live setting since it was last made live (at a join, and through its window's list after it).</summary>
+        public bool Set { get; set; }
     }
 }

@@ -55,7 +55,8 @@ public sealed class SpeechSeamTests
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
             Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
 
-            // Asked again, still none: nothing was kept that a later use could not change.
+            // Asked again, still none. Whether the zero handle was kept as none or asked again cannot
+            // be told here (the class's remarks): the handle stays zero.
             Assert.False(Speech.IsAnnouncing(live));
         }
         finally
@@ -198,9 +199,7 @@ public sealed class SpeechSeamTests
 
                 // Disposed once, in a job at Background after that call, never inside it.
                 Assert.Empty(backend.Disposes);
-                RunJobs(stages, DispatcherPriority.Loaded);
-                Assert.Empty(backend.Disposes);
-                RunJobs(stages, DispatcherPriority.Background);
+                RunJobsByStages(stages);
                 Assert.Equal(["RunJobs(Background)"], backend.Disposes);
 
                 // The window counts as one without a backend from then on: its close disposes nothing more.
@@ -224,21 +223,32 @@ public sealed class SpeechSeamTests
         var window = ShowWindow(live);
         try
         {
-            var backend = new ScriptedSpeech(stages) { InCameToFront = scripted => scripted.IsBroken = true };
+            // The latch, and a marker job of the test's posted at Background inside the call, before
+            // Speech drops the backend: a dispose made in the posted job itself, or posted above
+            // Background, comes before the marker; one posted at Background comes after it.
+            const string AfterTheMarker = "a job at Background after the CameToFront job";
+            var backend = new ScriptedSpeech(stages)
+            {
+                InCameToFront = scripted =>
+                {
+                    scripted.IsBroken = true;
+                    Dispatcher.UIThread.Post(() => stages.Now = AfterTheMarker, DispatcherPriority.Background);
+                },
+            };
             Speech.UseBackend(window, backend);
             Dispatcher.UIThread.RunJobs();
 
             Activate(window);
-            Dispatcher.UIThread.RunJobs();
+            RunJobsByStages(stages);
 
             // Dropped by the job itself, not by a later read: the element is Polite and the backend
-            // disposed (its Background job ran in the same RunJobs) before Speech is asked anything.
-            Assert.Single(backend.CameToFronts);
+            // disposed, in a job of its own at Background, before Speech is asked anything.
+            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
-            Assert.Single(backend.Disposes);
+            Assert.Equal([AfterTheMarker], backend.Disposes);
             Assert.False(Speech.IsAnnouncing(live));
 
-            // The next activation calls no CameToFront: the handlers left with the backend.
+            // The next activation calls no CameToFront: the dropped backend gets nothing more.
             Activate(window);
             Dispatcher.UIThread.RunJobs();
             Assert.Single(backend.CameToFronts);
@@ -266,9 +276,7 @@ public sealed class SpeechSeamTests
 
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
             Assert.Empty(backend.Disposes);
-            RunJobs(stages, DispatcherPriority.Loaded);
-            Assert.Empty(backend.Disposes);
-            RunJobs(stages, DispatcherPriority.Background);
+            RunJobsByStages(stages);
             Assert.Equal(["RunJobs(Background)"], backend.Disposes);
             Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
             Assert.Single(backend.Announces);
@@ -310,12 +318,11 @@ public sealed class SpeechSeamTests
 
                 Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
                 Assert.Empty(backend.Disposes);
-                RunJobs(stages, DispatcherPriority.Loaded);
-                Assert.Empty(backend.Disposes);
-                RunJobs(stages, DispatcherPriority.Background);
+                RunJobsByStages(stages);
                 Assert.Equal(["RunJobs(Background)"], backend.Disposes);
                 Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
                 Assert.Empty(backend.Announces);
+                Assert.Equal(0, backend.ClientsAreListeningReads);
             }
             finally
             {
@@ -366,8 +373,11 @@ public sealed class SpeechSeamTests
             Assert.Empty(backend.CameToFronts);
 
             // Nothing in Avalonia 12.1.3 tells a job its own priority: the stage of each RunJobs is
-            // what tells the call came after the Loaded rounds, in a job at Background.
+            // what tells the call came after the Loaded rounds, in a job at Background, not at
+            // Default or Input, which lie between the two.
             RunJobs(stages, DispatcherPriority.Loaded);
+            Assert.Empty(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Input);
             Assert.Empty(backend.CameToFronts);
             RunJobs(stages, DispatcherPriority.Background);
             Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
@@ -376,6 +386,8 @@ public sealed class SpeechSeamTests
             Activate(window);
             Assert.Single(backend.CameToFronts);
             RunJobs(stages, DispatcherPriority.Loaded);
+            Assert.Single(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Input);
             Assert.Single(backend.CameToFronts);
             RunJobs(stages, DispatcherPriority.Background);
             Assert.Equal(["RunJobs(Background)", "RunJobs(Background)"], backend.CameToFronts);
@@ -432,11 +444,138 @@ public sealed class SpeechSeamTests
             Assert.Empty(first.Announces);
             Assert.Single(second.Announces);
 
+            // Three UseBackend calls attached the window's handlers once: one job per activation.
+            Activate(window);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(second.CameToFronts);
+            Assert.Empty(first.CameToFronts);
+
             Speech.UseBackend(window, null);
             Assert.Single(second.Disposes);
             Dispatcher.UIThread.RunJobs();
             Assert.Single(first.Disposes);
             Assert.Single(second.Disposes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_backend_that_latches_inside_its_ClientsAreListening_read_is_dropped_after_that_read_and_IsListening_is_false()
+    {
+        // 15.3.4, path 4: the raiser's ClientsAreListening throws inside Speech.IsListening's read.
+        var stages = new Stages();
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        try
+        {
+            var backend = new ScriptedSpeech(stages) { InClientsAreListening = scripted => scripted.IsBroken = true };
+            Speech.UseBackend(window, backend);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
+
+            // The backend answers true, and has latched in that read.
+            Assert.False(Speech.IsListening(live));
+            Assert.Equal(1, backend.ClientsAreListeningReads);
+
+            // Dropped after that read: Polite at once, disposed once in a job at Background.
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+            Assert.Empty(backend.Disposes);
+            RunJobsByStages(stages);
+            Assert.Equal(["RunJobs(Background)"], backend.Disposes);
+            Assert.False(Speech.IsAnnouncing(live));
+            Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
+            Assert.Empty(backend.Announces);
+            Assert.Equal(1, backend.ClientsAreListeningReads);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void An_activations_job_calls_nothing_when_its_backend_is_dropped_or_replaced_before_it_runs()
+    {
+        foreach (var way in new[] { "Refused", "broken read", "replaced" })
+        {
+            // Each in a window of its own: the activation first, then, in the same turn, before any
+            // of its jobs runs, the backend leaves the window.
+            var stages = new Stages();
+            var live = LiveElement();
+            var window = ShowWindow(live);
+            try
+            {
+                var backend = new ScriptedSpeech(stages) { NextOutcome = SpeechOutcome.Refused };
+                var other = new ScriptedSpeech(stages);
+                Speech.UseBackend(window, backend);
+                Dispatcher.UIThread.RunJobs();
+
+                Activate(window);
+                switch (way)
+                {
+                    case "Refused":
+                        Assert.Equal(SpeechOutcome.Refused, Speech.Announce(live, Request));
+                        break;
+                    case "broken read":
+                        backend.IsBroken = true;
+                        Assert.False(Speech.IsAnnouncing(live));
+                        break;
+                    default:
+                        Speech.UseBackend(window, other);
+                        Assert.Equal(["the test"], backend.Disposes);
+                        break;
+                }
+
+                Dispatcher.UIThread.RunJobs();
+
+                // The job found its backend gone: no call into a backend that has left (and is
+                // disposed by now), and none into the one that took its place, which came after.
+                Assert.Empty(backend.CameToFronts);
+                Assert.Empty(other.CameToFronts);
+                Assert.Single(backend.Disposes);
+
+                // The next activation reaches the window's backend now, once, if it has one.
+                Activate(window);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Empty(backend.CameToFronts);
+                Assert.Equal(way == "replaced" ? 1 : 0, other.CameToFronts.Count);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_live_element_no_longer_live_is_Polite_and_no_longer_follows_its_windows_backend()
+    {
+        // 15.1.3: an element is never Off without a backend that works; once Speech no longer
+        // follows an element, no later drop would reach it.
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        try
+        {
+            RecordingSpeech.On(window);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
+
+            Speech.SetLiveText(live, false);
+            Assert.False(Speech.GetLiveText(live));
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+
+            // No longer in the window's list: neither a drop nor a new backend changes it.
+            Speech.UseBackend(window, null);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+            RecordingSpeech.On(window);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+
+            // Made live again, it follows the rule again.
+            Speech.SetLiveText(live, true);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
+            Speech.UseBackend(window, null);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
         }
         finally
         {
@@ -588,6 +727,19 @@ public sealed class SpeechSeamTests
         }
     }
 
+    /// <summary>
+    /// Runs the dispatcher's jobs in three stages, <c>RunJobs(Loaded)</c>, <c>RunJobs(Input)</c> and
+    /// <c>RunJobs(Background)</c>: a job at Default or Input, which lie between Loaded and Background
+    /// (Avalonia 12.1.3's <c>DispatcherPriority</c>: Loaded +1, Default 0, Input −1, Background −2),
+    /// runs in the second, so that a call recorded in the third came in a job at Background.
+    /// </summary>
+    private static void RunJobsByStages(Stages stages)
+    {
+        RunJobs(stages, DispatcherPriority.Loaded);
+        RunJobs(stages, DispatcherPriority.Input);
+        RunJobs(stages, DispatcherPriority.Background);
+    }
+
     /// <summary>Runs the dispatcher's jobs at <paramref name="priority"/> and above, with the stage named after it.</summary>
     private static void RunJobs(Stages stages, DispatcherPriority priority)
     {
@@ -628,9 +780,10 @@ public sealed class SpeechSeamTests
 
     /// <summary>
     /// A backend whose next outcome and whose <see cref="IsBroken"/> are settable, also from inside its
-    /// <see cref="Announce"/> and <see cref="CameToFront"/>, and which keeps, for each of its
-    /// <see cref="Announce"/>, <see cref="CameToFront"/> and <see cref="Dispose"/> calls, the stage it
-    /// came in.
+    /// <see cref="Announce"/>, <see cref="CameToFront"/> and <see cref="ClientsAreListening"/> read,
+    /// and which keeps, for each of its <see cref="Announce"/>, <see cref="CameToFront"/> and
+    /// <see cref="Dispose"/> calls, the stage it came in, and counts its
+    /// <see cref="ClientsAreListening"/> reads.
     /// </summary>
     private sealed class ScriptedSpeech(Stages stages) : ISpeechBackend
     {
@@ -638,11 +791,24 @@ public sealed class SpeechSeamTests
 
         public bool IsBroken { get; set; }
 
-        public bool ClientsAreListening { get; set; } = true;
+        /// <summary>True; a read runs <see cref="InClientsAreListening"/> first.</summary>
+        public bool ClientsAreListening
+        {
+            get
+            {
+                ClientsAreListeningReads++;
+                InClientsAreListening?.Invoke(this);
+                return true;
+            }
+        }
+
+        public int ClientsAreListeningReads { get; private set; }
 
         public Action<ScriptedSpeech>? InAnnounce { get; init; }
 
         public Action<ScriptedSpeech>? InCameToFront { get; init; }
+
+        public Action<ScriptedSpeech>? InClientsAreListening { get; init; }
 
         public List<string> Announces { get; } = [];
 
