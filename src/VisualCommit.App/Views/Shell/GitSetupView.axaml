@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:VisualCommit.App.Controls"
              xmlns:gs="using:VisualCommit.App.ViewModels.GitSetup"
+             xmlns:acc="using:VisualCommit.App.Accessibility"
              x:Class="VisualCommit.App.Views.Shell.GitSetupView"
              x:DataType="gs:GitSetupViewModel"
              Focusable="False"
@@ -19,19 +20,22 @@
        body. Tokens only. -->
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="24" MaxWidth="520" VerticalAlignment="Center" Spacing="8">
-      <!-- The title and the error line are polite live regions (D435), and nothing else here: a
-           reader that has read the screen hears the title of a state a search ends on, and one that
-           has reached the error line while Choose checks hears the refusal. The error line shows
-           with its "Checking…", which therefore reaches no reader as it comes. So the buttons that
-           get the focus back after these outcomes are described by them (D463): Choose by the
-           error line, Check again by the title, which a reader hears with the focus. -->
+      <!-- Where the window announces (D474 (2)), the view tells a screen reader the screen's title
+           and body as it comes to show, a new title and each new text of the error line, and the
+           two are no live regions. Without that the title and the error line are polite live
+           regions (D435), and nothing else here: a reader that has read the screen hears the title
+           of a state a search ends on, and one that has reached the error line while Choose checks
+           hears the refusal. The error line shows with its "Checking…", which therefore reaches no
+           reader as it comes. So the buttons that get the focus back after these outcomes are
+           described by them (D463): Choose by the error line, Check again by the title, which a
+           reader hears with the focus. -->
       <TextBlock Name="GitSetupTitle"
                  Text="{Binding Title}"
                  FontSize="16" FontWeight="SemiBold"
                  TextWrapping="Wrap" TextAlignment="Center"
                  HorizontalAlignment="Center"
                  AutomationProperties.AutomationId="GitSetupTitle"
-                 AutomationProperties.LiveSetting="Polite" />
+                 acc:Speech.LiveText="True" />
       <TextBlock Name="GitSetupBody"
                  Classes="secondary"
                  Text="{Binding Body}"
@@ -177,7 +181,7 @@
                        TextWrapping="Wrap" TextAlignment="Center"
                        HorizontalAlignment="Center"
                        AutomationProperties.AutomationId="GitSetupError"
-                       AutomationProperties.LiveSetting="Polite" />
+                       acc:Speech.LiveText="True" />
 
       <!-- The links: git-scm.com's other ways (macOS, Linux), then the user guide's page; they wrap on a narrow window. -->
       <WrapPanel Name="GitSetupLinks" HorizontalAlignment="Center" ItemsAlignment="Center" ItemSpacing="8" LineSpacing="4">

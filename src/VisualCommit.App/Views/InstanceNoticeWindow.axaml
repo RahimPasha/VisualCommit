@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VisualCommit.App.ViewModels"
         xmlns:controls="using:VisualCommit.App.Controls"
+        xmlns:acc="using:VisualCommit.App.Accessibility"
         x:Class="VisualCommit.App.Views.InstanceNoticeWindow"
         x:DataType="vm:InstanceNoticeViewModel"
         Title="{x:Static vm:InstanceNoticeTexts.Title}"
@@ -46,16 +47,18 @@
                  Classes="dialogText"
                  Text="{Binding IfNoWindow}"
                  AutomationProperties.AutomationId="InstanceNoticeIfNoWindow" />
-      <!-- A polite live region (D435). It shows with its text after the first unanswered try, before
-           a screen reader can have reached it, so a reader is not told of the words as they come:
-           Try again, which gets the focus back then, is described by them (D463), and a reader
-           hears them with the focus. -->
+      <!-- Where the window announces (D474 (2)), the window tells a screen reader the status as it
+           shows, after Try again has the focus back, and the status is no live region. Without that
+           it is a polite live region (D435): it shows with its text after the first unanswered try,
+           before a screen reader can have reached it, so a reader is not told of the words as they
+           come. Try again, which gets the focus back then, is described by them (D463), and a
+           reader hears them with the focus. -->
       <TextBlock Name="InstanceNoticeStatus"
                  Classes="dialogWarning"
                  Text="{Binding StatusLine}"
                  IsVisible="{Binding ShowsStatus}"
                  AutomationProperties.AutomationId="InstanceNoticeStatus"
-                 AutomationProperties.LiveSetting="Polite" />
+                 acc:Speech.LiveText="True" />
       <StackPanel Classes="dialogButtons">
         <Button Name="InstanceNoticeClose"
                 Theme="{StaticResource VcActionButton}"
