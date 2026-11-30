@@ -469,23 +469,33 @@ Gate:
 
 Closing (CLAUDE.md's "Closing a phase"):
 
-- [x] 22. `docs/architecture.md` describes what is built (`ec731cf`).
-- [x] 23. `docs/plan.md`: what 8a did not deliver moved to the phase that owns it, the risks updated
+- [ ] 22. `docs/architecture.md` describes what is built (`ec731cf`). Open again since the fix's
+  first merge of product code (`7db9a00`, 2026-11-30): the graph's automation, the announcement seam
+  and its Windows backend, the live setting's rule, `VISUALCOMMIT_SPEECH` and the cold listener are
+  written when the packages are merged (design 15.6).
+- [ ] 23. `docs/plan.md`: what 8a did not deliver moved to the phase that owns it, the risks updated
   (`ec731cf`). Three marks, `[LEAD: …]`, wait in its phase 8a Outcome for the checks by hand and the
-  gate's last word.
-- [x] 24. `docs/handoffs/phase-8a.md` written from the template (`ec731cf`). Five marks, `[LEAD:
+  gate's last word. Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30):
+  the screen readers' risk and the limits ruling 118 accepts go in when the packages are merged
+  (design 15.6).
+- [ ] 24. `docs/handoffs/phase-8a.md` written from the template (`ec731cf`). Five marks, `[LEAD:
   …]`, wait in it for the owner's checks by hand, the cold-read check, the gate's last word and the
-  merge.
-- [x] 25. The cold-read check, and its gaps fixed (2026-11-27). Three fresh Opus readers with the
+  merge. Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the route,
+  its known issues and the prototype branches go in when the packages are merged (design 15.6).
+- [ ] 25. The cold-read check, and its gaps fixed (2026-11-27). Three fresh Opus readers with the
   repository alone: a session on the Windows machine told "Start phase 8b", a cloud session told the
   same, and a session told "Phase 8a accepted". They hit 63 gaps
   (`D:/Projects/Personal/phase8-work/gate/cold-read-result.json`); each is fixed in the docs or left
   with its reason (the handoff's "The cold-read check"). Among them: this file's "Next step" had
   grown into the phase's chronicle; a start file's path in "Waiting on the owner" was misspelt; the
   research's recommendations for phase 8b's questions lay outside the repository alone, and are now
-  in `docs/phase-8b-questions.md`; the two templates lacked "Checks by hand" and "Naming".
-- [x] 26. The CI run of the gate's commit read and recorded here, with each job's result:
-  46007767846 on `750eb33`, success in all six jobs at its first attempt (the CI section).
+  in `docs/phase-8b-questions.md`; the two templates lacked "Checks by hand" and "Naming". Open
+  again since the fix's first merge of product code (`7db9a00`, 2026-11-30): made again, on the docs
+  the fix changes, when they are written.
+- [ ] 26. The CI run of the gate's commit read and recorded here, with each job's result:
+  46007767846 on `750eb33`, success in all six jobs at its first attempt (the CI section). Open
+  again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the new Gate commit's
+  run is read and recorded when the gate has run again.
 - [ ] 27. This file: links to the handoff and the report, the "Gate commit", what waits on the
   owner, and the state "Awaiting acceptance" or "Blocked"; the owner told what passed, what did not
   and what needs a decision. Done on 2026-11-27 in its "Blocked" form (the links, the Gate commit,
@@ -501,6 +511,18 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46405340006](https://github.com/RahimPasha/VisualCommit/actions/runs/46405340006), for `20a3f28`
+  (the narrator package's design merged at `e4cfdfa`, which brought the cold listener's four files
+  in `tests/VisualCommit.RealWindowTests`; no product code and no default test changed): **success
+  in all six jobs**, at its first attempt, 42 min 14 s. `windows-latest`: 8,936 tests, 8,929 passed,
+  7 skipped, Test step 36 min 57 s of 70 (it also builds the real-window project, the listener's
+  files among them). `macos-latest`: 8,933 tests, 8,930 passed, 3 skipped, Test step 39 min 48 s.
+  `ubuntu-latest`: 8,933 tests, 8,929 passed, 4 skipped, Test step 6 min 31 s. The floor's job (git
+  2.34.1): 8,933 tests, 8,926 passed, 7 skipped, Test step 8 min 27 s; the two containers 8,933
+  tests with 7 skipped each, Test steps 6 min 55 s with Microsoft's installer and 7 min 37 s with
+  Ubuntu's packages, the Secret Service's test passed in both; the Windows and macOS keychain steps
+  passed. The same tests as the Gate commit's run. The push changed nothing the guide's workflow
+  watches, so it started none.
 - [46007767846](https://github.com/RahimPasha/VisualCommit/actions/runs/46007767846), for `750eb33`
   (the real-window harness's wait that takes a failed look as "not yet", test code in
   `tests/VisualCommit.RealWindowTests` alone; **the Gate commit**): **success in all six jobs**, at
@@ -1231,30 +1253,37 @@ is "In progress" again since 2026-11-29.
   came the cold listener's two commits, four new files in `tests/VisualCommit.RealWindowTests` whose
   facts skip unless `VISUALCOMMIT_COLD_LISTENER=1` is set. No product code and no default test
   changed. CI's run of that push is read and recorded in the CI section when it ends.
-- *Under way: the contract commit* (design 15.1.9 and 15.5.2; the lead's). The shared types and
-  seams that `rows` and `speech` both build on, with no change of behaviour and no changed picture:
-  the announcement seam (`Speech`, `ISpeechBackend`, `SpeechRequest`, a Windows backend that still
-  returns none), the row cursor's class and the graph's five members for the row's focus as they are
-  today, `AppSession`'s and the notice's `Speech.Configure`, the tests' helpers
-  (`ShellDriver.Phase8a.RowFocus.cs`, `FocusEventRecorder`, `RecordingSpeech`),
-  `VISUALCOMMIT_SPEECH` removed from every test process, `SpeechSeamTests` and `AvaloniaPinTests`.
-  It is built in a worktree, `C:/vc-wt/p8a-contract` on `wip/p8a-contract`, and not in the main
-  checkout as 15.1.9 says: D: has 3.6 GB free, and the main checkout's Release build is the one the
-  owner's start files point to until the new round. A builder, two readers, a fixer and a final
-  check (Opus); the lead then runs 15.1.9's classes, builds the real-window and the guide's projects
-  in Release there, merges with `--no-ff`, pushes and reads CI's six jobs, and only then branches
-  `rows` and `speech`.
+- *The contract commit is merged* (2026-11-30; design 15.1.9's "As built" and ruling 119 have the
+  detail). Built in the worktree `C:/vc-wt/p8a-contract` on `wip/p8a-contract` by a builder, read by
+  three readers (thirteen findings, all minor, each mended or answered), checked by a fresh reader,
+  one more point mended after it; six commits, `2df9306` to `e8185d8`. The lead read the diff of
+  `src/`, ran its ten classes there, each alone (111 tests, none failed; `SpeechSeamTests` 19),
+  built the real-window and the guide's projects in Release with no warning, and merged it as
+  `7db9a00` (`--no-ff`). It changes no behaviour and no picture: the Windows maker still gives no
+  backend, no view uses the live-text property yet, and the row's cursors are no children of the
+  graph yet. CI's run of its push is read and recorded when it ends; `rows` and `speech` branched
+  from it at once (ruling 119).
+- *Under way: `rows` and `speech`, side by side* (two workflows, Opus agents; no agent runs the
+  real-window project or starts the app). `rows`, the row's keyboard focus (design 15.2, 15.5.3), in
+  `C:/vc-wt/p8a-rows` on `wip/p8a-rows`; `speech`, the announcements and the Windows backend (design
+  15.3, 15.5.4), in `C:/vc-wt/p8a-speech` on `wip/p8a-speech`; both from `7db9a00`. Each writes its
+  tests first and commits them failing, builds the product code, is read by four adversaries, mended
+  by a fixer and checked by a fresh reader, up to three rounds. The agents commit on their branch
+  and push nothing: the lead reads each result and each diff, runs the package's classes, merges
+  with `--no-ff`, changes the guide's page as ruling 118 says, runs the lagged list once for both
+  merges (ruling 119), pushes and reads CI. If the session ends first: each worktree's branch holds
+  the work as far as it was committed, and the workflows' results are in the session's task outputs.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
-  design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3) The
-  contract commit, under way (the bullet above). (4) `rows` (the row's keyboard focus;
-  `wip/p8a-rows` in `C:/vc-wt/p8a-rows`) and `speech` (the announcements and the Windows backend;
-  `wip/p8a-speech` in `C:/vc-wt/p8a-speech`), built side by side, since they share no file: each
-  writes its tests first, failing on the contract commit, then a builder, readers, a fixer and a
-  final check; the lead reads and merges each with `--no-ff` after its classes and 0.4's lagged list
-  with 15.6's additions, changes the guide's page at each merge (ruling 118, N-9), pushes and reads
-  CI. (5) `proof` (`wip/p8a-proof` in `C:/vc-wt/p8a-proof`) after both merges: the cold listener in
-  every pass with its nine facts, launch 13, the real window's "the focus is in the graph", part U's
-  U4. Then the lead's runs on the merged build, the owner told just before each:
+  design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
+  done: the contract commit (`7db9a00`). (4) Under way (the bullet above): `rows` (the row's
+  keyboard focus; `wip/p8a-rows` in `C:/vc-wt/p8a-rows`) and `speech` (the announcements and the
+  Windows backend; `wip/p8a-speech` in `C:/vc-wt/p8a-speech`), built side by side, since they share
+  no file: each writes its tests first, failing on the contract commit, then a builder, readers, a
+  fixer and a final check; the lead reads and merges each with `--no-ff` after its classes and 0.4's
+  lagged list with 15.6's additions, changes the guide's page at each merge (ruling 118, N-9),
+  pushes and reads CI. (5) `proof` (`wip/p8a-proof` in `C:/vc-wt/p8a-proof`) after both merges: the
+  cold listener in every pass with its nine facts, launch 13, the real window's "the focus is in the
+  graph", part U's U4. Then the lead's runs on the merged build, the owner told just before each:
   `Phase8aColdListener` whole (all nine facts must hold; its run.txt kept beside the base run's),
   `--filter-class "*Phase8aRealWindowPass"`, `"*Phase5RealWindowPass"` and
   `"*Phase6RealWindowPass"`. No agent runs the real-window project or starts the app. The merges

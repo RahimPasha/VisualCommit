@@ -8093,6 +8093,51 @@ listen, the gate).
   and again on 2026-11-30 and not answered yet, and it blocks nothing; without it the hand-off names
   the five unknowns step by step, and the owner's listen with the speech recap is the first hearing.
 
+**The contract commit as built, and the packages branched from its merge at once (the lead,
+2026-11-30).** 119. The contract of the narrator package (15.1.9) was built by one builder, read by
+three readers through three lenses (the contract against what rows, speech and proof call;
+`Speech`'s rules and the unchanged behaviour; the tests, the harness and the other platforms),
+mended by a fixer and checked by a fresh reader, who found it ready. The readers' thirteen findings
+were all minor, two of them found twice; every one was mended or answered, and one of the final
+reader's three was mended after it. The lead read the diff of `src/`, ran the classes and the two
+Release builds in the worktree and merged it as `7db9a00`. 15.1.9's "As built" says where the code
+differs from section 15's words.
+
+- *In a worktree, not the main checkout.* 15.1.9 gave the contract to the main checkout. It was
+  built in `C:/vc-wt/p8a-contract` on `wip/p8a-contract` and merged with `--no-ff`: D: had 3.6 GB
+  free, and the main checkout's Release build is the one the owner's start files point to until the
+  new round, which 15.1.9's Release builds of the real-window and the guide's projects would have
+  replaced.
+- *What the readers found that changed the code.* A `LiveText` element set back to false could stay
+  Off after its backend was dropped: it is made Polite. The notice's log, made at once, deleted the
+  log folder's old files while writing nothing: it is made at its first line. Four rules of `Speech`
+  were held by no fact (a backend that latches inside the read of `ClientsAreListening`; an
+  activation's job dropped when its backend was dropped or replaced; the handlers attached once; a
+  job at Background told from one at Default or Input): each has a fact that fails when the rule is
+  broken, proven by breaking `Speech.cs` one rule at a time and restoring it. A backend broken
+  already when it comes into its window made the elements Off until the next read: it is dropped at
+  once. `DescribeGraphFocus` named the selection, not the exposed row. `StartEmptyAsync` took no
+  backend, which speech's first-run facts need at the start.
+- *Accepted as they are.* `Speech` catches nothing a backend throws: the design gives that duty to
+  the backend, and speech's builder is told (15.1.9's "As built", (8)). The zero-handle rule, the
+  notice's `Configure` and two rounds at `Loaded` against one are held by no test, as 15.1.9
+  foresaw: no headless window has a handle, the notice runs only under the desktop lifetime, and
+  nothing in Avalonia tells a job its own priority. `SpeechSeamTests`' fact on a recorder given to
+  the start asserts an exact list of requests after a start with git found: if speech makes such a
+  start announce anything, that assertion is rewritten at speech's merge.
+- *The packages branch at once.* 15.1.9 said the lead reads CI's six jobs on the contract and only
+  then branches `rows` and `speech`. They branched from the merge before that run had ended: the
+  contract holds no platform call, its classes are headless and ran on Windows, a CI run takes about
+  45 minutes, and both packages begin with their tests. The run is read as soon as it ends and
+  recorded in `docs/status.md`; a failure there is mended on the phase branch and merged into both
+  package branches before their product code is built on.
+- *One lagged run for rows' and speech's merges.* 15.6 runs the lagged list at rows', speech's and
+  proof's merges. rows and speech are built side by side and share no file; when both are ready with
+  no builder at work, the lead merges one after the other, each after its own classes, and runs the
+  lagged list once on the result, which serves both merges. If one is merged while the other is
+  still being built, the list runs at that merge only while its builder runs no process (0.4), and
+  again at the second.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -10250,6 +10295,51 @@ The lead then runs `SpeechSeamTests`, `AvaloniaPinTests`, `GitIsolationTests`,
 `GitSetupShellTests` and `InstanceNoticeLiveRegionTests`, builds
 `tests/VisualCommit.RealWindowTests` and `tests/VisualCommit.GuideShots` in Release, pushes, reads
 CI's six jobs, and only then branches `rows` and `speech` from it.
+
+**As built (the lead, 2026-11-30; 13.1's ruling 119).** Built in a worktree, `C:/vc-wt/p8a-contract`
+on `wip/p8a-contract`, and merged into the phase branch as `7db9a00` (`--no-ff`; six commits,
+`2df9306` to `e8185d8`), not in the main checkout: D: had 3.6 GB free, and the main checkout's
+Release build was the one the owner's start files pointed to. Where the code differs from the words
+above and from 15.1.1 to 15.1.8: (1) the two cursors are made at their first read
+(`CommitGraphControl.RowFocus.cs`), not in the constructor, whose file is not on this list; rows
+makes them in the constructor when it adds them as children (15.2.1). (2) `App.ShowNotice` gives
+`Speech` a log made at its first line (`LogMadeAtFirstWrite`, private, in `App.axaml.cs`), not a
+`FileAppLog` made at once: a `FileAppLog` deletes the folder's old log files when it is made, and
+the notice, which writes nothing without the variable or a backend, must leave the folder as it was.
+(3) `Speech.LiveText` set back to false on an element whose live setting `Speech` had set makes that
+element Polite, and no backend of its window changes it after that; 15.1.5 did not cover the case,
+and an element no longer followed could have stayed Off after its backend was dropped. (4) A backend
+that is broken already when it comes into its window, by `UseBackend` or from `TryMake`, is dropped
+at once, before the rule is applied, so that no element is Off for the time until the next read. (5)
+An activation's posted job is dropped also when its backend was replaced before it ran, not only
+when it was dropped or the window closed; the window's handlers stay attached across a replacement,
+attached once. (6) `Speech.Announce` answers `Empty` for an empty or white text before it looks for
+a backend. (7) `Speech`'s members check the UI thread (`VerifyAccess`), but `Configure`. (8)
+`Speech` catches nothing a backend throws: speech's `RuledSpeechBackend` keeps
+`ClientsAreListening`, `IsBroken`, `Announce`, `CameToFront` and `Dispose` free of exceptions
+(15.3.4). (9) `AvaloniaPinTests` accepts `12.1.3` alone or followed by `+` or `-`, so that `12.1.30`
+fails, and its message adds the version found. (10) `SpeechSeamTests` has 19 facts; its stage checks
+run the jobs at Loaded, then at Input, then at Background, so that a job posted at Default or Input
+cannot pass for one at Background, and a marker job shows a dropped backend's dispose to be a job of
+its own; `RecordingSpeech` has an `IsDisposed` beside 15.1.6's members; `DescribeGraphFocus` names
+the row the graph exposes, the focus row of a multi-selection and, once rows has landed, the entry
+row. Outside this list, on purpose:
+`tests/VisualCommit.VisualTests.Phase8a/Phase8aChecks.Support.cs` (`StartEmptyAsync` gains
+`ISpeechBackend? speech = null`, last, for 15.3.6's `GitSetupSpeechTests`, which must hear G1 from
+the start) with one fact in `Phase8aSupportTests.cs`, and the new
+`tests/VisualCommit.App.Tests/GraphFocusDescriptionTests.cs` (one fact). The TabState overload of
+`StartWithTabs` and `StartWithWorkspace` take no `speech` (a second optional parameter there would
+make `StartWithTabs(path, [null], speech: x)` ambiguous): a test that needs a dashboard tab,
+`StatusBarSpeechTests`' facts 2 and 7 among them, starts through one of them and calls
+`RecordSpeech()` after the start, at which nothing is announced. Held by no test, as foreseen: the
+zero-handle rule, the notice's `Configure`, and two rounds at `Loaded` against one. The lead's runs
+in the worktree on `e8185d8`: the root build with no warning; `SpeechSeamTests` 19,
+`AvaloniaPinTests` 1, `GraphFocusDescriptionTests` 1, `CommitGraphControlAutomationTests` 22,
+`StatusBarTests` 15, `AppSessionTests` 13, `GitIsolationTests` 16, `GitSetupShellTests` 15,
+`InstanceNoticeLiveRegionTests` 1 and `Phase8aSupportTests` 8, each class alone, none failed;
+`tests/VisualCommit.RealWindowTests` and `tests/VisualCommit.GuideShots` built in Release with no
+warning. `rows` and `speech` branched from the merge at once, before CI's run of its push had ended
+(ruling 119).
 
 ### 15.2 rows: the row's keyboard focus (D474 (1); 15.1.1, 15.1.2)
 
@@ -12986,7 +13076,11 @@ diffs against `461515f` and the search of `8279eba`):
 #### 15.5.2 contract
 
 Files: 15.1.9's list. **Done when:** 15.1.9's runs pass; CI green in its six jobs; nothing in any
-picture or test changed.
+picture or test changed. As built (15.1.9's "As built"; ruling 119): three files beyond the list,
+`Phase8aChecks.Support.cs` and `Phase8aSupportTests.cs` in 8a's project and the new
+`GraphFocusDescriptionTests.cs` in App.Tests; the classes passed and both Release builds were made
+in the worktree before the merge, `7db9a00`; CI's run of the merge's push is recorded in
+`docs/status.md`'s CI section.
 
 #### 15.5.3 rows
 
