@@ -908,8 +908,8 @@ those the lead read for ruling 114. The counted round's inspection (D247; 07:20 
 inspectors, CI's batch among them, judged every picture against the first round's: all 1,696 passed,
 and the 45 of CI's from run 46007767846; none was in doubt, so no second look was called (ruling
 116). The counted round of 2026-11-27 passed on `750eb33`; the owner's first Narrator listen then
-reopened the screen reader's route (below), and the gate's passes run again on the fix's commit
-(D460). [LEAD: whether the whole gate passed.] [LEAD: the checks by hand with the owner: the
+reopened the screen reader's route (below), and the gate's passes are to run again on the fix's
+commit (D460). [LEAD: whether the whole gate passed.] [LEAD: the checks by hand with the owner: the
 Narrator walk-through of 21 steps (risk 53), phase 6's System step, a second start from an isolating
 start file.] The icon's look-alike check is the lead's and found none (the report's "Checks by
 hand"). On 2026-11-29 the owner made the Narrator walk-through's steps 1 to 6 on the Release build

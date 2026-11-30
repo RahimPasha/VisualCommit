@@ -138,13 +138,13 @@ counted round that stands ran its default run on `0f9099a`, which changes only d
 so its code is `ee3cdc4`'s, and its real-window pass on `750eb33`, which merges the harness's fix
 (D473) and changes nothing but `tests/VisualCommit.RealWindowTests` and docs after `0f9099a`, as
 D246 allows (ruling 116). **The counted round of 2026-11-27 passed on `750eb33`, its Gate commit**;
-the gate's passes run again on the fix's commit, which becomes the Gate commit (D460). [LEAD: the
-new Gate commit.] At `750eb33` the branch holds 591 commits on `66063f3`, 45 of them merges. After
-it only docs changed until the fix's first merge, `e4cfdfa` (the last bullet below): `d6dbe33`
-(status.md), `ca0460c` (ruling 116 and D473), `6120f86` (the inspection's outcome in ruling 116 and
-status.md, and the list of pictures committed), the close's commits of docs, and the records of the
-owner's first listen and of D474. Not merged into `master` yet: "Phase 8a accepted" adds the merge
-commit here.
+the gate's passes are to run again on the fix's commit, which is to become the Gate commit (D460).
+[LEAD: the new Gate commit.] At `750eb33` the branch holds 591 commits on `66063f3`, 45 of them
+merges. After it only docs changed until the fix's first merge, `e4cfdfa` (the last bullet below):
+`d6dbe33` (status.md), `ca0460c` (ruling 116 and D473), `6120f86` (the inspection's outcome in
+ruling 116 and status.md, and the list of pictures committed), the close's commits of docs, and the
+records of the owner's first listen and of D474. Not merged into `master` yet: "Phase 8a accepted"
+adds the merge commit here.
 
 Before the merges, in the main checkout: `e04762b`, the phase's first code commit (CI's floor job,
 D397's `Authors` and `Copyright`, the `.slnx` comment), and WP0 `fc8a063`. The merges: wave 1
@@ -310,8 +310,8 @@ merged; the acceptance resets `master`'s).
   look-alike found (the report's row, with its limit). On 2026-11-29 the owner made the Narrator
   walk-through's steps 1 to 6 on the Release build of `750eb33` and heard no row of the graph
   (Result); the owner stopped there, and the walk-through, the second start and phase 6's System
-  step are made on the fix's Gate commit (Waiting on the owner). [LEAD: each check by hand's result,
-  as the report's "Checks by hand" records it.]
+  step are to be made on the fix's Gate commit (Waiting on the owner). [LEAD: each check by hand's
+  result, as the report's "Checks by hand" records it.]
 - **The cold-read check** (CLAUDE.md's closing step 5), made on 2026-11-27 on the docs as committed
   at `de48c81`: three fresh Opus readers with the repository alone, a session on the Windows machine
   told "Start phase 8b", a cloud session told the same, and a session told "Phase 8a accepted". They
@@ -610,12 +610,14 @@ What this gate taught:
   fault (D472). Read the captures, not the shares; and a run in a worktree whose path holds no space
   does not show such a break.
 
-The gate runs again on the fix's commit (D460; design 15.6), in the order above and alone on the
-laptop: the default run, a rest, the second of the two runs of the cold listener and launch 13 on
-their own before the counted round (D477; the first is made when their package is merged), the
-real-window pass, the list of pictures, of which none is to change beyond ruling 116's kinds, the
-live command with GitHub's token made again, the inspection, the guide's site and CI's run. [LEAD:
-the round's dates and figures, as the steps above give them for the round of 2026-11-27.]
+The gate is to run again on the fix's commit (D460; design 15.6), in the order above and alone on
+the laptop: before the counted round, the second of the two runs of the cold listener and launch 13
+on their own, on the commit the round is to run on, the owner told (D477; the first is made when
+their package is merged), as step 4's runs were made before 8a's first round; then the counted
+round: the default run, a rest, the real-window pass, the list of pictures, of which none is to
+change beyond ruling 116's kinds, the live command with GitHub's token made again, the inspection,
+the guide's site and CI's run. [LEAD: the round's dates and figures, as the steps above give them
+for the round of 2026-11-27.]
 
 For phase 8b's gate the references are the copy of 8a's counted round that stands,
 `D:/Projects/Personal/phase8-work/gate/round-0f9099a/visual/` with its `pictures.sha256` (the same
@@ -760,9 +762,10 @@ Rules worth keeping:
   passes a peer's events on only through a node a client has reached, Narrator does not reach the
   row below the focused list, and the owner's first listen, after the gate, heard no row. The doubt
   had been named before the build (design 9.9 item 1) and left to that listen (D460). It cost a new
-  decision, design 15, the fix's code, the gate's passes again and a second listen. The lesson: a
-  check of what a screen reader hears listens as a client that never reads below what it is handed,
-  as the cold listener does, and runs before the gate.
+  decision, design 15 and the fix's code, and the gate's passes again and a second listen are still
+  to come at this writing (2026-11-30). The lesson: a check of what a screen reader hears listens as
+  a client that never reads below what it is handed, as the cold listener does, and runs before the
+  gate.
 - **The gate's two rounds** (rulings 115 and 116): three default runs and three real-window passes,
   about 7 h 45 min of the laptop in runs, for the one of each that stands. The first round's first
   default run lost two projects to the hang watchdog with no assertion failed, while other work of
@@ -897,16 +900,16 @@ Reuse:
     the guide's workflow, which the lead reads and records beside CI's (D451).
   - The screen reader's route (D474, D475): on Windows 10 1709 and later the app announces what
     takes no focus by UI Automation notifications from a sender of its own, a hidden, disabled child
-    window of the class `VisualCommitSpeech`, one for each top-level window, made at the first
-    raise, while a client listens and the window is in front, and destroyed with its backend or its
-    parent (`src/VisualCommit.App/Accessibility/Win32/`). It is source-generated COM and
-    `LibraryImport`, so a published or signed build keeps `AllowUnsafeBlocks` in the app's project
-    and adds no `DisableRuntimeMarshalling`; 8a has no IL trimming or native compilation, and
-    whether the generated COM survives them is untried (design 15.3.5). `VISUALCOMMIT_SPEECH=off`
-    turns the notifications off, and the polite live regions speak as on macOS and Linux; the test
-    harness removes the variable. The route rests on Avalonia 12.1.3's code: `AvaloniaPinTests`
-    fails on every CI job when Avalonia moves, and its message lists what to read again at the new
-    tag (plan.md's risks 9, 22 and 53).
+    window of the class `VisualCommitSpeech`, one for each of the app's windows (a popup's root gets
+    none), made at the first raise, while a client listens and the window is in front, and destroyed
+    with its backend or its parent (`src/VisualCommit.App/Accessibility/Win32/`). It is
+    source-generated COM and `LibraryImport`, so a published or signed build keeps
+    `AllowUnsafeBlocks` in the app's project and adds no `DisableRuntimeMarshalling`; 8a has no IL
+    trimming or native compilation, and whether the generated COM survives them is untried (design
+    15.3.5). `VISUALCOMMIT_SPEECH=off` turns the notifications off, and the polite live regions
+    speak as on macOS and Linux; the test harness removes the variable. The route rests on Avalonia
+    12.1.3's code: `AvaloniaPinTests` fails on every CI job when Avalonia moves, and its message
+    lists what to read again at the new tag (plan.md's risks 9, 22 and 53).
 - **The performance series** (`Phase8aPerformance`, opt-in through `VISUALCOMMIT_PERF_RUNS`; D436,
   D457, D458): each counted run is held to M2 9,500 ms, M3 8,900 ms, M4 370 MB after the load and
   440 MB at the peak, M5 4,600 ms, M6 8,800 ms and M7 630 ms. Take a series as CLAUDE.md's row says
@@ -1064,16 +1067,16 @@ Risks to watch:
 ## Waiting on the owner
 
 - **Acceptance of phase 8a.** The counted round of 2026-11-27 passed on `750eb33`; the gate's passes
-  run again on the fix of the screen reader's route, whose commit becomes the Gate commit (State of
-  the repo). [LEAD: the new Gate commit.] Not given yet: the phase's state is in `docs/status.md` on
-  the phase's branch, and "Phase 8a accepted" adds the acceptance's date and the merge commit here.
-  Of that file's "Waiting on the owner", the gate closes what it asked of the owner for itself: its
-  checks by hand and the takeovers of the desktop told first. Still waiting after the acceptance:
-  GitHub Pages (below) until the guide's first deploy is read and the environment's branch rule
-  settled, the live tokens for 8b's gate, the lead's rulings and the decisions made without the
-  owner to look over, the questions for phase 8b, the click that carries the frame (ruling 107) and
-  the machine's Storage Sense and working folders (below), beside the older items under "Still open
-  from earlier" below.
+  are to run again on the fix of the screen reader's route, whose commit is to become the Gate
+  commit (State of the repo). [LEAD: the new Gate commit.] Not given yet: the phase's state is in
+  `docs/status.md` on the phase's branch, and "Phase 8a accepted" adds the acceptance's date and the
+  merge commit here. Of that file's "Waiting on the owner", the gate closes what it asked of the
+  owner for itself: its checks by hand and the takeovers of the desktop told first. Still waiting
+  after the acceptance: GitHub Pages (below) until the guide's first deploy is read and the
+  environment's branch rule settled, the live tokens for 8b's gate, the lead's rulings and the
+  decisions made without the owner to look over, the questions for phase 8b, the click that carries
+  the frame (ruling 107) and the machine's Storage Sense and working folders (below), beside the
+  older items under "Still open from earlier" below.
 - **The second Narrator listen** (D460; design 15.6): the walk-through, steps 1 to 21a, on the
   Release build of the new Gate commit, with Narrator's speech recap (Narrator+Alt+X) open and its
   text pasted after steps 8, 15 and 21a, and the second start and phase 6's System step on the same
