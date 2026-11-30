@@ -932,9 +932,11 @@ public sealed class Phase8aChecksU : Phase8aChecks
     /// settled after each (<see cref="ShellDriver.Type"/>), and asserts that no request came between
     /// them. The settling runs the dispatcher's jobs, and a typing pause that has run out is promoted to
     /// a job among them (Avalonia's <c>Dispatcher.ExecuteJob</c> promotes due timers after every job), so
-    /// a letter whose handling, from the previous letter's send, took the pause or longer may let it
-    /// tick, the last letter's own among them: that fails with words that name the load, not the app,
-    /// since this run cannot tell a request between the letters from the awaited one. Returns a clock
+    /// a letter whose handling, from the previous letter's send, took the pause less the dispatcher's
+    /// clock leeway (<see cref="ClockLeeway"/>, as <see cref="AssertAfterTheTypingPauseAsync"/> allows
+    /// a correct tick) or longer may let it tick, the last letter's own among them: that fails with
+    /// words that name the load, not the app, since this run cannot tell a request between the letters
+    /// from the awaited one; a request after a shorter letter is the app's. Returns a clock
     /// started just before the last letter was sent, for the pause (<see cref="AssertAfterTheTypingPauseAsync"/>).
     /// </summary>
     private static Stopwatch TypeLetterByLetter(ShellDriver app, Ears ears, Mark mark, string letters)
@@ -957,10 +959,11 @@ public sealed class Phase8aChecksU : Phase8aChecks
                 continue;
             }
 
+            // A correct tick may come as early as the pause less the dispatcher's clock leeway (AssertAfterTheTypingPauseAsync's).
             Assert.True(
-                span < CommandPaletteView.TypingPause,
-                string.Create(CultureInfo.InvariantCulture, $"The UI thread took {span.TotalMilliseconds:0} ms over letter {index + 1} of \"{letters}\" from the letter before it, as long as the palette's typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) or longer, so the pause may have run out between the letters: this run cannot hold \"none between the letters\" (a load of the machine, not the app's). Asked: {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
-            Assert.Fail($"A request came between the letters of \"{letters}\", the typing not paused: {DescribeRequests(ears.Speech.Since(mark.Requests))}.");
+                span < CommandPaletteView.TypingPause - ClockLeeway,
+                string.Create(CultureInfo.InvariantCulture, $"The UI thread took {span.TotalMilliseconds:0} ms over letter {index + 1} of \"{letters}\" from the letter before it, as long as the palette's typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms) or longer, so the pause may have run out between the letters: this run cannot hold \"none between the letters\" (a load of the machine, not the app's). Asked: {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
+            Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"A request came between the letters of \"{letters}\", the typing not paused: after letter {index + 1}, {span.TotalMilliseconds:0} ms from the letter before it, sooner than the typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms): {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
         }
 
         return last!;

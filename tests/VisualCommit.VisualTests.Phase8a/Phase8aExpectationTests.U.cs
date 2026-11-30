@@ -257,7 +257,10 @@ public sealed class Phase8aExpectationTestsU
         Assert.Equal(U.SpeechSenderClass, window.GetField("ClassName", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue());
 
         // The sender's control type: the provider answers UIA_TextControlTypeId (UiaIds.TextControlType, 50020), which
-        // FlaUI, the real window's reader, names "Text".
+        // FlaUI, the real window's reader, names "Text". This test holds the id and the name; that SpeechProvider answers
+        // that id for UIA_ControlTypePropertyId (30003) is held by App.Tests' SpeechProviderTests, fact 3
+        // (It_names_itself_VisualCommitSpeech_as_text_and_leaves_every_other_property_to_its_window, and fact 5 from
+        // another thread), through the provider's COM object and its GetPropertyValue slot.
         var ids = provider.Assembly.GetType("VisualCommit.App.Accessibility.Win32.UiaIds");
         Assert.True(ids is not null, "The app has no type VisualCommit.App.Accessibility.Win32.UiaIds: the sender's control type is read elsewhere now.");
         Assert.Equal(50020, (int?)ids.GetField("TextControlType", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetRawConstantValue());
