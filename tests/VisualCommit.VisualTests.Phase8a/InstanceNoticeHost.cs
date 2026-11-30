@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.Views;
 using VisualCommit.Core.Git;
@@ -56,9 +57,12 @@ internal sealed class InstanceNoticeHost : IDisposable
     /// <summary>
     /// Shows the notice for <paramref name="platform"/> on <paramref name="folder"/> in
     /// <paramref name="theme"/>; its "Try again" runs <paramref name="tryAgain"/> (a new held try
-    /// when null).
+    /// when null). <paramref name="speech"/>, when given, is put in as the notice's backend for what
+    /// takes no focus (<see cref="Speech.UseBackend"/>) before the window shows, such as a
+    /// <see cref="RecordingSpeech"/> (docs/phase-8a-design.md 15.3.6); without it the headless
+    /// window has none, as on the platforms without notifications.
     /// </summary>
-    public static InstanceNoticeHost Show(GuidancePlatform platform, string folder, ThemeVariant theme, HeldNoticeTry? tryAgain = null)
+    public static InstanceNoticeHost Show(GuidancePlatform platform, string folder, ThemeVariant theme, HeldNoticeTry? tryAgain = null, ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(theme);
@@ -66,6 +70,11 @@ internal sealed class InstanceNoticeHost : IDisposable
         var notice = new InstanceNoticeViewModel(platform, folder, tryAgain.Run);
         var window = new InstanceNoticeWindow { DataContext = notice, RequestedThemeVariant = theme };
         var host = new InstanceNoticeHost(window, notice, tryAgain);
+        if (speech is not null)
+        {
+            Speech.UseBackend(window, speech);
+        }
+
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return host;

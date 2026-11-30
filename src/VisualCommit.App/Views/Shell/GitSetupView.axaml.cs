@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.ViewModels.GitSetup;
 
 namespace VisualCommit.App.Views.Shell;
@@ -18,9 +20,25 @@ namespace VisualCommit.App.Views.Shell;
 /// file dialog is open and its file is probed: a cancelled pick or a refused file starts no search,
 /// so the button takes the focus back itself once its run has ended, in the same way. The screen
 /// hidden while it holds the focus gives it to the graph area's target too.
+/// <para>
+/// Where its window announces (D474 (2), D476; docs/phase-8a-design.md 15.1.4's G1 to G3, 15.3.3), it
+/// tells a screen reader, each held for the window's front: a showing's title and body, once the view
+/// is in its window and shown (G1: at start, after a search that ends on one of its states while git
+/// had worked, after "Details…" undoes "Continue without it", and at the first switch to an empty tab
+/// of a showing that began while a repository tab was active); a new title while it shows (G2); and
+/// each new text of the error line (G3). The title and the error line are polite live regions only
+/// where the window has no backend (their <c>Speech.LiveText</c>).
+/// </para>
 /// </summary>
 public partial class GitSetupView : UserControl
 {
+    private const string TitleSlot = "title";
+    private const string BodySlot = "body";
+    private const string ErrorSlot = "error";
+
+    /// <summary>Says the screen's requests once per dispatcher turn, after the turn's focus moves.</summary>
+    private readonly SpeechTurn _turn;
+
     private GitSetupViewModel? _viewModel;
     private IAsyncRelayCommand? _checkAgain;
 
@@ -30,9 +48,25 @@ public partial class GitSetupView : UserControl
     /// <summary>The button that started the search had the keyboard outline as it was pressed: the focus goes back as by Tab.</summary>
     private bool _pressedWithKeys;
 
+    /// <summary>The view model's <see cref="GitSetupViewModel.IsShown"/> as last seen: its change from false to true begins a showing.</summary>
+    private bool _shown;
+
+    /// <summary>A showing has begun whose title and body were not asked for (G1).</summary>
+    private bool _showingUntold;
+
+    /// <summary>The view handles its own <see cref="Layoutable.LayoutUpdated"/>: only while a showing is untold.</summary>
+    private bool _watchesLayout;
+
+    /// <summary>The title last asked for, by G1 or G2: a title other than it is a new state's (G2).</summary>
+    private string? _titleAsked;
+
+    /// <summary>The error line's text as last seen: a new text that is not empty is asked for (G3).</summary>
+    private string? _errorSeen;
+
     public GitSetupView()
     {
         InitializeComponent();
+        _turn = new SpeechTurn(this);
         DataContextChanged += (_, _) => Watch(DataContext as GitSetupViewModel);
         GitSetupCheckAgainButton.Click += (_, _) => _pressedWithKeys = PressedWithKeys(GitSetupCheckAgainButton);
 
@@ -88,6 +122,140 @@ public partial class GitSetupView : UserControl
         {
             _checkAgain.PropertyChanged += OnCheckAgainChanged;
         }
+
+        // A view model already shown begins a showing (the view is made after the first state that
+        // shows the screen). Nothing is asked here: the view is in no window yet when its data
+        // context comes, so it is asked once the view is in its window and shown (15.3.3). A text
+        // already on the error line is no news.
+        _shown = viewModel?.IsShown == true;
+        _showingUntold = _shown;
+        _titleAsked = null;
+        _errorSeen = viewModel?.ErrorText;
+        WatchLayout();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AskShowingWhenShown();
+    }
+
+    /// <summary>A layout pass while a showing is untold: the view may be shown now (Avalonia's own visibility event is internal).</summary>
+    private void OnLayoutUpdated(object? sender, EventArgs e) => AskShowingWhenShown();
+
+    /// <summary>Handles <see cref="Layoutable.LayoutUpdated"/> while a showing is untold, and only then.</summary>
+    private void WatchLayout()
+    {
+        if (_showingUntold && !_watchesLayout)
+        {
+            LayoutUpdated += OnLayoutUpdated;
+            _watchesLayout = true;
+        }
+        else if (!_showingUntold && _watchesLayout)
+        {
+            LayoutUpdated -= OnLayoutUpdated;
+            _watchesLayout = false;
+        }
+    }
+
+    /// <summary>
+    /// G1 at the first moment the view is in its window and effectively visible with a showing untold:
+    /// the showing's title and body, whether or not a reader listens then (a reader that starts later
+    /// reads the window itself).
+    /// </summary>
+    private void AskShowingWhenShown()
+    {
+        if (_showingUntold && _viewModel is { IsShown: true } && TopLevel.GetTopLevel(this) is not null && IsEffectivelyVisible)
+        {
+            AskShowing();
+        }
+    }
+
+    /// <summary>
+    /// G1: the title, then the body when it has one, each <c>GitSetup</c>, All, held for the front, so
+    /// that neither takes the other's place; a title and a body are never of two states.
+    /// </summary>
+    private void AskShowing()
+    {
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        _showingUntold = false;
+        WatchLayout();
+        _titleAsked = viewModel.Title;
+        _turn.Ask(TitleSlot, new SpeechRequest(viewModel.Title, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true));
+        if (string.IsNullOrEmpty(viewModel.Body))
+        {
+            _turn.Drop(BodySlot);
+        }
+        else
+        {
+            _turn.Ask(BodySlot, new SpeechRequest(viewModel.Body, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true));
+        }
+    }
+
+    /// <summary>
+    /// <see cref="GitSetupViewModel.IsShown"/> changed: from false to true a showing begins (asked for
+    /// once the view is shown, G1); from true to false it ends. A switch of tabs neither begins nor ends
+    /// one: the screen is the window's.
+    /// </summary>
+    private void OnShownChanged(GitSetupViewModel viewModel)
+    {
+        var shown = viewModel.IsShown;
+        if (shown == _shown)
+        {
+            return;
+        }
+
+        _shown = shown;
+        _showingUntold = shown;
+        _titleAsked = null;
+        WatchLayout();
+    }
+
+    /// <summary>
+    /// G2: while the screen shows, its showing told, a title other than the last one asked for, MostRecent,
+    /// held; but while the turn still holds G1's body, G1 again with the new state's title and body. A
+    /// state that begins a showing is asked once, as G1 (its <c>IsShown</c> comes before its title).
+    /// </summary>
+    private void OnTitleChanged(GitSetupViewModel viewModel)
+    {
+        var title = viewModel.Title;
+        if (!_shown || _showingUntold || string.IsNullOrEmpty(title) || string.Equals(title, _titleAsked, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (_turn.Holds(BodySlot))
+        {
+            AskShowing();
+            return;
+        }
+
+        _titleAsked = title;
+        _turn.Ask(TitleSlot, new SpeechRequest(title, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true));
+    }
+
+    /// <summary>G3: a new text of the error line, not empty, on its own activity, MostRecent, held; an empty one takes back what the line asked in the turn.</summary>
+    private void OnErrorChanged(GitSetupViewModel viewModel)
+    {
+        var error = viewModel.ErrorText;
+        if (string.IsNullOrEmpty(error))
+        {
+            _errorSeen = null;
+            _turn.Drop(ErrorSlot);
+            return;
+        }
+
+        if (string.Equals(error, _errorSeen, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _errorSeen = error;
+        _turn.Ask(ErrorSlot, new SpeechRequest(error, SpeechActivities.GitSetupError, SpeechProcessing.MostRecent, WaitsForFront: true));
     }
 
     private void OnCheckAgainChanged(object? sender, PropertyChangedEventArgs e)
@@ -117,6 +285,24 @@ public partial class GitSetupView : UserControl
         if (e.PropertyName == nameof(GitSetupViewModel.IsShown) && _viewModel is { IsShown: false } && IsKeyboardFocusWithin)
         {
             Dispatcher.UIThread.Post(FocusGraphArea, DispatcherPriority.Loaded);
+        }
+
+        if (_viewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        switch (e.PropertyName)
+        {
+            case nameof(GitSetupViewModel.IsShown):
+                OnShownChanged(viewModel);
+                break;
+            case nameof(GitSetupViewModel.Title):
+                OnTitleChanged(viewModel);
+                break;
+            case nameof(GitSetupViewModel.ErrorText):
+                OnErrorChanged(viewModel);
+                break;
         }
     }
 
