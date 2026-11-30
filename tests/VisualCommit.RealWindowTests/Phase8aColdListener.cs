@@ -74,7 +74,7 @@ namespace VisualCommit.RealWindowTests;
 /// <summary>
 /// One run of the cold listener, shared by its facts: one run.txt in a folder of its own (<see cref="Folder"/>). Its
 /// constructor does nothing: the run, which empties the folder, is made by the first fact that notes a line, so that a
-/// class whose facts all skip (<see cref="ColdHearing.ListenerVariable"/> unset) leaves the folder and a run.txt kept in
+/// class whose facts all skip (<c>VISUALCOMMIT_COLD_LISTENER</c> unset) leaves the folder and a run.txt kept in
 /// it as they were, as Phase8aPerformanceRun does.
 /// </summary>
 public sealed class Phase8aColdRun : IDisposable
@@ -95,7 +95,7 @@ public sealed class Phase8aColdRun : IDisposable
 
 /// <summary>
 /// The cold listener's three launches (the file's head says what each holds, how it is run, how a pass is read and why
-/// each call is cold). They skip unless <see cref="ColdHearing.ListenerVariable"/> is <c>1</c>. Each fact collects its
+/// each call is cold). They skip unless <see cref="ListenerVariable"/> is <c>1</c>. Each fact collects its
 /// problems, writes each to run.txt as it is found, and asserts them at its end, so that run.txt holds every step and the
 /// warm control runs after a cold part that failed; the failure's message says what the cold part heard and what the
 /// control heard (<see cref="ColdHearing.Verdict"/>).
@@ -321,7 +321,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>
     /// Step 2: real F6 presses, at most <see cref="MostF6"/>, each waited for until a focus event from the app came (at
     /// most <c>U.EventWait</c> from the key) and a quiet half second, until one names <c>GraphRows</c>. That event must come
-    /// from a List named "Commit graph" (<see cref="ColdHearing.IsStep2GraphFocus"/>), and its step's events must speak no
+    /// from a List named "Commit graph", and its step's events must speak no
     /// row's words (no row is selected at the start: the graph exposes none). Returns whether the focus reached the graph;
     /// none reaching <c>GraphRows</c> is a problem, and the walk is not made.
     /// </summary>
@@ -341,7 +341,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             }
 
             Note($"{label}: a focus event from the app onto {U.GraphRowsId}: the graph has the focus");
-            if (!ColdHearing.IsStep2GraphFocus(onto))
+            if (!(onto.ControlType == nameof(FlaUI.Core.Definitions.ControlType.List) && ColdHearing.WordsEqual(onto.Name, U.GraphName)))
             {
                 Problem(problems, $"{label}: the focus event onto {U.GraphRowsId} came from a {onto.ControlType} named \"{onto.Name}\", not a List named \"{U.GraphName}\" (step 2's \"{U.GraphName}, list\").");
             }
@@ -650,9 +650,18 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     // ---- What the facts share ----
 
-    /// <summary>Skips the fact, before it does anything, unless <see cref="ColdHearing.ListenerVariable"/> is <c>1</c>.</summary>
+    /// <summary>
+    /// The variable that still turns these three facts on until they are rewritten for one channel (design 15.4.3 removes
+    /// the opt-in with that rewrite; ColdHearing no longer holds it): <c>VISUALCOMMIT_COLD_LISTENER=1</c>.
+    /// </summary>
+    private const string ListenerVariable = "VISUALCOMMIT_COLD_LISTENER";
+
+    /// <summary>Why the facts skip without <see cref="ListenerVariable"/>.</summary>
+    private const string SkipReason = "VISUALCOMMIT_COLD_LISTENER=1 turns on the cold listener; only the lead sets it, with the owner told: it takes the keyboard and starts the app three times.";
+
+    /// <summary>Skips the fact, before it does anything, unless <see cref="ListenerVariable"/> is <c>1</c>.</summary>
     private static void SkipUnlessTurnedOn() =>
-        Assert.SkipUnless(ColdHearing.IsTurnedOn(Environment.GetEnvironmentVariable(ColdHearing.ListenerVariable)), ColdHearing.SkipReason);
+        Assert.SkipUnless(Environment.GetEnvironmentVariable(ListenerVariable) == "1", SkipReason);
 
     /// <summary>
     /// Runs a part of a fact (a cold part, made of keys and waits) and returns whether it ran to its end. A part stopped by
