@@ -201,12 +201,13 @@ public sealed class SpeechTurnTests
             var leavesTurn = new SpeechTurn(leaves);
             var hiddenTurn = new SpeechTurn(hidden);
             var underHiddenTurn = new SpeechTurn(underHidden);
+            var said = new List<string>();
 
             // All four shown in the window when they ask: each kept.
-            staysTurn.Ask("status", Fetched);
-            leavesTurn.Ask("status", Fetching);
-            hiddenTurn.Ask("title", Title);
-            underHiddenTurn.Ask("error", Checking);
+            staysTurn.Ask("status", Fetched, () => said.Add("stays"));
+            leavesTurn.Ask("status", Fetching, () => said.Add("leaves"));
+            hiddenTurn.Ask("title", Title, () => said.Add("hidden"));
+            underHiddenTurn.Ask("error", Checking, () => said.Add("under hidden"));
             Assert.True(leavesTurn.Holds("status"));
             Assert.True(hiddenTurn.Holds("title"));
             Assert.True(underHiddenTurn.Holds("error"));
@@ -220,6 +221,55 @@ public sealed class SpeechTurnTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal([Fetched], recorder.Requests);
+
+            // A request the job does not pass on never calls its said (15.3.3: said once it has
+            // passed the request to Speech.Announce): an element that marks its news told there, the
+            // status bar, keeps a hidden bar's news untold.
+            Assert.Equal(["stays"], said);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// Beyond 15.3.6's list (15.3.3, "Ask from inside the job goes into the next one"; 15.1.4, G2; the
+    /// readers' round 1, R-4): a turn's job that a nested message loop runs during a raise of the job
+    /// before it (staged by a backend that runs the dispatcher's jobs inside its own call, as
+    /// UiaRaiseNotificationEvent might) is said after that job's last slot, so that a turn's title and
+    /// body are never said around the next turn's title.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_turn_asked_during_a_raise_of_the_turn_before_is_said_after_that_turn()
+    {
+        var source = new TextBlock { Text = "VisualCommit needs Git" };
+        var window = ShowWindow(source);
+        try
+        {
+            var turn = new SpeechTurn(source);
+            var tooOld = new SpeechRequest("Git 2.29.0 is too old", SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true);
+            var said = new List<string>();
+            var backend = new NestingSpeech(() =>
+            {
+                // During the title's raise: a job asks the next state's title, and the nested loop
+                // runs the dispatcher's jobs, Background among them.
+                Dispatcher.UIThread.Post(() => turn.Ask("title", tooOld, () => said.Add("too old")), DispatcherPriority.Default);
+                Dispatcher.UIThread.RunJobs();
+            });
+            Speech.UseBackend(window, backend);
+
+            turn.Ask("title", Title, () => said.Add("title"));
+            turn.Ask("body", Body, () => said.Add("body"));
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal([Title, Body, tooOld], backend.Requests);
+            Assert.Equal(["title", "body", "too old"], said);
+            Assert.False(turn.Holds("title"));
+
+            // Said once: the next jobs say nothing more.
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(3, backend.Requests.Count);
         }
         finally
         {
@@ -291,6 +341,35 @@ public sealed class SpeechTurnTests
     private sealed class Stages
     {
         public string Now { get; set; } = TestStage;
+    }
+
+    /// <summary>A backend that records each request as it comes and, inside its first call, runs <paramref name="nested"/> once: a nested message loop during a raise.</summary>
+    private sealed class NestingSpeech(Action nested) : ISpeechBackend
+    {
+        private Action? _nested = nested;
+
+        public List<SpeechRequest> Requests { get; } = [];
+
+        public bool ClientsAreListening => true;
+
+        public bool IsBroken => false;
+
+        public SpeechOutcome Announce(SpeechRequest request)
+        {
+            Requests.Add(request);
+            var during = _nested;
+            _nested = null;
+            during?.Invoke();
+            return SpeechOutcome.Raised;
+        }
+
+        public void CameToFront()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     /// <summary>A backend that writes each request's words, with the stage it came in, into the test's one list.</summary>

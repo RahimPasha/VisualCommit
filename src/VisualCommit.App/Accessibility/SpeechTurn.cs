@@ -18,7 +18,8 @@ namespace VisualCommit.App.Accessibility;
 /// the turn's focus moves (<c>Loaded</c>), its layout and the graph's row update (<c>Default</c>), and
 /// waits while input is pending (15.3.2). It takes the turn's slots and clears them before it says
 /// anything, so an ask made from inside it, from a request's <c>said</c> for instance, goes into the
-/// next turn with a job of its own.
+/// next turn with a job of its own. That job is said after this one's last slot also when a nested
+/// message loop runs it during one of this job's raises.
 /// </para>
 /// <para>
 /// The source's window and visibility are read at the job, after the turn's layout: a command can show
@@ -36,6 +37,12 @@ public sealed class SpeechTurn
 
     /// <summary>The turn's job is posted and has not run yet.</summary>
     private bool _posted;
+
+    /// <summary>A job is saying its turn's slots now.</summary>
+    private bool _saying;
+
+    /// <summary>The next turn's job ran inside the one saying (a nested message loop): it is posted again once that one has said all.</summary>
+    private bool _owed;
 
     public SpeechTurn(Visual source)
     {
@@ -92,9 +99,22 @@ public sealed class SpeechTurn
         return _slots.Exists(kept => string.Equals(kept.Name, slot, StringComparison.Ordinal));
     }
 
-    /// <summary>The turn's job: each slot's request, in order, when the source is in its window and shown.</summary>
+    /// <summary>
+    /// The turn's job: each slot's request, in order, when the source is in its window and shown. A
+    /// job that runs while another is saying (a dispatcher job run in a nested message loop during a
+    /// raise) says nothing then: it is posted again when that one has said its last slot, so that a
+    /// turn's slots are never said around the next turn's (a title and a body of two states, 15.1.4's
+    /// G2).
+    /// </summary>
     private void Say()
     {
+        if (_saying)
+        {
+            // _posted stays true: an ask made meanwhile joins the turn this owed job will say.
+            _owed = true;
+            return;
+        }
+
         _posted = false;
         if (_slots.Count == 0)
         {
@@ -108,10 +128,23 @@ public sealed class SpeechTurn
             return;
         }
 
-        foreach (var slot in slots)
+        _saying = true;
+        try
         {
-            Speech.Announce(_source, slot.Request);
-            slot.Said?.Invoke();
+            foreach (var slot in slots)
+            {
+                Speech.Announce(_source, slot.Request);
+                slot.Said?.Invoke();
+            }
+        }
+        finally
+        {
+            _saying = false;
+            if (_owed)
+            {
+                _owed = false;
+                Dispatcher.UIThread.Post(Say, DispatcherPriority.Background);
+            }
         }
     }
 
