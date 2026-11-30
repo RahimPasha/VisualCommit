@@ -419,9 +419,9 @@ public sealed partial class Phase4ChecksB
         }
     }
 
-    /// <summary>Waits until the keyboard focus is on the graph (2.2: where it goes when the list closes).</summary>
+    /// <summary>Waits until the keyboard focus is in the graph (2.2: where it goes when the list closes), in D474's shape: on its row's cursor while it has a row.</summary>
     private static Task WaitForGraphFocusAsync(ShellDriver app) =>
-        app.WaitForAsync(() => Graph(app).IsFocused, "the graph to have the keyboard focus");
+        app.WaitForGraphFocusAsync("the graph to have the keyboard focus");
 
     /// <summary>Waits until the list has closed and the graph shows with its column headers.</summary>
     private static async Task WaitForListClosedAsync(ShellDriver app)

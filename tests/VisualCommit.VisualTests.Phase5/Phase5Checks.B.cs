@@ -179,7 +179,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         // Step 10: Show in graph.
         app.ClickMenuItem(ShowInGraph);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         Shot(app, "b5i-shown-in-graph");
         AssertNoClippedText(app);
         await AssertNoMenuAsync(app, null);
@@ -215,7 +215,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         AssertHistoryRows(app, app.FileHistorySnapshot(), ReaderHistory, selected: 3);
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         shot = Shot(app, "b5j-back-to-graph");
         AssertNoClippedText(app);
         Assert.True(app.ActivityLogView.IsEffectivelyVisible, "The activity log closed with the page.");
@@ -384,7 +384,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         // Step 11: a double-click on line 20's run shows its commit in the graph.
         app.DoubleClick(GutterPointAsReported(app, 20));
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         Shot(app, "b6h-shown-in-graph");
         AssertNoClippedText(app);
         Assert.Null(repository.Page);

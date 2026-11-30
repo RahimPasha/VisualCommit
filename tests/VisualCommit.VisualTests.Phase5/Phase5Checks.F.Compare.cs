@@ -208,7 +208,7 @@ public sealed partial class Phase5ChecksF
         // Step 7: closing shows the placeholder, the focus on the graph; the working-changes row shows the draft.
         app.Click(app.FindByAutomationId("CompareClose"));
         await app.WaitForAsync(() => app.Compare() is null, "the comparison to close");
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
         AssertNothingSelected(app);
         app.Click(app.WorkingRowPoint());
         await WaitForStagePanelAsync(app);
