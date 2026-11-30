@@ -67,9 +67,9 @@ public interface IStatusBarOperation : INotifyPropertyChanged
     /// <summary>
     /// Raised on the UI thread, after <see cref="SpokenText"/>, when its new value is news for the
     /// user (D474 (2), docs/phase-8a-design.md 15.1.4): the start, ssh's notice and the result of what
-    /// the user started, and the wait behind auto-fetch; never git's progress, a background
-    /// operation's text, a stage-panel operation's "Ready" or the same text again. The argument is the
-    /// new spoken text.
+    /// the user started, the wait behind auto-fetch, and the "Ready" that takes the place of an
+    /// announced wait (D483); never git's progress, a background operation's text, any other
+    /// stage-panel operation's "Ready" or the same text again. The argument is the new spoken text.
     /// </summary>
     event EventHandler<string>? AnnouncementRequested;
 
