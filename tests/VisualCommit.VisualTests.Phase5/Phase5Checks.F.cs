@@ -11,7 +11,6 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.Core.Settings;
 using VisualCommit.Testing;
