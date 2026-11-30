@@ -100,7 +100,7 @@ public class ShellDriverPhase5PagesTests
         Assert.Equal(10, repository.SelectedIndex);
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => app.Find<CommitGraphControl>("GraphRows").IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
     }
 
     [AvaloniaFact]

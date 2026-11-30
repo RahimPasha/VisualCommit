@@ -133,7 +133,7 @@ public class SearchBarTests
 
         // Step 7: Esc closes the bar, clears the marks, keeps the selection and gives the graph the focus.
         app.PressKey(Key.Escape);
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
         Assert.Null(app.SearchBar());
         Assert.Null(repository.Search);
         Assert.False(app.SearchMarks().IsActive);

@@ -3,15 +3,18 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.App.Views;
+using VisualCommit.App.Views.Graph;
 using VisualCommit.Testing;
 using VisualCommit.Testing.Headless;
 using Xunit;
@@ -411,14 +414,14 @@ public sealed partial class KeyboardPassTests
             app.Click(app.GraphRowPoint(0));
             await app.WaitForIdleAsync();
             app.MoveToNeutral();
-            Assert.True(ReferenceEquals(app.FocusedElement, graph) && !app.FocusVisible, $"The click left the focus on {FocusFact(app)}.");
+            Assert.True(app.GraphHoldsFocus() && !app.FocusVisible, $"The click left the focus on {FocusFact(app)}.");
         }
 
         var closed = FirstTabsRepository(app.Session.Shell);
         app.PressKey(Key.W, RawInputModifiers.Control);
         await app.WaitForAsync(() => app.Session.Shell.Tabs.Count == 1, "the first tab to close");
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph), $"After Ctrl+W the focus is on {FocusFact(app)}, not the graph.");
+        Assert.True(app.GraphHoldsFocus(), $"After Ctrl+W the focus is on {FocusFact(app)}, not the graph.");
 
         await AssertLetGoAsync(app, closed);
     }
@@ -444,13 +447,13 @@ public sealed partial class KeyboardPassTests
         app.PressKey(Key.F10, RawInputModifiers.Shift);
         await app.WaitForAsync(() => app.IsMenuOpen, "the graph's menu");
         app.PressKey(Key.Escape);
-        await app.WaitForAsync(() => !app.IsMenuOpen && ReferenceEquals(app.FocusedElement, graph), "the menu to close, the graph focused");
+        await app.WaitForAsync(() => !app.IsMenuOpen && app.GraphHoldsFocus(), "the menu to close, the graph focused");
         app.Settle();
 
         var closed = CloseFirstTab(app.Session.Shell);
         await app.WaitForAsync(() => app.Session.Shell.Tabs.Count == 1, "the first tab to close");
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph), $"After the close the focus is on {FocusFact(app)}, not the graph.");
+        Assert.True(app.GraphHoldsFocus(), $"After the close the focus is on {FocusFact(app)}, not the graph.");
 
         await AssertLetGoAsync(app, closed);
     }
@@ -479,11 +482,111 @@ public sealed partial class KeyboardPassTests
         }
 
         app.Settle();
-        Assert.True(ReferenceEquals(app.FocusedElement, graph) && app.FocusVisible, $"After F5 the focus is on {FocusFact(app)}, not the framed graph.");
+        Assert.True(app.GraphHoldsFocus() && app.FocusVisible, $"After F5 the focus is on {FocusFact(app)}, not the framed graph.");
         Assert.Equal(1, FollowersOfLoss(graph));
     }
 
-    // ---- Helpers ---------------------------------------------------------------------------------
+    /// <summary>
+    /// K1 (R7, D474 (1); docs/phase-8a-design.md 15.2.8's entry 3, 15.2.10): "graph", a row selected
+    /// by a click and focused by the keys, with the frame, on the row's cursor. Refresh by F5 twenty
+    /// times arms one follower of the graph's next loss, the graph's and neither cursor's
+    /// (<c>Follow</c> takes the cursor's owner); Down three times moves the focus between the graph's
+    /// cursors, and the follower stays, the focus on the last row with the frame (no look moved it:
+    /// <c>OnFocusMoved</c> compares owners); a click on a row ends it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task K1_Refresh_by_its_key_twenty_times_on_the_framed_row_arms_one_follower_of_the_graph_which_its_moves_keep()
+    {
+        using var repo = await Scenarios.GraphAsync();
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        var repository = Repository(app);
+        var graph = app.GraphControl();
+        app.Click(app.GraphRowPoint(2));
+        await app.WaitForIdleAsync(repository);
+        app.MoveToNeutral();
+        await FocusByTheKeysAsync(app, graph);
+        AssertFramedRow(app, "the row focused by the keys");
+
+        for (var press = 0; press < 20; press++)
+        {
+            app.PressKey(Key.F5);
+            await app.WaitForIdleAsync(repository);
+        }
+
+        app.Settle();
+        AssertFramedRow(app, "F5 twenty times");
+        Assert.Equal(2, repository.SelectedIndex);
+        Assert.Equal((1, 0, 0), FollowersOfTheGraph(graph));
+
+        for (var down = 0; down < 3; down++)
+        {
+            app.PressKey(Key.Down);
+        }
+
+        await app.WaitForIdleAsync(repository);
+        app.Settle();
+        Assert.Equal(5, repository.SelectedIndex);
+        AssertFramedRow(app, "Down three times");
+        Assert.Equal((1, 0, 0), FollowersOfTheGraph(graph));
+
+        app.Click(app.GraphRowPoint(1));
+        await app.WaitForIdleAsync(repository);
+        app.Settle();
+        Assert.Equal((0, 0, 0), FollowersOfTheGraph(graph));
+    }
+
+    /// <summary>
+    /// K2 (R7; 15.2.8's entry 3, 15.2.10): "graph", a row focused by the keys with the frame; a
+    /// follower armed as the router arms one (F5 on the focused cursor,
+    /// <c>FocusReturn.AfterKeyboardShortcut</c>); Down twice; then the focus taken to nothing while
+    /// the graph stands, as an action that hides the focused element does (the graph's view hidden and
+    /// shown again). The follower's look gives the focus back to the row: one focus event onto the
+    /// active cursor, with the frame. A loss handler that compares the loss's source with the graph
+    /// never sees it, every loss coming from a cursor: the look never runs and the fact fails.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task K2_A_follower_armed_on_the_row_acts_on_a_real_loss_after_the_rows_moves()
+    {
+        using var repo = await Scenarios.GraphAsync();
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        var repository = Repository(app);
+        var graph = app.GraphControl();
+        app.Click(app.GraphRowPoint(1));
+        await app.WaitForIdleAsync(repository);
+        app.MoveToNeutral();
+        await FocusByTheKeysAsync(app, graph);
+        AssertFramedRow(app, "the row focused by the keys");
+
+        app.PressKey(Key.F5);
+        await app.WaitForIdleAsync(repository);
+        app.PressKey(Key.Down);
+        app.PressKey(Key.Down);
+        await app.WaitForIdleAsync(repository);
+        app.Settle();
+        Assert.Equal(3, repository.SelectedIndex);
+        AssertFramedRow(app, "F5 and Down twice");
+
+        // The focus taken to nothing while the graph stands: its view hidden and shown again.
+        var view = app.Window.GetVisualDescendants().OfType<RepositoryGraphView>().Single(each => each.IsEffectivelyVisible);
+        view.IsVisible = false;
+        Assert.True(app.FocusedElement is null, $"Hiding the graph's view left the focus on {FocusFact(app)}.");
+        view.IsVisible = true;
+        using var events = app.RecordFocusEvents();
+
+        await app.WaitForGraphFocusAsync("the follower's look to give the focus back to the row", FocusWait);
+        await app.WaitForIdleAsync(repository);
+        app.Settle();
+
+        var back = Assert.Single(events.Events);
+        var words = GraphRowSpeech.Name(graph.Data!.CommitAt(3), graph.Data.LabelsAt(3), graph.Dates!.Format);
+        Assert.Equal(
+            (CommitGraphControl.SelectedRowAutomationId, words, (bool?)true),
+            (back.AutomationId, back.Name, back.IsSelected));
+        Assert.Same(ControlAutomationPeer.FromElement(graph.ActiveRowCursor), back.Peer);
+        AssertFramedRow(app, "the follower's look");
+    }
 
     /// <summary>
     /// The headless window's platform callback <paramref name="name"/> (Activated, Deactivated,
@@ -570,6 +673,16 @@ public sealed partial class KeyboardPassTests
 
         Assert.False(closed.IsAlive, "The closed tab's repository's view model is still held.");
     }
+
+    /// <summary>R1's shape with the keyboard's frame: the focus on the graph's active cursor, its exposed row selected.</summary>
+    private static void AssertFramedRow(ShellDriver app, string after) =>
+        Assert.True(
+            app.GraphFocusNow() == GraphFocus.Row && app.GraphControl().ExposedRowIsSelected && app.FocusVisible,
+            $"After {after} the focus should rest on the selected row's cursor with the keyboard's frame (framed: {app.FocusVisible}). {app.DescribeGraphFocus()}");
+
+    /// <summary>The followers of loss (<see cref="FollowersOfLoss"/>) of the graph and of each of its two cursors.</summary>
+    private static (int Graph, int First, int Second) FollowersOfTheGraph(CommitGraphControl graph) =>
+        (FollowersOfLoss(graph), FollowersOfLoss(graph.RowCursors[0]), FollowersOfLoss(graph.RowCursors[1]));
 
     /// <summary>
     /// The handlers of <paramref name="element"/>'s LostFocus that the window's rule for an action by

@@ -71,13 +71,6 @@ public static partial class Phase8aExpectations
             new("Up", WorkingRow, WorkingRow.Hint, 0),
         ];
 
-        /// <summary>
-        /// The first name change's old value after the peer is made (open point 77): null. The peer
-        /// has raised no name when step 4's Down moves the row, and the old value is the last name
-        /// raised; from the second change on it is the name the change before raised.
-        /// </summary>
-        public const string? FirstOldName = null;
-
         // ---- U1 on the stopped merge (method 2; launch 13's rows) ----------------------------
 
         /// <summary>"Ours edits", HEAD's commit, display row 1 below the banner.</summary>

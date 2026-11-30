@@ -111,7 +111,6 @@ public sealed class Phase8aExpectationTestsU
         Assert.Equal(U.AlphaOneOfThree, GraphRowSpeech.Hint(Commit("dff8fbf", "Alpha one", 2), 3, matchesSearch: false));
         Assert.Equal(string.Empty, U.WorkingRow.Hint);
         Assert.Equal(U.ThreeCommitsSelected, Format(GraphRowSpeech.SelectedCountFormat, "3"));
-        Assert.Null(U.FirstOldName);
     }
 
     [Fact]

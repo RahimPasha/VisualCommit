@@ -5,11 +5,14 @@ using VisualCommit.App.Controls;
 namespace VisualCommit.Testing.Headless;
 
 /// <summary>
-/// What stands for a screen reader in the headless run (docs/phase-8a-design.md 1.15, 9.5; the
-/// report's part U): the window's automation peer, made once as a client's first read makes it,
-/// the graph's peer and its one exposed row, and a recorder of the row's name changes, which the
-/// Windows bridge would turn into live region changes. Without these nothing makes a peer, and the
-/// app runs as it does with no client.
+/// What stands for a screen reader in the headless run (docs/phase-8a-design.md 1.15, 9.5, 15.1.6;
+/// the report's part U): the window's automation peer, made once as a client's first read makes it,
+/// the graph's peer and its one exposed row, the active row cursor's peer (D474 (1)), which a test
+/// reads again after each move, and a recorder of a peer's name changes: on D474's route a cursor's
+/// for a move with the focus elsewhere, which the headless window, with no announcement backend,
+/// raises as a polite live region (R8), and a live region's. A move with the focus in the graph is a
+/// focus event (<see cref="RecordFocusEvents"/>), not a name change. Without these nothing makes a
+/// peer, and the app runs as it does with no client.
 /// </summary>
 public sealed partial class ShellDriver
 {
@@ -30,7 +33,9 @@ public sealed partial class ShellDriver
 
     /// <summary>
     /// The graph's one exposed row (<c>GraphSelectedRow</c>), its peers made as a client's first
-    /// read makes them.
+    /// read makes them: the active row cursor's peer (D474 (1)), the selected row's or, with nothing
+    /// selected, the entry row's (D481). Each focused move of the row makes the other cursor the
+    /// active one, a different peer: read it again after each move.
     /// </summary>
     /// <exception cref="InvalidOperationException">The graph exposes no row, or more than one.</exception>
     public AutomationPeer GraphRowPeer()

@@ -416,9 +416,8 @@ public partial class RepositoryMenusTests
         using var data = new TempDirectory("data");
         using var app = ShellDriver.StartWithTabs(data.Path, [scenario.Path]);
         var repository = await ShownAsync(app);
-        var graph = app.Find<CommitGraphControl>("GraphRows");
         app.Click(app.GraphRowPoint(AlphaTwoRow));
-        Assert.Same(graph, app.Window.FocusManager?.GetFocusedElement());
+        Assert.Equal(GraphFocus.Row, app.GraphFocusNow());
 
         app.RightClick(app.GraphRowPoint(AlphaTwoRow));
         Assert.Equal("ce5ea6a Alpha two", app.Menu().Header);
@@ -431,7 +430,7 @@ public partial class RepositoryMenusTests
         await failed;
 
         // The keyboard goes on in the graph.
-        Assert.Same(graph, app.Window.FocusManager?.GetFocusedElement());
+        Assert.Equal(GraphFocus.Row, app.GraphFocusNow());
         app.PressKey(Key.Down);
         Assert.Equal(AlphaTwoRow + 1, repository.SelectedIndex);
     }

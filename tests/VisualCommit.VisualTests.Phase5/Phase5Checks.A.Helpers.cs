@@ -568,12 +568,11 @@ public sealed partial class Phase5ChecksA
         Assert.Equal(-1, graph.SelectedIndex);
     }
 
-    /// <summary>The keyboard focus is on the graph's rows (<c>CommitGraphControl</c>).</summary>
+    /// <summary>The keyboard focus is in the graph's rows in D474's shape: its row's cursor while it has a row, the graph itself with none.</summary>
     private static void AssertFocusInGraph(ShellDriver app)
     {
         app.Settle();
-        var focused = app.Window.FocusManager?.GetFocusedElement();
-        Assert.True(ReferenceEquals(focused, Graph(app)), $"The keyboard focus is on {focused?.GetType().Name ?? "nothing"}, not the graph.");
+        Assert.True(app.GraphHoldsFocus(), $"The keyboard focus is {app.DescribeGraphFocus()}, not in the graph.");
     }
 
     // ---- Git, read back ----

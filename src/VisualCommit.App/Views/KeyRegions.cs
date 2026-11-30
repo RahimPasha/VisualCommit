@@ -82,8 +82,9 @@ public static class KeyRegion
 /// it, else to the first of 6.6's marks that can take it (an items control gives its selected or
 /// first focusable item), else to its first focusable element; a region with nothing focusable is
 /// skipped. The graph area's target is <see cref="CommitGraphView.GraphAreaFocusTarget"/>'s. The
-/// focus moves with <see cref="NavigationMethod.Tab"/>, so the keyboard outline shows. One per
-/// window.
+/// focus moves with <see cref="NavigationMethod.Tab"/>, so the keyboard outline shows; a move counts
+/// when the focus is now in the region, also when the target redirected it (the graph to its row's
+/// cursor). One per window.
 /// </summary>
 public sealed class KeyRegionNavigator
 {
@@ -132,7 +133,7 @@ public sealed class KeyRegionNavigator
         for (var i = 0; i < regions.Count; i++)
         {
             var (role, root) = regions[(((start + (step * i)) % regions.Count) + regions.Count) % regions.Count];
-            if (TargetIn(role, root) is { } target && target.Focus(NavigationMethod.Tab))
+            if (TargetIn(role, root) is { } target && (target.Focus(NavigationMethod.Tab) || FocusMovedInto(window, focused, root)))
             {
                 return true;
             }
@@ -140,6 +141,18 @@ public sealed class KeyRegionNavigator
 
         return false;
     }
+
+    /// <summary>
+    /// Whether the focus moved from <paramref name="before"/> into <paramref name="root"/>'s region
+    /// although the target's <c>Focus()</c> answered no: Avalonia answers false when a
+    /// <c>GettingFocus</c> handler redirected the change (the graph hands its focus to its row's
+    /// cursor, D474 (1); docs/phase-8a-design.md 15.2.8, entry 0), so the answer alone is no test of
+    /// whether the focus moved.
+    /// </summary>
+    private static bool FocusMovedInto(Visual window, IInputElement? before, Control root) =>
+        TopLevel.GetTopLevel(window)?.FocusManager?.GetFocusedElement() is Visual now
+        && !ReferenceEquals(now, before)
+        && ReferenceEquals(KeyRegion.RootOf(now), root);
 
     /// <summary>The element <paramref name="root"/>'s region gives the focus to, or null when nothing in it can take it.</summary>
     public InputElement? TargetIn(KeyRegionRole role, Control root)

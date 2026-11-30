@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Panels;
@@ -555,18 +556,32 @@ public sealed partial class KeyboardPassTests
         app.PressKey(key);
     }
 
-    /// <summary>Gives <paramref name="control"/> the focus as Tab does, with the keyboard's frame.</summary>
+    /// <summary>
+    /// Gives <paramref name="control"/> the focus as Tab does, with the keyboard's frame. The graph
+    /// hands a focus given to it to its row's cursor while it has a row, and its <c>Focus()</c> then
+    /// answers false (D474 (1), R2): for the graph the focus is asked for, its answer unread, and D474's
+    /// shape checked with the frame (docs/phase-8a-design.md 15.2.11).
+    /// </summary>
     private static async Task FocusByTheKeysAsync(ShellDriver app, Control control)
     {
         control.BringIntoView();
         app.Settle();
         var name = $"{AutomationProperties.GetAutomationId(control)} \"{AutomationProperties.GetName(control)}\"";
         await app.WaitForAsync(() => control is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true }, $"{name} shown and enabled");
-        if (control.IsFocused && !app.FocusVisible)
+        var graph = control as CommitGraphControl;
+        if ((graph?.HoldsFocus ?? control.IsFocused) && !app.FocusVisible)
         {
             // Focused without the frame (a click, or the view's own focus): Tab away and back, as a keyboard user would.
             app.PressKey(Key.Tab);
             app.PressKey(Key.Tab, RawInputModifiers.Shift);
+        }
+
+        if (graph is not null)
+        {
+            graph.Focus(NavigationMethod.Tab);
+            app.Settle();
+            Assert.True(app.GraphHoldsFocus() && app.FocusVisible, $"{name} is not focused with the keyboard's frame: the focus is on {FocusFact(app)}.");
+            return;
         }
 
         Assert.True(control.Focus(NavigationMethod.Tab), $"{name} takes no focus.");

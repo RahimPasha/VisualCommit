@@ -1,8 +1,10 @@
 // Part U of phase 8a's walk-through, screen readers (docs/test-reports/phase-8a.md, "Part U";
-// docs/phase-8a-design.md 9.5; D411, D435, D450): the graph's selected row as a client meets it
-// (U1), the sweep on the ops tab's busiest state (U2), and the fixed names of 1.12's table read
-// with every tooltip, help text and key as they were (U3). Three methods, three starts, as the
-// report's methods table has them; method 2 is the scripted counterpart of the real window's
+// docs/phase-8a-design.md 9.5, 15.2.12; D411, D435, D450, D474): the graph's selected row as a
+// client meets it on D474's route, each move with the focus in the graph one focus event onto one
+// of the graph's two row cursors by turns, and a move with the focus elsewhere the active cursor's
+// name change (U1), the sweep on the ops tab's busiest state (U2), and the fixed names of 1.12's
+// table read with every tooltip, help text and key as they were (U3). Three methods, three starts,
+// as the report's methods table has them; method 2 is the scripted counterpart of the real window's
 // launch 13 (no twin: that launch takes no capture). Its helpers are at the end of this file.
 using System.Globalization;
 using Avalonia;
@@ -32,9 +34,10 @@ public sealed class Phase8aChecksU : Phase8aChecks
 {
     /// <summary>
     /// Method 1, U1 on a fresh "ops" with README.md changed: "Main work" by a click on its branch and
-    /// F6, a picture before and after the peers are made (the same bytes), then Down, Up, two
-    /// Shift+Downs, six Ups to the working-changes row and a click on a branch in the left panel,
-    /// each raising one name change of the one exposed row.
+    /// F6, onto the row's cursor with the frame, a picture before and after the peers are made (the
+    /// same bytes), then Down, Up, two Shift+Downs and six Ups to the working-changes row, each one
+    /// focus event onto the graph's other row cursor and no name change, and a click on a branch in
+    /// the left panel, the focus there, one name change of the active cursor (design 15.2.12).
     /// </summary>
     [AvaloniaFact]
     public async Task Check_U1_graph_row_by_keys()
@@ -50,20 +53,25 @@ public sealed class Phase8aChecksU : Phase8aChecks
         await app.WaitForAsync(() => repository.Graph.IsComplete && app.GraphControl().ShowsWorkingRow, "the graph with the working-changes row");
         var exact = await repo.ExactStateAsync();
 
-        // Step 2 (u1a): Main work by its branch, then F6 to the graph.
+        // Step 2 (u1a): Main work by its branch, then F6 to the graph, onto the row's cursor.
         app.Click(await app.RefRowAsync(U.LocalBranches, U.Main));
         await app.WaitForAsync(() => repository.SelectedCommits is [{ Subject: "Main work" }] && TextOf(app, "DetailsSubject") == "Main work", "Main work selected with its details");
         app.PressF6();
-        await app.WaitForAsync(() => app.FocusedAutomationId() == U.GraphRowsId, $"the focus on the graph (it is on {app.DescribeFocus()})");
+        await app.WaitForGraphFocusAsync("the focus in the graph after F6");
         var first = Picture(app, U.U1aGraphRowHead);
         Assert.True(app.FocusVisible, "The graph shows no keyboard frame after F6.");
+        Assert.Equal((GraphFocus.Row, U.GraphRowsId), (app.GraphFocusNow(), app.FocusedAutomationId()));
         Assert.True(((RefItemRow)app.RefRowModel(U.LocalBranches, U.Main)).IsSelected, "Local branches › main is not selected.");
-        Assert.Null(ControlAutomationPeer.FromElement(app.GraphControl()));
+        var control = app.GraphControl();
+        Assert.Null(ControlAutomationPeer.FromElement(control));
+        Assert.All(control.RowCursors, cursor => Assert.Null(ControlAutomationPeer.FromElement(cursor)));
 
-        // Step 3: the peers made, the same frame again.
+        // Step 3: the peers made, the window's focus events and both cursors' name changes recorded;
+        // the same frame again.
         var graph = app.GraphPeer();
         var row = app.GraphRowPeer();
-        using var names = ShellDriver.RecordNameChanges(row);
+        using var focusEvents = app.RecordFocusEvents();
+        using var names = new CursorNames(control);
         app.MoveToNeutral();
         var again = Path.Combine(pictures.Path, U.U1aGraphRowHead + ".png");
         app.Capture().Save(again);
@@ -71,17 +79,18 @@ public sealed class Phase8aChecksU : Phase8aChecks
         AssertGraphPeer(graph);
         AssertExposedRow(app, graph, row, U.MainWork, U.MainWork.Hint, selected: 1, focus: U.GraphRowsId);
         await app.WaitForIdleAsync();
-        Assert.Empty(names.Changes);
+        Assert.Empty(focusEvents.Events);
+        Assert.True(names.Count == 0, $"A cursor raised a name change before step 4: {names.Describe()}.");
 
-        // Steps 4 to 7: each key one name change, the old value the name raised before it.
-        string? lastName = U.FirstOldName;
+        // Steps 4 to 7: each key one focus event onto the row, the two cursors by turns, no name change.
+        var turns = new RowTurns(row);
         for (var step = 0; step < U.OpsMoves.Count; step++)
         {
             var move = U.OpsMoves[step];
-            var count = names.Count;
+            var (mark, nameMark) = (focusEvents.Count, names.Count);
             PressMove(app, move.Key);
-            lastName = await AssertOneNameChangeAsync(app, names, count, move.Row.Name, lastName, $"{move.Key} (move {step + 1})");
-            AssertExposedRow(app, graph, row, move.Row, move.Hint, move.Selected, U.GraphRowsId);
+            var moved = await AssertOneFocusEventAsync(app, focusEvents, mark, names, nameMark, turns, move.Row, move.Hint, $"{move.Key} (move {step + 1})");
+            AssertExposedRow(app, graph, moved, move.Row, move.Hint, move.Selected, U.GraphRowsId);
             if (step == 3)
             {
                 // Step 6 (u1b): three rows selected, the multi-selection panel.
@@ -100,17 +109,22 @@ public sealed class Phase8aChecksU : Phase8aChecks
         Assert.Equal([U.Readme], repository.Changes.Unstaged.Rows.Select(changed => changed.Key));
         Assert.True(app.FocusVisible, "The graph lost its keyboard frame.");
 
-        // Step 8: the folder's click raises nothing; alpha's click moves the row, the focus in the left panel.
-        var before = names.Count;
+        // Step 8: the folder's click gives no event onto a row and no name change; alpha's click moves
+        // the row with the focus in the left panel: one name change of the active cursor's list item,
+        // from the words the cursor was keyed with, the working-changes row's (15.2.7, D480), and no
+        // focus event onto the row.
+        var active = turns.Last;
+        var (rowMark, before, activeBefore) = (focusEvents.Count, names.Count, names.Of(active).Count);
         app.Click(await app.RefRowAsync(U.LocalBranches, U.Feature));
         var alpha = await app.RefRowAsync(U.LocalBranches, U.Feature, U.Alpha);
         await app.WaitForIdleAsync();
-        Assert.Equal(before, names.Count);
+        Assert.True(names.Count == before, $"The folder's click raised a name change: {names.Describe()}.");
         app.Click(alpha);
-        lastName = await AssertOneNameChangeAsync(app, names, before, U.AlphaTwo.Name, lastName, "the click on alpha");
-        AssertExposedRow(app, graph, row, U.AlphaTwo, U.AlphaTwo.Hint, selected: 1, focus: U.RefItemId);
+        await AssertOneNameChangeAsync(app, names, before, active, activeBefore, (U.WorkingRow.Name, U.AlphaTwo.Name), "the click on alpha");
+        AssertExposedRow(app, graph, active, U.AlphaTwo, U.AlphaTwo.Hint, selected: 1, focus: U.RefItemId);
         Assert.Equal(U.Alpha, ControlAutomationPeer.CreatePeerForElement((Control)app.FocusedElement!).GetName());
-        Assert.False(row.HasKeyboardFocus());
+        Assert.False(active.HasKeyboardFocus());
+        Assert.DoesNotContain(focusEvents.Since(rowMark), focus => focus.AutomationId == U.SelectedRowId);
 
         // Step 9.
         Assert.Equal(exact, await repo.ExactStateAsync());
@@ -118,8 +132,9 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
     /// <summary>
     /// Method 2, U1 and U3 on a fresh stopped merge with u-untracked.txt (launch 13's session): "Ours
-    /// edits" clicked, its row's peer made, Up, Down, Down; then the resolver of notes.txt and its
-    /// five names.
+    /// edits" clicked, one focus event onto its row (D479), its row's peer made, Up, Down, Down, each
+    /// one focus event onto the graph's other row cursor and no name change (design 15.2.12); then the
+    /// resolver of notes.txt and its five names.
     /// </summary>
     [AvaloniaFact]
     public async Task Check_U1_U3_stopped_merge_rows_and_resolver()
@@ -134,26 +149,37 @@ public sealed class Phase8aChecksU : Phase8aChecks
         await app.WaitForAsync(() => IsShown(app, ShellDriver.BannerContinueId), "the merge's banner");
         await app.WaitForAsync(() => repository.Graph.IsComplete && app.GraphControl().ShowsWorkingRow, "the graph with the working-changes row");
         var exact = await repo.ExactStateAsync();
+        using var focusEvents = app.RecordFocusEvents();
 
-        // Step 2: Ours edits clicked; the peers made.
+        // Step 2: Ours edits clicked. Nothing was selected, so the active cursor stood for the entry
+        // row, the working-changes row, keyed in silence; the press selects before it focuses, so the
+        // row takes the focus in one event with Ours edits' words, selected, and none goes onto the
+        // list itself (15.2.2, 15.2.3, D479). Then the peers made, both cursors' name changes recorded.
         Assert.True(IsShown(app, ShellDriver.BannerContinueId), "The merge's banner does not show.");
+        var mark = focusEvents.Count;
         app.Click(app.GraphRowPoint(0));
-        await app.WaitForAsync(() => repository.SelectedCommits is [{ Subject: "Ours edits" }] && app.FocusedAutomationId() == U.GraphRowsId, "Ours edits selected with the focus on the graph");
+        await app.WaitForAsync(() => repository.SelectedCommits is [{ Subject: "Ours edits" }], "Ours edits selected");
+        await app.WaitForGraphFocusAsync("the focus in the graph after the click on Ours edits");
         await app.WaitForIdleAsync();
+        var clicks = focusEvents.Since(mark);
+        Assert.True(clicks.Count == 1, $"The click on Ours edits gave {clicks.Count} focus events: {string.Join(" | ", clicks.Select(DescribeFocusEvent))}.");
+        AssertRowFocusEvent(clicks[0], U.OursEdits, U.OursEdits.Hint, "the click on Ours edits");
+        Assert.Equal((GraphFocus.Row, U.GraphRowsId), (app.GraphFocusNow(), app.FocusedAutomationId()));
         var graph = app.GraphPeer();
         var row = app.GraphRowPeer();
-        using var names = ShellDriver.RecordNameChanges(row);
+        Assert.Same(clicks[0].Peer, row);
+        using var names = new CursorNames(app.GraphControl());
         AssertGraphPeer(graph);
         AssertExposedRow(app, graph, row, U.OursEdits, U.OursEdits.Hint, selected: 1, focus: U.GraphRowsId);
 
-        // Step 3: Up, Down, Down.
-        string? lastName = U.FirstOldName;
+        // Step 3: Up, Down, Down: each one focus event onto the row, the two cursors by turns, no name change.
+        var turns = new RowTurns(row);
         foreach (var move in U.MergeMoves)
         {
-            var count = names.Count;
+            var (moveMark, nameMark) = (focusEvents.Count, names.Count);
             PressMove(app, move.Key);
-            lastName = await AssertOneNameChangeAsync(app, names, count, move.Row.Name, lastName, move.Key);
-            AssertExposedRow(app, graph, row, move.Row, move.Hint, move.Selected, U.GraphRowsId);
+            var moved = await AssertOneFocusEventAsync(app, focusEvents, moveMark, names, nameMark, turns, move.Row, move.Hint, move.Key);
+            AssertExposedRow(app, graph, moved, move.Row, move.Hint, move.Selected, U.GraphRowsId);
         }
 
         // Step 4 (u3a): the stage panel, then the resolver by a double-click on notes.txt.
@@ -398,18 +424,54 @@ public sealed class Phase8aChecksU : Phase8aChecks
     }
 
     /// <summary>
-    /// Waits for one name change more than the <paramref name="before"/> that <paramref name="names"/>
-    /// had before the input, lets the dispatcher settle, and asserts it alone: its new value
-    /// <paramref name="expected"/>, its old value the name the change before raised
-    /// (<paramref name="lastName"/>; null for the first). Returns the new name.
+    /// Waits for a focus event after <paramref name="what"/> (<paramref name="mark"/> and
+    /// <paramref name="nameMark"/> the counts before the key), lets the dispatcher settle, and asserts
+    /// it alone (design 15.2.12): exactly one focus event since the key, onto the row's list item with
+    /// the move's words and hint as read at the event, selected; its peer by turns with the events
+    /// before (<paramref name="turns"/>); no name change of either cursor. Returns the event's peer.
     /// </summary>
-    private static async Task<string?> AssertOneNameChangeAsync(ShellDriver app, NameChangeRecorder names, int before, string expected, string? lastName, string what)
+    private static async Task<AutomationPeer> AssertOneFocusEventAsync(
+        ShellDriver app, FocusEventRecorder events, int mark, CursorNames names, int nameMark, RowTurns turns, U.Row expected, string hint, string what)
+    {
+        await app.WaitForAsync(() => events.Count > mark, $"a focus event onto the graph's row after {what}");
+        await app.WaitForIdleAsync();
+        var since = events.Since(mark);
+        Assert.True(since.Count == 1, $"After {what} {since.Count} focus events came: {string.Join(" | ", since.Select(DescribeFocusEvent))}.");
+        var moved = since[0];
+        AssertRowFocusEvent(moved, expected, hint, what);
+        turns.Next(moved.Peer!, what);
+        Assert.True(names.Count == nameMark, $"After {what} a cursor raised a name change: {names.Describe()}.");
+        return moved.Peer!;
+    }
+
+    /// <summary>A focus event onto the graph's row: <c>GraphSelectedRow</c>, class <c>CommitGraphRow</c>, a list item, selected, with <paramref name="expected"/>'s words and <paramref name="hint"/>.</summary>
+    private static void AssertRowFocusEvent(RecordedFocus focus, U.Row expected, string hint, string what)
+    {
+        Assert.True(focus.Peer is not null, $"After {what} the focus event went onto no element.");
+        Assert.True(
+            (U.SelectedRowId, U.SelectedRowClass, (AutomationControlType?)AutomationControlType.ListItem, (bool?)true) == (focus.AutomationId, focus.ClassName, focus.ControlType, focus.IsSelected),
+            $"After {what} the focus event is not onto the selected row's list item: {DescribeFocusEvent(focus)}.");
+        Assert.Equal((expected.Name, hint), (focus.Name, focus.HelpText));
+    }
+
+    /// <summary>A focus event in words, for a failure's message.</summary>
+    private static string DescribeFocusEvent(RecordedFocus focus) =>
+        focus.Peer is null
+            ? "onto no element"
+            : $"{focus.AutomationId ?? "(no id)"} {focus.ControlType} \"{focus.Name}\" class {focus.ClassName ?? "(none)"}, help \"{focus.HelpText}\", selected {focus.IsSelected?.ToString() ?? "(no pattern)"}";
+
+    /// <summary>
+    /// Waits for a name change of a cursor after <paramref name="what"/> (<paramref name="before"/>
+    /// both cursors' count and <paramref name="activeBefore"/> <paramref name="active"/>'s before the
+    /// input), lets the dispatcher settle, and asserts it alone: exactly one name change of either
+    /// cursor, of <paramref name="active"/>'s peer, its old and new value <paramref name="expected"/>.
+    /// </summary>
+    private static async Task AssertOneNameChangeAsync(ShellDriver app, CursorNames names, int before, AutomationPeer active, int activeBefore, (string? Old, string? New) expected, string what)
     {
         await app.WaitForAsync(() => names.Count > before, $"a name change of the graph's row after {what}");
         await app.WaitForIdleAsync();
-        Assert.True(names.Count == before + 1, $"After {what} the row raised {names.Count - before} name changes: {string.Join(" | ", names.Changes.Skip(before))}.");
-        Assert.Equal((lastName, expected), names.Last);
-        return names.Last.New;
+        Assert.True(names.Count == before + 1 && names.Of(active).Count == activeBefore + 1, $"After {what} the cursors raised {names.Count - before} name changes, not one of the active cursor: {names.Describe()}.");
+        Assert.Equal(expected, names.Of(active)[^1]);
     }
 
     /// <summary>The graph's peer: <c>GraphRows</c>, a list named <c>Commit graph</c>, that may select several rows and needs none.</summary>
@@ -422,15 +484,17 @@ public sealed class Phase8aChecksU : Phase8aChecks
     }
 
     /// <summary>
-    /// The exposed row after a step: the graph's one child and selection is <paramref name="row"/>,
-    /// the same peer for the graph's life; its id, class, type, live setting, selection, name, help
+    /// The exposed row after a step: the graph's one child, read again, and its selection is
+    /// <paramref name="peer"/>, the active row cursor's peer (D474 (1); the focus event's peer after a
+    /// move with the focus in the graph); its id, class, type, live setting, selection, name, help
     /// text and bounds (the display row's, 26 high, inside the graph); the number of commits
-    /// selected; the keyboard focus on <paramref name="focus"/> and on the row while that is the
-    /// graph; no control carrying the row's id.
+    /// selected; the keyboard focus on <paramref name="focus"/>, in R1's shape on the row while that is
+    /// the graph; no control carrying the row's id.
     /// </summary>
-    private static void AssertExposedRow(ShellDriver app, AutomationPeer graph, AutomationPeer row, U.Row expected, string hint, int selected, string focus)
+    private static void AssertExposedRow(ShellDriver app, AutomationPeer graph, AutomationPeer peer, U.Row expected, string hint, int selected, string focus)
     {
-        Assert.Same(row, Assert.Single(graph.GetChildren()));
+        var row = Assert.Single(graph.GetChildren());
+        Assert.Same(peer, row);
         Assert.Same(row, Assert.Single(graph.GetProvider<ISelectionProvider>()!.GetSelection()));
         Assert.Equal(
             (U.SelectedRowId, U.SelectedRowClass, AutomationControlType.ListItem, AutomationLiveSetting.Polite),
@@ -453,8 +517,66 @@ public sealed class Phase8aChecksU : Phase8aChecks
         var repository = Repository(app);
         Assert.Equal(selected, repository.IsWorkingRowSelected ? 0 : repository.SelectedCommits.Count);
         Assert.Equal(focus, app.FocusedAutomationId());
+        Assert.True(
+            app.GraphFocusNow() == (focus == U.GraphRowsId ? GraphFocus.Row : GraphFocus.Elsewhere),
+            $"The focus is not where the step leaves it ({focus}): {app.DescribeGraphFocus()}");
         Assert.Equal(focus == U.GraphRowsId, row.HasKeyboardFocus());
         Assert.DoesNotContain(app.Window.GetVisualDescendants().OfType<Control>(), each => AutomationProperties.GetAutomationId(each) == U.SelectedRowId);
+    }
+
+    /// <summary>
+    /// The rule "by turns" for the focus events onto the row (design 15.2.12; D474 (1)): each onto
+    /// another peer than the one focused before it, and from the second on onto the one two before:
+    /// the graph's two row cursors.
+    /// </summary>
+    private sealed class RowTurns(AutomationPeer focused)
+    {
+        private AutomationPeer? _beforeLast;
+
+        /// <summary>The peer of the last focus event onto the row: the active cursor's.</summary>
+        public AutomationPeer Last { get; private set; } = focused;
+
+        public void Next(AutomationPeer peer, string what)
+        {
+            Assert.False(ReferenceEquals(peer, Last), $"After {what} the focus event is onto the peer focused before it: the focus did not move to the other cursor.");
+            if (_beforeLast is not null)
+            {
+                Assert.True(ReferenceEquals(peer, _beforeLast), $"After {what} the focus event is onto a third peer, not the cursor focused two events before.");
+            }
+
+            (_beforeLast, Last) = (Last, peer);
+        }
+    }
+
+    /// <summary>
+    /// Both row cursors' peers, made as a client's first read makes them, each with a recorder of its
+    /// name changes (<see cref="ShellDriver.RecordNameChanges"/>; design 15.2.12). Dispose it to stop.
+    /// </summary>
+    private sealed class CursorNames : IDisposable
+    {
+        private readonly List<(AutomationPeer Peer, NameChangeRecorder Names)> _cursors;
+
+        public CursorNames(CommitGraphControl graph) =>
+            _cursors = [.. graph.RowCursors.Select(cursor => ControlAutomationPeer.CreatePeerForElement(cursor)).Select(peer => (peer, ShellDriver.RecordNameChanges(peer)))];
+
+        /// <summary>The name changes of both cursors so far.</summary>
+        public int Count => _cursors.Sum(cursor => cursor.Names.Count);
+
+        /// <summary>The name changes of the cursor whose peer is <paramref name="peer"/>, the oldest first.</summary>
+        public IReadOnlyList<(string? Old, string? New)> Of(AutomationPeer peer) =>
+            _cursors.Single(cursor => ReferenceEquals(cursor.Peer, peer)).Names.Changes;
+
+        /// <summary>Every cursor's name changes, for a failure's message.</summary>
+        public string Describe() =>
+            string.Join("; ", _cursors.Select((cursor, index) => $"cursor {index + 1}: " + (cursor.Names.Count == 0 ? "none" : string.Join(" | ", cursor.Names.Changes.Select(change => $"\"{change.Old}\" → \"{change.New}\"")))));
+
+        public void Dispose()
+        {
+            foreach (var cursor in _cursors)
+            {
+                cursor.Names.Dispose();
+            }
+        }
     }
 
     /// <summary>
