@@ -388,9 +388,11 @@ public sealed class Phase8aChecksU : Phase8aChecks
     /// the palette's opening, Down, Down, Up, "fet" and "zz" typed, and Esc; the search's Enter, F3,
     /// Shift+F3 and Esc; main, the folder feature and alpha clicked in the left panel; a fetch by its
     /// key. After each input the requests since it are exactly the report's, their words, activity
-    /// and processing, none held for the front, or none where the report says none; the focus where
-    /// the report has it; no focus event onto the row but at the search's Esc, and no name change of
-    /// either row cursor (one channel). One start, no picture.
+    /// and processing, none held for the front, or none where the report says none (a palette move's
+    /// at once, a typed word's no sooner than the report's 300 ms after its last letter); the focus
+    /// where the report has it; no focus event onto the row but at the search's Esc, and no name
+    /// change of either row cursor (one channel). At the end, after the typing pause and a second
+    /// more, the method's thirteen requests exactly, in order. One start, no picture.
     /// </summary>
     [AvaloniaFact]
     public async Task Check_U4_what_takes_no_focus_is_announced()
@@ -412,12 +414,22 @@ public sealed class Phase8aChecksU : Phase8aChecks
         Assert.True(speech.Count == 0, $"The start asked to say {DescribeRequests(speech.Requests)}.");
         Assert.True(ears.Names.Count == 0, $"A cursor raised a name change at the start: {ears.Names.Describe()}.");
 
-        // Step 2: the palette's opening, after the focus moved to its box.
+        // The left panel's sections by the id the real window's listener knows them by (Cold_tab_switch's Shift+F6).
+        _ = app.FindByAutomationId(U.SectionId);
+
+        // Every request of the method, in order, for the end's check that nothing else was asked.
+        List<SpeechRequest> all = [];
+
+        // Step 2: the palette's opening, after the focus moved to its box. Headless nothing has the focus at
+        // the start (the window's focus events are recorded from Ears' making, once the repository is open), so
+        // the Esc below holds that the focus goes back to nothing, not onto the graph's row; a start with the
+        // focus elsewhere is FocusReturn's own tests', and the real window's Cold_palette notes where it was.
         var focusedBefore = app.FocusedElement;
         var mark = ears.Mark();
         app.PressPalette();
         await app.WaitForAsync(() => app.IsPaletteOpen && app.PaletteBox.IsFocused, "the palette with its box focused");
-        var focus = await AssertHeardAsync(app, ears, mark, "Ctrl+Shift+P", Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
+        _ = Assert.IsAssignableFrom<ListBox>(app.FindByAutomationId(U.PaletteListId));
+        var focus = await AssertHeardAsync(app, ears, mark, "Ctrl+Shift+P", all, Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
         var ontoBox = focus.Select((each, index) => (each, index)).FirstOrDefault(pair => pair.each.AutomationId == U.PaletteBoxId);
         Assert.True(ontoBox.each is not null, $"Ctrl+Shift+P gave no focus event onto {U.PaletteBoxId}: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
         Assert.True(
@@ -426,25 +438,27 @@ public sealed class Phase8aChecksU : Phase8aChecks
         AssertPaletteHighlight(app, U.PaletteOpening, 0, "Ctrl+Shift+P");
         AssertFocusOnlyOntoPaletteBox(focus, "Ctrl+Shift+P");
 
-        // Step 2: Down, Down, Up, each heard at once; the focus stays on the box, no row of the
-        // palette takes it (phase 6's 5.8).
+        // Step 2: Down, Down, Up, each heard at once (the move asks in the key's own turn, before the
+        // next input); the focus stays on the box, no row of the palette takes it (phase 6's 5.8).
         foreach (var move in U.PaletteMoves)
         {
             mark = ears.Mark();
             app.PressKey(move.Key == "Down" ? Key.Down : Key.Up);
-            focus = await AssertHeardAsync(app, ears, mark, $"{move.Key} in the palette", Said(SpokenHere(move), U.Activities.Palette, U.Processings.ImportantMostRecent));
+            Assert.True(speech.Count == mark.Requests + 1, $"{move.Key} in the palette was not heard at once: when the key had been handled the window had been asked to say {DescribeRequests(speech.Since(mark.Requests))}.");
+            focus = await AssertHeardAsync(app, ears, mark, $"{move.Key} in the palette", all, Said(SpokenHere(move), U.Activities.Palette, U.Processings.ImportantMostRecent));
             AssertPaletteHighlight(app, move, null, move.Key);
             AssertFocusOnlyOntoPaletteBox(focus, $"{move.Key} in the palette");
         }
 
-        // Step 2: "fet" typed, nothing between the letters; one request once the typing has paused.
+        // Step 2: "fet" typed, nothing between the letters; one request once the typing has paused,
+        // not before the report's 300 ms after the last letter.
         mark = ears.Mark();
         var paused = TypeLetterByLetter(app, ears, mark, U.PaletteQuery);
         await app.WaitForAsync(
             () => app.Palette.Shown.Select(entry => entry.Label).SequenceEqual(U.PaletteQueryLabels) && app.Palette.HighlightedIndex == 0,
             $"the palette listing {string.Join(" and ", U.PaletteQueryLabels)}, the first highlighted");
-        await app.WaitForAsync(() => paused.Elapsed >= CommandPaletteView.TypingPause && speech.Count > mark.Requests, "the typing pause and the palette's request after it");
-        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteQuery}\" typed", Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
+        await AssertAfterTheTypingPauseAsync(app, speech, mark, paused, $"\"{U.PaletteQuery}\" typed");
+        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteQuery}\" typed", all, Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
         AssertPaletteHighlight(app, U.PaletteOpening, 0, $"\"{U.PaletteQuery}\" typed");
         AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteQuery}\" typed");
 
@@ -454,8 +468,8 @@ public sealed class Phase8aChecksU : Phase8aChecks
         paused = TypeLetterByLetter(app, ears, mark, U.PaletteNoMatchLetters);
         Assert.Equal((U.PaletteQuery + U.PaletteNoMatchLetters, true), (app.PaletteBox.Text, app.Palette.ShowsNothing));
         await app.WaitForAsync(() => TextOf(app, "CommandPaletteEmpty") == U.PaletteNoMatches, $"the palette showing \"{U.PaletteNoMatches}\"");
-        await app.WaitForAsync(() => paused.Elapsed >= CommandPaletteView.TypingPause && speech.Count > mark.Requests, "the typing pause and the palette's request after it");
-        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteNoMatchLetters}\" typed", Said(U.PaletteNoMatches, U.Activities.Palette, U.Processings.MostRecent));
+        await AssertAfterTheTypingPauseAsync(app, speech, mark, paused, $"\"{U.PaletteNoMatchLetters}\" typed");
+        focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteNoMatchLetters}\" typed", all, Said(U.PaletteNoMatches, U.Activities.Palette, U.Processings.MostRecent));
         Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
         AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteNoMatchLetters}\" typed");
 
@@ -463,7 +477,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         mark = ears.Mark();
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => !app.IsPaletteOpen, "the palette to close");
-        focus = await AssertHeardAsync(app, ears, mark, "Esc in the palette");
+        focus = await AssertHeardAsync(app, ears, mark, "Esc in the palette", all);
         Assert.True(ReferenceEquals(focusedBefore, app.FocusedElement), $"After the palette's Esc the focus is on {DescribeFocused(app)}, not where it was before the palette ({DescribeElement(focusedBefore)}).");
         AssertNoFocusOntoRow(focus, "Esc in the palette");
 
@@ -474,7 +488,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         app.Type(U.Alpha);
         await app.WaitForSearchAsync();
         Assert.Equal(2, repository.Search!.MatchRows.Count);
-        focus = await AssertHeardAsync(app, ears, mark, $"Ctrl+F and \"{U.Alpha}\" typed");
+        focus = await AssertHeardAsync(app, ears, mark, $"Ctrl+F and \"{U.Alpha}\" typed", all);
         AssertNoFocusOntoRow(focus, $"Ctrl+F and \"{U.Alpha}\" typed");
 
         // Step 3: Enter, F3, Shift+F3: each the row it lands on, the focus kept in the box (R8).
@@ -487,7 +501,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         {
             mark = ears.Mark();
             app.PressKey(key, modifiers);
-            focus = await AssertHeardAsync(app, ears, mark, what, Said(landing.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+            focus = await AssertHeardAsync(app, ears, mark, what, all, Said(landing.Name, U.Activities.GraphRow, U.Processings.MostRecent));
             Assert.Equal([landing.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
             Assert.Equal((U.SearchBoxId, GraphFocus.Elsewhere), (app.FocusedAutomationId(), app.GraphFocusNow()));
             AssertNoFocusOntoRow(focus, what);
@@ -499,7 +513,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => repository.Search is null, "the search bar to close");
         await app.WaitForGraphFocusAsync("the focus in the graph after the search's Esc");
-        focus = await AssertHeardAsync(app, ears, mark, "Esc in the search bar");
+        focus = await AssertHeardAsync(app, ears, mark, "Esc in the search bar", all);
         var ontoElements = focus.Where(each => each.Peer is not null).ToList();
         Assert.True(ontoElements.Count == 1, $"The search's Esc gave {ontoElements.Count} focus events onto elements: {string.Join(" | ", focus.Select(DescribeFocusEvent))}.");
         Assert.True(
@@ -512,7 +526,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         // same; alpha: its commit's row. The focus on each clicked row.
         mark = ears.Mark();
         app.Click(await app.RefRowAsync(U.LocalBranches, U.Main));
-        focus = await AssertHeardAsync(app, ears, mark, "the click on main", Said(U.MainWork.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+        focus = await AssertHeardAsync(app, ears, mark, "the click on main", all, Said(U.MainWork.Name, U.Activities.GraphRow, U.Processings.MostRecent));
         Assert.Equal([U.MainWork.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
         AssertFocusOnRefRow(app, U.Main, "the click on main");
         AssertNoFocusOntoRow(focus, "the click on main");
@@ -520,14 +534,14 @@ public sealed class Phase8aChecksU : Phase8aChecks
         mark = ears.Mark();
         app.Click(await app.RefRowAsync(U.LocalBranches, U.Feature));
         var alpha = await app.RefRowAsync(U.LocalBranches, U.Feature, U.Alpha);
-        focus = await AssertHeardAsync(app, ears, mark, "the click on the folder feature");
+        focus = await AssertHeardAsync(app, ears, mark, "the click on the folder feature", all);
         Assert.Equal([U.MainWork.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
         AssertFocusOnRefRow(app, U.Feature, "the click on the folder feature");
         AssertNoFocusOntoRow(focus, "the click on the folder feature");
 
         mark = ears.Mark();
         app.Click(alpha);
-        focus = await AssertHeardAsync(app, ears, mark, "the click on alpha", Said(U.AlphaTwo.Name, U.Activities.GraphRow, U.Processings.MostRecent));
+        focus = await AssertHeardAsync(app, ears, mark, "the click on alpha", all, Said(U.AlphaTwo.Name, U.Activities.GraphRow, U.Processings.MostRecent));
         Assert.Equal([U.AlphaTwo.Subject], repository.SelectedCommits.Select(commit => commit.Subject));
         AssertFocusOnRefRow(app, U.Alpha, "the click on alpha");
         AssertNoFocusOntoRow(focus, "the click on alpha");
@@ -543,6 +557,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
             ears,
             mark,
             "Ctrl+Shift+F",
+            all,
             Said(U.FetchRunning, U.Activities.OperationStatus, U.Processings.MostRecent),
             Said(U.FetchedAll, U.Activities.OperationStatus, U.Processings.MostRecent));
         AssertFocusOnRefRow(app, U.Alpha, "Ctrl+Shift+F");
@@ -552,8 +567,14 @@ public sealed class Phase8aChecksU : Phase8aChecks
         Assert.Equal((AutomationLiveSetting.Off, AutomationLiveSetting.Off), (status.GetLiveSetting(), row.GetLiveSetting()));
         Assert.Equal((U.SelectedRowId, U.AlphaTwo.Name), (row.GetAutomationId(), row.GetName()));
 
-        // After every step: one focus event onto the row, the search's Esc's; no request held for the
-        // front; no name change of either cursor.
+        // After every step, the last one's included: the window let run for the typing pause and a
+        // second more, then the whole method's requests exactly the thirteen the steps expected, in
+        // order (a late request after the fetch would be heard by no step); one focus event onto the
+        // row, the search's Esc's; no request held for the front; no name change of either cursor.
+        var quiet = Stopwatch.StartNew();
+        await app.WaitForAsync(() => quiet.Elapsed >= U.TypingPause + TimeSpan.FromSeconds(1), "the typing pause and a second more after the fetch");
+        Assert.Equal(13, all.Count);
+        Assert.True(speech.Requests.SequenceEqual(all), $"Over the method the window was asked to say {DescribeRequests(speech.Requests)}, not {DescribeRequests(all)}.");
         Assert.Single(ears.Focus.Events, each => each.AutomationId == U.SelectedRowId);
         Assert.DoesNotContain(speech.Requests, request => request.WaitsForFront);
         Assert.True(ears.Names.Count == 0, $"A cursor raised a name change: {ears.Names.Describe()}.");
@@ -903,22 +924,74 @@ public sealed class Phase8aChecksU : Phase8aChecks
     private static RawInputModifiers Command(ShellDriver app) =>
         app.CommandModifier.HasFlag(KeyModifiers.Meta) ? RawInputModifiers.Meta : RawInputModifiers.Control;
 
+    /// <summary>How early, by the dispatcher's clock, a timer may tick against this check's own clock (PaletteSpeechTests' leeway).</summary>
+    private static readonly TimeSpan ClockLeeway = TimeSpan.FromMilliseconds(20);
+
     /// <summary>
     /// Types <paramref name="letters"/> into the open palette's box one letter at a time, the dispatcher
     /// settled after each (<see cref="ShellDriver.Type"/>), and asserts that no request came between
-    /// them (the typing pause has not run: its timer runs only while the check awaits); returns a clock
-    /// started after the last letter, for the pause.
+    /// them. The settling runs the dispatcher's jobs, and a typing pause that has run out is promoted to
+    /// a job among them (Avalonia's <c>Dispatcher.ExecuteJob</c> promotes due timers after every job), so
+    /// a letter whose handling, from the previous letter's send, took the pause or longer may let it
+    /// tick, the last letter's own among them: that fails with words that name the load, not the app,
+    /// since this run cannot tell a request between the letters from the awaited one. Returns a clock
+    /// started just before the last letter was sent, for the pause (<see cref="AssertAfterTheTypingPauseAsync"/>).
     /// </summary>
     private static Stopwatch TypeLetterByLetter(ShellDriver app, Ears ears, Mark mark, string letters)
     {
         Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
-        foreach (var letter in letters)
+        Stopwatch? previous = null;
+        Stopwatch? last = null;
+        for (var index = 0; index < letters.Length; index++)
         {
-            app.Type(letter.ToString());
-            Assert.True(ears.Speech.Count == mark.Requests, $"A request came between the letters of \"{letters}\": {DescribeRequests(ears.Speech.Since(mark.Requests))}.");
+            var sent = Stopwatch.StartNew();
+            last = sent;
+            app.Type(letters[index].ToString());
+
+            // From the previous letter's send (this one's, for the first) to this one's settling: no pause longer than
+            // this span can have run out between two changes of the box's text.
+            var span = (previous ?? sent).Elapsed;
+            previous = sent;
+            if (ears.Speech.Count == mark.Requests)
+            {
+                continue;
+            }
+
+            Assert.True(
+                span < CommandPaletteView.TypingPause,
+                string.Create(CultureInfo.InvariantCulture, $"The UI thread took {span.TotalMilliseconds:0} ms over letter {index + 1} of \"{letters}\" from the letter before it, as long as the palette's typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) or longer, so the pause may have run out between the letters: this run cannot hold \"none between the letters\" (a load of the machine, not the app's). Asked: {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
+            Assert.Fail($"A request came between the letters of \"{letters}\", the typing not paused: {DescribeRequests(ears.Speech.Since(mark.Requests))}.");
         }
 
-        return Stopwatch.StartNew();
+        return last!;
+    }
+
+    /// <summary>
+    /// After letters typed into the palette (<see cref="TypeLetterByLetter"/>, whose clock
+    /// <paramref name="paused"/> started just before the last letter was sent): waits for the request,
+    /// and asserts that it came no sooner than the report's typing pause after the last letter
+    /// (<c>U.TypingPause</c>, 300 ms, less the dispatcher's clock leeway). The clock is read at the first
+    /// look that sees the request, which is no sooner than the request, and it started before the last
+    /// letter's change of the box's text, so a palette that waits its pause always meets it.
+    /// </summary>
+    private static async Task AssertAfterTheTypingPauseAsync(ShellDriver app, RecordingSpeech speech, Mark mark, Stopwatch paused, string what)
+    {
+        TimeSpan? seen = null;
+        await app.WaitForAsync(
+            () =>
+            {
+                if (speech.Count > mark.Requests)
+                {
+                    seen ??= paused.Elapsed;
+                    return true;
+                }
+
+                return false;
+            },
+            $"the palette's request after {what}, once the typing has paused");
+        Assert.True(
+            seen >= U.TypingPause - ClockLeeway,
+            string.Create(CultureInfo.InvariantCulture, $"After {what} the palette asked {seen?.TotalMilliseconds:0} ms after the last letter was sent, before the report's typing pause of {U.TypingPause.TotalMilliseconds:0} ms had passed: {DescribeRequests(speech.Since(mark.Requests))}."));
     }
 
     /// <summary>
@@ -926,11 +999,12 @@ public sealed class Phase8aChecksU : Phase8aChecks
     /// <paramref name="expected"/> holds have come (none to wait for when it is empty), then until the
     /// app is idle and its watchers quiet, the dispatcher settled; asserts that the requests since the
     /// mark are exactly <paramref name="expected"/>, in order (the words, the activity, the processing,
-    /// not held for the front), and that neither cursor raised a name change. Returns the focus events
-    /// since the mark.
+    /// not held for the front), and that neither cursor raised a name change; adds them to
+    /// <paramref name="all"/>, the method's requests in order. Returns the focus events since the mark.
     /// </summary>
-    private static async Task<IReadOnlyList<RecordedFocus>> AssertHeardAsync(ShellDriver app, Ears ears, Mark mark, string what, params SpeechRequest[] expected)
+    private static async Task<IReadOnlyList<RecordedFocus>> AssertHeardAsync(ShellDriver app, Ears ears, Mark mark, string what, List<SpeechRequest> all, params SpeechRequest[] expected)
     {
+        all.AddRange(expected);
         if (expected.Length > 0)
         {
             try

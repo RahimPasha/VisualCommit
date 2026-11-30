@@ -233,6 +233,10 @@ public sealed class Phase8aExpectationTestsU
         Assert.All(U.PaletteQueryLabels, label => Assert.StartsWith(U.PaletteQuery, label, StringComparison.OrdinalIgnoreCase));
         Assert.Equal("fetzz", U.PaletteQuery + U.PaletteNoMatchLetters);
         Assert.Equal(U.PaletteNoMatches, CommandPaletteViewModel.NoMatchesText);
+
+        // The report's 300 ms is the palette's own typing pause.
+        Assert.Equal(TimeSpan.FromMilliseconds(300), U.TypingPause);
+        Assert.Equal(U.TypingPause, CommandPaletteView.TypingPause);
     }
 
     /// <summary>
@@ -251,6 +255,13 @@ public sealed class Phase8aExpectationTestsU
         var window = provider.Assembly.GetType("VisualCommit.App.Accessibility.Win32.SpeechWindow");
         Assert.True(window is not null, "The app has no type VisualCommit.App.Accessibility.Win32.SpeechWindow: the sender's window class is read elsewhere now.");
         Assert.Equal(U.SpeechSenderClass, window.GetField("ClassName", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue());
+
+        // The sender's control type: the provider answers UIA_TextControlTypeId (UiaIds.TextControlType, 50020), which
+        // FlaUI, the real window's reader, names "Text".
+        var ids = provider.Assembly.GetType("VisualCommit.App.Accessibility.Win32.UiaIds");
+        Assert.True(ids is not null, "The app has no type VisualCommit.App.Accessibility.Win32.UiaIds: the sender's control type is read elsewhere now.");
+        Assert.Equal(50020, (int?)ids.GetField("TextControlType", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetRawConstantValue());
+        Assert.Equal("Text", U.SpeechSenderControlType);
 
         Assert.Equal((Speech.Variable, Speech.Off), (U.SpeechVariable, U.SpeechOff));
     }

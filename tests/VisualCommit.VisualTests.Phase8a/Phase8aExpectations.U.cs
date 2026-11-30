@@ -372,6 +372,13 @@ public static partial class Phase8aExpectations
         /// <summary>The palette's own text when the typed text leaves no entry (P4; <c>CommandPaletteViewModel.NoMatchesText</c>).</summary>
         public const string PaletteNoMatches = "No matches";
 
+        /// <summary>
+        /// The palette's typing pause, as the report writes it (U4's step 2: "the palette's typing pause (<c>TypingPause</c>, 300
+        /// ms) has passed"): what is typed is announced once the typing has paused this long (P2, P4;
+        /// <c>CommandPaletteView.TypingPause</c>, held equal by Phase8aExpectationTests.U).
+        /// </summary>
+        public static TimeSpan TypingPause { get; } = TimeSpan.FromMilliseconds(300);
+
         /// <summary>The status bar's start of "Fetch all remotes" (U4's step 5; S1; <c>OperationTexts.FetchAll.RunningText</c>).</summary>
         public const string FetchRunning = "Fetching from all remotes…";
 
@@ -408,18 +415,23 @@ public static partial class Phase8aExpectations
         /// <summary>The working-changes row's menu's first item, which Shift+F10 on the row focuses (the walk-through's step 9; <c>OperationTexts.MenuTexts.StageAll</c>).</summary>
         public const string StageAllItem = "Stage all";
 
-        /// <summary>The stage panel's summary box, which Ctrl+Shift+M focuses (the walk-through's step 12; phase 6's K12).</summary>
+        /// <summary>
+        /// The stage panel's summary box, which Ctrl+Shift+M focuses (the walk-through's step 12; phase 6's K12). Held
+        /// headless by the app's own tests of the same id (App.Tests' GraphRowFocusShellTests, the focus event onto it after
+        /// Ctrl+Shift+M; RegionKeysTests), not by part U: no part U method shows the stage panel's summary.
+        /// </summary>
         public const string CommitSummaryId = "CommitSummary";
 
-        /// <summary>A section header of the left panel (<c>Local branches</c> among them), where Shift+F6 from the graph lands (the keyboard pass's TabSwitch rule).</summary>
+        /// <summary>A section header of the left panel (<c>Local branches</c> among them), where Shift+F6 from the graph lands (the keyboard pass's TabSwitch rule). Held by method 4 (U4), which finds it at its start.</summary>
         public const string SectionId = "Section";
 
-        /// <summary>The palette's list of entries, whose first item <c>Cold_palette</c>'s control reads on purpose.</summary>
+        /// <summary>The palette's list of entries, whose first item <c>Cold_palette</c>'s control reads on purpose. Held by method 4 (U4), which finds it at the palette's opening.</summary>
         public const string PaletteListId = "CommandPaletteList";
 
         /// <summary>
         /// The program the walk-through's step 21a chooses in Windows' Open dialog, in the system folder: every Windows has
         /// it, and it answers <c>--version</c> with an error of its own, which Choose refuses (<c>ChooseNoVersionFormat</c>).
+        /// A program of Windows', not a name of the app's: the real window alone uses it.
         /// </summary>
         public const string ChooseRefusedProgram = "whoami.exe";
 
