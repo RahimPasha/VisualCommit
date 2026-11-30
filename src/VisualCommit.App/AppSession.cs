@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Threading;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Commands;
@@ -133,7 +134,8 @@ public sealed class AppSession : IDisposable
     /// disposes; the headless harness gives a fake); <paramref name="tools"/> what the machine has
     /// installed (null: <see cref="ToolCatalogues.FromEnvironment"/>, and null again the machine's;
     /// the harnesses give <see cref="ToolCatalogues.Fixed"/>); <paramref name="readEnvironment"/>
-    /// the environment reader auto-fetch's interval goes by (null: the process's);
+    /// the environment reader auto-fetch's interval goes by, and since phase 8a's narrator package
+    /// <see cref="Speech.Variable"/> (null: the process's);
     /// <paramref name="readClock"/> the clock of a dashboard's 10 s rule (null: the session's clock).
     /// </para>
     /// <para>
@@ -158,6 +160,13 @@ public sealed class AppSession : IDisposable
     /// the real window's launches start the built app, whose <see cref="App"/> gives the process's
     /// timeline (<see cref="AppLaunch.Current"/>) and nothing else.
     /// </para>
+    /// <para>
+    /// The screen reader's route (D474 (2), D475; docs/phase-8a-design.md 15.1.3): the start tells
+    /// <see cref="Speech"/> its log and <see cref="Speech.Variable"/>, read through
+    /// <paramref name="readEnvironment"/>; <paramref name="speech"/>, when given, is the main window's
+    /// backend from its making on, put in before the window shows, so that a test hears what the
+    /// window says at its start (null: the backend <see cref="Speech"/> makes where Windows gives one).
+    /// </para>
     /// </summary>
     public static AppSession Start(
         AppPaths paths,
@@ -179,7 +188,8 @@ public sealed class AppSession : IDisposable
         string? askPassHelper = null,
         IStartupTimeline? startup = null,
         AppIdentity? identity = null,
-        TimeProvider? restoreClock = null)
+        TimeProvider? restoreClock = null,
+        ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(application);
@@ -203,6 +213,11 @@ public sealed class AppSession : IDisposable
         // The environment's auto-fetch interval wins over the setting (D85, docs/phase-6-design.md
         // 7.3): said once, after the settings are loaded, read through the reader the scheduler gets.
         readEnvironment ??= Environment.GetEnvironmentVariable;
+
+        // The screen reader's announcements (D475, docs/phase-8a-design.md 15.1.3): the log the
+        // windows' backends write to and whether there are any, read through the same reader; a
+        // set variable is said here. Process-wide: this call replaces the notice's (App.ShowNotice).
+        Speech.Configure(log, readEnvironment(Speech.Variable));
         if (int.TryParse(readEnvironment(AutoFetchScheduler.MinutesVariable), NumberStyles.Integer, CultureInfo.InvariantCulture, out var overriddenMinutes))
         {
             log.Info($"{AutoFetchScheduler.MinutesVariable}={overriddenMinutes} overrides the auto-fetch setting ({settings.Current.AutoFetchMinutes} minutes).");
@@ -309,6 +324,12 @@ public sealed class AppSession : IDisposable
         // A prompt dialog names its repository by the window's one rule, as every other dialog (4f).
         promptPresenter.ShowsRepositoryName = () => shell.NamesRepositoryInDialogs;
         mainWindow = new MainWindow { DataContext = shell };
+        if (speech is not null)
+        {
+            // The window's backend before it shows: a test hears what it says from its start.
+            Speech.UseBackend(mainWindow, speech);
+        }
+
         mainWindow.UseSession(session);
         mainWindow.Opened += (_, _) => timeline.WindowOpened();
 

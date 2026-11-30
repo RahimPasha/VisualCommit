@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.Core.Git;
 using VisualCommit.Core.Logging;
@@ -125,6 +126,28 @@ public sealed class Phase8aSupportTests : Phase8aChecks
         using var app = await StartEmptyAsync(data, gitProbe: probe);
 
         Assert.Equal(new[] { new GitLookup(chosen, null) }, probe.Lookups);
+    }
+
+    [AvaloniaFact]
+    public async Task A_start_on_an_empty_tab_puts_in_the_speech_backend_a_test_gives_and_the_window_disposes_it()
+    {
+        // docs/phase-8a-design.md 15.1.3, 15.3.6: GitSetupSpeechTests starts the first-run screen as
+        // GitSetupShellTests does, with a recorder in place from the window's start.
+        using var data = new TempDirectory("phase8a support");
+        var probe = new AnsweringProbe(new GitDetection(GitAvailability.NotFound, null, null, null));
+        var recorder = new RecordingSpeech();
+
+        using (var app = await StartEmptyAsync(data, gitProbe: probe, speech: recorder))
+        {
+            Assert.True(Speech.IsAnnouncing(app.Window));
+            var mark = recorder.Count;
+            var request = new SpeechRequest("Fetched from origin", SpeechActivities.OperationStatus, SpeechProcessing.MostRecent);
+            Assert.Equal(SpeechOutcome.Raised, Speech.Announce(app.Window, request));
+            Assert.Equal([request], recorder.Since(mark));
+            Assert.False(recorder.IsDisposed);
+        }
+
+        Assert.True(recorder.IsDisposed);
     }
 
     /// <summary>A probe that answers every search with one detection and keeps what each search was told.</summary>

@@ -11,6 +11,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Operations;
@@ -38,7 +39,10 @@ public abstract partial class Phase8aChecks
     /// One empty tab at the given size in the given theme, git looked for by
     /// <paramref name="gitProbe"/> (the machine's search when null) and the prompt broker's helper
     /// looked for at <paramref name="askPassHelper"/> (next to <c>VisualCommit.Git</c> when null), the
-    /// pointer at rest, once the start-up work has ended (finding git).
+    /// pointer at rest, once the start-up work has ended (finding git). <paramref name="speech"/> is
+    /// <see cref="ShellDriver.Start"/>'s: the window's backend from its start, such as a
+    /// <see cref="RecordingSpeech"/> that hears the first-run screen's showing at the start
+    /// (docs/phase-8a-design.md 15.3.6, <c>GitSetupSpeechTests</c>).
     /// </summary>
     protected static async Task<ShellDriver> StartEmptyAsync(
         TempDirectory data,
@@ -47,11 +51,12 @@ public abstract partial class Phase8aChecks
         AppTheme theme = AppTheme.Dark,
         bool systemDark = true,
         IGitSetupProbe? gitProbe = null,
-        string? askPassHelper = null)
+        string? askPassHelper = null,
+        ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         UseTheme(data, theme);
-        var app = ShellDriver.Start(data.Path, width, height, systemDark: systemDark, gitProbe: gitProbe, askPassHelper: askPassHelper);
+        var app = ShellDriver.Start(data.Path, width, height, systemDark: systemDark, gitProbe: gitProbe, askPassHelper: askPassHelper, speech: speech);
         try
         {
             await app.WaitUntilReadyAsync();

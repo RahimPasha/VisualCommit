@@ -371,8 +371,13 @@ public static class GitIsolation
     /// 0), <c>PATHEXT</c> fixed (<see cref="PathExtensionsVariable"/>), and since phase 7a GitHub off
     /// (<c>VISUALCOMMIT_GITHUB_URL=none</c>; since 7b also <c>VISUALCOMMIT_AZURE_DEVOPS_URL</c> and
     /// <c>VISUALCOMMIT_GITLAB_URL</c>), tokens in memory (<c>VISUALCOMMIT_KEYCHAIN=memory</c>)
-    /// and <see cref="HostingTokenVariables"/> removed (docs/phase-7a-design.md 1.8, ruling 24), and
-    /// <see cref="GitStandInVariables"/> removed; a check's own variables override them. Applied to the test
+    /// and <see cref="HostingTokenVariables"/> removed (docs/phase-7a-design.md 1.8, ruling 24),
+    /// <see cref="GitStandInVariables"/> removed, and since phase 8a's narrator package the screen
+    /// reader's switch <c>VISUALCOMMIT_SPEECH</c> (<see cref="App.Accessibility.Speech.Variable"/>)
+    /// removed, so that every test process and every app the real-window pass starts has the
+    /// announcements' backend where Windows gives one (docs/phase-8a-design.md 15.1.7; a check that
+    /// wants the polite live regions on Windows sets it to <c>off</c> itself); a check's own
+    /// variables override them. Applied to the test
     /// process (<see cref="IsolateThisProcess"/>), to the app the real-window pass starts
     /// (<c>RealApp.Launch</c>) and to <see cref="TempRepo"/>'s git calls, which then set
     /// <c>GIT_EDITOR</c> and <c>GIT_SEQUENCE_EDITOR</c> to <c>:</c> and their own author.
@@ -395,6 +400,7 @@ public static class GitIsolation
         new(HostingOptions.GitLabVariable, "none"),
         new(TokenStores.Variable, "memory"),
         .. GitStandInVariables.Select(variable => new KeyValuePair<string, string?>(variable, null)),
+        new(App.Accessibility.Speech.Variable, null),
     ];
 
     /// <summary>

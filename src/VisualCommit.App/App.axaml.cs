@@ -7,11 +7,13 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.Views;
 using VisualCommit.Core;
 using VisualCommit.Core.Git;
+using VisualCommit.Core.Logging;
 using VisualCommit.Core.Settings;
 
 namespace VisualCommit.App;
@@ -97,7 +99,9 @@ public partial class App : Application
 
     /// <summary>
     /// Another VisualCommit holds the data folder and did not answer (D421): the notice alone, as the
-    /// main window, with no session and nothing written. The lifetime waits for an explicit end, so
+    /// main window, with no session and nothing written but <see cref="Speech"/>'s lines (15.1.8),
+    /// whose log is made at the first of them (<see cref="LogMadeAtFirstWrite"/>), so that a notice
+    /// that writes none leaves the log folder as it was. The lifetime waits for an explicit end, so
     /// that it outlives the notice when "Try again" finds the folder free and starts the session in
     /// this process (D422). The exit code stays 2 until a try hands over or starts here. The notice's
     /// theme is the saved one, read without writing; System is the platform's mode now.
@@ -107,6 +111,12 @@ public partial class App : Application
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         launch.ExitCode = 2;
         var paths = AppPaths.Resolve();
+
+        // The notice is made without AppSession.Start, which tells Speech its log and variable for
+        // the main window: the notice's window gets its own (D475, docs/phase-8a-design.md 15.1.3).
+        // When Try again starts the session here, the session's call replaces this one for the
+        // windows made after it; the notice's backend keeps the log it was made with.
+        Speech.Configure(new LogMadeAtFirstWrite(paths.LogDirectory), Environment.GetEnvironmentVariable(Speech.Variable));
         var platform = OperatingSystem.IsWindows() ? GuidancePlatform.Windows
             : OperatingSystem.IsMacOS() ? GuidancePlatform.MacOS
             : GuidancePlatform.Linux;
@@ -161,5 +171,18 @@ public partial class App : Application
         {
             ToolTip.SetShouldUseOverlayLayer(control, true);
         }
+    }
+
+    /// <summary>
+    /// The notice's log for <see cref="Speech"/> (docs/phase-8a-design.md 15.1.3): a
+    /// <see cref="FileAppLog"/> on the data folder's log folder, made at the first line written. A
+    /// <see cref="FileAppLog"/> deletes the folder's old files when it is made, which the notice, which
+    /// writes nothing without <see cref="Speech.Variable"/> or a backend, must not do.
+    /// </summary>
+    private sealed class LogMadeAtFirstWrite(string directory) : IAppLog
+    {
+        private readonly Lazy<FileAppLog> _log = new(() => new FileAppLog(directory));
+
+        public void Write(LogLevel level, string message, Exception? exception = null) => _log.Value.Write(level, message, exception);
     }
 }
