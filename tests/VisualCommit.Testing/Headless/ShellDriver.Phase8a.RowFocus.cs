@@ -112,23 +112,47 @@ public sealed partial class ShellDriver
     private static IInputElement? FocusedIn(CommitGraphControl graph) =>
         TopLevel.GetTopLevel(graph)?.FocusManager?.GetFocusedElement();
 
-    /// <summary>Which row the graph exposes, from its public members: the working-changes row, or the selected commit with its short SHA.</summary>
+    /// <summary>
+    /// Which row the graph exposes, worked out from its public members as the graph's own focus row
+    /// is (<c>CommitGraphControl.FocusRow</c>, <c>ExposedRow()</c>, read): the working-changes row
+    /// while it is shown and selected; while several rows are selected, the focus commit's row; else
+    /// the selected row; else, while the exposed row is not selected (the entry row, D481, which the
+    /// rows package exposes), display row 0, the working-changes row while it is shown and commit
+    /// row 0 otherwise. Reads only, so that a message built before it is needed changes nothing.
+    /// </summary>
     private static string ExposedRowWords(CommitGraphControl graph)
     {
+        var data = graph.Data;
+        var selection = graph.Selection;
         if (graph.ShowsWorkingRow && graph.IsWorkingRowSelected)
         {
             return "the working-changes row";
         }
 
-        var index = graph.SelectedIndex;
-        if (graph.Data is { } data && index >= 0 && index < data.Count)
+        if (selection.IsMultiple && selection.Focus is { } focus)
         {
-            var sha = data.CommitAt(index).Sha;
-            return string.Create(CultureInfo.InvariantCulture, $"commit row {index}, {sha[..Math.Min(7, sha.Length)]}, Selection holding {graph.Selection.Count}");
+            var focusRow = data?.IndexOf(focus) ?? -1;
+            if (data is not null && focusRow >= 0)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"commit row {focusRow}, {Short(data.CommitAt(focusRow).Sha)}, the focus row of {selection.Count} selected rows");
+            }
+        }
+        else if (data is not null && graph.SelectedIndex is var index && index >= 0 && index < data.Count)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"commit row {index}, {Short(data.CommitAt(index).Sha)}");
         }
 
-        return string.Create(CultureInfo.InvariantCulture, $"selected index {index}, Selection holding {graph.Selection.Count}");
+        if (!graph.ExposedRowIsSelected)
+        {
+            return graph.ShowsWorkingRow ? "the entry row, the working-changes row"
+                : data is { Count: > 0 } ? $"the entry row, commit row 0, {Short(data.CommitAt(0).Sha)}"
+                : "the entry row";
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"a row the helper cannot name: selected index {graph.SelectedIndex}, {selection.Count} in the selection, its focus {selection.Focus ?? "none"}");
     }
+
+    private static string Short(string sha) => sha[..Math.Min(7, sha.Length)];
 
     private static string DescribeElement(CommitGraphControl graph, IInputElement? focused) => focused switch
     {
