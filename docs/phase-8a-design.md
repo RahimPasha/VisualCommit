@@ -8003,6 +8003,96 @@ design is section 15.
   for a notification the cold listener counted: then the events are right and the reader's handling
   is the question, and the speech recap (Narrator+Alt+X) says what it took.
 
+**The lead's rulings on section 15's open points, after the design's reviews (the lead,
+2026-11-30).** 118. The design's first round wrote section 15, the narrator package's design, from
+four drafts, and rewrote the report's expected results that D474 changes; its final check found
+eleven points (N-1 to N-11), and the section left 33 open points and eight decisions proposed (D475
+to D482), among them step 2 of the walk-through, which the owner failed on 2026-11-29 ("No item in
+view"). The lead ruled on all of them before any package branched, and a second round wrote the
+rulings into section 15 and the report, so that the contract, rows, speech and proof can be built
+without guessing. The second round's final check found five small points and its fixer left four to
+the lead, which the lead's closing rulings of the same day settled (15.7.2's items 35 to 39 among
+them: a move by key in the palette is always heard, and three more limits are accepted). D475 to
+D482 are taken as 15.7.3 has them, dated 2026-11-30; 15.7.2 says how each of its 39 open points was
+settled, and which ones wait for an event (the first run on the fix, CI's first run, the owner's
+listen, the gate).
+
+- *The entry row* (D481, rewritten; D480 narrowed). While the graph has rows and none is selected it
+  exposes its entry row, the row its key handler selects on the first Down from no selection (the
+  working-changes row while it is shown, else the first commit; Up, PageDown, PageUp and Home select
+  it too, End the last row), not selected: `ExposesRow` is true whenever the graph has a row, the
+  new `ExposedRowIsSelected` says whether the exposed row is selected, the row's key carries it, the
+  cursor's peer reports `IsSelected` false with the row's words and its hint without a count, and
+  the graph's `GetSelection()` is empty. The focus in a graph with rows rests on the active cursor,
+  selected or not; the graph itself holds it only with no row at all, which D474 (1)'s last
+  sentence, as worded, now means. A selection made from the entry row or one that goes away moves
+  the focus to the other cursor; an entry row that changes while nothing is selected re-keys the
+  focused cursor in place and is not heard; with the focus elsewhere only a selected row is
+  announced. No key, word or picture changes. Why: a commit list of nine rows that a screen reader
+  calls empty is false information, and the owner reported the step as a failure; a native list
+  focuses its first item, not selected; a background change must not make a screen reader speak
+  unasked. Rejected: the graph left with no item (the shape the owner failed); leaving out the
+  graph's Selection pattern while it is empty; telling the owner beforehand that step 2 would sound
+  as before; selecting a row by the focus alone, which would change the right panel, `k12a` and
+  every check that enters the graph with nothing selected.
+- *The palette* (D482, taken). The palette also announces its highlighted entry as it opens
+  (MostRecent, after the box's own focus speech), "No matches", its own text, when the typed text
+  leaves no entry, after the same 300 ms pause as the typed word, once until an entry is highlighted
+  again, and a disabled entry's reason after its label and key, joined by the same separator, with
+  no word added for "disabled". Why: a reader who opens the palette and presses Enter runs the
+  highlighted entry and must have heard it; silence after a letter cannot be told from a slow
+  reader; a disabled entry without its reason does not say why Enter does nothing. The
+  walk-through's step 16 makes the opening, Down, Down, Up, "fet" and "zz" ("fet" lists two entries,
+  Fetch all remotes first; "fetzz" lists none).
+- *The latched backend* (N-1; D475). A backend says itself that it latched
+  (`ISpeechBackend.IsBroken`), and `Speech` reads it after every call into the backend and at
+  `IsAnnouncing`, `IsListening` and `LiveSettingFor`, so that a backend that latched in a raise
+  `Speech` never saw the outcome of (inside `CameToFront`, a queued raise, a raiser's answer that
+  throws) is dropped there and its window's live regions speak again; an element is never Off
+  without a backend that works, and the texts lost are the one whose raise failed and those held,
+  queued or asked in the same turn behind it. `SpeechSeamTests` holds a latch inside `CameToFront`;
+  `RecordingSpeech` and the scripted backend carry the member.
+- *The other findings.* N-3: `Speech` posts its own two rounds at `Loaded` and then a job at
+  `Background`, and does not call `FocusReturn.WhenActive`. N-4: ssh's notice is the window's, told
+  once for the window and never at a switch of tabs (`StatusBarSpeechTests` 7). N-5: the palette's
+  typing pause stops only when a move asks, and a move by Down, Up, PageDown or PageUp asks when it
+  moved the highlight or leaves highlighted an entry other than the last one asked for, so that
+  every move by key is heard, as a list box speaks every move of its focus (a Down after typing that
+  lands on the entry last said would otherwise be silent); a press that moved nothing on the entry
+  last asked for asks nothing, and the pause runs on. N-6: the fallback fact's rule is named, the
+  one-channel rule's mode without the backend (`ColdRoute.LiveRegions`), with its rule tests. N-7:
+  "Waiting for auto-fetch…" is the state of the user's own operation and is announced. N-8: every
+  `Speech` member resolves the window's backend, the `Activated` and `Closed` handlers are attached
+  when it is made, `TypingPause` is a static readonly `TimeSpan`, and `PaletteMove` is declared.
+  N-9: the guide's `keyboard-and-screen-readers.md` is the lead's, each statement changed at the
+  merge that makes it true: statement 1 and statement 2's sentence on the focus in the graph at
+  rows' merge, statement 3 at speech's merge, and statement 2's Windows sentence, which rests on
+  speech's backend, at speech's merge, or with the rest of statement 2 if speech merges first; short
+  and true. N-10: the listener's count is the lead's at the first run. N-11: section 15's prose is
+  wrapped at 100 columns.
+- *Accepted as limits*, each recorded for plan.md's risks or the handoff. A second unanswered try at
+  the single-instance notice announces nothing and is heard by Try again's focus, as Check again is
+  after a search that ends on the same state; palette entries with equal labels sound alike, as
+  their peers' names do today; a row changed while a dialog over the graph has the focus is
+  announced and spoken again at the return, which is rare (a menu gives no such pair); R3's priority
+  is unproven on macOS and Linux; Orca's attach and "N of M" stay limits; no fact stages touch or
+  pen. The owner's listen or a later finding that one of them leaves a reader without what was shown
+  reopens it; on Windows a failure of `Cold_rows`' two keys in one input reopens R3's priority.
+  Three more, each reopened as it says: with nothing selected the menu key on the entry row opens
+  the empty graph area's menu, not the row's, the keys staying as they are (D474 (1), D481),
+  reopened by the owner's listen or a reader who reports looking for the row's menu there; a
+  disabled palette entry without a reason is announced by its label and key alone, with no word for
+  "disabled" (D482), reopened by a disabled entry a user can meet for longer than a start-up moment
+  without a reason; a multi-selection whose focus commit is not in the loaded rows counts as none
+  selected, the entry row exposed while those rows are drawn selected, inferred to arise only while
+  pages load, reopened by a state a user can stay in.
+- *Still unproven.* What Narrator says: a position on the rows, a row twice as the focus enters the
+  list, the hidden, disabled sender, a notification's order against its focus speech, and its word
+  for the entry row, which is not selected. The cold listener proves that the events arrive, not
+  what is spoken. The lead's Narrator pass is made only with the owner's yes, asked on 2026-11-29
+  and again on 2026-11-30 and not answered yet, and it blocks nothing; without it the hand-off names
+  the five unknowns step by step, and the owner's listen with the speech recap is the first hearing.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -9296,3 +9386,4511 @@ after a waited task's time without checking that the task had ended, which the s
 (S19-05); what the series showed for it is not a proof of the third condition, and D461 has it taken
 again; the script's first correction covered only a task it had waited for, and the retake's script
 covers the rest (S19-06).
+
+## 15. narrator: the screen reader's route for the row and for what takes no focus (D474)
+
+Key `narrator`, after the gate's counted round and the owner's first Narrator listen (D460: the
+route's fix is code, the gate's passes run again, the owner listens again). Four packages: the
+lead's contract commit, then `rows` and `speech` side by side, then `proof` (15.5). Binding: D474,
+ruling 117 in 13.1, with their reasons; D435, D445, D450, D455 and D460 as D474 replaces them as the
+route; D463 as D474 adds to it; D462 (the focus kept or given back); D213 and 6.6 (F6 and the
+regions); ruling 35 as D474 changes it; ruling 100, whose answer for a switch of tabs the
+notification path changes (15.3.2); D473 (a failed look is "not yet"); D444 (keys never pressed);
+D245 (heavy runs are the lead's); D246 and D335 (the gate's runs). Inputs, outside the repository,
+in `D:/Projects/Personal/phase8-work/gate/narrator/`: the proving step's results
+(`spike-focus-built.md`, `spike-focus-read-0.json`, `spike-focus-read-1.json`, `spike-announce.md`,
+`spike-cold.md`, `spike-fix.md`), the lead's five runs of the cold listener (`runs/base-run.txt`,
+`focus-run.txt`, `announce-child-run.txt`, `announce-child-visible-run.txt`,
+`announce-main-run.txt`), the two throwaway prototypes, `wip/p8a-spike-focus` and
+`wip/p8a-spike-announce` (worktrees `C:/vc-wt/p8a-spike-focus`, `C:/vc-wt/p8a-spike-announce`),
+which are read and never merged or copied, and Avalonia 12.1.3's sources at the tag's commit
+`8eeda4f6` as downloaded (`avalonia-bridge/src/`, `route-reach/src-12.1.3/`, `steps-7-21a/src/`).
+The section was written from four drafts, one per part (`design/15-contracts.md`, `15-rows.md`,
+`15-speech.md`, `15-proof.md`); where they disagreed, 15.7.1 says how it was settled and why. The
+lead ruled on its open points and took its decisions on 2026-11-30: 15.7.2 says how each point was
+settled, and 15.7.3 holds D475 to D482 as taken. Code is cited as it stands at `8279eba` on
+`wip/p8a-narrator` (the phase branch's `e32cac3` with the cold listener's two commits), which
+differs from `750eb33`'s code by the cold listener's four test files alone. A citation marked (read)
+rests on the code at that line; one marked (inferred) is a conclusion from it, with what it rests
+on. "The spike" is a prototype: `wip/p8a-spike-focus` in 15.2, `wip/p8a-spike-announce` in 15.3;
+"the reads" are `spike-focus-read-0.json` (the app) and `spike-focus-read-1.json` (Avalonia 12.1.3).
+
+### 15.0 Scope: what the package builds, replaces and leaves
+
+Delivers, against D474's three points:
+- **(1) The row.** Two invisible focusable children of the commit graph, the row's cursors
+  (`GraphRowCursor`), whose peer is the list item `GraphSelectedRow`. While the graph has rows it
+  exposes one: the selected row, or while none is selected its entry row, the row the first Down
+  selects, exposed not selected (D481). The keyboard focus in a graph with rows rests on the active
+  cursor, and every change of the exposed row made there moves it to the other cursor, keyed to the
+  new row, also at a switch of tabs whose new row has the same key (15.1.2's rule R4), but for an
+  entry row that changes while nothing is selected, which re-keys the focused cursor in place and is
+  not heard; the graph itself holds the focus only while it has no row. A click from outside the
+  graph gives the row the press exposes the focus in one change, and a right-click on another row
+  with the focus in the graph moves the focus before the menu opens (D479; 15.2.9 names the clicks
+  that give two). Public Avalonia 12.1.3 API alone; the same on Windows, macOS and Linux. Package
+  `rows` (15.2).
+- **(2) What takes no focus.** On Windows 10 1709 and later, one announcement backend for each
+  top-level window, UI Automation notifications (`UiaRaiseNotificationEvent`) from the app's own
+  provider on a hidden child window of that window: the status bar's start, ssh's notice, the wait
+  behind auto-fetch and the result of what the user started; a selected row that changes while the
+  focus is not in the graph; the command palette's highlighted entry, as it opens and as it moves,
+  with a disabled entry's reason, and "No matches" when the typed text leaves none (D482); the
+  first-run screen's title and body as it comes to show, its title when a search changes its state,
+  and its error line; the single-instance notice's status (15.1.3, 15.1.4). Where a window has the
+  backend, the announced elements' live setting is Off; without it the polite live regions stay as
+  they are (15.1.5). Packages `speech` (15.3), and `rows` for the graph's own announcement (15.2.7).
+- **(3) The proof.** `Phase8aColdListener` in every real-window pass, its opt-in removed, its three
+  facts rewritten for one channel and six new ones: a switch of tabs with the focus in the graph,
+  a ref clicked in the left panel, the palette's highlight, the first-run screen, the notice's
+  status, and the live regions without the backend; two and five keys in one input in `Cold_rows`
+  (15.4.4). Launch 13 and part U's scripted checks rewritten for the focus route, and a check U4 for
+  what is announced; the headless rules held through a recording backend and a recorder of focus
+  events. Packages `proof` (15.4), and `rows` for part U's U1 (15.5.1, the split's second
+  adjustment).
+
+Replaces (each goes or changes in the package named):
+- `CommitGraphControl.CommitGraphRowAutomationPeer`, the one row peer over the graph itself, with
+  its `HasKeyboardFocusCore => Owner.IsFocused` and `SetFocusCore => Owner.Focus()`
+  (`CommitGraphControl.Automation.cs:318-391`, read): replaced by `GraphRowCursorAutomationPeer`,
+  one per cursor (rows).
+- `CommitGraphAutomationPeer.FocusArrived`, `_focusArrived`, `_lastRaisedName` and `RaiseRowName`,
+  the Name change for each move and once at the focus's arrival (`:216-310`, read): gone; a move
+  with the focus in the graph is a focus change, with no Name change (rows).
+- `ScheduleAutomationUpdate` and `RunAutomationUpdate`, posted at Background and only while the
+  graph's peer exists (`:78-93`, read): replaced by the row update, posted with or without a client
+  at `DispatcherPriority.Default` (15.1.2, R3) (rows).
+- The graph's `OnGotFocus` and `OnLostFocus` overrides (`:44-59`, read): `OnLostFocus` goes;
+  `OnGotFocus` acts only when the graph itself, not a cursor, took the focus (rows).
+- The graph peer's `GetChildrenCore` and `GetSelection`: the active cursor's peer instead of the row
+  peer, `GetSelection` while the exposed row is selected (rows; D481).
+- `AutomationProperties.LiveSetting="Polite"` on `OperationStatus` (`StatusBarView.axaml:87`),
+  `GitSetupTitle` (`GitSetupView.axaml:34`), `GitSetupError` (`:180`) and `InstanceNoticeStatus`
+  (`InstanceNoticeWindow.axaml:58`), all read: replaced by 15.1.5's rule (speech).
+- `KeyRegionNavigator.Move`'s success test, `target.Focus(NavigationMethod.Tab)`
+  (`KeyRegions.cs:135`, read), and D462's follower's identity tests (`FocusReturn.cs:206-215`,
+  `FocusReturn.Presses.cs` at its `_pressed` comparisons and its LostFocus handler): the one-owner
+  rule of 15.1.2, R7 (rows).
+- The tests that assert the old shape, listed by file and line in 15.2.11 (rows) and 15.4.7
+  (proof); the cold listener's opt-in, `ColdHearing.ListenerVariable` and its rule tests (proof);
+  launch 13's `RecordSelectedRowEvents` and its LiveRegionChanged per move (proof).
+- Report text (this workflow, before the build): part U's opening paragraph and its conventions
+  "What stands for a screen reader" and "What is read where" (ruling 35 reversed), its methods,
+  U1's expected results, the new U4, the Narrator walk-through's expected words, "The real window
+  (part U)", the Checks table's U1 and U4 rows, the Narrator row of "Checks by hand", and their
+  entries in "Changes to expected results"; design text at the close: 1.12's graph paragraph, 9.3.2
+  to 9.3.4 and 9.3.9's step 2, which then point here.
+
+Leaves alone: `GraphRowSpeech`'s words and tests; `AutomationNames` and the sweep
+(`AutomationSweep`, `AccessibleNameSweepTests`: the active cursor is walked as a named list item,
+in a state with nothing selected as the entry row, named by its words, the other never, the reads'
+item 6, read; inferred for the entry row); the help texts D463 (3) gave the buttons; the graph's
+name `Commit graph`, id `GraphRows`, control type List; the keys, the menu key (with nothing
+selected it still opens the empty graph area's menu, 15.1.2, the entry row), Tab's one stop, F6 and
+its memory, the focus frame (drawn round the graph) and every picture; the drawing and layout of the
+graph; `ClientWalk` and `OutcomeAtFocusTests`; `GitSetupShellTests` and
+`InstanceNoticeLiveRegionTests`, which run with no backend and so hold the live regions as today;
+the window's own peer; Avalonia at 12.1.3.
+
+Out of scope, each with its reason:
+- **Orca on Linux.** With only the active cursor listed under the graph and its children invalidated
+  at each switch, Avalonia's AT-SPI bridge may hold the newly focused cursor's node unattached at
+  its focus event (`RootAtSpiNode.cs:48-60`, `AtSpiNode.cs:295-329`, read by the proving step;
+  nothing run). Listing both cursors would serve Orca and give Windows a stale second list item,
+  against what Windows was measured with. Recorded as a limit (plan.md's risk, the handoff), not
+  solved; no Linux screen reader was heard before either.
+- **"N of M".** Avalonia 12.1.3's Windows bridge forwards no PositionInSet or SizeOfSet
+  (`AutomationNode.cs:27-54`, read; the focus run read both "not supported"). What Narrator then
+  says is the owner's listen's to find.
+- **Notifications on macOS and Linux, and on Windows before 1709.** Avalonia has no API for them,
+  and the app's provider is Windows UI Automation's; there the live regions stay (D474 (2)).
+- **A headless model of the bridge's node rule** (the verdict's `UiaBridgeModel`). The cold listener
+  in every real-window pass holds real delivery, and `AvaloniaPinTests` (15.1.9) sends the next
+  reader back to the node rule when Avalonia moves; a model would be a second copy of Avalonia's
+  code to keep in step.
+- **Narrator's own words** ("selected", "non-selected", a list's name as context, "Scan off", a
+  position) and its order of a notification against its focus speech: the lead's Narrator pass
+  before the owner's listen, if the owner allows it, with five named unknowns (15.6), and the
+  owner's listen (ruling 117's limit 1). The listener proves that events arrive, not what is spoken.
+- **An app-side sign that a node was made** (the cold listener's audit, finding 5). The cursors'
+  peers are made by the focus route itself, so a peer's making says nothing about warming; coldness
+  stays argued from the listener's calls and its refusal beside known clients
+  (`ColdHearing.WarmClientNames`).
+- **A Linux or macOS screen reader, and a real-window test of the foreground rule, of "no client
+  listens" and of the hold's release**: no real-window fact can stage them (15.4.11);
+  `RuledSpeechBackendTests` hold the rules with a fake raiser (15.3.6).
+- **The rejected routes** (D474): `IEmbeddedRootProvider`, a window peer re-implementing
+  `IRootProvider`, notifications in place of the focus for the rows, an item status or help text on
+  the focused graph, the app reading its own tree.
+
+### 15.1 Shared contracts (the contract commit's brief)
+
+What more than one package touches, with its file, its owner and its rule. "Contract" is the lead's
+commit of 15.1.9, which compiles and changes no behaviour; a package named after it owns the file
+from then on. Every type a test reads is public: the app has no `InternalsVisibleTo` (1.12).
+
+#### 15.1.1 The row's cursor and its peer
+
+```csharp
+// src/VisualCommit.App/Controls/GraphRowCursor.cs (contract: the class and Graph; rows: the rest)
+/// Where the keyboard focus rests on the graph's exposed row (D474 (1)). The graph keeps two and
+/// moves the focus between them as a list box moves it from item to item. Focusable, not hit-test
+/// visible, no tab stop unless the graph makes it the active one (R6); draws nothing, handles no
+/// key (keys bubble to the graph); its focus frame is the graph's.
+public sealed class GraphRowCursor : Control
+{
+    internal GraphRowCursor(CommitGraphControl graph);
+
+    // Read by FocusReturn and the tests' helpers.
+    public CommitGraphControl Graph { get; }
+
+    // rows: the graph (Control.cs:392-423, read).
+    protected override Control? GetTemplateFocusTarget();
+
+    // rows: keys the cursor to the exposed row before the focus event goes out.
+    protected override void OnGotFocus(FocusChangedEventArgs e);
+
+    // rows: GraphRowCursorAutomationPeer.
+    protected override AutomationPeer OnCreateAutomationPeer();
+}
+
+// same file (rows)
+/// The cursor's peer: ListItem; AutomationId CommitGraphControl.SelectedRowAutomationId
+/// ("GraphSelectedRow"); class CommitGraphControl.SelectedRowClassName ("CommitGraphRow"); name
+/// GraphRowSpeech's words (the active cursor's read fresh, the other's as it was keyed); help
+/// text the hint (the active cursor's, for the entry row its hint without a selection, no count
+/// of selected commits; empty for the other); bounds the drawn row's, clipped to the graph (the
+/// active cursor's; empty, so off screen, for the other); live setting
+/// Speech.LiveSettingFor(the graph) (15.1.5); SelectionItem: IsSelected true for the active
+/// cursor while the exposed row is selected (ExposedRowIsSelected), false for the entry row and
+/// for the other cursor (D480, D481), SelectionContainer the graph's peer, Select selects the
+/// row alone, AddToSelection selects the entry row as Select does; parent always the graph's peer
+/// (GetParentCore); no children; ShowContextMenu raises ContextRequested from the cursor, which
+/// bubbles to the graph's keyboard branch (with nothing selected, the empty area's menu, 15.1.2).
+internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISelectionItemProvider
+```
+
+Rules: the cursor carries no `AutomationProperties.AutomationId` or `Name` (the id is its peer's
+alone, so that `ShellDriver.FocusedAutomationId()` still reads `GraphRows` through the graph, and no
+control carries `GraphSelectedRow`, the reads' item 7, read); no style, control theme or
+`FocusAdorner` value names the type, so that its frame is the theme's `DefaultFocusAdorner` on the
+graph (`Control.cs:406-408`, read); it is a visual and a logical child of the graph, arranged over
+the graph's whole rectangle, with no size of its own. 15.2.1 and 15.2.6 say how rows builds it.
+
+#### 15.1.2 The graph's members and rules for the row's focus
+
+```csharp
+// src/VisualCommit.App/Controls/CommitGraphControl.RowFocus.cs (new; contract: the five members
+// with today's meaning, the cursors made and not yet added; rows: the rest)
+public const string SelectedRowAutomationId = "GraphSelectedRow";  // kept, in .Automation.cs
+public const string SelectedRowClassName = "CommitGraphRow";       // kept, in .Automation.cs
+
+/// The keyboard focus is on the graph or one of its cursors (IsKeyboardFocusWithin).
+public bool HoldsFocus { get; }
+
+/// A row is exposed: the working-changes row while it is selected, else the focus row, else,
+/// while nothing is selected, the entry row, the row the first Down selects (D481). False only
+/// while the graph has no row (its key handler's DisplayCount is 0).
+public bool ExposesRow { get; }
+
+/// The exposed row is selected: false for the entry row and while no row is exposed (D481).
+public bool ExposedRowIsSelected { get; }
+
+/// The cursor that has, or last had, the focus: the graph's one child in UI Automation while a
+/// row is exposed.
+public GraphRowCursor ActiveRowCursor { get; }
+
+/// The two cursors, in a fixed order.
+public IReadOnlyList<GraphRowCursor> RowCursors { get; }
+
+protected override void OnGettingFocus(FocusChangingEventArgs e);     // rows: the redirect (R2)
+protected override void OnDataContextChanged(EventArgs e);            // rows: another tab (R4)
+```
+
+What the app's other callers use: KeyRegions nothing of the graph (R2); FocusReturn
+`GraphRowCursor.Graph` (R7); MainWindow nothing (it reads the focused element's `:focus-visible`,
+which the cursor has, `MainWindow.Keys.cs:111-114`, read); the search nothing (its Esc and
+`CommitGraphView.GraphAreaFocusTarget()` give the graph the focus, which R2 redirects). The tests'
+helpers (15.1.6) read `HoldsFocus`, `ExposesRow`, `ExposedRowIsSelected`, `ActiveRowCursor`,
+`RowCursors` and `GraphRowCursor.Graph`.
+
+**The entry row** (D481). While the graph has rows and none is selected, it exposes the row its
+key handler selects on the first Down from no selection, not selected. From no selection Down, Up,
+PageDown, PageUp and Home each select display row 0 and End the last display row
+(`CommitGraphControl.cs:634-666`, read: with `current` −1 the first four target 0, Home 0, End
+`count - 1`, then the clamp); Shift with any of them has no anchor to extend from and moves as
+without (`ExtendWithKey` answers false, `Selection.cs:195-203`, and `OnKeyDown` goes on,
+`CommitGraphControl.cs:620-628`, read). Display row 0 is the working-changes row while it is shown
+and the first commit's row otherwise (`RowOffset`, `:274`; `SelectDisplayRow`, `:671-689`, read), so
+the entry row is the working-changes row while `ShowsWorkingRow`, else data row 0 (in "ops" without
+a working change the stash's row, inferred from the report's list of its rows). "None selected" is
+the key handler's own test, `current` −1: neither the working-changes row shown and selected nor a
+focus row (`FocusRow`, `Selection.cs:70-88`, read), which is also when `ExposedRow()` answers none
+today (`Automation.cs:96-105`, read). A multi-selection whose focus commit is not in the loaded rows
+has no focus row (`FocusRow` −1 while `Selection.IsMultiple`, `Selection.cs:81-83`, read), so it
+counts as none selected: the graph exposes its entry row, not selected, while those rows are drawn
+selected, inferred to arise only while pages load (a limit the lead accepted on 2026-11-30, 15.7.2
+item 38). The graph has a row exactly while its `DisplayCount`, the commits and the working-changes
+row when shown, is above 0 (`:277`; `OnKeyDown` does nothing at 0, `:614-618`, read): a repository
+with no commit but a working change has one row, its working-changes row (`ShowsWorkingRow` is bound
+to `HasWorkingChanges`, `RepositoryGraphView.axaml:55`, `RepositoryViewModel.cs:472`, read). The
+entry row's key carries `IsSelected` false, its peer reports `IsSelected` false, its help text is
+its hint as it is without a selection, `GraphRowSpeech.Hint(commit, 1, matches)` with the count
+given as 1 whatever `Selection` holds (`Commit {short SHA}`, then `, matches the search` while an
+active search marks the row, never a count; empty for the working-changes row;
+`Automation.cs:126-138`, `GraphRowSpeech.cs:115-130`, read), and the graph's `GetSelection()` is
+empty. It selects nothing and changes no key: the first Down selects it, as today (D474 (1)). The
+keyboard's menu request reads the row as today, by `FocusRow` and `IsWorkingRowSelected`
+(`CommitGraphControl.cs:510-521`, read), not by `ExposedRow()`: with nothing selected, Shift+F10,
+the Menu key and the entry row's peer's `ShowContextMenu` give the graph's `ContextRequestedAt` no
+hit at (0, 0), and the graph view opens the empty graph area's menu at the graph's top-left, headed
+by the repository's name, its first items Fetch all remotes, Pull and Push
+(`RepositoryGraphView.axaml.cs:110-116`, `RepositoryMenus.cs:580-604`, read), the selection
+unchanged, as with the graph focused today; its Esc gives the focus back to the entry row's cursor
+(B2), one focus event. So a reader who hears the entry row and presses the menu key gets the
+repository's menu, not the row's: the keys are left as they are (D474 (1)), and the first Down
+selects the row whose menu the key then opens, a limit the lead accepted on 2026-11-30 (15.7.2
+item 36).
+
+The rules, which every package and test relies on (15.2 says how each is built and holds each by
+a test):
+- **R1, the shape.** Once the row update has run (R3), the focus in the graph is on
+  `ActiveRowCursor` when `ExposesRow` (a selected row or the entry row), and on the graph itself
+  only while the graph has no row (a repository with no commit and no working change, a tab whose
+  history has not loaded yet and that shows no working-changes row). Between an outside change and
+  the update (one dispatcher turn) it may be on a cursor keyed to the row before, or on the graph
+  with a row exposed; no other shape is right. D474 (1)'s last sentence, "With no row exposed the
+  graph holds the focus as before", holds as worded, "no row exposed" meaning since D481 "no row at
+  all", which D481 says it amends.
+- **R2, the redirect.** A focus given to the graph while a row is exposed is redirected to the
+  active cursor in the graph's `OnGettingFocus` (a class handler, which also runs for the cursors'
+  bubbling events; `InputElement.cs:82-101, 235-238`, read), with `TrySetNewFocusedElement`, or
+  cancelled with `TryCancel` when its target already has the focus; a cursor asked for while the
+  graph has no row is redirected to the graph. A pointer focus that Avalonia gives the graph from
+  outside in a press's tunnel is cancelled, and the press gives the focus itself once it has
+  selected (15.2.2, case A3; D479). `Focus()` on the graph then answers false
+  (`FocusManager.cs:125`, read): no code may take that answer as "the focus did not move". In the
+  app the one such caller is `KeyRegionNavigator.Move` (`KeyRegions.cs:135`), whose success becomes
+  "the focus moved into the region's root"; every other caller ignores the answer (the reads' item
+  1, verified by the search of 15.2.8: `CommitGraphView.axaml.cs:103, 224`,
+  `MainWindow.Keys.cs:164`, `MainWindow.axaml.cs:334-335, 420, 430`, `MenuLayer.axaml.cs:362`,
+  `FocusReturn.cs:93`, `FocusReturn.Presses.cs:529`, `WorkingChangesView.axaml.cs:176`,
+  `GitSetupView.axaml.cs:145`).
+- **R3, the update.** One row update per dispatcher turn, posted at `DispatcherPriority.Default`
+  whether or not a client exists, by every change `AffectsExposedRow` names, by a page's arrival, by
+  the graph's own focus and by R4, and run at once in a right-click's context request while the
+  focus is in the graph, before the menu takes the focus (15.2.2; the posted one then finds nothing
+  to do); it never makes a peer. Why Default: Avalonia's dispatcher runs a job above `Input` at
+  once, and a job at `Input` or below only while the platform reports no pending input
+  (`Dispatcher.Queue.cs:170-200`, read; Avalonia.Win32 implements `IDispatcherImplWithPendingInput`,
+  read in its metadata); Default is the lowest priority above Input (`DispatcherPriority.cs:25, 32`,
+  read). Windows hands a posted message, the dispatcher's signal, to the message loop before the
+  next key's input message (inferred, from Windows' order of retrieval; Avalonia.Win32's dispatcher
+  posts its signal, read in its IL by rows, 15.2.4). So each key press that lands on a new row gives
+  one focus change onto that row, in order, before the next key is handled, under key repeat too, as
+  `ListBox` moves the focus inside its key handler (`SelectingItemsControl.cs:759`, read); the
+  prototype's Background lets two keys pressed close together make one move
+  (`spike-focus-read-1.json` (2), read), which is allowed under key repeat alone, the row the
+  selection rests on being still the last one spoken. The update still runs after the layout and
+  render jobs the key queued (`Loaded` and `Render` are above Default), so the cursor's bounds are
+  the arranged row's.
+- **R4, another tab.** One graph control serves every tab (`MainWindow.axaml:41`,
+  `CommitGraphView.axaml:76`, read): a switch of tabs changes the graph's inherited `DataContext`
+  from one tab's `RepositoryViewModel` to the other's, which a reload in a tab does not (inferred
+  from those bindings; `SwapGraph` keeps the view model, read by rows). Each change of the data
+  context adds one to a generation of the graph's, and each cursor carries the generation it was
+  keyed in (D478; 15.2.5). After such a change, with the focus in the graph and a row exposed
+  (selected or the entry row), the update moves the focus to the other cursor even when the new
+  row's key equals the old one, so that a reader hears the new tab's row; with the focus elsewhere
+  it announces no row. Without the backend the live region keeps D435's rule for a selected row (a
+  Name change of the active cursor when the exposed row is selected and its key changed, a tab
+  switch included; R8).
+- **R5, what a client finds.** The graph's peer lists the active cursor's peer alone while the
+  graph has a row (selected or the entry row), and nothing while it has none (`GetChildrenCore`
+  overridden without the base, whose walk would list both, `ControlAutomationPeer.cs:80-100`, read);
+  its `GetSelection` is that peer while the exposed row is selected, and empty while it is the entry
+  row or none is exposed. It invalidates its children when rows come or go and at each change of the
+  active cursor, before the focus event goes out.
+- **R6, Tab.** ListBox's arrangement (`TabNavigation.cs:21-29, 96-136`, read): the graph is a
+  `TabNavigation.Once` group; while a row is exposed, selected or the entry row, the graph is no tab
+  stop, the active cursor is the only one and the group's `TabOnceActiveElement`; while the graph
+  has no row, the graph is the tab stop and no cursor is. A Once group that stayed a tab stop would
+  catch Shift+Tab from its cursor, which R2 would send back: a trap.
+- **R7, one owner.** To D462's rules (`FocusReturn`) the graph and its cursors are one element: a
+  follower armed on a cursor survives the graph's own moves between its cursors, and a LostFocus
+  while the graph keeps the focus within is no loss.
+- **R8, a move elsewhere.** A change of the exposed row with the focus outside the graph re-keys the
+  active cursor. Only a selected row is announced: an entry row that comes, changes or goes, and a
+  selection that goes away, re-key the active cursor in silence, while a selection made from the
+  entry row is a change to a selected row like any other (D480). Where the window has the backend
+  (`Speech.IsAnnouncing(graph)`), and only while an element of the window outside the graph has the
+  focus and the graph is shown, the graph asks `Speech.Announce(graph, new(words,
+  SpeechActivities.GraphRow, SpeechProcessing.MostRecent))`, the words `GraphRowSpeech`'s for the
+  new row; not when the focus is on nothing (a deactivated window, an action that hid the focused
+  element), whose next placement speaks the row by its focus event, not while the focus is in a menu
+  opened from the graph (the window's `MenuLayer.FocusOutsideMenus` gives the graph or one of its
+  cursors), whose return speaks the row by its focus event, and not behind a page or a diff, whose
+  own list speaks its row (D480; 15.2.7). Without the backend the active cursor's peer, if a client
+  made it, raises its Name change for a selected row alone, its old value the words the cursor was
+  keyed with (the entry row's when nothing was selected, null when the graph had no row), a polite
+  live region (D435's rule, R4's last sentence). No row, an entry row, the same row with new words
+  and PageDown on the last row announce nothing, and with the backend a switch of tabs announces no
+  row either (R4).
+
+#### 15.1.3 The announcement seam
+
+```csharp
+// src/VisualCommit.App/Accessibility/SpeechRequest.cs (new; contract)
+namespace VisualCommit.App.Accessibility;
+
+/// UI Automation's NotificationProcessing, with its own values, for the three kinds the app uses.
+public enum SpeechProcessing
+{
+    ImportantMostRecent = 1,   // said at once; replaces what is being said of the same activity
+    All = 2,                   // said in its turn, every one of the activity
+    MostRecent = 3,            // said in its turn; a newer one of the activity replaces it unsaid
+}
+
+/// One text for a screen reader: the element's own words, the activity that groups it, how it
+/// treats the activity's earlier texts, and whether it waits, held, for its window to come to the
+/// front (15.1.4's foreground rule) instead of being dropped.
+public readonly record struct SpeechRequest(
+    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false);
+
+/// The activity ids (UI Automation's activityId), one per element that speaks.
+public static class SpeechActivities
+{
+    public const string OperationStatus = "VisualCommit.OperationStatus";  // measured, 2026-11-29
+    public const string GraphRow = "VisualCommit.GraphRow";                // measured, 2026-11-29
+    public const string Palette = "VisualCommit.Palette";
+    public const string GitSetup = "VisualCommit.GitSetup";
+    public const string GitSetupError = "VisualCommit.GitSetupError";
+    public const string InstanceNotice = "VisualCommit.InstanceNotice";
+}
+
+/// What became of a request.
+public enum SpeechOutcome { Raised, NoBackend, Empty, NoClient, NotInFront, Held, Refused, Failed }
+```
+
+```csharp
+// src/VisualCommit.App/Accessibility/ISpeechBackend.cs (new; contract)
+/// What says a window's requests: on Windows the notifications of 15.1.4, in a test a recorder.
+/// Called on the UI thread alone; never throws.
+public interface ISpeechBackend : IDisposable
+{
+    // Windows: UiaClientsAreListening; a recorder: settable.
+    bool ClientsAreListening { get; }
+
+    // The backend has latched (15.3.4): a raise was refused or failed, or the raiser threw. Never
+    // false again once true. Speech reads it after every call into the backend and at
+    // IsAnnouncing, IsListening and LiveSettingFor, and drops a broken backend there (15.1.3).
+    bool IsBroken { get; }
+
+    SpeechOutcome Announce(SpeechRequest request);
+
+    // The window was activated and has given the focus back: what was held for it is said. Called
+    // by Speech in a dispatcher job after the activation (15.1.3's rules), never inside Activated.
+    void CameToFront();
+}
+```
+
+```csharp
+// src/VisualCommit.App/Accessibility/Speech.cs (new; contract, complete: the speech package does
+// not edit it)
+/// The one way the app's controls say a text without a peer (D474 (2)): one backend per top-level
+/// window, made by whichever member first resolves that window (every member resolves it); none on
+/// the headless platform's stub handle, on macOS and Linux, before Windows 10 1709 and with
+/// VISUALCOMMIT_SPEECH=off, so that the controls then do what they did before. UI thread alone.
+public static class Speech
+{
+    public const string Variable = "VISUALCOMMIT_SPEECH";
+    public const string Off = "off";
+
+    // Registered as AutomationProperties registers its own:
+    // AvaloniaProperty.RegisterAttached<Control, bool>("LiveText", typeof(Speech)).
+    public static readonly AttachedProperty<bool> LiveTextProperty;
+    public static bool GetLiveText(Control control);
+    public static void SetLiveText(Control control, bool value);
+
+    // AppSession.Start, App.ShowNotice; a later call replaces the earlier one's log and answer.
+    public static void Configure(IAppLog log, string? variable);
+
+    // The element's window has a backend that is not broken (15.1.3's rules).
+    public static bool IsAnnouncing(Visual element);
+
+    // IsAnnouncing, and the backend's ClientsAreListening.
+    public static bool IsListening(Visual element);
+
+    public static SpeechOutcome Announce(Visual source, SpeechRequest request);
+
+    // Off where IsAnnouncing, else Polite (15.1.5).
+    public static AutomationLiveSetting LiveSettingFor(Visual element);
+
+    // For the tests; null: none.
+    public static void UseBackend(TopLevel topLevel, ISpeechBackend? backend);
+}
+```
+
+```csharp
+// src/VisualCommit.App/Accessibility/Win32/WindowsSpeech.cs (new; contract: returns null;
+// speech: the body)
+internal static class WindowsSpeech
+{
+    /// A backend for topLevel on Windows 10 1709 and later
+    /// (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)) when its platform handle is a
+    /// non-zero "HWND"; null otherwise. Never throws.
+    internal static ISpeechBackend? TryMake(TopLevel topLevel, IAppLog log);
+}
+```
+
+`Speech`'s rules, which the contract commit builds and its tests (15.1.9) hold:
+- Its table is a `ConditionalWeakTable<TopLevel, …>`: a made backend or a definite "none" is kept,
+  and beside it, as weak references, the window's `LiveText` elements, each added when it is
+  attached to the window's visual tree and removed when it is detached, the list to which 15.1.5's
+  rule is applied when the backend is made, replaced or dropped, with no walk of the visual tree.
+  `Speech` reads the top-level's platform handle itself (`TryGetPlatformHandle()`) before it asks
+  `WindowsSpeech.TryMake`: no handle, or a handle of zero (a window whose handle is not there yet),
+  is asked again at the next use and never kept as none (the prototype's risk, `spike-announce.md`,
+  forTheLead); a non-zero handle is handed to `TryMake`, and its answer, a backend or null, is kept
+  (15.7.1, item 8: `TryMake`'s null alone does not say whether to ask again).
+- `Configure` keeps the log for the backends made after it and reads the variable at each call:
+  `off`, trimmed and in any case, makes no backend from then on, and any other answer lets the next
+  window have one. Process-wide, set by `AppSession.Start` (after its log, with
+  `readEnvironment(Speech.Variable)`) and by `App.ShowNotice` (a `FileAppLog` on the data folder's
+  log folder, with `Environment.GetEnvironmentVariable(Speech.Variable)`), since the notice is made
+  on `Program.Main`'s path without `AppSession.Start` (`App.axaml.cs:105-153`, read). The two meet
+  in one process when the notice's Try again starts the session there (`NoticeOutcome.StartHere`,
+  `App.axaml.cs:127-137`, read): `AppSession.Start`'s call, the later one, replaces the log and the
+  answer, so the main window's backend writes to the session's log, and the notice's backend, made
+  before, keeps the log it was made with. Each call with the variable set writes 15.1.8's Info line
+  to its own log. In headless tests no Windows backend is ever made, so whichever session's log is
+  kept is never written to, and an `off` set by one test changes nothing another can see.
+- Every member (`IsAnnouncing`, `IsListening`, `Announce`, `LiveSettingFor`, and `LiveText`, whose
+  attach reads `LiveSettingFor`) resolves the element's window's backend by the first bullet's rule,
+  so the first of them to reach a window makes its backend. When a backend is made, by `TryMake` or
+  put in by `UseBackend`, `Speech` attaches its handlers to the window's `Activated` and `Closed`
+  and applies 15.1.5's rule again to the window's `LiveText` elements, so that an element attached
+  while its window had no backend yet does not stay Polite beside the new backend; it detaches the
+  handlers when the backend is dropped or replaced. A window whose backend is made after
+  it was activated held nothing before, so the activation it missed loses nothing.
+- `Announce` gives `Empty` for an empty or white text and `NoBackend` without a window or backend,
+  and otherwise the backend's outcome. A backend is dropped for its window as soon as `Speech` finds
+  it broken: after every call into it (`Announce`, `CameToFront`, `ClientsAreListening`), when the
+  outcome is `Refused` or `Failed` or its `IsBroken` is true, and at each of `IsAnnouncing`,
+  `IsListening` and `LiveSettingFor` before it answers, when its `IsBroken` is true. So a backend
+  that latched in a raise whose outcome `Speech` never sees, made inside `CameToFront` or queued
+  behind another (15.3.4, rule 3), is dropped at the end of the call it latched in. A dropped
+  backend leaves its window at once: the window counts from then on as one without a backend for its
+  life (a kept none, never asked of `TryMake` again; `UseBackend` aside), its `LiveText` elements
+  are set back to Polite there (15.1.5), its handlers are detached, and it is disposed once in a job
+  posted at `Background`, never inside a call of the backend or a client's read. The backend writes
+  the Warning, with the HRESULT or the exception, which only it has (15.1.8); `Speech` writes none.
+  So an element is never Off without a backend that works. The texts lost are the one whose raise
+  failed and those held, queued or asked in the same turn behind it, whose elements' Name changes
+  went out while their live setting was Off; the window's live regions speak from the next change
+  on (15.3.4, "Every path on which a raise can fail").
+- `UseBackend` replaces a window's backend (disposing the one it had, unless the same) and applies
+  15.1.5's rule again to the window's `LiveText` elements; it is the tests' seam, and `Configure`'s
+  answer does not touch it. A window's backend is disposed when the window closes.
+- The window's `Activated` does not call the backend: Avalonia raises it inside the window
+  procedure's `WM_ACTIVATE` (`WindowImpl.AppWndProc.cs:37-49`, read) and before it gives the
+  remembered focus back (`WindowBase.HandleActivated` raises `Activated`, then
+  `FocusManager.SetFocusScope`, `WindowBase.cs:332-343`, read), so a text raised there would go out
+  just before the activation's focus event, whose speech a screen reader puts first (inferred, from
+  Microsoft's description in `found-narrator.md`). `Speech` posts the backend's `CameToFront`
+  instead, by a wait of its own: two rounds at `Loaded`, as `FocusReturn.WhenActive` waits for the
+  remembered focus (`FocusReturn.cs:179-197`, read: its two posts at `:191-193`), then a job at
+  `Background`, which runs after the restored focus, D462's returns and the views' placements at
+  `Loaded`. It does not call `WhenActive`, whose look runs inside the second `Loaded` round (`:184`,
+  read), with no order against D462's looks there. One such job per activation, dropped when the
+  window closes before it runs or its backend has been dropped; after the call `Speech` reads
+  `IsBroken` (the bullet above). `CameToFront` itself reads `ClientsAreListening` and `IsInFront`
+  again (15.3.4).
+- `AppSession.Start` gains `ISpeechBackend? speech = null`, last in its list, and when it is given
+  calls `Speech.UseBackend(mainWindow, speech)` right after making the window (`AppSession.cs:311`),
+  before it shows, so that a test hears what the window says at its start. `ShellDriver.Start` and
+  `StartWithTabs` gain the same parameter last, as `restoreClock` (14.2).
+
+The Windows backend is speech's (15.3.4), named here because the proof and the docs cite its rules
+and its log lines: `Accessibility/RuledSpeechBackend.cs`, platform-neutral and public, as
+`ISpeechRaiser` and `SpeechProvider` are, for their tests, applies the rules of 15.1.4 and 15.3.4
+over an `ISpeechRaiser` (`ClientsAreListening`, `IsInFront`, `int Raise(SpeechRequest)` returning an
+HRESULT), so that its rules are tested on every CI job with a fake raiser;
+`Accessibility/Win32/UiaSpeechRaiser.cs` raises with `UiaRaiseNotificationEvent(provider,
+NotificationKind_Other, processing, text, activityId)` from the provider of a hidden, disabled child
+window of the top-level window (`SpeechWindow.cs`, class `VisualCommitSpeech`, `WS_CHILD |
+WS_DISABLED`, size 0×0; `SpeechProvider.cs`, AutomationId `VisualCommitSpeech`, control type Text,
+`ServerSideProvider`, no pattern, its host `UiaHostProviderFromHwnd` asked at each call), the sender
+`child` the lead measured; source-generated COM (`[GeneratedComInterface]`, `[GeneratedComClass]`)
+and `LibraryImport`, a blittable VARIANT (`RawVariant`), never `[assembly:
+DisableRuntimeMarshalling]` (which would change `SingleInstanceGuard.cs`'s `DllImport`), and
+`AllowUnsafeBlocks` in the csproj (`spike-announce.md`, read). The window is made at the first raise
+while a client listens.
+
+#### 15.1.4 What is announced, with its activity and processing
+
+The words are the element's own, as it shows them or as its peer names it; nothing is worded anew,
+and the one joining, of a palette entry's label, its key and a disabled entry's reason, uses the
+separator the graph's row already speaks (`GraphRowSpeech.Separator`, ", ", `GraphRowSpeech.cs:21`,
+read; no new wording, the lead ruled on 2026-11-30, 15.7.2 item 5). Every announcement is of
+`NotificationKind_Other`: Narrator speaks the display string whatever the kind (Microsoft's
+description of 2017, quoted in `found-narrator.md`; not read in Narrator's code), the lead measured
+Other, and ActionCompleted or ActionAborted would need the status bar to tell a success from a
+failure in its event, which nothing reads. The processing values are UIAutomationCore.h's, as the
+prototype's `UiaInterop.cs` carries them (read); their meaning is Microsoft's description of them
+(not read here): ImportantMostRecent is said at once, interrupting what is being said of its
+activity; MostRecent waits its turn, and a newer one of its activity takes its place while it is
+unsaid; All waits its turn, and every one is said. How Narrator orders them against its own focus
+speech is inferred, and the speech recap of the owner's listen is its proof (ruling 117's limit 1).
+In the Front column, "dropped" is `NotInFront` and "held" is `WaitsForFront` (the foreground rule
+below). The triggers are cited as read in `8279eba`; 15.3.3 says how each element asks.
+
+| | What | Element | Trigger (read) | Words | Activity | Processing | Front | Why |
+|---|---|---|---|---|---|---|---|---|
+| S1 | The start of an operation the user started | `OperationStatus` (`StatusText`) | `OperationStatusViewModel.Update`, the branch `current is { IsBackground: false }` and not `ErrorDisplay.StagePanel` (`OperationStatusViewModel.cs:314-338`), the spoken text new | `SpokenText`: `current.RunningText`, without git's stage and percentage (`:338`) | `OperationStatus` | MostRecent | dropped | D463 (1)'s start. A newer text of the activity takes the place of one not yet said (the lead's rule); every result names what ran (`OperationTexts`, for example `FetchFailed`, `OperationTexts.cs:341`, read), so a fast operation whose start is dropped for its result loses nothing |
+| S2 | The user's operation waits behind auto-fetch | `OperationStatus` | `Update`, `:342-345`: `Waiting > 0` behind a running background auto-fetch means an operation of the user waits, since a background operation starts only on an idle queue and "a waiting operation is never a background one" (`IOperationQueue.cs:29, 40`, read) | `WaitingForAutoFetchText`, "Waiting for auto-fetch…" | `OperationStatus` | MostRecent | dropped | The answer to the user's own act while nothing else moves; it is the user's operation's state, not auto-fetch's (15.7.1, item 4; the lead confirmed it on 2026-11-30, 15.7.2 item 34) |
+| S3 | ssh's notice shows, changes or ends | `OperationStatus` | `Show`'s notice branch (`:389-393`), reached through `OnNoticesChanged` (`:228-234`) | the notice's text, told once for the window: every tab's view model shows it, and the status bar of the tab shown asks for it (15.3.3); at its end, the text it covered when that is S1's or S2's, or S4's not yet raised (a result raised before the notice covered it is not said again, 15.3.3) | `OperationStatus` | MostRecent | dropped | D463 (1)'s notice: the user must act on it (a key's touch); at its end the running text says the operation goes on. The notices are the window's (`DialogHostViewModel.Notices`, `DialogHostViewModel.cs:85`, read), so the notice is said once, and not again at a switch of tabs while it shows, and a tab whose old result the notice covered must not say it again as if it had just ended |
+| S4 | The result of an operation the user started | `OperationStatus` | `OnQueueFinished` → `ShowResult`, not the background branch and not the stage panel's (`:236-293`), then `Update` → `Show(_resultText, …)` (`:348`) | `SpokenText`: the result's message, or `Ready` when it has none (`:291`); also at a switch to its tab, when the start or the result was raised while the tab was not shown and is still the spoken text (`UntoldNews`, 15.3.3) | `OperationStatus` | MostRecent | dropped | D463 (1)'s result. `Ready` is what the bar shows for a result without a message, and it is the only sign that the operation ended. A result that ended while its tab was not shown was never said, so the switch back says it once (ruling 100's answer kept for that case) |
+| S5 | A dashboard's run: its start, ssh's notice, Cancel all's text, its result | `OperationStatus` on a dashboard tab | `DashboardBulkViewModel.RaiseAll` and `OnNoticesChanged` (`DashboardBulkViewModel.cs:194-221`), the spoken text new | `SpokenText` (`:57`): the notice, or `BulkRun.SpokenText` (`BulkRun.cs:178-181`), which leaves out the count of rows done | `OperationStatus` | MostRecent | dropped | D463 (1)'s dashboard texts; every run is the user's (Fetch all, Pull all) |
+| R8 | A selected row that comes or changes (never the entry row, nor a selection that goes away, D480) while an element outside the graph has the focus and the graph is shown (a ref clicked or chosen in the left panel, the search's Enter, F3 and Shift+F3, Ctrl+Shift+M); never at a switch of tabs, never while a menu opened from the graph has the focus | the graph | 15.1.2's R8, in the row update (rows', 15.2.7; speech builds only the backend it reaches) | `GraphRowSpeech`'s words of the new row | `GraphRow` | MostRecent | dropped | It follows the user's act on another element, whose own focus speech ("Summary, edit", a branch's name) must come first; a newer row takes the place of an unsaid one, so F3 pressed again ends on the last match (measured so, `announce-child-run.txt`) |
+| P1 | Down, Up, PageDown or PageUp moves the highlight, or leaves highlighted an entry other than the last one asked for | `CommandPalette` | `CommandPaletteView.OnBoxKeyDown`, after `MoveHighlight` (`CommandPaletteView.axaml.cs:67-96`; `CommandPaletteViewModel.cs:101-112`), the highlighted entry's key compared with its key before the press and with the last one asked for (15.3.3) | `PaletteEntry.Label`, then `GraphRowSpeech.Separator` and `PaletteEntry.KeyText` where the entry has a key, then the separator and `PaletteEntry.ToolTip` where it has one, a disabled entry's reason (`PaletteEntry.cs:49-53`, read): the row's own name, accelerator key and help text (`CommandPaletteView.axaml:103-109`, read), as Narrator joins a name and its key ("Activity log, button, Ctrl+J", the walk-through's step 13); no word for "disabled" (`CommandPaletteView.SpokenWords`, 15.3.3) | `Palette` | ImportantMostRecent | dropped | A move the user just made by key: it interrupts the entry being said, as a list box's next focus change would, and every move is heard, as a list box speaks every move of its focus (the lead, 2026-11-30; 15.7.2 item 35). A disabled entry says why Enter does nothing there (D482): its reason shows in the detail's place and is its row's tooltip and help text |
+| P2 | The typed text has changed the highlighted entry, once the typing has paused | `CommandPalette` | the view model's `PropertyChanged` for `Query`, which the generated setter raises after `OnQueryChanged` → `Refill` (`CommandPaletteViewModel.cs:148-177`; the order is the toolkit's generated setter's, inferred), starts or restarts a pause of `CommandPaletteView.TypingPause`, 300 ms, the search box's own delay after the last key (`SearchViewModel.DelayOf(SearchMode.Commits)`, `SearchViewModel.cs:251-253`, read); at its end the highlighted entry is asked for when its key differs from the last one asked for | as P1 | `Palette` | MostRecent | dropped | Narrator echoes each typed letter, and a key's echo can interrupt an announcement (Microsoft, 2017, `found-narrator.md`); asked at the first letter that changes the top entry, the entry would go out between letters and the next letter's echo could cut it, with nothing to say it again. After the pause it follows the last echo; a following Down interrupts it |
+| P3 | The palette opens | `CommandPalette` | the box's first `GotFocus` after `Follow` took the new view model: `DialogView.FocusOnOpening`, posted at `Loaded` from the view's `DataContextChanged`, focuses the box (`DialogView.cs:31-37, 65-75`, read); the view model was made with its highlight on the first match of its opening text, the empty text or `workspace` (`CommandPaletteViewModel.cs:41-46, 169`; `MainWindowViewModel.Commands.cs:64`; `AppCommands.cs:100, 166`, read) | as P1, of the highlighted entry; `NoMatchesText`, as P4, were nothing highlighted (no opener gives such a text: the empty text lists the commands, and `workspace` matches the command `New workspace…`, `AppCommands.Palette.cs:94`, read) | `Palette` | MostRecent | dropped | A reader who opens the palette and presses Enter runs the highlighted entry and must have heard it; without it the first Down skips the first entry, which is never said until Up comes back to it (D482). MostRecent, so that it follows the box's own focus speech ("Search commands, edit") instead of cutting it |
+| P4 | The typed text leaves no entry, once the typing has paused | `CommandPalette` | P2's pause; at its end nothing is highlighted (`Highlighted` null, `ShowsNothing` true, `CommandPaletteViewModel.cs:59, 155`, read) and "No matches" is not the last thing asked for | `CommandPaletteViewModel.NoMatchesText`, "No matches" (`SearchViewModel.NoMatchesText`, `SearchViewModel.cs:110`, read): the text and the name of `CommandPaletteEmpty`, which shows in the list's place (`CommandPaletteView.axaml:83-93`, read) | `Palette` | MostRecent | dropped | Without it, silence after a letter cannot be told from a slow reader (D482); after the pause, as P2, so that the letters' echo does not cut it; said once until an entry is highlighted again |
+| G1 | The first-run screen comes to show: at start; after a search that ends on one of its states while git had worked (a setting changed to a git that does not work); after "Details…" undoes "Continue without it" | `GitSetup` | a showing begins when `GitSetupViewModel.IsShown` becomes true, or when the view is made with it true (`GitSetupViewModel.cs:76-95, 177-184, 395-404`; the view is made once the screen first shows, `CommitGraphView.axaml:31-44`); it is asked for at the first moment the view is in its window and effectively visible with that showing not yet told, never from `DataContextChanged`, where the view is in no window yet (15.3.3) | `Title`, then `Body` (`:106-108`), the screen's name and help text (`GitSetupView.axaml:8-11`) | `GitSetup` | All, All | held | The first thing a new user meets (D450's reason); two texts of which neither may take the other's place; the screen may show before Windows has put the window in front (the foreground rule below). It covers the two later showings too, which the code has (`MainWindowViewModel.Git.cs:38-48`, read; 15.7.1, item 9) |
+| G2 | The screen's title changes while it shows (a search that ends on another state) | `GitSetupTitle` | `PropertyChanged` for `Title` (raised with `Content`, `:76`), a title other than the last one asked for; in a turn that still holds G1's body (`SpeechTurn.Holds("body")`), G1 again with the new state's title and body in its place | `Title` | `GitSetup` | MostRecent | held | The state the last search ended on takes the place of an unsaid earlier one, and of G1's texts while they are held (15.3.4, rule 5). A search that ends on the same state asks for nothing. A title and a body are never of two states |
+| G3 | The error line shows a text | `GitSetupError` | `PropertyChanged` for `ErrorText` (`:84-85`), a text that is not empty and not the one before | `ErrorText`: `Checking…` while Choose probes, then the refusal (`:283-304`), or why a program could not start (`:447`) | `GitSetupError` | MostRecent | held | `Checking…` gives way to the refusal while unsaid; an activity of its own, so that it never takes the title's place; held, since it follows Windows' Open dialog (the foreground rule below) |
+| N1 | The notice's status shows | `InstanceNoticeStatus` | `PropertyChanged` for `StatusLine` (`InstanceNoticeViewModel.cs:86, 92-93`, set at `:185`), a text that is not empty and not the one before | `StatusLine`, "It still did not answer." | `InstanceNotice` | MostRecent | dropped | A newer status takes the place of an unsaid one; the notice is in front while its user presses Try again |
+
+15.3.2 lists what is not announced, each with the code that makes it so.
+
+The rules of `RuledSpeechBackend` (15.3.4 has them in order), which the speech package holds
+headless with a fake raiser:
+- **No client.** While `ClientsAreListening` is false a request is dropped (`NoClient`), and no
+  window or provider is made; that is where the gate saves work. `Speech.IsListening` lets a caller
+  skip building its words (the graph's R8, `SpeechTurn`, 15.3.3).
+- **The foreground rule.** Nothing is raised while the window is not the foreground window
+  (`GetAncestor(GetForegroundWindow(), GA_ROOT)` equal to the window's handle, as the prototype
+  logged it): a request is dropped (`NotInFront`), but the first-run screen's three (G1 to G3),
+  which have `WaitsForFront`, are held and raised at the window's next `CameToFront`, in the order
+  held, which `Speech` posts after the activation has given the focus back (15.1.3); held requests
+  are dropped when the window closes. A request of processing All joins its
+  activity's held ones; one of any other processing removes them first, whether it is then held,
+  said or dropped (15.3.4, rule 5), so that G1's body never takes the place of its title and a later
+  G2 takes the place of both. The argument for the first-run screen's holds and for no other: a
+  notification from a window in the background would talk over what the user reads in another
+  program, and every other announced text stays shown for the user's return (the status bar's
+  result), where a reader reaches it with its own keys; saying a result of minutes ago at the return
+  would talk over the return's own focus speech, and a palette or a notice behind another window is
+  not in use. The first-run screen is the one state in which nothing of the app works, the first
+  thing a new user meets, its texts stay true until the next search, and it may show before Windows
+  has put the window in front (inferred: the start's search ends in `ShowGitAsync`, which awaits the
+  helper's check and the guidance off the UI thread, `MainWindowViewModel.Git.cs:126-143`,
+  `GitSetupViewModel.cs:162-173`, read); the screen shows only in a state with its content
+  (`IsShown`, `GitSetupViewModel.cs:95`, read), so G1 is always a state's own title and body. Once
+  G1 is held, a later title of the same screen must be held too, or rule 5 would remove G1's texts
+  and drop the new title, and the return would hear nothing (15.7.1, item 9). The error line follows
+  Windows' Open dialog, which GA_ROOT counts as a window of its own, and the moment Windows gives
+  the activation back after it closes is not read (inferred), so the refusal waits for the front
+  too; a held text is the newest of its group, so a return hears what the screen says then, never a
+  state it left. Whether the refusal ever meets the rule is what `Cold_first_run` shows (15.4.4,
+  fact 7).
+- **The log.** No announced word is written (15.1.8).
+
+#### 15.1.5 The live setting where the app announces
+
+One rule, in one place: `Speech.LiveSettingFor(element)` is Off where the element's window has a
+backend (`IsAnnouncing`) and Polite otherwise, read at each read. Avalonia's Windows bridge forwards
+a peer's Name change as a property change whatever its live setting, and adds LiveRegionChanged only
+when the setting is not Off (`AutomationNode.cs:285-299`, read), and
+`ControlAutomationPeer.GetLiveSettingCore` reads `AutomationProperties.LiveSetting` at each call
+(`ControlAutomationPeer.cs:201`, read), so a client that reached the element and cached its name is
+still told of its change, is not told twice, and without the backend nothing changes.
+
+| Element | Peer | How it follows the rule | Name change | Owner |
+|---|---|---|---|---|
+| `GraphSelectedRow` (the cursors) | `GraphRowCursorAutomationPeer` | `GetLiveSettingCore() => Speech.LiveSettingFor(Graph)` | for a move elsewhere without the backend (R8) | rows |
+| `OperationStatus` | `StatusText.StatusTextAutomationPeer` | `acc:Speech.LiveText="True"` in place of `AutomationProperties.LiveSetting="Polite"` (`StatusBarView.axaml:87`); the peer's base `GetLiveSettingCore` reads it | the owner's, at each new spoken text (`StatusText.cs:34-43`), unchanged | speech |
+| `GitSetupTitle`, `GitSetupError` | Avalonia's text block peers | `acc:Speech.LiveText="True"` in place of `LiveSetting="Polite"` (`GitSetupView.axaml:34, 180`) | the text block's, at each new text (`GitSetupShellTests` records them, read) | speech |
+| `InstanceNoticeStatus` | Avalonia's text block peer | the same (`InstanceNoticeWindow.axaml:58`) | the same (`InstanceNoticeLiveRegionTests`) | speech |
+
+These are all the live settings in the app (searched: `LiveSetting` in `src/`, five places, the
+row's peer's among them). `OperationStatus` takes `Speech.LiveText`, not a peer override:
+`StatusBarTests.The_operation_text_is_a_polite_live_region` reads
+`AutomationProperties.GetLiveSetting(parts.Status)` beside the peer's (`StatusBarTests.cs:536-537`,
+read): with a peer override and the XAML's setting gone, the property would read its default, Off,
+while the peer said Polite, and the class would fail; with `LiveText` the property is Polite on the
+headless window and the class passes unchanged (15.7.1, item 5).
+
+`Speech.LiveText`: on an element whose text the app announces, it keeps
+`AutomationProperties.LiveSetting` equal to `LiveSettingFor(element)`, set when the element is
+attached to a window's visual tree and again when that window's backend is made, replaced or
+dropped (`TryMake`'s, `UseBackend`, a dropped backend; 15.1.3), then on each element that the
+window's entry of `Speech`'s table keeps, as a weak reference, from its attach to its detach, with
+no walk of the visual tree. It announces nothing itself; the element's view does (15.3.3). The
+palette has no live region today and gets none: a client that reached its list hears Avalonia's
+selection changes there as today, which Narrator does not speak for an element that is not focused
+(inferred, `found-narrator.md`). The help texts D463 (3) gave the buttons stay on every platform.
+
+#### 15.1.6 The tests' helpers for "the focus is in the graph", and what records
+
+Headless, in `tests/VisualCommit.Testing` (contract, complete; every test project that starts the
+app uses them):
+
+```csharp
+// tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.RowFocus.cs (new)
+public enum GraphFocus { Elsewhere, Graph, Row, WrongShape }
+
+/// Where the keyboard focus is, against R1, for the active tab's graph (GraphControl()):
+/// Row, the graph's ActiveRowCursor while ExposesRow, a selected row or the entry row (a check
+/// that must tell them apart reads ExposedRowIsSelected beside it); Graph, the graph itself
+/// while the graph has no row (D481); WrongShape, the graph or one of its cursors in any other
+/// way (the graph itself with a row exposed, a cursor with no row, the cursor that is not the
+/// active one); Elsewhere otherwise.
+public GraphFocus GraphFocusNow();
+
+/// The same for a graph without a driver (the Host tests), from the graph's own window;
+/// GraphFocusNow() is GraphFocusOf(GraphControl()).
+public static GraphFocus GraphFocusOf(CommitGraphControl graph);
+
+/// "The focus is in the graph", in D474's shape: GraphFocusNow() is Graph or Row.
+public bool GraphHoldsFocus();
+
+/// Waits until GraphHoldsFocus(), the dispatcher settled, at most timeout (the driver's default
+/// when null); the failure says DescribeGraphFocus().
+public Task WaitForGraphFocusAsync(string what, TimeSpan? timeout = null);
+
+/// The focus as GraphFocusNow() reads it, with the exposed row, whether it is selected
+/// (ExposedRowIsSelected) and the focused element, for a failure's message.
+public string DescribeGraphFocus();
+public static string DescribeGraphFocus(CommitGraphControl graph);
+
+/// Records the window's focus events as a client is told of them (FocusEventRecorder.Of(Window)).
+public FocusEventRecorder RecordFocusEvents();
+
+/// Puts a recorder in as the window's backend (RecordingSpeech.On(Window)).
+public RecordingSpeech RecordSpeech();
+```
+
+```csharp
+// tests/VisualCommit.Testing/Headless/FocusEventRecorder.cs (new)
+/// The window's automation peer, made on the call as a client's first read makes it, and each of
+/// its FocusChanged events (public on WindowBaseAutomationPeer, spike-focus-read-1.json (6),
+/// read), with the focused peer and its own properties read at the event. A different Peer is a
+/// different element, as a different runtime id is to a client.
+public sealed class FocusEventRecorder : IDisposable
+{
+    public static FocusEventRecorder Of(TopLevel window);
+    public IReadOnlyList<RecordedFocus> Events { get; }
+    public int Count { get; }
+    public RecordedFocus Last { get; }                                  // throws when none came
+    public IReadOnlyList<RecordedFocus> Since(int mark);
+    public void Dispose();
+}
+public sealed record RecordedFocus(AutomationPeer? Peer, string? AutomationId, string? ClassName,
+    AutomationControlType? ControlType, string? Name, string? HelpText, bool? IsSelected);
+
+// tests/VisualCommit.Testing/Headless/RecordingSpeech.cs (new)
+/// Every request a window's controls make, in order (D474 (2)); says nothing and applies none of
+/// the Windows backend's rules. Put in by AppSession.Start's speech, ShellDriver.Start's speech,
+/// ShellDriver.RecordSpeech() or RecordingSpeech.On(window).
+public sealed class RecordingSpeech : ISpeechBackend
+{
+    public static RecordingSpeech On(TopLevel window);
+    public IReadOnlyList<SpeechRequest> Requests { get; }
+    public int Count { get; }
+    public SpeechRequest Last { get; }                                  // throws when none came
+    public IReadOnlyList<SpeechRequest> Since(int mark);
+    public IReadOnlyList<SpeechRequest> Of(string activityId);
+    public bool ClientsAreListening { get; set; } = true;
+    public bool IsBroken { get; set; }                                  // false; a test may set it
+    public SpeechOutcome Announce(SpeechRequest request);              // records it; Raised
+    public void CameToFront();                                          // nothing
+    public void Dispose();
+}
+```
+
+`ClientWalk` (8a's project, `internal`) and its `RecordFocus` stay for `OutcomeAtFocusTests`;
+`ShellDriver.GraphRowPeer()` keeps its name and code, and returns the graph's one child, now the
+active cursor's peer, which a test reads again after each move (its comment says so; rows).
+`ShellDriver.RecordNameChanges` stays for the live regions' tests and for a cursor's Name changes.
+
+The keyboard pass's names (`tests/VisualCommit.VisualTests.Phase8a`, rows): `FocusFact`
+(`KeyboardPassTests.cs:845`) writes the focus in R1's shape, `Graph` or `Row`, as `GraphFact`
+(`:829`, unchanged) with ", framed" when `FocusVisible`, and `WrongShape` as `GraphFact` followed by
+" in the wrong shape: " and `DescribeGraphFocus()`; so its 26 sites keep their constants and now
+assert D474's shape. `StopOf` (`KeyboardPassTests.RowOrder.cs:409`) writes `GraphRows` for `Graph`
+and `Row`. `FocusByTheKeysAsync` (`KeyboardPassTests.AfterPress.cs:559`), given the graph, asserts
+`GraphHoldsFocus()` and `FocusVisible` instead of `Focus()`'s answer and the focused element's
+identity. `ShellDriver.FocusVisible` reads the cursor's own `:focus-visible`, unchanged.
+
+The real window (`tests/VisualCommit.RealWindowTests`, proof; named here because phase 5's and phase
+6's launches call them): `RealApp.GraphHasKeyboardFocus()` (`RealApp.Phase5.cs:87`) keeps its name
+and its ten callers, and means R1's shape as UI Automation gives it: its focused element is
+`GraphSelectedRow` of class `CommitGraphRow` while `GraphRows` exposes a row, selected or the entry
+row, else (no row at all) `GraphRows` itself; `RealApp.GraphFocusNow()` gives the Testing enum
+`GraphFocus`, `RealApp.WaitForGraphFocus(string what, TimeSpan timeout, GraphFocus? expected =
+null)` waits for `expected`, or for `Graph` or `Row` when it is null, and
+`RealApp.DescribeGraphFocus()` says the shape and whether the focused row is selected, all in a new
+partial `RealApp.GraphFocus.cs` (15.4.7). They read below the graph, so the cold listener never
+calls them; it reads the focus by `FocusedId()` and `FocusedInWords()` alone, as today.
+
+#### 15.1.7 Variables
+
+| Variable | Read by | Values | In the harnesses |
+|---|---|---|---|
+| `VISUALCOMMIT_SPEECH` (`Speech.Variable`) | `Speech.Configure`, at each call (the later replaces the earlier, 15.1.3): from `AppSession.Start` through `readEnvironment`, and from `App.ShowNotice` | `off` (trimmed, any case): no backend in any window, the polite live regions as on macOS; unset or any other value: the backend where Windows gives one. Logged at Info when set | removed (null) by `GitIsolation.MachineIndependence`, so every test process and every app the real-window pass starts has the backend where Windows gives one; the cold listener's `Fallback_live_regions` sets `off` for its launch (15.4.4, fact 9) |
+| `VISUALCOMMIT_SPEECH_SENDER` (the prototype's) | nothing | gone: the sender is the hidden child window, as measured; the product has no switch for it | not listed |
+| `VISUALCOMMIT_COLD_LISTENER` (`ColdHearing.ListenerVariable`) | nothing | gone with the facts' skip, removed and not inverted (15.4.3; D477) | not listed |
+
+`VISUALCOMMIT_SPEECH` stays: it is the only way a real-window launch meets the polite live regions
+on Windows, which `Fallback_live_regions` holds, and with them the listener's own hearing of a live
+region in every pass (15.7.1, item 7). No other variable, file or port. The architecture's list of
+test switches gains `VISUALCOMMIT_SPEECH` at the close.
+
+#### 15.1.8 The log
+
+Every line starts `speech: `, and none holds an announced word or any part of one: the log gets the
+activity id, the text's length and the HRESULT. An exception's own message is the system's or the
+runtime's, never the text. A test holds that (`RuledSpeechBackendTests` announces texts holding a
+marker through every outcome and finds the marker in no line; the cold listener copies the app's
+`speech:` lines into its run.txt and finds none of the words it expected, 15.4.3). The app's log is
+written from Debug up by default (`FileAppLog`'s `minimumLevel = LogLevel.Debug`,
+`FileAppLog.cs:32`, read), so a line per request dropped for want of a client would be written for
+each status change in every session without a reader; the backend writes a line when the answer of
+`ClientsAreListening` changes instead (15.7.1, item 6).
+
+| When | Level | Line |
+|---|---|---|
+| `Configure` with the variable set | Info | `speech: VISUALCOMMIT_SPEECH={value}: {no notifications; the polite live regions speak \| notifications where Windows has them}.` |
+| A window gets a backend (`TryMake`) | Info | `speech: notifications for the window 0x{hwnd:X} ({type name}).` |
+| The hidden window is made, or destroyed | Debug | `speech: the speech window 0x{child:X} under 0x{hwnd:X} is made; host provider hr=0x{hr:X8}.`, `speech: the speech window 0x{child:X} is destroyed; {n} WM_GETOBJECT answered; disconnect hr=0x{hr:X8}.` |
+| A request raised | Debug | `speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}.` |
+| A request not raised for the foreground, or held | Debug | `speech: {activity}: not raised, the window is not in front.`, `speech: {activity}: held until the window is in front, {length} characters.` |
+| The posted `CameToFront` finds held requests (after the activation has given the focus back, 15.1.3) | Debug | `speech: the window is in front; {n} held raised.` |
+| The answer of `ClientsAreListening` changes | Debug | `speech: no client listens; requests are dropped until one does.`, `speech: a client listens.` |
+| A raise refused or failed, or the raiser's `ClientsAreListening` or `IsInFront` throws (the backend is then latched, and `Speech` drops it, 15.1.3) | Warning, once per window | `speech: {activity}: refused, hr=0x{hr:X8}; the window's live regions speak from now on.`, `speech: {activity}: failed ({exception type}); the window's live regions speak from now on.` with the exception, `speech: the raiser's {member} failed ({exception type}); the window's live regions speak from now on.` with the exception |
+| `TryMake`, the window's procedure or the disposal fails | Warning, once | the failure with its exception (`TryMake` then gives no backend; the procedure calls `DefWindowProcW`) |
+
+#### 15.1.9 The contract commit's list
+
+The lead's, in the main checkout on the phase branch, after `wip/p8a-narrator` has been merged
+into it: the cold listener's two commits (`8cd05f8`, `15e5efa`, four new test files; their facts
+skip without the variable) and this design (the lead, 2026-11-30; 15.7.2 item 12). It compiles
+with no warning on Windows, changes no behaviour and no picture:
+- `src/VisualCommit.App/Accessibility/SpeechRequest.cs`, `ISpeechBackend.cs` (with `IsBroken`),
+  `Speech.cs` (complete, 15.1.3, 15.1.5), `Win32/WindowsSpeech.cs` (returns null);
+- `src/VisualCommit.App/Controls/GraphRowCursor.cs` (the class, its constructor and `Graph`) and
+  `CommitGraphControl.RowFocus.cs` (`HoldsFocus` as `IsKeyboardFocusWithin`, `ExposesRow` as
+  `ExposedRow().Key.Exists`, `ExposedRowIsSelected` as `ExposesRow`, since today every exposed row
+  is selected, the two cursors made in a field and not yet children, `ActiveRowCursor` the first,
+  `RowCursors`);
+- `src/VisualCommit.App/AppSession.cs` (`Speech.Configure`, the `speech` parameter) and
+  `App.axaml.cs` (`ShowNotice`'s `Speech.Configure`);
+- `tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.RowFocus.cs` (with the static forms and
+  the timeout of 15.1.6), `FocusEventRecorder.cs`, `RecordingSpeech.cs` (with its settable
+  `IsBroken`); `ShellDriver.cs` (`Start`'s and `StartWithTabs`' `speech`, passed on);
+  `GitIsolation.cs` (`MachineIndependence` gains `new(Speech.Variable, null)` and its comment the
+  variable), and in `tests/VisualCommit.Git.Tests/GitIsolationTests.cs` a fact that
+  `MachineIndependence` holds `("VISUALCOMMIT_SPEECH", null)` (no fact there lists the removed
+  variables today, read);
+- `tests/VisualCommit.App.Tests/SpeechSeamTests.cs` (new; `[AvaloniaFact]` on a headless window,
+  with the recorder and with a scripted backend of the file, `ScriptedSpeech`, whose next outcome
+  and whose `IsBroken` are settable, also from inside its `Announce` and `CameToFront`, and which
+  counts its `Announce`, `CameToFront` and `Dispose` calls and the `RunJobs` stage in which each
+  came, none after `RunJobs(DispatcherPriority.Loaded)` and then after
+  `RunJobs(DispatcherPriority.Background)`, since nothing in Avalonia 12.1.3 tells a job its own
+  priority (`Dispatcher.Queue.cs:48, 291`, read): no backend on the headless window; with a recorder
+  put in, `Announce` reaches it and `IsAnnouncing` is true, `LiveSettingFor` Off and a `LiveText`
+  element's live setting Off, for an element attached before the recorder was put in and for one
+  attached after it (the window's list, 15.1.3), and Polite again after `UseBackend(window, null)`;
+  a `LiveText` element moved from that window to a window without a backend reads Polite there and
+  stays so when the first window's backend is put in again; an empty text is `Empty`; a scripted
+  backend that answers `Refused`, and in a second window one that answers `Failed`, is dropped at
+  that outcome: `IsAnnouncing` false, `LiveSettingFor` and a `LiveText` element's live setting
+  Polite, the next `Announce` `NoBackend` and nothing more reaches it, and the backend is disposed
+  once, in a job at `Background` after that call; a scripted backend that latches inside
+  `CameToFront` (its `IsBroken` set there, its outcome never returned) is dropped once the posted
+  job has called it: `IsAnnouncing` false, a `LiveText` element's live setting Polite, the backend
+  disposed once, and the next activation calls no `CameToFront`; one whose `Announce` gives `Raised`
+  with its `IsBroken` true after it (a queued raise that failed) is dropped after that call; one
+  whose `IsBroken` the test sets between calls is dropped at the next `IsAnnouncing`, at the next
+  `IsListening` and at the next `LiveSettingFor`, each in a window of its own, the answer then that
+  of a window without a backend; `UseBackend` alone attaches the window's `Activated` handler, so
+  that the first activation after it, with no other call of `Speech` before, calls `CameToFront`;
+  the window's `Activated` callback, called by reflection as
+  `MainWindowBringForwardTests.Deactivate` calls one (`:116-133`), calls no `CameToFront` during the
+  callback and one after two rounds at `Loaded` and a job at `Background`, and a second activation
+  one more; the window's close disposes its backend once; `UseBackend(window, other)` disposes the
+  first and `UseBackend(window, same)` does not; `Configure(log, " Off ")` writes 15.1.8's Info line
+  to that log, and `Configure(log, null)` after it writes none (the fact then leaves the answer as
+  the test harness has it); a recorder given to `AppSession.Start` hears from the window's start.
+  The headless platform's handle is zero, of the descriptor `STUB` (inferred from Avalonia.Headless
+  12.1.3's IL, a `PlatformHandle` made of a static field and `"STUB"`; its source is not among the
+  downloaded files), so every headless window takes the zero-handle path and never reaches
+  `TryMake`; a non-zero handle cannot be made there, so the rule that a zero handle is asked again
+  and never kept as none is held by no test: it is three lines of `Speech`, read at the contract's
+  review) and `AvaloniaPinTests.cs` (new: `typeof(Avalonia.Controls.Control).Assembly`'s
+  informational version starts with `12.1.3`; its failure says: "Avalonia is no longer 12.1.3.
+  D474's route rests on its code: read again, at the new tag, `AutomationNode.GetOrCreate` and
+  `RootAutomationNode.OnRootFocusChanged` (Windows), `RootAtSpiNode` and `AtSpiNode`'s children
+  (Linux), `AvnAutomationPeer` (macOS), `ControlAutomationPeer`'s parent and children,
+  `WindowBaseAutomationPeer.OnFocusChanged`, `KeyboardDevice.SetFocusedElement`,
+  `FocusManager.FocusCore`'s answer and its focus in a press's tunnel, `TabNavigation`'s Once groups
+  and the dispatcher's pending-input rule (docs/phase-8a-design.md 15.1.2)". No such pin exists
+  today: searched for `12.1.3` and the informational version in `tests/`, and `12.1.3` occurs only
+  in comments, of `LeftPanelScrollTests`, `LinkFrameTests`, `WindowKeysTests`, `LinkFrame`,
+  `ClientWalk` and `ShellDriver.Phase3`, and `InformationalVersion` only in `AppVersionInfoTests`,
+  the app's own. One pin, in App.Tests, which every CI job runs; the listener's head and the
+  report's real-window text name it, so that a failure of `Cold_rows`, `Cold_tab_switch` or
+  `Fallback_live_regions` after an upgrade sends the reader to the pin's list.
+
+The lead then runs `SpeechSeamTests`, `AvaloniaPinTests`, `GitIsolationTests`,
+`CommitGraphControlAutomationTests`, `StatusBarTests`, `AppSessionTests` and, in 8a's project,
+`GitSetupShellTests` and `InstanceNoticeLiveRegionTests`, builds
+`tests/VisualCommit.RealWindowTests` and `tests/VisualCommit.GuideShots` in Release, pushes, reads
+CI's six jobs, and only then branches `rows` and `speech` from it.
+
+### 15.2 rows: the row's keyboard focus (D474 (1); 15.1.1, 15.1.2)
+
+Package `rows` (15.5.3), branched from the contract commit (15.1.9). It builds 15.1.1's cursor and
+its peer and 15.1.2's rules R1 to R8: the cursors, the redirect, the row update and its priority,
+the switch of tabs, the graph's peer, the tab stops, the graph's own part of R8 through the
+contract's `Speech`, F6's success test and `FocusReturn`'s one owner. It rewrites the headless
+tests of the old shape (15.2.11) and part U's U1 (15.2.12). It changes no key, no word, no picture,
+and no file that 15.5 gives to speech or proof. "The spike" here is `wip/p8a-spike-focus`
+(`C:/vc-wt/p8a-spike-focus`), read and never copied; Avalonia's files are cited at `8eeda4f6`.
+
+#### 15.2.1 The cursors
+
+`GraphRowCursor` (15.1.1) is a bare `Control`, made in the graph's constructor in a field of two, in
+a fixed order (`RowCursors`). Its constructor sets `Focusable` true, `IsHitTestVisible` false
+(clicks, hover, the tooltip, drags and drops stay the graph's: hit tests skip it,
+`InputExtensions.cs:81-83`, and pointer focus walks up from the hit element,
+`FocusManager.cs:288-312`, both read) and `KeyboardNavigation.SetIsTabStop(this, false)` (the graph
+makes the active one its tab stop: the tab stops below). It sets no `Name`, no
+`AutomationProperties.AutomationId` or `Name`, no size, margin or alignment, and no style, control
+theme or `FocusAdorner` value names its type (the reads, item [5]: the app's eight `FocusAdorner`
+setters select `VcLinkButton`, `VcRadioButton`, the menu's items and four list rows, read in
+`Theme/Controls.axaml:171`, `Theme/Dialogs.axaml:29`, `Theme/Menus.axaml:49` and the four views).
+
+Its members besides the contract's: `internal ExposedRowKey Key`, `internal int Generation`,
+`internal string? Words` and `internal string Hint`, the row it stands for, the graph's data context
+generation it was keyed in (15.2.5), and that row's words and hint when it was keyed, all set by the
+graph alone (`Rekey`; `Hint` also at each HelpText change of 15.2.6, so that it is the hint the next
+comparison starts from, as today's `_lastHint`, `Automation.cs:260-264, 284-288`, read).
+`ExposedRowKey` (`Automation.cs:195-202`, read: the working-changes row or a SHA) gains
+`IsSelected`, false for the entry row (D481), so that a selection made from the entry row, which
+selects that same row, and a selection that goes away are each a change of the key. `ExposedRow()`
+gives the entry row while nothing is selected and the graph has a row (15.1.2, the entry row),
+`ExposedRowName()` its words, `ExposedRowHint()` its hint with the count given as 1, and
+`ExposesRow` is `ExposedRow().Key.Exists`, `ExposedRowIsSelected` `ExposedRow().Key.IsSelected`. Its
+`GetTemplateFocusTarget()` returns `Graph` (`Control.cs:241, 392-423`, read: `OnGotFocus` adorns
+that target with the theme's `DefaultFocusAdorner` when the control sets none). Its `OnGotFocus`
+calls `base.OnGotFocus(e)` (the frame) and then, when `e.Source` is this cursor,
+`Graph.OnCursorFocused(this)` (15.2.3). It handles no key: a key raised on it bubbles to the graph,
+whose class handler `OnKeyDown` (`CommitGraphControl.cs:610-668`, read) does not read `e.Source`.
+Its `OnCreateAutomationPeer` makes `GraphRowCursorAutomationPeer`.
+
+The graph adds each cursor to `VisualChildren` and to `LogicalChildren` (a logical child is styled
+and loaded, `StyledElement.cs:841-876, 916-929`, read in the reads (1) [15]; no style matches it),
+and sets `KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Once)` there, as
+`ListBox` does (`ListBox.cs:66-68`, read in the reads (1)). `ArrangeOverride` keeps
+`UpdateExtent(finalSize)` and arranges each cursor to `new Rect(finalSize)`, the graph's whole
+rectangle (the base, which would arrange them, is not called, `CommitGraphControl.cs:373-377`,
+read). The graph has no `MeasureOverride`, so `Layoutable.MeasureOverride` (`Layoutable.cs:633`,
+read) measures the cursors, which desire 0×0, and the graph's desired size stays what it was. The
+cursors draw nothing and are never hidden or disabled on their own: they are visible, enabled and
+attached exactly while the graph is, which the redirect relies on (15.2.2).
+
+**The tab stops (R6).** `SetTabStops(exposed)` sets, each only when it differs, the graph's
+`IsTabStop` to `!exposed`, the active cursor's to `exposed`, the other's to false, and the graph's
+`TabOnceActiveElement` to the active cursor while a row is exposed (selected or the entry row: while
+the graph has a row), else null; nothing caches them (`KeyboardNavigation.cs:48-52, 109-122`, read
+in the reads (1) [2]). Entering the Once group by Tab takes the container when it is a tab stop,
+else its active element as it is (`TabNavigation.cs:17-29`), by Shift+Tab the active element first
+(`:89-101`); Shift+Tab from a child returns the container when it is a tab stop (`:127-136`), so the
+graph must not be one while a cursor can hold the focus, or Shift+Tab would land on it and A2 send
+it back: a trap. Tab from the cursor leaves from the group's place; Tab from the graph (no row at
+all) leaves too, since the parent's walk steps over a group (`TabNavigation.cs:353`, the reads (1)
+(1)). The spike walked it (`KeyboardPassTests.RowOrder`: Tab enters on the row, Shift+Tab leaves in
+one press).
+
+#### 15.2.2 The redirect (R2), case by case
+
+`OnGettingFocus(FocusChangingEventArgs e)` on the graph is a class handler of a bubbling event
+(`InputElement.cs:88, 237, 604`, read), so it runs for a `GettingFocus` raised on the graph and for
+one raised on either cursor as it bubbles; it is the one place of the rule, never a handler on each
+cursor (the spike's lesson 1). `KeyboardDevice.SetFocusedElement` raises `GettingFocus` once, on the
+target, after `CanFocus` passed, and takes `e.NewFocusedElement` as the element to focus without
+raising it again or checking it (`KeyboardDevice.cs:146, 179, 186`; `FocusManager.cs:111-125`,
+read). The handler uses `TryCancel` and `TrySetNewFocusedElement` alone, never `Focus()`, which
+inside the change would be overridden by the outer one (the reads (1) [6]). Wherever the redirect's
+target would be the element that has the focus already (`e.OldFocusedElement`), it cancels instead,
+since a redirect to it gives a LostFocus and GotFocus pair on one element (`KeyboardDevice.cs:146`
+guards only the first target; the spike's lesson 2).
+
+With `exposed` read fresh (`ExposesRow`: a selected row or, with nothing selected, the entry row;
+false only while the graph has no row, D481), `old` the element that has the focus, `inside` true
+when `old` is the graph or one of its cursors, and `_focusingForPress` true only while the graph's
+own press handler gives itself the focus:
+
+| Case | Target | State | What `OnGettingFocus` does | Why |
+|---|---|---|---|---|
+| A1 | the graph | no row exposed (the graph has no row), the method not Pointer from outside | lets it through | R1: the list itself, empty |
+| A2 | the graph | a row exposed, selected or the entry row, `inside` (a cursor has it) | `TryCancel` | the active cursor has it already; as `Focus()` on the focused graph changed nothing before |
+| A3 | the graph | `e.NavigationMethod` Pointer, not `inside`, not `_focusingForPress` | `TryCancel` | Avalonia focuses the element under the pointer in the press's tunnel (`FocusManager.cs:33-40, 288-312`, read), before the graph's own `OnPointerPressed` has selected; the press gives the focus itself once it has (below; D479) |
+| A4 | the graph | a row exposed, selected or the entry row, not `inside` (and not A3) | `TrySetNewFocusedElement(ActiveRowCursor)` | F6, a dialog's return, a menu's, the window's activation, D462's look, `GraphAreaFocusTarget()`'s users, the press's own focus: one focus change, onto the row, with nothing selected onto the entry row, not selected (D481) |
+| B1 | a cursor | no row exposed (the graph has no row) | `TrySetNewFocusedElement(this)`, or `TryCancel` when the graph has the focus | a remembered or restored cursor with nothing to stand for: the list, empty |
+| B2 | a cursor | a row exposed, selected or the entry row | lets it through | the update's move, Tab (15.2.1, the tab stops), a remembered or restored cursor; `OnCursorFocused` keys it to the exposed row, the entry row while nothing is selected, and makes it the active one |
+
+```csharp
+protected override void OnGettingFocus(FocusChangingEventArgs e)
+{
+    base.OnGettingFocus(e);
+    var inside = ReferenceEquals(e.OldFocusedElement, this) || IsMine(e.OldFocusedElement);
+    if (ReferenceEquals(e.NewFocusedElement, this))
+    {
+        if (e.NavigationMethod == NavigationMethod.Pointer && !inside && !_focusingForPress)
+            e.TryCancel();                                   // A3
+        else if (ExposesRow)
+            RedirectOrCancel(e, ActiveRowCursor);            // A2, A4
+    }
+    else if (IsMine(e.NewFocusedElement) && !ExposesRow)
+    {
+        RedirectOrCancel(e, this);                           // B1
+    }
+}
+// RedirectOrCancel(e, to):
+//     ReferenceEquals(to, e.OldFocusedElement) ? e.TryCancel() : e.TrySetNewFocusedElement(to)
+```
+
+A redirect at 12.1.3 is never refused: a change is uncancellable only when it clears the focus to
+nothing, and `GettingFocus` is not raised then (`KeyboardDevice.cs:168-186`; the callers of
+`SetFocusedElement` with `false`, read in the reads (1) (2)). `Focus()` on the graph answers false
+after a redirect or a cancel (`FocusManager.cs:125`, read). In the app only F6 reads that answer
+(15.2.8, entry 0); every other caller ignores it (15.1.2's list, verified by the search in 15.2.8).
+
+The entry points, each with its case:
+- **Tab and Shift+Tab** never reach the redirect while a row is exposed: the graph is then no tab
+  stop and the active cursor the only one (15.2.1, the tab stops), so Tab lands on the cursor (B2).
+  That matters: Avalonia's Tab handler marks the key handled with the answer of `next.Focus()`
+  (`KeyboardNavigationHandler.cs:101-118, 125-133`, read in the reads (1) (1)), so a redirected Tab
+  would go on unhandled. With rows and nothing selected the active cursor, keyed to the entry row,
+  is that stop (B2); only with no row at all is the graph the stop (A1).
+- **F6**: `KeyRegionNavigator` focuses the region's target by Tab: the remembered element (a cursor,
+  B2, or the graph from a time with no row, A4) or `GraphAreaFocusTarget()`, the graph (A4); with
+  nothing selected either lands on the entry row (the walk-through's step 2). The method Tab carries
+  through the redirect, so the frame shows (15.2.9).
+- **A click from outside**: Avalonia's tunnel focus is cancelled (A3); `OnPointerPressed` then runs
+  in this order: `_revealWhileLoading = -1`; `PressRow` for a press on a row, else `_selectOnRelease
+  = null`; `FocusForPress()` (`_focusingForPress = true; Focus(Pointer); false`), which A4 hands to
+  the active cursor keyed to the row the press exposed, or A1 gives to the graph when it has no row;
+  then `TryBeginDrag` for a press on a row; `e.Handled = true`. With nothing selected after the
+  press the row it exposes is the entry row, not selected: a press below the last row with nothing
+  selected, and a Ctrl+click on the one selected row, which `Toggle` removes, leaving the selection
+  empty (`Selection.cs:153-158`, read). One focus event, onto the row the press exposes, without the
+  frame (D479): the clicked row, but for a press without modifiers on a row of a multi-selection,
+  which `PressRow` keeps until the release so that a drag may start (`_selectOnRelease`,
+  `CommitGraphControl.Selection.cs:111-118`, read): that press exposes the
+  multi-selection's focus row (`FocusRow`, `:70-88`, read), and a release without a drag that
+  selects another row alone (`ReleaseRow`, `:135-145`) moves the focus to it by the update, a second
+  event; a drag from that press leaves the first alone. A Ctrl+click that removes the clicked row
+  from a multi-selection exposes the selected row nearest to it (`Toggle`, `:148-165`, read), the
+  row the press leaves focused. Both are true states, the first event the selection as the press
+  leaves it (15.2.9; D479; 15.7.2 item 29). A click with the focus in the graph: the tunnel's focus
+  and `FocusForPress` are both A2, and the update moves the focus if the row changed: one event. A
+  right-click from outside: Avalonia does not focus on a right press (its handler needs the left
+  button, `FocusManager.cs:296`, read), and `OnContextRequestedHere`'s pointer branch runs
+  `SelectForContext(hit)` and then `FocusForPress()` (today the other way round, `:506-507`), so the
+  menu is asked for with the focus on the right-clicked row. A right-click on another row with the
+  focus already in the graph: `FocusForPress` is A2, and the update posted at `Default` would run
+  only after the menu, which opens in the same handler (`ContextRequestedAt` →
+  `RepositoryGraphView.OnGraphContextRequested` → `MenuLayer.Show` → `flyout.ShowAt`, whose `Opened`
+  gives the first item the focus, `RepositoryGraphView.axaml.cs:100-117`,
+  `MenuLayer.axaml.cs:315-378, 398`, read), has taken the focus, with `_focusBeforeMenu` the cursor
+  keyed to the row before. So the pointer branch, after `SelectForContext` and `FocusForPress`, runs
+  the row update at once (`RunRowUpdate()`) while `HoldsFocus`; it is a routed `ContextRequested`
+  handler, not a focus handler, so its `Focus()` is safe there (the reads (1) [6]). The focus event
+  onto the right-clicked row (the row `SelectForContext` exposes) comes before the menu's, and the
+  menu's return gives back the cursor keyed to it. Touch and pen: Avalonia focuses on the release
+  (`FocusManager.cs:226-236`), by which time the press handler has focused the row, so the release
+  is A2 (no headless fact stages a touch or a pen: 15.2.10). A3 relies on every left press on the
+  graph reaching `OnPointerPressed`: no ancestor of the graph handles a press in its tunnel
+  (searched: the palette's backdrop and list, the resolver, the blame text and `FocusReturn`'s
+  watcher lie elsewhere or set nothing; the drag service handles only a press during a drag, which
+  today also goes nowhere).
+- **Code**: `Focus()` on the graph from `CommitGraphView` (`:103, 224`), `GitSetupView` (`:145`),
+  `MainWindow` (`:335`, `Keys.cs:164`), `FocusReturn` (`:93`, `Presses.cs:529`),
+  `WorkingChangesView` (`:176`) and the menu's return (`MenuLayer.axaml.cs:362`) is A4 (or A2, A1);
+  D104's return of a cursor (`MainWindow.axaml.cs:430`), the window's activation
+  (`WindowBase.cs:332-343` to `FocusManager.SetFocusScope`, `:158`, which focuses the scope's stored
+  element, the cursor that had the focus, read) and the menu's own return are B2, keyed to the entry
+  row when the selection went meanwhile, or B1 when the graph has no row left.
+- **A remembered cursor** that is not the active one (a client's `SetFocus` on a stale element, or
+  any code that kept it): B2; it becomes the active one, keyed to the row (15.2.3).
+- **No row** (the graph has none): A1 for the graph, B1 for a cursor.
+- **The target already focused**: `SetFocusedElement` raises nothing (`KeyboardDevice.cs:146`); a
+  redirect to the focused element is a cancel (A2, B1).
+
+The click's order change (D479) moves the press's selection before the previous element loses the
+focus: no binding of the app updates on a lost focus (no `UpdateSourceTrigger` or `LostFocus` in any
+`.axaml`, searched) and no handler reads the focus during a selection's change (15.2.8), so nothing
+is seen to depend on the old order; S1 to S12 and the classes of 15.5.3 run it.
+
+#### 15.2.3 A cursor takes the focus
+
+`OnCursorFocused(cursor)` runs in the cursor's `OnGotFocus`, which `KeyboardDevice` raises after it
+has set the focused element and before it raises `PropertyChanged(FocusedElement)`
+(`KeyboardDevice.cs:203-223`, read), the change the window's peer turns into the focus event
+(`WindowBaseAutomationPeer.cs:68-82`, read). So all of it is done before a client is told:
+1. When the cursor's `Key` is not the exposed row's or its `Generation` not the graph's, `Rekey`:
+   the key (with whether the row is selected), the generation, `Words` (`ExposedRowName()`, the
+   entry row's words while nothing is selected, null when the graph has no row) and `Hint`
+   (`ExposedRowHint()`, empty with no row).
+2. The cursor becomes `ActiveRowCursor`.
+3. The tab stops (15.2.1).
+4. The graph's peer, when a client made it, renews its children when the pair (a row exposed, the
+   active cursor) differs from the pair it last listed or renewed them for (15.2.6), so that the
+   StructureChanged is raised before the focus event. rows builds that order and does not take it
+   from the prototype, which did not always keep it: on the first row after none its run had the
+   focus event first (`runs/focus-run.txt`, step 3, move 1: `+50 ms Focus from GraphSelectedRow`,
+   then `+56 ms Structure from GraphRows`), and on later moves the StructureChanged at the focus
+   event's time or before it (move 2: both at +46 ms; step 6, move 9: both at +11 ms). The client
+   receives them on its own threads, so their order as it arrives is no proof of the order raised;
+   F20 holds the order headless, where the window's peer raises them in the order made.
+
+No `Focus()` is called there (the reads (1) [6]: inside `GotFocus` it would re-enter).
+
+#### 15.2.4 The row update (R1, R3)
+
+**Posting.** `ScheduleRowUpdate()` posts `RunRowUpdate` once until it has run (`_rowUpdatePosted`),
+at `DispatcherPriority.Default`, whether or not a client exists. It is posted by each change of a
+property `AffectsExposedRow` names (`Automation.cs:62-71`: `SelectedIndex`, `Selection`,
+`IsWorkingRowSelected`, `ShowsWorkingRow`, `Data`, `WorkingRowText`, `Dates`, `Search`,
+`PullRequests`), by a page's arrival (`OnDataChanged`, `CommitGraphControl.cs:770`), by the graph's
+own focus (`OnGotFocus` with `e.Source` the graph) and by `OnDataContextChanged` (15.2.5); a
+right-click's context request with the focus in the graph runs it at once (15.2.2), which leaves the
+posted one nothing to do. Every change made before it runs is folded into it: a selection sets two
+or three properties in one handler (`ApplySelection`, `Selection.cs:255-266`, read), and `SwapGraph`
+sets `Graph` and `SelectedIndex` in one turn (`RepositoryViewModel.cs:1836-1849`, read), so a reload
+is one update. It never makes a peer: it reads `ControlAutomationPeer.FromElement`, never
+`CreatePeerForElement`.
+
+**Why Default** (read unless marked):
+- Avalonia's dispatcher runs a job whose priority is above `Input` at once, and a job at `Input` or
+  below only while the platform reports no pending input, else it waits for a later turn
+  (`Dispatcher.Queue.cs:159-200`, the test at `:174`, and `:179-187`). `Default` is 0, `Input` −1,
+  `Background` −2 (`DispatcherPriority.cs:25, 32, 37`): `Default` is the lowest priority that does
+  not wait for input.
+- Avalonia.Win32's dispatcher answers the pending-input query (`Win32DispatcherImpl` implements
+  `IDispatcherImplWithPendingInput`; `get_HasPendingInput` calls `MsgWaitForMultipleObjectsEx`, read
+  in its IL with the reads' `meta.exe`; its `CanQueryPendingInput` makes no call, a constant,
+  inferred true), signals by `PostMessage` to its message window (`Signal`'s IL), and runs
+  `GetMessage`, `TranslateMessage`, `DispatchMessage` (`RunLoop`'s IL). A key is handled inside the
+  window procedure: `WM_KEYDOWN` makes the raw event and `Input(e)` runs it at once
+  (`WindowImpl.AppWndProc.cs:231-236, 973`), so the graph's `OnKeyDown`, its selection and the post
+  happen while that message is handled.
+- `GetMessage` returns posted messages before input messages (Microsoft's documented order of
+  retrieval; inferred, not in Avalonia's code). So after a key, the dispatcher's posted signal is
+  taken before the next key's `WM_KEYDOWN`, and the update at `Default` runs then; at `Background`
+  it waits while auto-repeat keeps input pending (the reads (1) (2) and [18]), which is how the
+  prototype's update could fold two keys into one move.
+- The update runs after the jobs above it that the key queued: `Loaded` (1) and the render
+  priorities (2 to 5) (`DispatcherPriority.cs:80-103`). That keeps today's order with the app's own
+  placements, all at `Loaded`: `FocusCommitMessage` (`MainWindow.Keys.cs:35`), the views' returns
+  (`CommitGraphView.axaml.cs:91-104, 202`, `GitSetupView.axaml.cs:119`), `FocusAfterSwitch`
+  (`MainWindow.Keys.cs:132-136`) and D462's looks (`FocusReturn.Presses.cs:432-435`). Among the
+  `Default` jobs it keeps its place in their order, the view models' marshalled results among them
+  (`AppSession.cs:268`, `MenuLayer.axaml.cs:551`); nothing in the app posts at `Background` but the
+  automation update this replaces (searched: `Automation.cs:86` alone).
+- Hence: each key press that lands on a new row is one focus change onto that row, before the next
+  key, in order, under key repeat too, as `ListBox` moves the focus inside its key handler
+  (`SelectingItemsControl.cs:759`). Two keys handled in one turn (possible only off Windows'
+  ordering, or in a test that raises two keys without the dispatcher) are one move onto the last
+  row: the row the selection rests on is always the last spoken. The cursor's bounds are read when a
+  client asks, from the scroll offset the key set (`ScrollDisplayRowIntoView`, `:666`), not from a
+  layout pass. On macOS and Linux the priority rule is the same code (`Dispatcher.Queue.cs`); their
+  order of a posted signal against input is not read (inferred to matter less: no auto-repeat
+  coalescing was reported there).
+
+**Running.** `RunRowUpdate()`:
+1. `_rowUpdatePosted = false`; `key` the exposed row's key, `exposed` its existence; the tab stops
+   (15.2.1); the graph's peer, if made, renews its children when that pair changed (15.2.3, 15.2.6),
+   before any focus move.
+2. `focused` the window's focused element. When `HoldsFocus` and `focused` is the graph or a cursor,
+   `method` is `Directional` when `focused` shows `:focus-visible`, else `Unspecified` (the frame
+   follows the move as it was, 15.2.9), and:
+   - `focused` a cursor, the graph with no row (no rows after some): `Focus(method)` on the graph
+     (A1): one focus event onto the list.
+   - `focused` a cursor keyed to an entry row, the exposed row an entry row too and the cursor's
+     `Generation` the graph's (the entry row changed while nothing is selected: the working-changes
+     row came or went, a new first commit, at a reload): `Rekey` in place, no focus move, no event,
+     nothing announced, no HelpText change (`Rekey` renews `Hint`, 15.2.1); the cursor's name, help
+     text and bounds are read fresh by a client that asks, and the next Down selects the new entry
+     row and is heard (D481). A background change must not make a screen reader speak unasked.
+   - `focused` a cursor whose `Key` or `Generation` differs from the row's otherwise (another
+     selected row, a selection made from the entry row, a selection that goes away, another tab
+     with rows, selected or not): `Other(focused).Focus(method)` (B2): one focus event onto the
+     other cursor, keyed in its `OnGotFocus`.
+   - `focused` a cursor keyed to the row: nothing (the same row; its words are read fresh).
+   - `focused` the graph itself, a row exposed (rows after none, a first load among them, the entry
+     row or a selected one; the row a code focus found on the graph before a row came):
+     `ActiveRowCursor.Focus(method)` (B2).
+3. Otherwise (the focus elsewhere, on nothing, or the window not active), when the active cursor's
+   `Key` or `Generation` differs from the row's: the active cursor is re-keyed (15.2.7; announced
+   only for a selected row).
+4. The graph's peer, if made, raises what 15.2.6's table says for the change, after the focus move
+   and before 15.2.7's Name change or announcement.
+
+R1 then holds after every update: the focus in the graph is on `ActiveRowCursor` while the graph has
+a row, selected or the entry row, and on the graph while it has none; between a change and its
+update (one dispatcher turn) it may be on a cursor keyed to the row before, or on the graph with a
+row exposed.
+
+#### 15.2.5 Another tab (R4): the data context's generation
+
+One graph control serves every tab (`MainWindow.axaml:41`, `CommitGraphView.axaml:76`,
+`RepositoryGraphView.axaml:51-65`, read): a switch of tabs changes the graph's inherited
+`DataContext` from one tab's `RepositoryViewModel` to the other's (or to null for a tab without a
+repository); a reload changes `Data` and leaves the view model, which `SwapGraph` keeps
+(`RepositoryViewModel.cs:1836`, read). `OnDataContextChanged` (a class handler of the property's
+change, `StyledElement.cs:100, 578, 911-913`, read) adds one to `_generation` and posts the update.
+A cursor keyed before is then stale by its `Generation` even when its key equals the row's, so the
+update (15.2.4 step 2) moves the focus to the other cursor and a reader hears the new tab's row: the
+hard case, two copies of a repository on their working-changes rows, which
+`Ctrl_Tab_from_the_graph_keeps_the_focus_…` (`KeyboardPassTests.cs:757-764`, read) runs on two
+copies of "changes".
+
+A flag cleared by the update alone would give two events where the focus is placed after the switch:
+`FocusAfterSwitch` runs at `Loaded`, two rounds after the switch (`MainWindow.Keys.cs:122-138`,
+read), before the update at `Default`, and focuses the graph's target (`:161-164`) when the switch
+took the focus away (a welcome tab's Open hidden, a page's list hidden); the redirect then keys the
+active cursor with the new generation, and the update must find it current. The generation does
+that: the cursor focused after the change carries it (D478). A reopened repository in
+the same tab is a new view model, so a new generation and, with the focus in the graph, one focus
+event (accepted by the lead, 2026-11-30; 15.7.2 item 3). The generation changes at no reload, so a
+reload with the same row stays silent; that is why the tab is no part of the row's key, which would
+speak the row again at every reload (the spike's worry 1: the data's instance in the key).
+
+With the focus elsewhere at a switch, the update re-keys the active cursor silently where the window
+has the backend (no row is announced at a switch, R4), and without it raises the Name change when
+the new tab's exposed row is selected and the key changed, as D435's live region did (15.2.7); a
+new tab with nothing selected re-keys the cursor to its entry row in silence (R8). With the focus
+in the graph a switch moves the focus to the other cursor whenever the new tab has rows, selected
+or not (R4; `Cold_tab_switch`'s step 2 switches to a tab with nothing selected, 15.4.4).
+
+#### 15.2.6 What the peers report (R5) and in which order
+
+`GraphRowCursorAutomationPeer(GraphRowCursor owner)`, a `ControlAutomationPeer` and an
+`ISelectionItemProvider`; "active" is `owner == Graph.ActiveRowCursor` and "shown" is active while a
+row is exposed, selected or the entry row:
+
+| Member | The cursor's peer answers |
+|---|---|
+| `GetAutomationControlTypeCore` | `ListItem` |
+| `GetAutomationIdCore` | `CommitGraphControl.SelectedRowAutomationId`, `GraphSelectedRow` (the peer's alone: no control carries it, so `FocusedAutomationId()` still reads `GraphRows` through the graph) |
+| `GetClassNameCore` | `CommitGraphControl.SelectedRowClassName`, `CommitGraphRow` |
+| `GetNameCore` | active: `ExposedRowName()` read at each call, the entry row's words while nothing is selected (null with no row); the other: its `Words` as keyed (the spike's lesson 4: a client reading before the first update gets the row) |
+| `GetHelpTextCore` | active: `ExposedRowHint()`, for the entry row its hint without a selection (`Commit {short SHA}`, with `, matches the search` while a search marks it, never a count; empty for the working-changes row; 15.1.2); the other: empty; never the base's fallback to the graph's tooltip |
+| `GetLiveSettingCore` | `Speech.LiveSettingFor(Graph)`: Off where the window has the backend, Polite otherwise (15.1.5) |
+| `GetLabeledByCore`, `GetAcceleratorKeyCore`, `GetAccessKeyCore`, `GetItemStatusCore` | null, as today's row peer |
+| `GetChildrenCore` | null |
+| `GetParentCore` | `CreatePeerForElement(Graph)`, always (the spike's lesson 3: the base's parent is cached when the graph's children are computed, `ControlAutomationPeer.cs:62-78, 145-149, 325-349`, read, so a cursor focused before that would be its own root) |
+| `GetBoundingRectangleCore` | shown: the drawn row (`WorkingRowBounds` or `RowBounds`) clipped to the graph, in the root's coordinates, as today's (`Automation.cs:141-149, 365-374`); otherwise empty |
+| `IsOffscreenCore` | the base's, or the bounds empty |
+| `HasKeyboardFocusCore`, `IsKeyboardFocusableCore`, `SetFocusCore` | the base's: the cursor's `IsFocused`, its `Focusable` (true), its `Focus()` (15.2.2) |
+| `BringIntoViewCore` | `Graph.BringExposedRowIntoView()` |
+| `ShowContextMenuCore` | raises `ContextRequestedEventArgs` on the cursor, which bubbles to the graph's `OnContextRequestedHere` (its keyboard branch, `CommitGraphControl.cs:510-521`, which keeps reading `FocusRow` and `IsWorkingRowSelected`, not `ExposedRow()`: for the entry row, with nothing selected, no hit at (0, 0), so the empty graph area's menu at the graph's top-left, as Shift+F10 gives it today; 15.1.2, the entry row); answers `Handled` |
+| `IsSelected` | true when shown and the exposed row is selected (`ExposedRowIsSelected`); false for the entry row (D481) and for the other cursor (a stale element a client kept is not selected; D480) |
+| `SelectionContainer` | the graph's peer, as `ISelectionProvider` |
+| `Select`, `AddToSelection`, `RemoveFromSelection` | `Graph.SelectExposedRowAlone()`, which for the entry row selects it, as the first Down does; on the active cursor while it stands for the entry row the same, since a row added to an empty selection is that row selected alone, and nothing otherwise (a selected row is selected already; today's comment, `Automation.cs:329-332`, read, holds only for a selected row); nothing (today's) |
+
+The graph's peer (`CommitGraphAutomationPeer`) keeps List, `GraphRows`, `Commit graph`,
+`CanSelectMultiple` true and `IsSelectionRequired` false. `GetChildrenCore`, overridden without the
+base (whose walk would list both cursors, `ControlAutomationPeer.cs:80-100`, read), is
+`[CreatePeerForElement(ActiveRowCursor)]` while a row is exposed, selected or the entry row, and
+null while the graph has no row; `GetSelection` is that list while the exposed row is selected and
+empty otherwise, the entry row being exposed not selected (D481); `GetChildrenCore` records the pair
+it listed (a row exposed, the active cursor), and the renewal the pair it renewed the children for,
+so that one change renews them once; a re-key in place (15.2.4, an entry row that changes) changes
+neither. Its `HasKeyboardFocus` is the base's, the graph's `IsFocused`: false while a cursor has the
+focus (intended; the reads, entry 2). At its making it takes the state as it is, so only a later
+change is news (today's rule, `Automation.cs:230-232`). A client finds under the graph only the
+active cursor's list item, the shape Windows was measured with (`runs/focus-run.txt`); with
+active-only children Avalonia's AT-SPI bridge may hold the newly focused cursor's node unattached at
+its focus event (`RootAtSpiNode.cs:48-60`, `AtSpiNode.cs:295-329`, read in the reads (1) [22];
+nothing run): a limit, recorded (15.0), not solved.
+
+The events, when the peers exist (no client, no peer, no event: the window's peer starts focus
+tracking only when a client makes it, `WindowAutomationPeer.cs:10-18`, read in the reads (1) (7)),
+in order:
+
+| Change | Focus | Events, in order |
+|---|---|---|
+| another selected row (a key, a click, Shift with a key) | in the graph | the graph's StructureChanged (its children renewed: another active cursor); the focus event onto the other cursor's `GraphSelectedRow`; the graph's Selection change |
+| a selection made from the entry row (the first Down, a click, a selection by code) | in the graph | StructureChanged; the focus event onto the other cursor, selected, the same row's words when the selection is the entry row itself; Selection change |
+| a selection that goes away, rows left (a reload that drops the selected commit, a Ctrl+click on the one selected row, the working-changes row gone while selected) | in the graph | StructureChanged; the focus event onto the other cursor, keyed to the entry row, not selected; Selection change |
+| the entry row changes, nothing selected (the working-changes row comes or goes, a new first commit) | any | nothing: the active cursor is re-keyed in place, its name, help text and bounds read fresh; no HelpText change, `Rekey` having renewed its `Hint` |
+| rows after none (a first load), nothing selected | on the graph | StructureChanged; the focus event onto the active cursor, the entry row, not selected |
+| rows after none, a row selected | on the graph | StructureChanged; the focus event onto the active cursor; Selection change |
+| no rows after some | on a cursor | StructureChanged; the focus event onto `GraphRows`; Selection change when a row was selected |
+| another tab with rows, selected or not | in the graph | StructureChanged; the focus event onto the other cursor; Selection change when the selection changed |
+| the same row, new words | any | nothing: the name is read fresh |
+| the same row, a new hint | any | the active cursor's HelpText change (old, new), today's rule, the old value its `Hint`, which the change then renews (15.2.1); never at a re-key, which renews `Hint` itself |
+| another selected row, or a selection made from the entry row | elsewhere | Selection change; then 15.2.7: with the backend the notification (speech's), without it the active cursor's Name change |
+| a selection that goes away, rows left | elsewhere | Selection change; the active cursor re-keyed to the entry row in silence (15.2.7) |
+| rows after none | elsewhere | StructureChanged; with a row selected, Selection change and 15.2.7 (old value null); with none, nothing more |
+| no rows after some | elsewhere | StructureChanged; Selection change when a row was selected |
+| another tab | elsewhere | StructureChanged when rows came or went; Selection change when the selection changed; without the backend a Name change when the new tab's row is selected and the key changed |
+
+The Selection change is raised once in an update in which `GetSelection`'s answer changed: its peer,
+or the selected row it stands for (key, generation); an entry row that comes, changes or goes with
+nothing selected changes no selection and raises none. The spike's worry 4, one StructureChanged
+per move, is kept: R5 needs the children right before each focus event, and the listener counted
+the focus events beside it. The Windows bridge turns a peer's events into UI Automation events only
+through a node that a client made (ruling 117); the focus event's node is made by the bridge itself
+(`RootAutomationNode.cs:55`, read), which is the route.
+
+#### 15.2.7 A move with the focus elsewhere (R8)
+
+When 15.2.4's step 3 runs, `old` is the active cursor's `Words` (the entry row's words when it
+stood for the entry row, null when the graph had no row), `changed` its key against the row's and
+`switched` its generation against the graph's; the active cursor is re-keyed; then, after the graph
+peer's events (15.2.6), when the exposed row is selected (`ExposedRowIsSelected`) and `changed` (a
+selection made from the entry row among them, its key gaining the selection):
+- **With the backend** (`Speech.IsAnnouncing(this)`): `Speech.Announce(this, new(words,
+  SpeechActivities.GraphRow, SpeechProcessing.MostRecent))`, `words` the re-keyed `Words`, only when
+  `!switched`, the graph is shown (`IsEffectivelyVisible`) and the window's focused element is an
+  element of the window outside the graph. Not when the focus is on nothing or on the window (a
+  deactivated window, `TopLevel.cs:860-866`; an action that hid the focused element): the view or
+  D462 places the focus next, mostly in the graph, and that focus event speaks the row, so an
+  announcement would say it twice. Not while the focus is in a menu opened from the graph: the
+  focused element read through the window's `MenuLayer.FocusOutsideMenus`, as `DiffView` reads it
+  (`DiffView.axaml.cs:205-209`, read), is then the graph or one of its cursors, which counts as the
+  focus in the graph, and the menu's return gives the focus back to the active cursor, re-keyed to
+  the row (B2), whose focus event speaks it (a reload that changes the row while the graph's menu is
+  open; the right-click itself moves the focus before the menu, 15.2.2). Not while the graph is
+  hidden: a page's list or the diff that moves the graph's selection behind it (phase 5's history
+  page, `ShellDriverPhase5PagesTests.cs:97-100`) speaks its own row by its focus. The words are
+  built only when `Speech.IsListening(this)`. The backend applies its own rules after that (no
+  client, the foreground rule; 15.1.4). No Name change is raised: one channel (15.1.5).
+- **Without it**: the active cursor's peer, if a client made it, raises its Name change, `old` to
+  `words`, a polite live region (D435's rule as today for a selected row, the tab switch included
+  and wherever the focus is outside the graph, a hidden graph's included; the spike's old value,
+  D480).
+
+Nothing is announced or raised for no row, for an entry row that comes, changes or goes, for a
+selection that goes away (the cursor is re-keyed to the entry row in silence: a background change
+must not make a screen reader speak unasked, and the focus event of the next placement in the graph
+speaks the entry row; D480, D481), for the same row with new words (a fetch's label, another time
+zone: read fresh), for a new hint (its help text change alone) or for a key that changes nothing
+(PageDown on the last row). Ctrl+Shift+M is the case the priority must get right: the
+working-changes row is selected and `FocusCommitMessage` posted at `Loaded`
+(`AppCommands.cs:289-290`, `MainWindow.Keys.cs:34-37`, read), which runs first, so the update finds
+the focus on `CommitSummary` and announces the row after the summary's focus event.
+
+#### 15.2.8 Where the app relies on the graph itself holding the focus
+
+`spike-focus-read-0.json`'s places, entry by entry, each verified at `8279eba`, then what the search
+of `src/VisualCommit.App` for `IsFocused`, `IsKeyboardFocusWithin`, `GetFocusedElement`,
+`FocusManager`, `GotFocus`, `LostFocus`, `GettingFocus`, `LosingFocus` and `.Focus(` found beyond
+them (59 lines outside the graph's automation file and `FocusReturn`, every one read):
+
+| Entry | Where (read) | What rows does |
+|---|---|---|
+| 0 | `KeyRegions.cs:135`, `Move`'s success test `target.Focus(NavigationMethod.Tab)` | Success also when the focus moved into the region's root although `Focus()` said no: `FocusMovedInto(window, before, root)`, the focused element now not the one before and `KeyRegion.RootOf(now) == root` (the spike's). Graph-agnostic; held by S1 and S2 |
+| 1 | `Automation.cs:44-59`, `OnGotFocus` and `OnLostFocus` (they run for every cursor's focus with `e.Source` the cursor, `InputElement.cs:596-602`) | `OnLostFocus` goes; `OnGotFocus` keeps `base.OnGotFocus(e)` and posts the update only when `e.Source` is the graph |
+| 2 | `Automation.cs:256` (`owner.IsFocused`), `:302` (children), `:318-391` (the row peer over the graph) | Replaced by 15.2.6 |
+| 3 | `FocusReturn.Presses.cs:154-176, 305, 339, 353, 377, 459, 487, 494, 573, 627`; `FocusReturn.cs:206-215` | R7, the graph and its cursors one owner: `internal static IInputElement? OwnerOf(IInputElement?)` gives a cursor's `Graph`, else the element; `Follow` takes `OwnerOf(pressed)` before its table (so a follower armed on a cursor by `AfterKeyboardShortcut`, `KeyRouter.cs:77, 109`, or `AfterKeyboardMenu`, `MenuLayer.axaml.cs:372-375`, is the graph's, as today, and its pointer watcher, `:339`, sits on the hit-testable graph); `OnLostDuringRun` (`:305`), `OnLostFocus` (`:353`) and `OnFocusMoved` (`:377`) compare owners, and `OnLostFocus` ignores a loss while `_pressed` is a graph that `IsKeyboardFocusWithin` (set before `LostFocus` is raised, `KeyboardDevice.cs:202-212`); `Look` takes `OwnerOf` of the focused element (`:459`, so `:487` and `:494` hold); `LostFrom` (`FocusReturn.cs:214`) compares owners. `:573` and `:627` need nothing once `_pressed` is the graph. Held by F36 (`LostFrom`), K1 (the owner in `Follow` and `OnFocusMoved`) and K2 (the loss handlers) |
+| 4 | `CommitGraphControl.cs:373-377`, no `MeasureOverride`, constructor `:143-151` | 15.2.1 |
+| 5 | `Render.cs`, the theme, `RepositoryGraphView.axaml:51-66`: the drawing reads no focus (no `IsFocused` or focus pseudo-class in `CommitGraphControl*.cs` but the automation file's, searched) and no style selects the graph | Nothing; no style for the cursor (15.2.1) |
+| 6 | `CommitGraphControl.cs:496-531, 544-568, 610-668` | `OnPointerPressed` and the context request's pointer branch select before they focus (15.2.2); the keys need nothing |
+| 7 | Left and Right, unhandled by the graph, reach `KeyboardNavigationHandler` from the cursor | Nothing: keyboard XY navigation is off for a keyboard's keys (`XYFocus.Properties.cs:74-76`, read in the reads (1) (4)); F25 holds it |
+| 8 | the tooltip (`:791`) and the drag's hit tests (`BranchDragService.cs:349-376`) | Nothing: both follow the pointer, which never meets a cursor |
+| 9 | `KeyRegions.cs:104-110, 145-156, 163-187, 249-254` | Nothing beyond entry 0: `Remember` keeps the cursor, `TargetIn` accepts it (focusable, shown, enabled, attached, in the graph area's root), `FirstFocusable` finds the active cursor when the graph is no tab stop |
+| 10 | `CommitGraphView.axaml.cs:90-105, 206-226, 245-281` | Nothing: `Focus()` on the graph is A4, its answer unread |
+| 11 | `MainWindow.Keys.cs:49, 62, 104-115, 148-166`; `MainWindow.axaml.cs:313-337, 345-360, 392-433` | Nothing: the cursor's own `:focus-visible` is read at a switch (`:111`); Shift+F10 raises on the focused cursor, which bubbles; D104 keeps and gives back the cursor (B2, or B1) |
+| 12 | `MenuLayer.axaml.cs:111-115, 360-375` | Nothing: `_focusBeforeMenu` is the cursor; entry 3's `Follow` takes its graph |
+| 13 | `WorkingChangesView.axaml.cs:87-140, 237-248` | Nothing: the graph moves its focus only while the focus is in it; `RowFocusTarget` gives the graph (A4) |
+| 14 | `SearchBarView.axaml.cs:84-123`, `DiffView.axaml.cs:196-208`, `GitSetupView.axaml.cs:117-145`, `RepositoryGraphView.axaml.cs:48-49, 100-135`, the pages, the view models | Nothing: the search reads its own focus within; the diff's identity test never meets the graph (hidden behind it, `CommitGraphView.axaml:75-83`); the first-run screen gives the graph area's target (A4); the graph view's keyboard test reads the request's position, not the focus |
+| 15 | `Automation.cs:195-202`, the key has no tab | 15.2.5's generation, not a key with a tab (it would speak the row again at every reload) |
+| 16 | `ShellDriver.Phase6.Keys.cs:98-99`, `FocusedAutomationId()` | Nothing: the attached id through the visual ancestors reads `GraphRows` for a cursor |
+| 17 | the keyboard pass's `FocusFact`, `StopOf`, `FocusByTheKeysAsync` | 15.2.11 |
+| 18 | the headless identity sites | 15.2.11 |
+| 19 | part U's `AssertExposedRow`, `GraphRowPeer()` | 15.2.12 |
+| 20 | the real window's `GraphHasKeyboardFocus`, `FocusedAutomationId`, `FocusedId` | proof's (15.4.7) |
+
+Found beyond the entries, each read:
+- `FocusManager`'s pointer focus in the press's tunnel (`FocusManager.cs:33-40, 288-312`),
+  Avalonia's, not the app's: the reason for A3 (15.2.2; D479).
+- `AppSession.cs:268` (the view models' results marshalled at `Default`) and
+  `MenuLayer.axaml.cs:551` (a menu item invoked at `Default`): jobs at the update's priority, in
+  their order (15.2.4).
+- `KeyRouter.cs:122, 146` (the router's and the undo keys' declines read the focused element's type
+  and ancestors), `RepoTabStripPanel.cs:60, 246`, `LeftPanelView.axaml.cs:30-31, 117-133`,
+  `ActivityLogView.axaml.cs:54`, `ConflictResolverView.axaml.cs:71`, `DiffTextView.cs:684`,
+  `FileHistoryView.axaml.cs:202`, `SettingsDialogView.axaml.cs:128, 212`,
+  `InstanceNoticeWindow.axaml.cs:70`, `InteractiveRebaseView.axaml.cs:616`,
+  `ConflictResultEditor.cs:112-113, 512-519`, `ConflictPanes.cs:207`, `DiffTextView.cs:127`: none
+  reads the graph; nothing.
+- `FocusReturn.Presses.cs:622` (`GraphAreaTarget()`, the graph) and `MainWindow.axaml.cs:304`
+  (`CloseDiff`'s text-box test): A4 and nothing.
+- The graph is never disabled: no `IsEnabled` on it or its ancestors in `MainWindow.axaml`,
+  `CommitGraphView.axaml`, `RepositoryGraphView.axaml` or their code (searched); 15.2.9 says what a
+  disabled graph would do.
+
+#### 15.2.9 Situations, from Avalonia's code
+
+- **The frame.** The cursor's `OnGotFocus` adorns `GetTemplateFocusTarget()`, the graph, with the
+  theme's `DefaultFocusAdorner` when the method is Tab or Directional (`Control.cs:392-423`), on the
+  same adorner layer (`AdornerLayer.cs:73-101`), its bounds, transform and clip the adorned
+  element's (`AdornerLayer.cs:223-306`, read in the reads (1) (3)): the same template on the same
+  element as the graph focused by Tab today. A move by `Directional` removes A's adorner in its
+  `LostFocus` and adds B's in its `GotFocus` within one `SetFocusedElement`
+  (`KeyboardDevice.cs:206-220`), so no frame is drawn without one between. The update keeps the
+  method the focus had (15.2.4), so a graph entered by a click shows no frame after the arrows, as
+  today. Pixel identity: F27.
+- **Window deactivated and activated.** Win32's `WM_KILLFOCUS` clears the focus to nothing, not
+  cancellable (`WindowImpl.AppWndProc.cs:877-885`, `TopLevel.cs:860-866`); the scope keeps the
+  cursor as its stored element (`FocusManager.cs:111-125` stored it at the focus). Meanwhile an
+  update finds the focus on nothing: the active cursor is re-keyed, nothing announced (15.2.7), the
+  Name change without the backend. `WM_ACTIVATE` calls `SetFocusScope` (`WindowBase.cs:332-343`,
+  `FocusManager.cs:158-166`), which focuses the stored cursor, `Unspecified`, cancellable: B2 keys
+  it to the row shown now, the entry row when the selection went meanwhile (one focus event, the
+  window's title before it from Windows), or B1 gives the graph when it has no row left; the frame
+  does not come back, as today. **A click on another row that
+  activates the window** is two focus events: Windows sends `WM_ACTIVATE` with `WA_CLICKACTIVE`
+  before the press (`WindowImpl.AppWndProc.cs:37-49`, read), so the stored cursor takes the focus
+  onto the row selected before (B2), and the press, then A2, moves it to the clicked row by the
+  update. A native list does the same (its remembered item first, then the clicked one; inferred).
+  Launch 13's click and every click of the cold listener are made with the window already in front
+  (`EnsureForeground`), so that no check counts one event where the platform gives two.
+- **A dialog over the graph.** D104 keeps the cursor (`MainWindow.axaml.cs:400`, through
+  `FocusOutsideMenus`), the dialog's removal clears the focus to nothing (an event on no element,
+  measured by the spike), and `previous.Focus(Unspecified)` (`:430`) is B2: one focus event onto the
+  row, its words fresh (a branch made by the dialog shows in them). A row changed while the dialog
+  had the focus is announced (15.2.7: an element outside the graph has the focus) and spoken again
+  at the return (accepted as rare by the lead, 2026-11-30, 15.7.2 item 15: a dialog closes at its
+  confirm, before the operation's reload, D104; inferred from the dialogs' flow, not measured).
+- **A menu over the graph.** The menu takes the focus; its return gives the cursor back (B2, or B1),
+  as the spike measured with `DialogHostTests` and its own menu fact; a menu without an enabled item
+  focuses `_focusBeforeMenu` (`MenuLayer.axaml.cs:360-363`), the same. A row changed while the
+  graph's menu is open is not announced (R8's menu clause, 15.2.7); the return speaks it. A click
+  on a row while a menu is open only closes the menu: the press lands on the light-dismiss layer,
+  which closes the popup and passes the press on only with `OverlayDismissEventPassThrough`
+  (`Popup.cs:880-896`, read), which the app's menus leave false (no `OverlayDismissEventPassThrough`
+  in `src/`, searched); so one focus event, the return onto the row selected before, and no change
+  of row.
+- **A right-click on another row with the focus in the graph**: one focus event onto the row the
+  right-click exposes, before the menu's first item takes the focus (15.2.2; F13b).
+- **A press on a row of a multi-selection** without modifiers, from outside the graph: one focus
+  event at the press onto the multi-selection's focus row, with its hint `{n} commits selected`,
+  then at a release without a drag one onto the clicked row, which the release selects alone; a drag
+  from that press leaves the first alone (15.2.2; F11b). With the focus in the graph the press is A2
+  and only the release's event comes.
+- **A drag.** A press on a branch label focuses the row (15.2.2) before `TryBeginDrag`; while the
+  drag runs the pointer is captured, which the focus does not touch, the router declines its keys
+  (`KeyRouter.cs:71`), and an arrow still moves the row and its focus (`KeyRouterTests`' drag fact
+  holds the focus in the graph, 15.2.11). A drag from the left panel hit-tests through the graph,
+  never a cursor.
+- **The graph hidden** (a welcome tab or the first-run screen in its place,
+  `CommitGraphView.axaml:28-64`; a diff, a page, the rebase list or the resolver over it,
+  `:74-101`). Hiding an ancestor with the focus within calls `ClearFocusOnElementRemoved`
+  (`InputElement.cs:988-1001`, `FocusManager.cs:133-145`): the focus goes to nothing (the scope's
+  stored cursor is cleared with it). While hidden, `CanFocus` refuses the graph and its cursors
+  (`FocusManager.cs:224`), updates re-key silently with the backend (15.2.7) and the peers report
+  off screen. Shown again, the views' own placements at `Loaded`
+  (`CommitGraphView.axaml.cs:91-104, 206-226`) focus the graph: A4, one event onto the row.
+- **The graph detached**: only at the window's close (the graph view is never removed from
+  `MainWindow`); `OnDetachedFromVisualTreeCore` clears a focused cursor's focus
+  (`InputElement.cs:564-576`).
+- **A disabled graph** (none in the app, 15.2.8): the cursors inherit it; a focused cursor loses the
+  focus to nothing (`InputElement.cs:523-527`) and `CanFocus` refuses both and the graph. F33.
+- **A reload that keeps the row** (`SwapGraph` with the same SHA, an auto-fetch, F5): one update,
+  the same key and generation: no focus move, no announcement, the words read fresh. **One that
+  drops it** (a reset, a deleted branch, an amend, `RepositoryViewModel.cs:1844, 1856-1861`; a
+  multi-selection none of whose commits is left, `RepositoryViewModel.Selection.cs:47-53`; all
+  read): `SelectedIndex` −1, nothing selected, the entry row exposed, not selected: with the focus
+  in the graph one focus event onto the other cursor, keyed to the entry row; with it elsewhere the
+  Selection change alone, the cursor re-keyed in silence (D480).
+- **A selection that goes away otherwise**, the paths the code has besides a reload, each read: a
+  Ctrl+click on the one selected row (`Toggle`, `Selection.cs:153-158`; in the graph, so the press
+  focuses the entry row, 15.2.2); the working-changes row gone while it is selected, as after a
+  discard of every change or a commit (`ApplyStatus`, `RepositoryViewModel.cs:1460-1464`); a
+  comparison started from a menu, which leaves the working-changes row (`CompareAsync`,
+  `RepositoryViewModel.Find.cs:85`); a hidden branch's row clicked in the left panel
+  (`SelectNothing`, `RepositoryViewModel.Filters.cs:136-152`; the focus in the left panel); and,
+  behind a list or a page that hides the graph, the rebase list's opening and its details of none
+  (`RepositoryViewModel.GraphArea.cs:89, 376-379`) and a page's commit the graph lacks
+  (`ShowCommit`, `RepositoryViewModel.Pages.cs:143, 153`). With the focus in the graph each is one
+  focus event onto the entry row, not selected; elsewhere it is silent (R8). A search's Esc leaves
+  the selection as it was and asks for the graph's focus (`ISearchHost.CloseSearch`,
+  `RepositoryViewModel.Find.cs:256-261`, read), so a graph searched with nothing selected gets the
+  focus back on its entry row (phase 5's A4 step 1, `Phase5RealWindowPass.A.cs:461-465`, 15.4.7).
+- **An entry row that changes while nothing is selected** (a reload: the working-changes row comes
+  or goes, `ShowsWorkingRow` following `HasWorkingChanges`; a new first commit): with the focus in
+  the graph the focused cursor is re-keyed in place, no focus move, no event, nothing heard, its
+  name and bounds read fresh; with it elsewhere the active cursor is re-keyed in silence. The next
+  Down selects the new entry row and is heard (D481).
+- **Key repeat**: 15.2.4; every key one focus event on Windows, and the last row the last spoken.
+- **A click on another row with the focus in the graph**: A2 twice, then the update's move: one
+  event, with the window active and no menu open (the two cases above give otherwise).
+
+#### 15.2.10 Tests: the new facts
+
+The builder runs these classes and the classes of 15.2.11 alone, with plain `dotnet test` (D245), on
+Windows; the first commit holds the tests, and every fact below fails on the contract commit (where
+the cursors exist but are no children and the graph itself takes the focus) but F25, F33, F34 and
+F35, which hold behaviour the contract has already and stay as its guards. Most fail there through
+the helpers' `WrongShape` (the graph itself focused with a row exposed), not through the part of
+rows they are meant to hold, so the contract's failures alone do not show that S1 and S2 hold entry
+0 or that K1, K2 and F36 hold R7: 15.5.3's done-when adds two runs on rows' own code with one part
+reverted. As speech's rule says (15.3.6), each fact that says what is not announced or not moved
+holds it beside something that is, in the same fact, so that none passes on a code that announces
+or moves nothing (F17, F28, F30, F39, F40, S6, S12, S15 below). The helpers are 15.1.6's,
+with the static forms `GraphFocusOf` and `DescribeGraphFocus(graph)` for the `Host` tests that have
+no driver (`CommitGraphControlTests`, `CommitGraphControlAutomationTests`, `GraphRowFocusTests`) and
+`WaitForGraphFocusAsync`'s timeout for `GraphAreaHooksTests`' 10 s waits.
+
+**`GraphRowFocusTests`** (App.Tests, new, `[AvaloniaFact]`, no git: `CommitGraphControlTests`'
+`Host` and `Linear`, a text box above the graph and one below where Tab is pressed,
+`FocusEventRecorder.Of` the window where focus events are counted, `RecordingSpeech.On` the window
+where announcements are, `GraphRowSpeech` for the expected words, UTC dates):
+- F1 `Tab_into_the_graph_with_a_row_is_one_focus_event_on_the_row_and_makes_no_peer_of_the_graph`:
+  one event; its peer a `ListItem` `GraphSelectedRow` of class `CommitGraphRow` with the row's words
+  and `IsSelected`; `FromElement(graph)` null at the event; the focused element `ActiveRowCursor`,
+  `HoldsFocus`, the graph's `IsFocused` false, the cursor `:focus-visible`.
+- F2 `Each_key_that_lands_on_another_row_is_one_focus_event_on_the_other_cursor_by_turns`: Down
+  three times and Up: one event per key with the row's words, each on another peer than the one
+  before and on the one two before; the graph's one child the last event's peer, its parent the
+  graph's peer, its `HasKeyboardFocus` true.
+- F3 `End_and_Home_move_once_each_and_PageDown_on_the_last_row_not_at_all`: 100 rows, row 50 focused
+  (one event), then End, PageDown and Home: two events more, rows 99 and 0; PageDown on the last row
+  none.
+- F4 `Shift_and_an_arrow_move_the_focus_with_the_focus_row_and_its_hint_counts_the_selection`.
+- F5
+  `With_nothing_selected_Tab_is_one_focus_event_on_the_entry_row_not_selected_and_the_first_Down_one_on_it_selected`:
+  ten rows, nothing selected; Tab: one event onto `GraphSelectedRow`, row 0's words, `IsSelected`
+  false, its help text row 0's hint with no count, and none onto `GraphRows`; the graph's one child
+  that peer, `GetSelection()` empty, `ExposesRow` true, `ExposedRowIsSelected` false,
+  `GraphFocus.Row`, `SelectedIndex` −1 (the focus selected nothing); Down: `SelectedIndex` 0 and one
+  event onto the other cursor, row 0's words again, `IsSelected` true, `GetSelection()` that peer;
+  then Down: one onto row 1. The same with the working-changes row shown: Tab onto `Working
+  changes`, not selected, an empty help text; Down: `IsWorkingRowSelected` and one event onto the
+  other cursor, `Working changes`, selected.
+- F6
+  `A_selection_that_goes_while_the_focus_is_in_the_graph_is_one_focus_event_on_the_entry_row_not_selected`:
+  row 3 focused by the keys; `SelectedIndex = -1` by code: one event onto the other cursor, row 0's
+  words, `IsSelected` false, `GraphFocus.Row`, none onto `GraphRows`; `SelectedIndex = 3` by code:
+  one onto the other cursor again, row 3's words, selected; a Ctrl+click on row 3, the one selected
+  row: the selection empty and one event onto the entry row, not selected (`Toggle`, 15.2.2).
+- F7 `The_graph_asked_for_with_a_row_hands_the_focus_to_the_active_cursor_and_answers_false`: from
+  the box, `graph.Focus(NavigationMethod.Tab)` is false, the focus on `ActiveRowCursor`, one event,
+  the frame drawn.
+- F8 `The_graph_or_its_cursor_asked_for_again_while_the_cursor_holds_the_focus_changes_nothing`:
+  `graph.Focus()`, `graph.Focus(Tab)` and the cursor's `Focus()`: no event, no `GotFocus` or
+  `LostFocus` raised in the graph (a handler with `handledEventsToo`), the frame as it was.
+- F9
+  `A_cursor_asked_for_while_the_graph_has_no_row_gives_the_graph_the_focus_or_nothing_when_the_graph_has_it`:
+  `Data` an empty graph and `ShowsWorkingRow` false (B1); and with rows and nothing selected the
+  same cursor's `Focus()` from the box: it is focused, keyed to the entry row, not selected (B2).
+- F10 `The_other_cursor_asked_for_from_outside_becomes_the_active_one_keyed_to_the_row`: after a
+  Down and the box focused, the stale cursor's `Focus(Tab)`: it is focused, it is `ActiveRowCursor`,
+  the event has the current row's words, the graph's child is its peer, it is the tab stop.
+- F11 `A_click_from_outside_on_a_row_is_one_focus_event_on_that_row_without_the_frame`: row 4
+  clicked from the box: exactly one event, row 4's words, no adorner; row 2 clicked then: one more.
+- F11b
+  `A_press_from_outside_on_a_row_of_a_multi_selection_is_one_event_on_its_focus_row_and_the_release_one_on_the_row`:
+  rows 2 to 4 selected, row 4 the focus row, the box focused; a press on row 2: one event, row 4's
+  words, its hint `Commit …, 3 commits selected`; the release: one event more, row 2's words; again
+  from the box with a drag begun from the press instead of the release: the press's event alone; a
+  Ctrl+click from the box that removes row 4: one event, the nearest selected row's words.
+- F12
+  `A_click_from_outside_below_the_last_row_focuses_the_selected_row_or_with_none_selected_the_entry_row`:
+  one event each time, onto the selected row, or with nothing selected onto the entry row, not
+  selected; with no row at all (an empty graph, the control taller than its rows) the graph itself.
+- F13 `A_right_click_from_outside_selects_and_focuses_the_row_before_the_menu_is_asked_for`: the
+  `ContextRequestedAt` handler finds the focus on the cursor keyed to the right-clicked row; one
+  event.
+- F13b
+  `A_right_click_on_another_row_with_the_focus_in_the_graph_is_one_focus_event_on_that_row_before_the_menu_and_no_announcement`:
+  the row focused by the keys, a recorder; a right-click on another row: the `ContextRequestedAt`
+  handler finds the focus on the other cursor keyed to it, and the one focus event onto it was
+  recorded before the handler ran; no request; after the handler, no further event. The menu's
+  part (the `Host` has no menu layer) is S13's.
+- F14 `The_row_update_runs_at_Default_after_the_Loaded_jobs`: the cursor focused on row 2; a
+  `KeyDown` of Down raised on the focused cursor (routed, without the dispatcher, since
+  Avalonia.Headless's `KeyPress` runs the dispatcher before and after its input,
+  `HeadlessWindowExtensions.RunJobsOnImpl`, read in its IL) and a `Loaded` job posted that records
+  the events: `RunJobs(DispatcherPriority.Loaded)` runs that job with no event yet;
+  `RunJobs(DispatcherPriority.Default)` then gives one event onto row 3 (at `Background` it would
+  give none: `RunJobs` stops below its priority, `Dispatcher.Queue.cs:48-71`).
+- F15 `Two_keys_in_one_dispatcher_turn_are_one_focus_event_on_the_last_row`.
+- F16 `A_new_data_context_whose_row_has_the_same_key_moves_the_focus_to_the_other_cursor`: the
+  working-changes row selected, the focus on it; `DataContext` and `Data` replaced in one turn, the
+  working row still selected: one event onto the other cursor, `Working changes`; another key after
+  another switch: one event.
+- F16b
+  `A_new_data_context_with_nothing_selected_moves_the_focus_from_one_entry_row_to_the_other_also_with_the_same_key`
+  (D478, D481; 15.2.4 step 2, whose in-place re-key needs the same generation): two data contexts,
+  both with nothing selected and the working-changes row shown, so that both entry rows have the
+  key (working-changes row, not selected); the entry row focused by Tab (one event), a recorder put
+  in; `DataContext` and `Data` replaced in one turn: exactly one focus event onto the other cursor,
+  `Working changes`, `IsSelected` false, `GraphFocus.Row` with `ExposedRowIsSelected` false, no
+  request; and back: one more, by turns. Then with entry rows that differ (the working-changes row
+  shown in one data context and not in the other): one event at each switch, the new entry row's
+  words, not selected.
+- F17 `A_new_data_context_with_the_focus_elsewhere_moves_no_focus_and_announces_no_row`: with a
+  recorder no request, and then, in the new data context, `SelectedIndex` changed by code with the
+  box still focused: one request, the new row's words (so the fact fails on a graph that announces
+  nothing); without, one Name change on the active cursor's peer when the new data context's row is
+  selected and the key changed, none when it did not, and none when the new data context has
+  nothing selected (its entry row, R8).
+- F18 `A_focus_given_to_the_graph_after_a_new_data_context_is_one_event`: the box focused; the
+  switch, and a `Loaded` job that focuses the graph by Tab, as `FocusAfterSwitch` does; after the
+  jobs, exactly one event.
+- F19
+  `A_reload_that_keeps_the_row_moves_no_focus_and_one_that_drops_it_moves_the_focus_to_the_entry_row`:
+  `Data` replaced by a graph with the same SHA: no event; by one without the selected SHA and
+  `SelectedIndex` −1 in the same turn, as `SwapGraph` sets them: one event onto the other cursor,
+  the new graph's row 0, not selected.
+- F20
+  `The_graphs_children_are_the_active_cursors_peer_alone_and_are_renewed_before_each_focus_event`:
+  one list of the graph peer's `ChildrenChanged` and the window peer's `FocusChanged`, from the
+  entry row focused, nothing selected (step 2's state of the walk-through): the first Down, which
+  selects that same row, adds `Children` then `Focus`, the order the prototype's run had the other
+  way round on its first row after none (15.2.3), and so does each Down after it; `GetChildren()`
+  never has two; `GetSelection()` equals it while a row is selected and is empty on the entry row;
+  both empty with no row at all.
+- F21 `A_cursors_peer_has_the_graph_as_its_parent_before_the_graphs_children_were_read`.
+- F22 `The_active_cursors_words_are_read_fresh_and_the_others_stay_as_it_was_keyed`: after a Down
+  and a change of `Dates`, the active peer's name has the new time and no event came; the other's
+  has the old row's words, an empty help text, empty bounds, `IsOffscreen` and not `IsSelected`.
+- F23
+  `The_cursors_peer_is_a_selected_list_item_with_the_rows_hint_bounds_selection_and_keyboard_menu`:
+  15.2.6's table for the active peer: help text the hint, live setting Polite without a backend and
+  Off with a recorder, no children, keyboard focusable, the bounds the drawn row clipped (half
+  scrolled, off screen, brought into view by its peer), `SelectionContainer` the graph's peer,
+  `Select` the row alone, `Add` and `Remove` nothing, `ShowContextMenu` the keyboard's request at
+  the row's bottom-left; and on the entry row, nothing selected: `AddToSelection` selects it alone
+  (`SelectedIndex` 0) and `RemoveFromSelection` does nothing.
+- F24
+  `Tab_and_Shift_Tab_stop_once_on_the_graph_each_way_on_the_row_or_the_entry_row_or_on_the_graph_with_no_row`,
+  with 15.2.1's tab stops after each move: with a row selected, with nothing selected (the entry
+  row, not selected) and with no row at all.
+- F25 `Left_and_Right_leave_the_focus_where_it_is` (with a row selected, on the entry row, and with
+  no row at all).
+- F26 `The_frame_is_drawn_round_the_graph_once_and_follows_each_move_and_a_click_draws_none`: the
+  adorned elements `[graph]` after Tab, Down and `graph.Focus(Tab)` from outside; one adorner in the
+  layer; neither cursor `IsSet(FocusAdornerProperty)` nor has a `Theme`; none after a click.
+- F27 `The_frame_round_the_row_is_the_themes_default_adorner_on_the_graph_byte_for_byte`: a frame
+  captured with the cursor framed by Tab (row 2); the focus then put on nothing, the theme's
+  `DefaultFocusAdorner` built and adorned on the graph by hand as `Control.OnGotFocus` does
+  (`Control.cs:405-419`), a frame captured: the same bytes. The same again with nothing selected,
+  the entry row's cursor framed by Tab (phase 6's `k12a` state, 15.2.13).
+- F28
+  `A_move_with_the_focus_on_another_element_is_no_focus_event_and_one_announcement_of_the_rows_words`:
+  a recorder; `SelectedIndex` changed by code with the box focused: no event; one request, the row's
+  words, `VisualCommit.GraphRow`, `MostRecent`, not waiting for the front; no Name change; then the
+  recorder's `ClientsAreListening` set false and another change: no request (the graph builds and
+  asks nothing while `Speech.IsListening` is false; the recorder itself records whatever it is
+  asked, so only the graph's own test keeps it out), and set true again, a third change: one.
+- F29
+  `Without_the_backend_a_move_elsewhere_is_one_Name_change_its_old_value_the_cursors_last_words`:
+  old the previous row's words, the entry row's after a time with nothing selected, null after no
+  row at all; none before a client made the peer; Polite.
+- F30
+  `Nothing_is_announced_for_a_selection_that_goes_the_same_row_new_words_a_new_hint_the_focus_on_nothing_or_a_hidden_graph`:
+  first one move with the box focused, announced (one request), then each of the five, none.
+- F31 `A_hidden_graph_gives_up_the_focus_and_takes_it_back_on_the_row_it_then_shows`.
+- F32 `The_window_deactivated_and_activated_gives_the_focus_back_to_the_row_it_shows_then`: the
+  headless window's `LostFocus`, `Deactivated` and `Activated` callbacks called by reflection, as
+  `MainWindowBringForwardTests.Deactivate` (`:116-133`) calls one; a move made meanwhile; one event
+  at the activation, onto the row shown then (by reflection, the lead, 2026-11-30; 15.7.2 item 14).
+- F33 `A_disabled_graph_and_its_cursors_take_no_focus`.
+- F34 `Without_an_automation_client_no_peer_is_made_however_the_focus_moves`: Tab, 100 Downs, a
+  click and Shift+Tab; `FromElement` null for the graph and both cursors.
+- F35 `The_context_request_from_the_focused_row_reaches_the_graph_for_that_row` (the spike's).
+- F36 `FocusReturns_LostFrom_takes_the_graph_and_its_cursors_for_one_element`:
+  `LostFrom(window, cursor A, …)` of cursor B and of the graph is true when the element no longer
+  stands and false when it stands; of another element false.
+- F37 `With_nothing_selected_the_exposed_row_is_the_row_the_first_Down_selects_not_selected` (D481;
+  15.1.2, the entry row): ten rows, nothing selected, the box focused. The graph's peer has one
+  child, named row 0's words, `IsSelected` false, its help text `Commit {short SHA}` with no count,
+  its bounds row 0's drawn row; `GetSelection()` empty; `ExposesRow` true, `ExposedRowIsSelected`
+  false. With `ShowsWorkingRow` true the child is named `Working changes`, its help text empty, its
+  bounds `WorkingRowBounds`; with an active search that marks row 0 (`Search` set) its help text is
+  `Commit {short SHA}, matches the search`. Then, each from a fresh graph with nothing selected and
+  the entry row focused by Tab: Down, Up, PageDown, PageUp, Home and Shift+Down each select the
+  entry row (`SelectedIndex` 0, or `IsWorkingRowSelected` with the working-changes row shown) and
+  give one focus event onto the other cursor with its words, selected; End selects the last row,
+  one event with its words. Last, from a fresh graph with nothing selected and the entry row
+  focused by Tab, Shift+F10, and then the entry row's peer's `ShowContextMenu`: each time the
+  `ContextRequestedAt` handler gets `GraphHit.None` at (0, 0), `SelectedIndex` stays −1,
+  `IsWorkingRowSelected` false and the focus on the same cursor, no focus event (the keyboard
+  branch reads `FocusRow`, not `ExposedRow()`: the menu key changes nothing, D474 (1)).
+- F38
+  `With_no_row_at_all_the_graph_takes_the_focus_and_rows_arriving_move_it_to_the_entry_row_and_their_going_back`:
+  `Data` an empty graph and `ShowsWorkingRow` false; Tab from the box: one event onto `GraphRows`,
+  List, `Commit graph`, no child, `GraphFocus.Graph`, `ExposesRow` false; `Data` replaced by ten
+  rows, nothing selected, the focus on the graph: one event onto the active cursor, row 0's words,
+  not selected (rows after none); `Data` an empty graph again: one event onto `GraphRows` (no rows
+  after some); `ShowsWorkingRow` set true with no commit (a repository with no commit but a working
+  change): one event onto the entry row, `Working changes`, not selected.
+- F39 `An_entry_row_that_changes_with_the_focus_on_it_is_re_keyed_in_place_with_no_focus_event`
+  (D481; 15.2.4, step 2): ten rows, nothing selected, the entry row focused by Tab (one event), a
+  recorder put in and the peers' recorder made, with the cursors' HelpText changes;
+  `ShowsWorkingRow` set true: no focus event, the focused element and `ActiveRowCursor` the same
+  cursor, no request, no Name change, no HelpText change, no `ChildrenChanged` and no Selection
+  change, the cursor's peer now named `Working changes` with an empty help text and its bounds
+  `WorkingRowBounds`; `ShowsWorkingRow` false again: the same, row 0's words; `Data` replaced by a
+  graph with a new row 0 (a new first commit), nothing selected: the same, the new row 0's words;
+  then Down: one focus event onto the other cursor, the new row 0, selected (so the fact fails on a
+  graph that never moves the focus).
+- F40
+  `With_the_focus_elsewhere_only_a_selected_row_is_announced_and_the_entry_row_comes_changes_and_goes_in_silence`
+  (D480; 15.2.7): a recorder, the box focused, ten rows, row 2 selected; `SelectedIndex = -1` (a
+  selection that goes away): no request, `ActiveRowCursor` keyed to the entry row; `ShowsWorkingRow`
+  true, then false (the entry row changes): no request; `Data` an empty graph, then ten rows again
+  (the entry row goes and comes): no request; `SelectedIndex = 0`, which selects the entry row
+  itself: one request, row 0's words; `SelectedIndex = 3`: one more, row 3's words.
+  Without the backend, the same steps with the cursor's peer made: no Name change until
+  `SelectedIndex = 0`, whose Name change carries row 0's words as both its old value (the words the
+  cursor was keyed with as the entry row) and its new value, then one for row 3, its old value row
+  0's words; no focus event throughout.
+
+**`GraphRowFocusShellTests`** (App.Tests, new, `ShellDriver` on real git, `RecordFocusEvents()` and,
+where named, `RecordSpeech()`):
+- S1 `The_first_F6_into_the_graph_area_with_a_row_selected_stops_on_the_row` (the spike's; it fails
+  without entry 0's fix).
+- S2
+  `F6_into_the_graph_area_with_nothing_selected_stops_on_the_entry_row_also_through_a_remembered_cursor`:
+  "ops" with README.md changed, nothing selected; the first F6 into the graph area, from the left
+  panel: one focus event onto the entry row, `Working changes`, not selected, `GraphFocus.Row`,
+  `ExposedRowIsSelected` false, none onto `GraphRows` (its target the graph, A4, whose `Focus()`
+  answers false, so the fact fails without entry 0's fix, as S1 does); then Shift+F10: the menu
+  headed by the repository's name, the empty graph area's (15.1.2, the entry row), and the selection
+  unchanged (`SelectedIndex` −1, `IsWorkingRowSelected` false); Esc: one focus event onto the entry
+  row again, not selected (B2); then Down (the row selected), F6 to the right panel, the selection
+  cleared meanwhile by the view model (`IsWorkingRowSelected` false), and Shift+F6 back: one focus
+  event onto the entry row again, not selected, through the remembered cursor (B2).
+- S3
+  `Shift_F10_a_dialog_and_Esc_give_the_focus_back_to_the_row_with_one_event_and_the_Menu_key_opens_its_menu`
+  (the spike's).
+- S4 `Esc_in_the_search_box_gives_the_focus_to_the_selected_row_with_one_event`.
+- S5
+  `Ctrl_Tab_between_two_tabs_on_the_working_row_with_the_focus_in_the_graph_is_one_event_on_the_other_cursor`
+  (two copies of "changes"; and back: one event).
+- S6
+  `Ctrl_Tab_with_the_focus_in_the_left_panel_moves_no_focus_onto_a_row_and_asks_for_no_announcement`:
+  then a ref clicked in the left panel of the new tab: one request, its commit's row (the fact fails
+  on a shell that announces nothing).
+- S7 `Ctrl_Tab_from_a_welcome_tab_to_a_tab_with_a_selected_row_is_one_event_on_the_row`.
+- S8
+  `Ctrl_Shift_M_from_the_row_gives_the_summary_the_focus_and_then_announces_the_working_row_once`.
+- S9 `A_ref_clicked_in_the_left_panel_announces_its_commits_row_once_with_the_focus_on_the_ref`.
+- S10 `The_searchs_Enter_and_Shift_Enter_announce_each_match_with_the_focus_in_the_box`.
+- S11 `A_page_closed_by_Esc_gives_the_focus_to_the_row_with_one_event_and_no_announcement`.
+- S12 `F5_with_the_focus_on_the_row_moves_no_focus_and_announces_nothing`: the row focused first
+  (one event, `GraphFocus.Row`), F5 three times, no event and no request, then a Down: one event.
+- S13
+  `A_reload_that_changes_the_row_while_the_graphs_menu_is_open_announces_nothing_and_the_menus_Esc_speaks_the_row`:
+  the row focused, Shift+F10, the exposed row changed by code while the menu's first item has the
+  focus: no request; Esc: one focus event onto the row shown then (R8's menu clause, 15.2.7).
+- S14
+  `A_reload_that_drops_the_selected_commit_with_the_focus_on_it_is_one_focus_event_on_the_entry_row_and_no_announcement`:
+  "ops" with README.md changed, a recorder; "Fast-forward me", which `feature/ff` alone reaches (a
+  local branch, `Scenarios.Phase3.cs`'s summary of "ops", read), selected and focused by the keys;
+  `git branch -D feature/ff` run outside the app; F5 with the focus on the row: once the reload has
+  dropped the row, one focus event onto the other cursor, `Working changes`, not selected, no
+  request; then Down: one focus event onto it, selected.
+- S15
+  `A_reload_that_changes_the_entry_row_with_the_focus_on_it_moves_no_focus_and_announces_nothing`:
+  "ops" with README.md changed, nothing selected, a recorder; F6 until the graph area: one focus
+  event onto the entry row, `Working changes`, not selected; README.md restored by git outside the
+  app (`git checkout -- README.md`) and F5: once the working-changes row has gone, no focus event,
+  no request, no Name change, the focused cursor the same and its peer named by the stash's row, now
+  the entry row (`Stash: On main: Experiment, 2026-01-01 12:07, stash@{0}`), not selected; then
+  Down: one focus event onto the other cursor, the stash's row, selected (so the fact fails on a
+  shell that moves nothing).
+
+**The keyboard pass** (8a's project, `KeyboardPassTests.AfterPress.Reading.cs`, beside its F5 fact,
+with its `FollowersOfLoss`): K1
+`Refresh_by_its_key_twenty_times_on_the_framed_row_arms_one_follower_of_the_graph_which_its_moves_keep`:
+a row selected and focused by the keys; F5 twenty times: one follower on the graph and none on
+either cursor; Down three times: still one, and the focus on the last row (no look moved it); a
+click on a row: none. K1 holds `Follow`'s owner and `OnFocusMoved`'s; it would pass on a build whose
+`OnLostFocus` and `OnLostDuringRun` still compare `e.Source` with `_pressed`, which then never sees
+a real loss, since every `LostFocus` from a cursor reaches the graph with the cursor as its source
+(`FocusReturn.Presses.cs:303-305, 351-353`, read). So K2
+`A_follower_armed_on_the_row_acts_on_a_real_loss_after_the_rows_moves`: the row focused by Tab, with
+the frame; a follower armed as the router arms one (F5, `FocusReturn.AfterKeyboardShortcut` on the
+focused cursor, `KeyRouter.cs:77`); Down twice; then the focus taken to nothing while the graph
+stands, as an action that hides the focused element does (the graph area hidden and shown again);
+the follower's look gives the focus back to the row: one focus event onto the active cursor,
+`GraphFocus.Row`, with the frame. On a build whose loss handlers compare `e.Source` with the graph
+the look never runs and the fact fails.
+
+Not held by a fact: the touch and pen focus at the release (15.2.2), since the headless platform's
+input raises the mouse alone (the `Host` and `ShellDriver` press through `MouseDown` and `MouseUp`;
+inferred from their use, Avalonia.Headless not read for touch); recorded for the handoff.
+
+Time (inferred from the spike's runs and the classes beside them): `GraphRowFocusTests` under a
+minute alone, `GraphRowFocusShellTests` about three and a half minutes (fifteen starts on real git;
+S2's menu adds seconds, not a start), K1 and K2 about 40 s.
+
+#### 15.2.11 Tests: the old shape rewritten
+
+From a search of `8279eba`'s `tests/` for `is CommitGraphControl`, `IsType<CommitGraphControl>`,
+`IsFocused` on the graph, `ReferenceEquals` and `Assert.Same` with the graph, `Focus(…)`'s answer
+asserted, `HasKeyboardFocus`, `GraphFact`, `FocusFact`, `StopOf`, `SameAfterSwitch`,
+`RecordNameChanges`, `GraphRowPeer`, `FirstOldName` and the automation tests' recorders (every hit
+read in its context). Each site asserts R1's shape through 15.1.6's helpers, which are not weaker:
+`GraphHoldsFocus()` is true only for the graph with no row at all or the active cursor while it has
+one, selected or the entry row. Where the step's own state names the shape (a row selected), the
+site asserts `GraphFocus.Row`. The sites that run with nothing selected meet the entry row, `Row`
+with `ExposedRowIsSelected` false, and pass as rewritten, since they wait for or assert `Graph` or
+`Row`: `CompareViewTests.cs:195` (nothing selected there, by the spike's run,
+`spike-focus-built.md`) and phase 5's A4 step 1 after the search's Esc (`Phase5Checks.A.Keys.cs:51`,
+nothing selected at `:38` and `:52`, read); none of them asserts `Graph`. The spike measured 41
+failures of the old shape in all (the keyboard pass's 19, App.Tests' 20, 15 and 5 in its two runs,
+part U's 2), and ran phase 6's K checks green; phases 4's and 5's sites were not run there (their
+rows come from the search, with each step's state read).
+
+App.Tests (the prototype's measured failures in `CommitGraphControlAutomationTests` are at its lines
+151, 186, 236, 287, 315, 335, 379, 399 and 517, inside the facts below):
+
+| Site | Asserts today | Becomes |
+|---|---|---|
+| `ActivityLogViewTests.cs:381` | `GetFocusedElement() is CommitGraphControl` after Esc closes the log (row 1 clicked, `:372`) | `await app.WaitForGraphFocusAsync("the focus on the graph")` |
+| `CompareViewTests.cs:195` | the same, after Close | the same |
+| `GraphAreaHooksTests.cs:59, 123, 187, 261` | the same, 10 s, after the resolver, the rebase list twice and "Show in graph" | `WaitForGraphFocusAsync(what, TimeSpan.FromSeconds(10))` |
+| `SearchBarTests.cs:136` | the same, after Esc | `WaitForGraphFocusAsync` |
+| `WindowKeysTests.cs:35` | `IsType<CommitGraphControl>` after a click on row 1 | `Assert.Equal(GraphFocus.Row, app.GraphFocusNow())` |
+| `KeyRouterTests.cs:353-355` | `graph.Focus()`, then the identity, during a drag | `graph.Focus()` kept, its answer unread; `Assert.True(app.GraphHoldsFocus(), app.DescribeGraphFocus())` |
+| `RepositoryMenusTests.Window.cs:421, 434` | `Assert.Same(graph, focused)` after a click and after the error's Esc | `GraphFocus.Row` |
+| `DialogHostTests.cs:115, 126` | `graph.IsFocused` after a click and after the dialog's Esc | `GraphFocus.Row` |
+| `ShellDriverPhase5PagesTests.cs:103` | waits for `graph.IsFocused` after the page's Esc | `WaitForGraphFocusAsync` |
+| `CommitGraphControlTests.cs:288` | `control.IsFocused` after a click (`Host`) | `Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(control))` |
+| `CommitGraphControlAutomationTests.cs:40` | no peer without a client | kept; also `FromElement` null for both cursors |
+| `:139` `One_row_peer_serves_end_home_and_ten_page_downs_with_one_name_change_each` | one peer, one Name change per key | `End_home_and_ten_page_downs_are_one_focus_event_each_on_the_two_cursors_by_turns`: a `FocusEventRecorder`, 12 events by turns with the rows' words, no Name change, 12 Selection changes, one StructureChanged per event |
+| `:56` `The_graph_is_a_list_that_may_select_several_rows_and_needs_none` | nothing selected: no child (`:72`), no selection (`:73`) | `The_graph_is_a_list_that_may_select_several_rows_needs_none_and_with_none_exposes_its_entry_row`: `:72` one child, the entry row's peer, row 0's words, `IsSelected` false (D481); `:73` holds |
+| `:173` `None_to_a_row_…` | none to a row: `:189` no child after `SelectedIndex` −1, `:197` one ChildrenChanged, the Name change's old value null at `:186` and `:199` | `The_entry_row_to_a_selected_row_with_the_focus_elsewhere_re_keys_the_cursor_and_raises_one_name_change`: `:186`'s old value the words of the row before (`Commit 5, …, 12:04`), by 15.2.7; `:189` one child, the same peer, keyed to the entry row (row 0), not selected; `:197` no ChildrenChanged (the active cursor and the rows unchanged); `:198` one Selection change; `:199`'s old value row 0's words, the entry row's (R8, D480); `:196`'s same peer holds (the focus never in the graph) |
+| `:203` `A_row_to_none_…` | a row to none: `:214` no child, `:216` one ChildrenChanged, `:218` no Name change | `A_selected_row_to_none_selected_exposes_the_entry_row_not_selected_and_raises_the_selection_alone`: `:214` one child, the same peer, row 0's words, `IsSelected` false; `:215` holds; `:216` no ChildrenChanged; `:217` one Selection change; `:218` holds (an entry row is not announced, R8) |
+| `:244` | the same row's new words and hint | kept as it is (the focus never in the graph) |
+| `:222` | another row by Down, old values chained | `Another_row_with_the_focus_in_the_graph_is_a_focus_event_on_the_other_cursor_and_no_name_change` |
+| `:271` | the graph taking the focus raises the name once | `The_graph_taking_the_focus_is_one_focus_event_on_the_row_each_time_and_the_row_follows_the_cursors_focus`: each arrival one event, `HasKeyboardFocus` the cursor's (`:281, 286, 291` hold on the active cursor's peer, which no move changes there) |
+| `:303` | a click raises one Name change; `:315` `control.IsFocused` | `A_click_that_focuses_the_graph_and_moves_the_row_is_one_focus_event_on_the_row`; `GraphFocus.Row` |
+| `:320` | a move elsewhere, old value null at `:335` | kept; `:335`'s old value row 0's words, by 15.2.7 |
+| `:342` `With_no_row_exposed_the_graph_taking_the_focus_raises_nothing` | nothing selected: the graph takes the focus, `:358` `control.IsFocused`, `:359` no child, `:360-361` no event | `With_nothing_selected_the_graph_taking_the_focus_is_one_focus_event_on_the_entry_row_and_raises_nothing_else`: a `FocusEventRecorder`, one event onto the entry row (row 0, not selected); `:358` `GraphFocus.Row` with `ExposedRowIsSelected` false; `:359` one child, that peer; `:360-361` hold (the cursor was keyed to the entry row in silence before the recorder, so its focus renews no child and changes no selection) |
+| `:365`, `:386` | Shift with arrows: Name changes, one peer (`:382, 399, 400`) | focus events with the focus row's words; the graph's child and selection read again after the keys |
+| `:500` | the row's `SetFocus` focuses the graph, `:517` `control.IsFocused` | `The_rows_set_focus_focuses_its_cursor_and_its_context_menu_is_the_keyboards`; `GraphFocus.Row`; `:518, 520-523` hold |
+| `:77, 105, 119, 407, 439, 450, 478, 527` | the row's properties, bounds, the request's words, selection, the same bytes, each with a row selected | kept as they are (the spike ran them green) |
+| the class's summary and its `Recorder` | "one row peer", "raised only when the row becomes another or the graph takes the focus" | the summary says D474's route; `Recorder` stays for the facts elsewhere, `FocusEventRecorder` beside it |
+
+Visual tests, phases 4 and 5:
+
+| Site | Asserts today | Becomes |
+|---|---|---|
+| `Phase4Checks.B.cs:188` | `Graph(app).IsFocused` | `Assert.True(app.GraphHoldsFocus(), …)` |
+| `Phase4Checks.B.Support.cs:423-424` | `WaitForGraphFocusAsync(app)`'s body waits for `IsFocused` (callers `B.cs:182`, `B.Edit.cs:181`, `B.Leave.cs:95`) | its body `app.WaitForGraphFocusAsync("the graph to have the keyboard focus")`; the callers as they are |
+| `Phase4Checks.C.Editing.cs:175` | `is CommitGraphControl` | `WaitForGraphFocusAsync` |
+| `Phase5Checks.A.Helpers.cs:572-577` | `AssertFocusInGraph`'s identity (callers `A.Keys.cs:51, 97`) | `Assert.True(app.GraphHoldsFocus(), $"The keyboard focus is {app.DescribeGraphFocus()}, not in the graph.")` |
+| `Phase5Checks.B.cs:182, 218, 387`; `Phase5Checks.B.Reflog.cs:182` | wait for `Graph(app).IsFocused` | `WaitForGraphFocusAsync` |
+| `Phase5Checks.F.cs:129`, `:138`; `Phase5Checks.F.Compare.cs:211` | `is CommitGraphControl`; `Assert.Same(Graph(app), …)` | `WaitForGraphFocusAsync`; `GraphFocus.Row` |
+
+8a's project:
+
+| Site | Asserts today | Becomes |
+|---|---|---|
+| `KeyboardPassTests.cs:829, 845-870` (`GraphFact`, `FocusFact`) and its 26 sites (`KeyboardPassTests.AfterPress.cs:99, 119, 143, 160, 181, 347, 363, 378, 393, 412, 473, 491`, `.AfterPress.GraphArea.cs:56, 92`, `.AfterPress.Missed.cs:57, 334, 354`, `.AfterPress.Welcome.cs:53, 85, 158, 255`, `KeyboardPassTests.cs:704, 761, 763`, `.TabSwitch.cs:86, 106`; `GraphFramedFact` at `.TabSwitch.cs:25`) | the focused control's type, id and name | 15.1.6: `FocusFact` writes `GraphFact` for `Graph` and `Row` (", framed" with `FocusVisible`) and `WrongShape` with `DescribeGraphFocus()`; the sites unchanged |
+| `KeyboardPassTests.cs:762` and `:918` (`SameAfterSwitch`, `ReferenceEquals(app.FocusedElement, placed)`) | after Ctrl+Tab from the graph the same element has the focus | R4 moves it to the other cursor (both tabs on the working row, `:888-920`, read): `TabSwitchFacts` gains `MovedToTheOtherCursor` (the placed element a cursor, the focused one the other cursor of the same graph); `:762` asserts it, the summary at `:751-756` says "keeps the focus in the graph, on the other cursor (R4)"; `:783` and the three `Assert.False(SameAfterSwitch)` (`.TabSwitch.cs:41, 56, 71`) as they are |
+| `KeyboardPassTests.RowOrder.cs:409-424` (`StopOf`) | the stop's own id | `GraphRows` for `Graph` and `Row` |
+| `KeyboardPassTests.AfterPress.cs:559-575` (`FocusByTheKeysAsync`; callers `.AfterPress.Reading.cs:407, 443, 473`) | `:565` `control.IsFocused`, `:572` `Focus()` true, `:574` identity | for the graph: `:565` `graph.HoldsFocus`, `:572` `Focus(Tab)` called, its answer unread, `:574` `GraphHoldsFocus() && FocusVisible`; other controls as they are |
+| `KeyboardPassTests.AfterPress.Reading.cs:414, 421, 447, 453, 482` | `ReferenceEquals(app.FocusedElement, graph)` | `GraphHoldsFocus()`, with `FocusVisible` or not as each has |
+| `Phase8aChecks.U.cs`, `Phase8aExpectations.U.cs:79`, `Phase8aExpectationTests.U.cs:114` | U1's Name changes and one peer | 15.2.12 |
+| `tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.Uia.cs:7-13, 32-35` | comments: "its one exposed row", "a recorder of the row's name changes" | the active cursor's peer, read again after each move; the recorder for moves elsewhere and for a cursor's Name changes |
+
+Read and left as they are: `FirstRunFocusTests.cs:299` (its target is the welcome page's, the app
+started empty, `StartEmptyAsync` at `:277`; the contracts' draft named it, wrongly, 15.7.1); the 35
+`FocusedAutomationId()` sites of the reads' item 7, which read the attached id through the graph and
+so hold "in the graph area" on either shape; `Phase8aChecks.U.cs:61`, which passes on either shape
+and is written to R1's anyway (`:358` of the automation tests, which passed on either shape before
+D481, is in the table above); `SearchBarTests.cs:240` (`graph.Focus()` before Esc, no focus
+asserted); `KeyboardPassTests.AfterPress.Reading.cs:483` (`FollowersOfLoss(graph)`, which R7 keeps
+on the graph); `Phase3Checks.D.Helpers.cs:321` (dialogs); the lookups of the graph by name or type
+(`ShellDriver.Checks.cs:50, 68, 104`, `ShellDriver.Phase3.cs:122, 135`,
+`ShellDriver.Phase5.Find.cs:57, 100`, `ShellDriver.Phase6.Workspaces.cs:133`,
+`Phase6Checks.W.Tabs.cs:115`, `GuideSteps.cs:124`, `ActivityLogViewTests.cs:60`); phases 0 to 3, 5's
+undo, 6, 6's look, 7a, 7b, `GuideShots` and `Hosting.Tests` (no assertion of the graph's focus,
+searched). The real window's sites are proof's, every one in 15.4.7's table.
+
+#### 15.2.12 Checks: part U's U1 as rows rewrites it
+
+Methods 1 and 2 keep their starts (no recorder of announcements: the headless window has no backend,
+as on macOS and Linux), steps, pictures and git. What stands for a screen reader is the window's
+focus events (`RecordFocusEvents()`) for a move with the focus in the graph, and the active cursor's
+Name changes for a move elsewhere, which the headless run, with no backend, raises (the live region
+of R8 without the backend); proof's method 4 holds the announcement with a recorder (15.4.8). The
+sites, from the search: `Phase8aChecks.U.cs:61, 63-70, 65-66, 72, 74, 77, 83, 104-113, 110,
+140-157, 144-145, 150, 155`, `:406-413` (`AssertOneNameChangeAsync`) and `:431-458`
+(`AssertExposedRow`, at `:433, 434, 456`); `Phase8aExpectations.U.cs:79` (`FirstOldName`);
+`Phase8aExpectationTests.U.cs:114`. As rewritten:
+- Step 2 (method 1): after F6 `FocusedAutomationId()` is `GraphRows` and `GraphFocusNow()` `Row`,
+  with the frame; `FromElement` null for the graph and both cursors (`:61`, extended).
+- Step 3: the recorder, the graph's peer and its one child made, and both cursors' peers with their
+  Name changes recorded; the frame again, the same bytes (`:63-70`); `AssertExposedRow` (`:72`)
+  reads the graph's one child; no focus event and no Name change since the recorders (`:74`).
+- Steps 4 to 7: each move (`U.OpsMoves`) one focus event, waited for and asserted alone once the
+  dispatcher has settled (`AssertOneFocusEventAsync`, in place of `AssertOneNameChangeAsync`,
+  `:406-413`): onto `GraphSelectedRow`, class `CommitGraphRow`, `ListItem`, `IsSelected`, the move's
+  words and hint, another peer than the event before; no Name change of either cursor; then
+  `AssertExposedRow` with the graph's child read again, the same peer as the event's (`:433-434`),
+  `HasKeyboardFocus` true (`:456`); u1b and u1c as they are.
+- Step 8: the folder's click gives no event onto a row and no Name change; alpha's click gives one
+  Name change of the active cursor's peer, old the working-changes row's words
+  (`U.WorkingRow.Name`, the words the cursor was keyed with, D480), new `U.AlphaTwo.Name`, the focus
+  on `RefItem` (`:104-113`); no focus event onto the row.
+- Method 2: the focus events recorded before the click; the click on "Ours edits" gives the focus
+  to its row in one event (D479); Up, Down, Down as steps 4 to 7 (`:140-157`). Nothing is selected
+  before the click, so the active cursor was keyed in silence to the entry row, `Working changes, 1
+  conflict`; the press selects before it focuses and the cursor is re-keyed at its focus (15.2.2,
+  15.2.3), so the one event carries Ours edits' words, selected, and no event the entry row's.
+- `U.FirstOldName` (`Phase8aExpectations.U.cs:79`) goes with its line in
+  `Phase8aExpectationTests.U.cs:114`: no check reads it any more, and the real-window project, which
+  links the expectations (`VisualCommit.RealWindowTests.csproj:89`), does not use it (searched).
+  The rule for the old value changes two expectations, `CommitGraphControlAutomationTests.cs:186`
+  and `:335` (null to the previous row's words, 15.2.11); part U's step 8 keeps its value (the
+  working row's words), since today's chain of names ended there too.
+
+No step of U1 gives the graph the focus with nothing selected: method 1 selects "Main work" by its
+branch before its F6 (`Phase8aChecks.U.cs:54-57`, read) and method 2 clicks "Ours edits"
+(`:140-141`, read), so D481 changes none of their expected results but method 2's note above. The
+entry row is held headless by F5, F6, F9, F12, F16b, F19, F20 and F37 to F40, by S2, S14 and S15
+(15.2.10), and in the real window by `Cold_rows`' and `Cold_tab_switch`'s step 2 (15.4.4).
+
+The report's part U says the same (its conventions name the focus events as Windows' bridge
+receives them, `FocusChanged` and `GetFocus` of the window's peer, `RootAutomationNode.cs:55`; the
+headless `FocusedAutomationId()` `GraphRows` beside UI Automation's focused element
+`GraphSelectedRow`, ruling 35 reversed; the update posted at `Default`; "one focus event" waited for
+and asserted alone; the Name change only for a move elsewhere), and so do U1's table row and its
+entries in "Changes to expected results".
+
+What a reader is handed, for the Narrator walk-through's expected words (the owner's listen settles
+Narrator's own words): F6 or Tab into the graph with a row selected, a click on a row, each key that
+moves the row, a Ctrl+Tab with the focus in the graph and a return from a dialog or menu are each
+one focus change onto a list item named by the row's words, selected, with no position in a set,
+whose parent is the list `Commit graph`; F6 or Tab into the graph with rows and none selected is one
+focus change onto the entry row's list item, named by its words, not selected (D481), and the first
+Down one more onto the same row's words, selected; with no row at all, the list itself; a ref
+clicked or a search's Enter is the announcement of 15.2.7 after the focus speech of the element that
+has the focus.
+
+#### 15.2.13 No picture changes: the proof
+
+The cursors draw nothing and take no size (15.2.1); the graph's drawing reads no focus (15.2.8 entry
+5); the frame is the theme's adorner on the graph either way (15.2.9). The package proves it three
+ways:
+1. F27: the frame round a focused cursor equals, byte for byte, the theme's default adorner put on
+   the graph by hand, which is what the graph focused by Tab drew before (`Control.cs:405-419`, with
+   the graph as its own target, `:241`); F26 holds that no second adorner is drawn and none after a
+   click; F27's second capture holds the same for the entry row's cursor, nothing selected.
+   `CommitGraphControlAutomationTests.A_frame_before_the_peer_and_one_after_ten_moves_and_back_are_the_same_bytes`
+   (`:527`) stays.
+2. The classes rows runs that take pictures are compared with the gate's list, picture by picture:
+   8a's parts K and U (u1a, u1b and u1c are the graph framed by the keyboard with a row selected, so
+   drawn for a focused cursor), phase 6's K checks (k12a, F6 into the graph with nothing selected,
+   `Phase6Checks.K.Keys.cs:267-273`, read: since D481 drawn for the entry row's cursor, not
+   selected, and the one scripted picture of the graph framed by the keyboard with nothing selected,
+   from a search of the scripted checks' pictures taken after an F6, a Tab or an Esc into the graph
+   area; the others found have a row selected or the focus elsewhere, and a click draws no frame on
+   either shape), phase 4's B and C checks and phase 5's A, B and F checks (b6g, c14i, b5i, b5j,
+   b6h, b8j and F10's, the focus given back to the row). After each class, in the worktree, and
+   before the next class of the same phase, whose run empties that phase's scripted folder again:
+   `tr -d '\r' < docs/test-reports/phase-8a-pictures.sha256 | grep '/phase-N/scripted/' | sha256sum
+   -c --quiet --ignore-missing` prints only the pictures that differ (a picture the class did not
+   take is not in the folder, and `--ignore-missing` leaves it out; without it GNU `sha256sum`
+   writes `FAILED open or read` for each on its standard output, tried in Git Bash with coreutils
+   8.32); each that does is compared with `scripts/compare-pictures.py` and must be one of ruling
+   116's run-to-run kinds (a caret, a fake's port, a temporary folder's name, About's version line),
+   as the spike found for k3a, k5a, k6a, k7b and k10e.
+3. The gate's passes compare every scripted picture with the list (15.6).
+
+### 15.3 speech: what takes no focus is announced (D474 (2); 15.1.3 to 15.1.8)
+
+Package `speech` (15.5.4), made from the contract commit (15.1.9) and built beside `rows`, with
+which it shares no file. Binding: D474 (2) and ruling 117 with their reasons; 15.1.3 to 15.1.8;
+D463 as D474 adds to it, its help texts kept; D462, whose focus returns every announcement here
+follows; ruling 100, whose answer for a switch of tabs the notification path changes (15.3.2).
+Avalonia is cited at 12.1.3 in the downloaded sources. "The spike" here is `wip/p8a-spike-announce`,
+read, never copied: its two corrections (`ServerSideProvider` is 0x2; a blittable VARIANT, no
+`ComVariant` return) and its shape (a hidden child window answering `WM_GETOBJECT`) are taken; its
+sender switch, its raise in any state, its words in the log and its posting of the status at every
+property change are not.
+
+#### 15.3.1 What it builds, and what it leaves
+
+It builds, on the contract's seam (`Speech`, `ISpeechBackend`, `SpeechRequest`, `SpeechActivities`,
+`SpeechOutcome`, `Speech.LiveText`):
+- the Windows backend that `WindowsSpeech.TryMake` returns on Windows 10 1709 and later: 15.1.4's
+  rules over a raiser (`RuledSpeechBackend`, platform-neutral, tested on every CI job), and the
+  raiser that sends UI Automation notifications from the app's own provider on a hidden child window
+  of the top-level window (`UiaSpeechRaiser`, 15.3.4);
+- the announcements of the status bar, the command palette, the first-run screen and the
+  single-instance notice (15.1.4), each through one coalescer per element, `SpeechTurn` (15.3.3);
+- the one-channel rule on those four elements' live regions (15.1.5);
+- their headless tests (15.3.6).
+
+It leaves alone: `Speech.cs` (the contract's, complete); the graph's announcement of a row moved
+with the focus elsewhere (15.1.2's R8, rows'); the cold listener (proof's); every word of the app
+(`OperationTexts`, `GitSetupTexts`, `InstanceNoticeTexts`, `PaletteEntry`, `GraphRowSpeech`); the
+view models' texts and their order of setting (`Text` before `SpokenText`,
+`OperationStatusViewModel.cs:399-404`, read); the help texts D463 (3) gave Try again, Choose, Check
+again and Browse; `StatusText`'s Name change at each new spoken text (`StatusText.cs:34-43`, read);
+the window's peer; every picture.
+
+#### 15.3.2 What is announced, and what is not
+
+15.1.4's table is what is announced. What is not, each with the code that makes it so:
+- **git's stages and percentages.** They change `Text` and leave `SpokenText` as it was
+  (`OperationStatusViewModel.cs:325-338`, read), so no event is raised.
+- **auto-fetch and every background operation.** `ShowResult`'s background branch sets `Auto-fetch
+  failed` and asks for nothing; a background success changes nothing (`:261-272`, read);
+  auto-fetch's prompts are `Deny` (`AutoFetchScheduler.cs:217-218`, read), so it never shows ssh's
+  notice; the backups' clean-up never shows a text (`RepositoryViewModel.GraphArea.cs:335-358`,
+  read). The wait behind auto-fetch is the user's operation's state, S2.
+- **a stage-panel operation's `Ready`**, which clears the last result as such an operation starts
+  (`:275-281, 319-322`, read): the stage panel shows its own errors and the status bar says nothing
+  of them (phase 3's design 1.9).
+- **the same text again.** Each view model keeps the spoken text it last had; a reload, a new count
+  of waiting operations or the end of Cancel's window asks for nothing, nor does the end of ssh's
+  notice over a result that was already raised. The palette asks for nothing when the typing, or a
+  key that moved nothing, leaves highlighted the entry it last asked for (by `PaletteEntry.Key`; a
+  key that moved the highlight is always heard, 15.3.3), and says "No matches" once until an entry
+  is highlighted again, after which that entry is asked for whatever was said before it; the
+  first-run screen asks for nothing for a search that ends on the same title, the notice for a
+  second unanswered try, whose status does not change (`InstanceNoticeLiveRegionTests` holds that):
+  Try again gets the focus back and is spoken by its focus (`InstanceNoticeWindow.axaml.cs:63-78`,
+  read), a limit the lead accepted on 2026-11-30 (15.3.8; 15.7.2, item 7).
+- **a switch of tabs**, but for what was never said. The status bar follows the active tab's
+  operation without asking (15.3.3), the first-run screen shown by another empty tab asks for
+  nothing, and no row is announced with the focus elsewhere (R4); ssh's notice, the window's, which
+  the shown tab's status bar told once for the window, is not said again (15.3.3). On the
+  notification path this changes ruling 100's answer, "the status of the tab now shown when its
+  spoken text differs" (design 13.1, ruling 100's *speech*, read): the other tab's last result is
+  not news once it was heard, and the focus speech of the switch is what the user asked for. Two
+  things were never heard and are said once at the switch that shows them: a start or a result of
+  what the user started that was raised while its tab was not shown, while it is still the tab's
+  spoken text (`UntoldNews`, 15.3.3), which ruling 100's live region would have said there; and a
+  showing of the first-run screen that began while a repository tab was active, its view hidden, at
+  the first switch to an empty tab (15.3.3). Without the backend the live region keeps ruling 100's
+  answer, so the platforms differ only for a result already heard (15.7.2, item 8).
+- **a text already there when its view appears**: the status bar's `Ready` at start; the palette's
+  entries at its opening but the highlighted one (P3); the notice's heading and body, which are its
+  window's name and help text (`InstanceNoticeWindow.axaml:16-18`, read) and which a reader hears
+  with the focus on Try again at opening (`InstanceNoticeWindow.axaml.cs:25`, read). G1 is the
+  exception the lead names.
+- **the pointer's highlight and the palette's items built again.** A screen reader's own mouse
+  reading reads what is under the pointer (Narrator's settings, `found-later-steps.md`, read there),
+  and `ReplaceItems` keeps the highlight on its key (`CommandPaletteViewModel.cs:138-143`, read).
+- **the first-run screen's other parts**: the error line cleared; Check again's own `Checking…`,
+  which is no live region (ruling 99's "nothing else", as ruling 100 restates it); the path, git's
+  words, the guidance and the command, which G1's body introduces and which a reader reads with its
+  own keys.
+- **anything while no client listens** (15.3.4), and anything from an element that has left its
+  window or is not shown when its turn's job runs (15.3.3).
+
+One request per element and turn: each element asks through its own `SpeechTurn`, which keeps the
+newest request of each slot and says them once, after the dispatcher's turn, at
+`DispatcherPriority.Background` (15.3.3); the palette's typed text waits for a pause in the typing
+first (P2, P4). So two changes of one element in one turn are one announcement, the newer, and every
+announcement follows the turn's focus moves (`Loaded`, such as D462's returns and the first-run
+screen's `GiveFocusBack`, `GitSetupView.axaml.cs:111`, read) and the graph's row update (`Default`,
+R3): Avalonia runs a job above `Input` at once and one at `Background` only while no input is
+pending (`DispatcherPriority.cs:25-37, 80`, read; the pending-input rule as 15.1.2's R3 reads it in
+`Dispatcher.Queue.cs:170-200`). Under key repeat in the palette the moves therefore coalesce and the
+entry the highlight rests on is said; the rows' rule of one focus event per key (R3) is rows' and
+does not go through this coalescer.
+
+Without the backend (macOS, Linux, Windows before 1709, the headless tests' stub window, a backend
+dropped after a failure): no element asks (`Speech.IsListening` is false, so `SpeechTurn` posts
+nothing), and the four live regions are polite as today (`Speech.LiveText`, 15.1.5), each raising
+its Name change as today. The palette has no live region and gets none, as today.
+
+#### 15.3.3 The triggers in code, element by element
+
+**`SpeechTurn`** (`Accessibility/SpeechTurn.cs`, new, public):
+
+```csharp
+/// What one element asks a screen reader to be told (D474 (2), design 15.1.4): the newest request
+/// of each slot, said once after the dispatcher's turn, at DispatcherPriority.Background, in the
+/// order the slots were first asked in it. Nothing is kept or posted while
+/// Speech.IsListening(source) is false: a text no reader can hear then is no news to keep. At the
+/// job a source that is in no window or is not effectively visible says nothing. UI thread alone.
+public sealed class SpeechTurn
+{
+    public SpeechTurn(Visual source);
+
+    // Keeps request as the slot's newest, and posts the turn's job if none is posted; the job calls
+    // said, if given, once it has passed the request to Speech.Announce, whatever the outcome. A
+    // request taken back or replaced in the slot never calls its said. While
+    // Speech.IsListening(source) is false, Ask keeps nothing and calls said at once, if given.
+    public void Ask(string slot, SpeechRequest request, Action? said = null);
+
+    // Takes back what the slot asked in this turn.
+    public void Drop(string slot);
+
+    // The slot holds a request of this turn that the job has not said yet.
+    public bool Holds(string slot);
+}
+```
+
+The job calls `Speech.Announce(source, request)` for each slot in order and forgets them; `Ask` from
+inside the job (a nested turn) goes into the next one. The source's visibility is read at the job,
+after the turn's layout, because a command can show the screen after it asked (Details…'s
+`ShowGitSetup` undoes "Continue" and then activates the tab, `MainWindowViewModel.Git.cs:38-48`,
+read).
+
+**The status bar.** `IStatusBarOperation` gains:
+
+```csharp
+/// <summary>
+/// Raised on the UI thread, after <see cref="SpokenText"/>, when its new value is news for the
+/// user (D474 (2), design 15.1.4): the start, ssh's notice and the result of what the user
+/// started, and the wait behind auto-fetch; never git's progress, a background operation's text, a
+/// stage-panel operation's "Ready" or the same text again. The argument is the new spoken text.
+/// </summary>
+event EventHandler<string>? AnnouncementRequested;
+
+/// <summary>
+/// The text of the last <see cref="AnnouncementRequested"/> other than ssh's notice, while no
+/// status bar has said it was told (<see cref="MarkTold"/>) and while it is
+/// <see cref="SpokenText"/>; null otherwise, so null while ssh's notice shows over it and the
+/// same text again once the notice has ended: the notices are the window's, told once for it.
+/// </summary>
+string? UntoldNews { get; }
+
+/// <summary>The status bar's request for the news was passed on: <see cref="UntoldNews"/> is null until the next.</summary>
+void MarkTold();
+```
+
+`OperationStatusViewModel` keeps `_lastSpoken` (the spoken text it last set, `Ready` at first),
+`_resultIsNews` (the result text kept now is a user's operation's and has not been raised yet; false
+at first, since the `Ready` of a view model just made, `_resultText`'s first value, `:53`, read, is
+no news) and `_untold` (the text of its last event other than ssh's notice, until it is told).
+`Show` gains `bool news`, last: after it sets `SpokenText`, a value other than `_lastSpoken` becomes
+`_lastSpoken`, and the event is raised with it when `news`, or when ssh's notice is the text (the
+notice branch sets `news`). `Update` passes `news: false` for a tab without a queue and for a
+stage-panel operation, `true` for a running operation of the user and for the wait behind
+auto-fetch, and `_resultIsNews` for the result; once an event has carried the result itself, not the
+notice over it, `_resultIsNews` is false. `ShowResult`'s branch for a user's operation sets
+`_resultIsNews` true, whether the result has a message or is `Ready`; its stage-panel branch sets it
+false, and so does its background branch when it sets `Auto-fetch failed` (`:261-281`, read), and
+`Update`'s start of an operation of the user's, which clears the last result (`:317`, read). So the
+end of a notice raises the text it covered when that is news (a running operation, the wait, a
+user's result not raised yet, which came while the notice showed) and nothing when it covered the
+first `Ready`, a stage-panel operation's `Ready`, auto-fetch's failure or a result already raised:
+ssh's notices are the window's (`OnNoticesChanged`, `:228-234`, read), so a tab whose old result a
+push of another tab's notice covered says nothing at its end. Each event but ssh's notice's sets
+`_untold`, and `MarkTold` clears it; `UntoldNews` is `_untold` while it is `SpokenText`, and null
+otherwise: null while ssh's notice shows over it, the same text again when the notice ends over it
+untold, and null once `SpokenText` has become another text (a stage-panel operation's `Ready`). So a
+start or a result raised while its tab was not shown stays untold news through a notice that shows
+and ends meanwhile, and is said at the switch to its tab. ssh's notice is never untold news: the
+notices are the window's one `PromptNotices` (`DialogHostViewModel.Notices`,
+`DialogHostViewModel.cs:85`, read), which every tab's operation status and every dashboard's run
+watch (`RepositoryViewModel.cs:154`, `RepoTabViewModel.cs:39`, `DashboardBulkViewModel.cs:39-40`,
+read), so each of them raises the event for it while only the shown tab's status bar asks; the
+notice is told once for the window, and while it is the spoken text `UntoldNews` is null in every
+tab, so a switch of tabs while it shows says nothing (the lead's ruling of 2026-11-30). The view
+model is made on the UI thread and raises from `Show`, which runs there (`OnUiThread`, `:412-422`,
+read); no handler is attached before its constructor's `Update`.
+
+`DashboardBulkViewModel` keeps `_lastSpoken` too, and `_lastRunSpoken`, the last text other than
+ssh's notice that it raised (`Ready` at first, no news). It raises the event from `RaiseAll` and
+`OnNoticesChanged`, after it raised `SpokenText`'s change: for ssh's notice when it differs from
+`_lastSpoken`; for any other text when it differs from `_lastRunSpoken`, which it then becomes
+(every run is the user's, so every new text of a run is news). So the end of a notice over a text
+already raised says nothing, whether the dashboard is shown or not, and a run's text that changed
+while the notice showed is said at its end (`SpokenText` returns from the notice to
+`Current?.SpokenText ?? Ready`, `DashboardBulkViewModel.cs:57, 212-221`, read). Its `UntoldNews`
+and `MarkTold` follow the repository's rule (each event but the notice's sets what is untold, and
+`UntoldNews` is it while it is `SpokenText`), ssh's notice never being untold news. A run whose
+count of repositories acted on falls while it reads its rows says its start again with the new count
+(`BulkRun.cs:142, 181`, read), as the live region does today.
+
+`StatusText` gains `public static readonly StyledProperty<IStatusBarOperation?> OperationProperty`
+and a `SpeechTurn` of its own. `StatusBarView.axaml` binds `Operation="{Binding
+ActiveTab.OperationStatus}"` beside `Text` and `SpokenText`, so the binding follows a switch of
+tabs, a tab whose repository opens (`RepoTabViewModel.OperationStatus`, `RepoTabViewModel.cs:82`,
+read) and a dashboard; `StatusBarView.axaml.cs` does not change. A change of `Operation` moves the
+handler from the old object to the new one and drops the slot (an announcement the old tab asked in
+that turn is not said after the switch, and since its `said` is never called, that tab's news stays
+untold), but for a request whose text is the new operation's `SpokenText` too: that is ssh's notice,
+the window's, which every tab shows, so a notice that showed in the turn of a switch, before the
+turn's job, is still told once (two tabs whose own texts are the same words are said once so too,
+the old tab's news then told, unless the new tab's own untold news takes its place in the slot, when
+the old tab's is said again at the switch back). Then, when the new operation's `UntoldNews` is not
+null, it asks the slot for it: the start or the result of what the user started in that tab while
+another tab was shown, said once at the switch back, after the switch's focus speech (the job runs
+at Background). The handler asks the slot `"status"` for `new SpeechRequest(text,
+SpeechActivities.OperationStatus, SpeechProcessing.MostRecent)` when its sender is still
+`Operation`; every ask passes the operation's `MarkTold` as its `said`, so a text counts as told
+once the job has passed it on, or at once when no client listens (`SpeechTurn.Ask`); an event from
+another tab's operation asks nothing, so that tab's news stays untold until a switch shows it. No
+fake implements `IStatusBarOperation` in the tests (searched: `DashboardBulkViewModelTests`,
+`ShellDriver.Checks.cs`, `StatusBarOfferTests` only read it), so the interface's new members break
+nothing.
+
+**The command palette.** `CommandPaletteView` gains two public members, and keeps a `SpeechTurn`
+over itself, `_spokenKey`, `_openingUntold` and a `DispatcherTimer` of `TypingPause`:
+
+```csharp
+/// The pause after the last typed letter before the palette says its highlighted entry, or
+/// "No matches" (D476, D482; design 15.1.4, P2 and P4): the search box's own delay for commits.
+public static readonly TimeSpan TypingPause = SearchViewModel.DelayOf(SearchMode.Commits);
+
+/// What a screen reader is told of an entry (design 15.1.4): its label, then its key where it
+/// has one, then a disabled entry's reason where it has one, joined by GraphRowSpeech.Separator;
+/// no word for "disabled".
+public static string SpokenWords(PaletteEntry entry);
+```
+
+`TypingPause` is 300 ms (`SearchViewModel.cs:252-253`, read), a `static readonly TimeSpan`, since a
+`TimeSpan` cannot be a constant. `SpokenWords` is `entry.Label`, then `GraphRowSpeech.Separator` and
+`entry.KeyText` when it is not null, then the separator and `entry.ToolTip` when it is not null or
+empty, the menus' own test of a reason before they show it (`MenuLayer.axaml.cs:536`, read):
+`PaletteEntry` gives it only for a disabled entry, its reason, the row's help text and tooltip
+(`PaletteEntry.cs:53`; `CommandPaletteView.axaml:107, 109`, read). A disabled entry without a
+reason, such as the toolbar's commands before the refs are read (`ToolbarViewModel.cs:568`, every
+reason null; `MenuModel.cs:30`, read), is announced by its label and key alone (15.3.8). Both are
+public: the tests read them, and the app has no `InternalsVisibleTo`. `_spokenKey` is the
+`PaletteEntry.Key` of the entry the view last asked for, `NoMatchesKey` once it asked for "No
+matches" (a private constant, `PaletteEntry.KeySeparator` alone, which no key is, since every key
+starts with its entry's label; inferred, every label holding text), and null before the first ask of
+an opening. Each ask passes the request to the slot `"highlight"` and sets `_spokenKey`, whether or
+not a client listens.
+- **The opening (P3).** `Follow`, given a view model, sets `_spokenKey` to null and
+  `_openingUntold`, and stops the timer. The box's `GotFocus` (a handler the constructor adds for
+  `InputElement.GotFocusEvent`), with `_openingUntold` set, clears it and asks, with MostRecent, for
+  the highlighted entry's words, or for `CommandPaletteViewModel.NoMatchesText` when nothing is
+  highlighted. The view model is made with its highlight on the first match of its opening text
+  (`CommandPaletteViewModel.cs:41-46, 169`, read), and the box takes the focus in
+  `DialogView.FocusOnOpening`, posted at `Loaded` from the view's `DataContextChanged`
+  (`DialogView.cs:31-37, 65-75`, read), after `Follow`, which the same event runs
+  (`CommandPaletteView.axaml.cs:34`, read). The view is then in its window, the focus event onto the
+  box comes first, and the turn's job at `Background` follows it. A later focus of the box (a D462
+  return, the window activated again) asks nothing. The two openers give a text that lists an entry:
+  the empty text lists the commands, and `workspace` (`AppCommands.cs:166`, read) matches the
+  command `New workspace…` (`AppCommands.Palette.cs:94`, read).
+- **A move (P1).** In `OnBoxKeyDown`, for Up, Down, PageUp and PageDown, the view keeps the key
+  before the press in a local, `palette.Highlighted?.Key`, read before `MoveHighlight`
+  (`CommandPaletteViewModel.Highlighted`, `CommandPaletteViewModel.cs:59`; `PaletteEntry.Key`,
+  `PaletteEntry.cs:44`, read). After `MoveHighlight`, when an entry is highlighted and its key
+  differs from the key before the press (the press moved the highlight) or from `_spokenKey` (the
+  entry is not the last one asked for), the view stops the timer and asks for the entry's words with
+  ImportantMostRecent; otherwise it changes nothing, the timer included. So every move by key is
+  heard, also a move onto the entry last asked for: Down and Down from the opening (`Push` asked),
+  `pu` typed (`Pull` highlighted, the pause running) and Down within the pause say `Push` at once
+  and stop the pause, so that the reader knows the highlight moved, where a comparison with
+  `_spokenKey` alone would land on `Push` in silence and never say `Pull` (the lead, 2026-11-30;
+  15.7.2 item 35); the cost is one repeat of an entry heard before the typing. A key that moved
+  nothing and leaves highlighted the entry last asked for (PageDown on the last entry once it was
+  said) says nothing, and a running pause runs on, its tick finding that entry the last one asked
+  for, so nothing is lost; a key that moved nothing during the pause says at once the entry it
+  leaves highlighted when that entry is not the last one asked for (one entry listed), and the
+  pause then says nothing more. The timer is stopped only when P1 asks. A key with nothing
+  highlighted asks nothing, and the pause goes on.
+- **The typing (P2, P4).** In `OnViewModelChanged`, for `Query`, the view starts the timer again. At
+  its tick, once: with an entry highlighted whose key differs from `_spokenKey`, its words with
+  MostRecent (P2); with nothing highlighted and `_spokenKey` not `NoMatchesKey`, `NoMatchesText`
+  with MostRecent (P4); otherwise nothing. So a word typed letter by letter is one announcement at
+  most, after the last letter's echo; a letter that keeps the entry gives none; "No matches" is said
+  once until an entry is highlighted again, and the first entry after it is always said.
+
+The timer stops in `Follow` and when the view leaves its window (`OnDetachedFromVisualTree`). The
+pointer's handlers (`:111-127`) and `ReplaceItems` set the highlight without a key press or a
+`Query` change, so they ask for nothing. Enter runs the entry and closes the palette; what the turn
+still holds is not said, the view having left its window at the job, and the timer is stopped. Enter
+on a disabled entry does nothing and the palette stays (`CommandPaletteViewModel.cs:124-131`, read);
+it asks nothing, the entry's reason, where it has one, having been said with it.
+
+**The first-run screen.** `GitSetupView` keeps a `SpeechTurn` over itself and three fields:
+`_showingUntold` (a showing has begun whose title and body were not asked for), `_titleAsked` and
+`_errorSeen`. A showing begins when `IsShown` becomes true or when `Watch` meets a view model whose
+`IsShown` is already true (the view is made after the first state that shows,
+`CommitGraphView.axaml:31-44`, read), and ends when `IsShown` becomes false (`_showingUntold`
+cleared). Its beginning only sets `_showingUntold`, and asks nothing: `Watch` runs from
+`DataContextChanged` (`GitSetupView.axaml.cs:36`, read), which the slot's content presenter raises
+when it gives the new view its inheritance parent, before it adds the view to its visual children
+(inferred from Avalonia's `ContentPresenter.UpdateChild`, whose source is not among the downloaded
+files), so the view is in no window there, `Speech.IsListening` is false and an ask would keep
+nothing (`SpeechTurn`'s rule); and the slot is made only once it is visible and measured
+(`Layoutable.MeasureCore` applies a template only while the control is visible,
+`Layoutable.cs:544-559`, read), so a state that comes while a repository tab is active makes no view
+until a switch to an empty tab. The showing is asked for at the first moment the view is attached to
+a window and effectively visible with `_showingUntold` set: in `OnAttachedToVisualTree`, and in the
+handler of its own `LayoutUpdated` (Layoutable's public event, raised after each layout pass), to
+which the view subscribes only while a showing is untold, since Avalonia's
+`IsEffectivelyVisibleChanged` is internal (`Visual.cs:214`, read). There it clears `_showingUntold`
+and asks the slots `"title"` and `"body"` for the title and the body, each All and `WaitsForFront`,
+the body only when it is not empty (G1), whether or not a client listens then (a reader that starts
+later reads the window itself). So the showing at start is asked for once the view is in the window,
+and a showing that began while a repository tab was active, at the first switch to an empty tab: the
+screen the user meets there was never said (15.3.2). A switch between two empty tabs says nothing,
+the showing having been told. While it shows, a `Title` other than `_titleAsked` asks `"title"`
+with MostRecent and `WaitsForFront` (G2), unless the turn still holds G1's body
+(`_turn.Holds("body")`): then it asks G1 again, `"title"` and `"body"` with the new state's title
+and body, both All, so that a title and a body are never of two states. `Content`'s change raises
+`IsShown` before `Title` (`NotifyPropertyChangedFor`'s order, `GitSetupViewModel.cs:76`, read; the
+toolkit raises them in the order listed, inferred), so a state that begins a showing is asked once,
+as G1. An `ErrorText` that is not empty and differs from `_errorSeen` asks `"error"`
+(`SpeechActivities.GitSetupError`, MostRecent, `WaitsForFront`) (G3); an empty one drops `"error"`.
+The screen is in the graph area of every empty tab (one view, one view model per window,
+`MainWindowViewModel.Git.cs:26-27`, read), so a switch between tabs neither begins nor ends a
+showing; a G2 or G3 asked while a repository tab is active is not said at the job, the view being
+hidden, and a later switch says nothing of it (only an untold showing is said at a switch).
+
+**The single-instance notice.** `InstanceNoticeWindow` keeps a `SpeechTurn` over
+`InstanceNoticeStatus` and `_statusSeen`; in `OnNoticeChanged`
+(`InstanceNoticeWindow.axaml.cs:63-78`, read) a `StatusLine` that is not empty and differs from
+`_statusSeen` asks `"status"` for `new(StatusLine, SpeechActivities.InstanceNotice,
+SpeechProcessing.MostRecent)` (N1). The status shows in the same assignment as the end of the try
+(`ShowsStatus = true; IsTrying = false;`, `InstanceNoticeViewModel.cs:185-186`, read), and Try again
+gets the focus back at `Loaded` (`InstanceNoticeWindow.axaml.cs:67-76`, read), before the job at
+Background: a reader hears "Try again, button", then the status. The notice is the second process's
+only window, made on `Program.Main`'s path without `AppSession.Start` (`App.axaml.cs:105-147`,
+read), so its backend comes from the contract's `Speech.Configure` in `App.ShowNotice`; the second
+process already writes the data folder's log through the guard (`Program.cs:18, 31`, read).
+
+#### 15.3.4 The Windows backend
+
+`WindowsSpeech.TryMake(topLevel, log)` returns null before Windows 10 1709
+(`OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)`, which reads the system's own version in
+.NET, inferred), and for a platform handle that is not a non-zero `HWND` (the headless platform's is
+zero, of the descriptor `STUB`, which `Speech` never hands it, 15.1.3, 15.1.9); otherwise it logs
+15.1.8's Info line and returns `new RuledSpeechBackend(new UiaSpeechRaiser(hwnd, log), log)`. It
+catches every exception, logs a Warning with it and returns null. It makes no window and calls no UI
+Automation function. `Speech` asks it only for a non-zero handle (15.1.3).
+
+**The rules** (`RuledSpeechBackend`, public, platform-neutral; `ISpeechBackend` over
+`ISpeechRaiser`):
+
+```csharp
+public interface ISpeechRaiser : IDisposable
+{
+    bool ClientsAreListening { get; }   // Windows: UiaClientsAreListening()
+    bool IsInFront { get; }             // Windows: the foreground window's GA_ROOT is hwnd
+    int Raise(SpeechRequest request);   // an HRESULT; never throws by contract, but may
+}
+
+public sealed class RuledSpeechBackend(ISpeechRaiser raiser, IAppLog log) : ISpeechBackend
+{
+    public const int HeldLimit = 8;
+    public bool ClientsAreListening { get; }
+    public bool IsBroken { get; }
+    public SpeechOutcome Announce(SpeechRequest request);
+    public void CameToFront();
+    public void Dispose();
+}
+```
+
+`Announce`, in this order:
+1. After `Dispose`, `NoBackend`. Once latched (`IsBroken`), the latch's outcome again, `Refused` or
+   `Failed`, with nothing raised. A raise latches the backend wherever it is made, in this call
+   (rule 7), in `CameToFront` or as a queued request (rule 3), and so does an exception from the
+   raiser's `ClientsAreListening` or `IsInFront` (`Failed`); `Speech` reads `IsBroken` after every
+   call and drops the backend at the end of the call it latched in (15.1.3).
+2. An empty or white text: `Empty`.
+3. A request that comes while a raise is under way (a dispatcher job run in a nested message loop
+   during the raise): queued behind it, `Held`, and raised by the outer call after its own, in
+   order. Before each queued request the outer call reads its own state again: once `Dispose` has
+   run (a nested job that closed the window) or a raise has latched, it raises nothing more and
+   drops what is left, and the raiser makes no window after its `Dispose`.
+4. No listening client: `NoClient`, nothing kept or made.
+5. A request of an activity that has held requests: one of processing All joins them; any other
+   removes them first, whether it is then held, said or dropped.
+6. The window not in front: with `WaitsForFront` the request is held (`Held`), at most `HeldLimit`,
+   the oldest going first; without it, `NotInFront`.
+7. In front: what is held is raised first, in order, and then the request. A non-negative HRESULT is
+   `Raised`; a negative one latches `Refused`; an exception latches `Failed`. Each latch writes
+   15.1.8's Warning once.
+
+`ClientsAreListening` is the raiser's, false after `Dispose` or a latch; when the raiser's answer
+throws, the backend latches (`Failed`, its Warning once) and answers false, and so it does when
+`IsInFront` throws. `IsBroken` is true once the backend has latched, and never false again.
+`CameToFront` raises what is held, in order, when a client listens and the window is in front; with
+no client listening it drops it (a reader started later reads the window itself); with the window
+not in front after all it keeps it; a raise that fails there latches the backend as in rule 7 and
+raises nothing more. It is called by `Speech`'s posted job after the activation has given the focus
+back (15.1.3), never inside `Activated`, so both reads are made then, and the held texts follow the
+activation's focus event and the views' returns. `Dispose` drops what is held and disposes the
+raiser once.
+
+**The raiser** (`UiaSpeechRaiser`, internal, `[SupportedOSPlatform("windows10.0.16299")]`):
+`ClientsAreListening` is `UiaClientsAreListening()`; `IsInFront` is
+`GetAncestor(GetForegroundWindow(), GA_ROOT) == topLevelHwnd`; `Raise` makes the speech window at
+its first call (logging 15.1.8's Debug line with the host provider's HRESULT, probed once and
+released) and calls `UiaRaiseNotificationEvent(window.Provider, NotificationKind.Other,
+(NotificationProcessing)(int) request.Processing, request.Text, request.ActivityId)`; a window that
+cannot be made gives `HRESULT_FROM_WIN32` of `CreateWindowExW`'s error, no exception. `Dispose`
+destroys the window.
+
+**The window** (`SpeechWindow`, internal, `[SupportedOSPlatform("windows")]`, unsafe):
+- Its class, `VisualCommitSpeech`, is registered once per process under a lock, with
+  `ERROR_CLASS_ALREADY_EXISTS` taken as registered; its window procedure is a static
+  `[UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]` method, given as a function
+  pointer.
+- `CreateWindowExW(WS_EX_NOPARENTNOTIFY, "VisualCommitSpeech", null, WS_CHILD | WS_DISABLED, 0, 0,
+  0, 0, topLevelHwnd, 0, GetModuleHandleW(null), 0)`: hidden, disabled, of no size, a child of the
+  top-level window, on the UI thread, which owns it. It takes no focus and no input, draws nothing,
+  and is no top-level window for the harness's list of windows (`RealApp.TopLevelElementsOf`, ruling
+  105).
+- The procedure answers `WM_GETOBJECT` for `UiaRootObjectId` (-25, read from the low 32 bits of
+  `lParam`) with `UiaReturnRawElementProvider(hwnd, wParam, lParam, provider)` for a window in its
+  table, and counts those requests; at `WM_DESTROY` it removes the window from its table, calls
+  `UiaReturnRawElementProvider(hwnd, 0, 0, null)`, as Avalonia's own window does at its destruction
+  (`WindowImpl.AppWndProc.cs:151-156`, read; Avalonia calls nothing more there), and then
+  `UiaDisconnectProvider(provider)`, which Microsoft's guidance for a provider that goes away asks
+  for and the prototype made (`SpeechWindow.cs:118-122` in `wip/p8a-spike-announce`, read), and
+  logs the Debug line with the count; everything else is `DefWindowProcW`. It catches every
+  exception (a Warning once per process) and then calls `DefWindowProcW`: nothing may leave a window
+  procedure.
+- The table maps each live window's handle to its provider and is touched on the UI thread alone.
+  `Dispose` destroys the window only while it is in the table, since a destroyed handle's number may
+  be another window's. Avalonia's top-level window raises `Closed` first in its own `WM_DESTROY`,
+  before Windows destroys the children (`:151-154`, read), and the contract's `Speech` disposes the
+  backend there: the child is destroyed by that call, or by Windows with its parent when `Closed`
+  came another way, and its procedure cleans up either way.
+
+**The provider** (`SpeechProvider`, public `[GeneratedComClass]` over the internal
+`[GeneratedComInterface] IRawElementProviderSimple`, IID `d6dd68d1-86fd-4332-8666-9abedea2d24c`, in
+the interface's vtable order: `get_ProviderOptions`, `GetPatternProvider`, `GetPropertyValue`,
+`get_HostRawElementProvider`):
+- `ProviderOptions_ServerSideProvider` (0x2), without `UseComThreading`, as Avalonia's own nodes
+  (`AutomationNode.cs:87`, read);
+- no pattern (0 for every pattern id);
+- `UIA_AutomationIdPropertyId` (30011) as the BSTR `VisualCommitSpeech`, `UIA_ControlTypePropertyId`
+  (30003) as `UIA_TextControlTypeId` (50020), VT_EMPTY for every other property, which leaves it to
+  the window's host provider (an empty name; measured: the sender `VisualCommitSpeech (Text, class
+  VisualCommitSpeech) ""`, `announce-child-run.txt`);
+- its host `UiaHostProviderFromHwnd(child)`, asked at each call and handed on with the reference UI
+  Automation gave, so that no host pointer outlives its window; 0 for a provider made with no window
+  or off Windows (`OperatingSystem.IsWindows()`), so the tests can make and query it on any system.
+
+`RawVariant` is a VARIANT as its bytes: the type, three reserved words, two pointer-sized words (16
+bytes on 32-bit, 24 on 64-bit); VT_EMPTY, VT_I4 and a VT_BSTR from `Marshal.StringToBSTR`, which the
+caller frees. It is blittable, so the COM generator needs no runtime marshalling, which a
+`ComVariant` return would ask of the whole assembly (SYSLIB1051, the prototype's build, read in
+`spike-announce.md`).
+
+**The interop** (`UiaInterop`, `[SupportedOSPlatform("windows")]`, `LibraryImport` throughout):
+`UiaRaiseNotificationEvent(IRawElementProviderSimple, NotificationKind, NotificationProcessing,
+[MarshalAs(BStr)] string, [MarshalAs(BStr)] string)` (`[SupportedOSPlatform("windows10.0.16299")]`),
+`UiaClientsAreListening`, `UiaReturnRawElementProvider`, `UiaHostProviderFromHwnd(nint, out nint)`,
+`UiaDisconnectProvider` (UIAutomationCore.dll); `RegisterClassExW`, `CreateWindowExW`,
+`DefWindowProcW`, `DestroyWindow`, `GetForegroundWindow`, `GetAncestor` (user32.dll);
+`GetModuleHandleW` (kernel32.dll). The enums carry UI Automation's values: `ProviderOptions`,
+`NotificationKind` (`Other` = 4), `NotificationProcessing` (`ImportantMostRecent` = 1, `All` = 2,
+`MostRecent` = 3), which `SpeechProcessing`'s values equal (15.1.3), so the cast is the mapping.
+
+**Threading and re-entrancy.** Every call of the backend is on the UI thread, inside a dispatcher
+job (`SpeechTurn`'s, the graph's row update for R8, or `Speech`'s posted `CameToFront` after an
+activation): never inside a property's change, a layout, a render or a platform's event such as
+`Activated`, which Avalonia raises inside the window procedure's `WM_ACTIVATE` (15.1.3). The raise
+is the same thread and the same kind of call as Avalonia's own event raises
+(`UiaRaiseAutomationPropertyChangedEvent` from a peer's change, `AutomationNode.cs:285-294`, read).
+What UI Automation may call back while it raises, and why that is safe:
+- the provider's four members, from UI Automation's own threads: Avalonia's nodes marshal each
+  member to the UI thread (`InvokeSync`, `AutomationNode.cs:199-213`, read), which says such calls
+  come from other threads; ours answer constants or ask `UiaHostProviderFromHwnd`, touch no Avalonia
+  object and no mutable field, and the generated object has no apartment (ComWrappers, inferred), so
+  any thread is safe;
+- `WM_GETOBJECT` to the child, sent from UI Automation's thread and handled on the UI thread when it
+  next waits in a message call (inferred): the procedure reads the table, which only the UI thread
+  changes, in `Create` and `WM_DESTROY`, never during a raise;
+- `WM_GETOBJECT` to the top-level window, for a client that goes from the sender to its parent:
+  Avalonia's own handler makes the window's root node (`WindowImpl.AppWndProc.cs:940-945`, read).
+  The root is what every client reaches first, and the bridge makes a row's node only through a
+  navigation below it, a selection, a hit test or the focus (ruling 117's cause): an announcement
+  warms no element of the graph, which the cold listener's soundness needs;
+- a dispatcher job run in a nested message loop during the raise, which could ask again: rule 3
+  queues it behind the raise.
+
+None of the lead's three runs with the sender `child` hung, and every text arrived once
+(`announce-child-run.txt`, read); that the raise is synchronous and calls back on the UI thread is
+inferred from the prototype's notes, not observed.
+
+**Failures.** A failing HRESULT is `Refused`, an exception (`EntryPointNotFoundException` on a
+system that lacks the function, a marshalling failure, a `COMException`) is `Failed`; either latches
+the backend and writes one Warning. A window that cannot be made is `Refused` with its error.
+`TryMake`'s failure gives no backend. Disposal catches and logs what fails, and the window
+procedure's failures are no raise's. A top-level window whose handle is not there yet is `Speech`'s
+case (15.1.3).
+
+**Every path on which a raise can fail** ends with the backend dropped by `Speech` and the window's
+live regions Polite (15.1.3), so that no element stays Off with nothing to speak it:
+1. `Announce` in front, its own raise (rule 7): the outcome `Refused` or `Failed`; `Speech` drops
+   the backend after the call, at that outcome.
+2. `CameToFront`, the held requests: it returns nothing; `IsBroken` is true after it, and `Speech`'s
+   posted job drops the backend after the call.
+3. A queued request (rule 3), raised by the outer call after its own: the outer call's outcome is
+   that of its own raise, `Raised` say, and the nested `Announce` gave `Held` before the latch;
+   `IsBroken` is true after the outer call, `Announce` or `CameToFront`, and `Speech` drops the
+   backend after it. Between the latch and the end of the outer call only the outer call reads the
+   backend, and rule 3 stops it there.
+4. The raiser's `ClientsAreListening` or `IsInFront` throwing, in any of these calls or in
+   `Speech.IsListening`'s read: `Failed`, `IsBroken` true; `Speech` drops the backend after that
+   call, and `IsListening` answers false.
+5. The speech window that cannot be made at the first raise: `Refused` with its error, by 1 to 3.
+
+Every raise is made inside a call from `Speech`, `Announce` or `CameToFront` (the backend has no
+timer and no handler of its own), so every latch ends with the backend dropped before that call's
+caller goes on; `IsAnnouncing`, `IsListening` and `LiveSettingFor` read `IsBroken` too. The texts
+lost are the one whose raise failed and those held, queued or asked in the same turn behind it: the
+held and queued ones are dropped (rule 3, `CameToFront`), and the other slots of that turn's jobs
+then find no backend; each one's element raised its Name change while its live setting was Off. The
+window's live regions speak from the next change on. Not seen by the app, and so never dropped: a
+raise that returns success and is not delivered (15.3.8).
+
+**The gate.** While no client listens nothing is raised and no window or provider is made, and
+`Speech.IsListening` is false, so `SpeechTurn` posts no job and the graph builds no words for R8.
+That `UiaClientsAreListening` is cheap, and true while Narrator or the cold listener runs, is
+inferred from Microsoft's description of it; the app's log says when the answer changes (15.1.8). A
+client that starts listening after a text was dropped reads the window itself.
+
+**What is logged** is 15.1.8's table: `TryMake` the Info line for a window's backend; the raiser the
+Debug lines of the window made and destroyed, with HWND values, the host provider's HRESULT, the
+count of `WM_GETOBJECT` and `UiaDisconnectProvider`'s HRESULT; `RuledSpeechBackend` a Debug line per
+request raised, held or not in front, one when the window comes to the front with held requests, one
+when the answer of `ClientsAreListening` changes, and the two Warnings of a latch; `SpeechWindow`
+its procedure's failure once.
+
+#### 15.3.5 The build and the other platforms
+
+`VisualCommit.App.csproj` gains `AllowUnsafeBlocks` alone: `LibraryImport`'s and the COM generator's
+stubs and the window class's function pointer need it (the prototype's Release build, read in
+`spike-announce.md`). Nothing else: no `[assembly: DisableRuntimeMarshalling]`, which would change
+`SingleInstanceGuard.cs:1070`'s `DllImport` (read); no built-in COM; the target stays `net10.0`. The
+Windows code is annotated `[SupportedOSPlatform]` and reached only behind
+`OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)` (`TryMake`) or `IsWindows()` (the provider's
+host), so the platform analyzer, whose warnings are errors (`Directory.Build.props`,
+`TreatWarningsAsErrors`, read), makes an unguarded call a build error on every platform. On macOS
+and Linux the same assembly is built; `LibraryImport` binds UIAutomationCore.dll at the first call
+(inferred), which never comes there. `Directory.Build.targets` trims package runtime assets only
+(`VisualCommitTrimNativeAssets`, read); UIAutomationCore.dll, user32.dll and kernel32.dll are the
+system's. No IL trimming or native compilation exists in this phase; the generated COM code is made
+for trimming (inferred), which phase 8b's publish may meet.
+
+#### 15.3.6 Tests
+
+The builder runs these classes only, with plain `dotnet test` (D245). The package's first commit
+holds the tests and stubs: `RuledSpeechBackend` whose `Announce` gives `NoClient` and raises
+nothing, `SpeechTurn` whose `Ask` keeps nothing, `SpeechProvider` answering options 0 and VT_EMPTY
+everywhere, `IStatusBarOperation.AnnouncementRequested` declared and never raised, its `UntoldNews`
+(null) and `MarkTold` (nothing) on both implementations, `StatusText.Operation` declared and unused,
+and `CommandPaletteView.TypingPause` and `SpokenWords` (the label alone); every fact below fails
+there but three of `SpeechProviderTests` (1, 4 and 6), which a stub that implements the interface
+passes and which stay as guards, as rows keeps F25 and F33 to F35, and each fact that says what is
+not announced holds it beside something that is, so that none passes on the stub. The recorder is
+the contract's `RecordingSpeech` (15.1.6), put in through `ShellDriver.Start`'s or `StartWithTabs`'
+`speech`, or `RecordingSpeech.On(window)`; it records requests and applies none of the Windows
+rules, which `RuledSpeechBackendTests` holds. A request's words are asserted whole, with its
+activity, processing and `WaitsForFront`.
+
+**`RuledSpeechBackendTests`** (App.Tests, new, `[Fact]`, no window): a `FakeSpeechRaiser` of the
+file (`ClientsAreListening`, `IsInFront` and the next HRESULT settable, a throw on request, a call
+back into the backend from `Raise` on request, every raise recorded) and a `RecordingLog`.
+1. `Without_a_listening_client_a_request_is_dropped_and_nothing_is_raised`: `NoClient`, no raise;
+   then with a client, `Raised`.
+2. `In_front_each_request_is_raised_once_with_its_words_activity_and_processing`.
+3. `Behind_another_window_a_request_is_dropped_and_one_that_waits_for_the_front_is_held`:
+   `NotInFront` and `Held`; nothing raised.
+4. `What_is_held_is_raised_in_order_when_the_window_comes_to_the_front_or_before_the_next_request_in_front`.
+5. `A_newer_request_of_an_activity_takes_the_place_of_its_held_ones_and_one_of_processing_All_joins_them`:
+   G1's title and body held, both raised; a later MostRecent of `GitSetup` held, it alone raised; a
+   held request of another activity untouched; a dropped MostRecent removes its activity's held
+   ones.
+6. `The_hold_keeps_the_newest_eight_and_is_dropped_at_the_close_and_when_no_client_listens_at_the_front`.
+7. `A_refused_raise_and_a_raise_that_throws_end_the_backend_and_nothing_throws`: `Refused` with the
+   HRESULT in one Warning, then `Refused` with nothing raised, `ClientsAreListening` false and
+   `IsBroken` true (false before); the same for an exception, `Failed`, its Warning carrying it; a
+   raiser whose `ClientsAreListening` throws, and one whose `IsInFront` throws: `Failed`, `IsBroken`
+   true, one Warning each, nothing raised and nothing thrown.
+8. `A_request_made_during_a_raise_is_raised_after_it_in_order`: the fake asks from inside `Raise`;
+   no nested raise; the order kept; then the fake asks twice and disposes the backend from inside
+   `Raise`: nothing is raised after the `Dispose`, the two queued requests are dropped, and the
+   raiser is disposed once and makes no window after it.
+9. `No_announced_word_reaches_the_log`: texts holding a marker, through every outcome; no line holds
+   the marker or any word of it; the raised lines hold the activity, the length, the processing and
+   the HRESULT.
+10. `The_log_says_once_when_no_client_listens_and_once_when_one_listens_again`.
+11. `After_the_close_nothing_is_raised_and_the_raiser_is_disposed_once`: `NoBackend` after
+    `Dispose`.
+12. `A_raise_that_fails_in_CameToFront_or_in_a_queued_raise_latches_the_backend`: G1's title and
+    body held behind another window, the fake refusing the first raise: `CameToFront` in front
+    raises the title, raises nothing more, and `IsBroken` is true after it, with one Warning; then,
+    in a backend of its own, the fake asks from inside an outer raise that it lets pass and refuses
+    the queued request: the outer `Announce` gives `Raised`, `IsBroken` is true after it, one
+    Warning, and the next `Announce` gives `Refused` with nothing raised.
+
+**`SpeechProviderTests`** (App.Tests, new, `[Fact]`, any system; the prototype's fact taken apart,
+each through the object `StrategyBasedComWrappers` makes and its vtable, as `SpeechSpikeTests` did):
+1. `The_providers_object_answers_for_IRawElementProviderSimple_and_no_other_interface`:
+   QueryInterface for its IID succeeds; for `IRawElementProviderFragment`'s
+   (`f7063da8-8359-439c-9297-bbc5299a7d87`) it fails.
+2. `It_is_a_server_side_provider_without_com_threading_and_with_no_pattern`: slot 3 gives 2; slot 4
+   gives 0 for every pattern id from 10000 to 10046.
+3. `It_names_itself_VisualCommitSpeech_as_text_and_leaves_every_other_property_to_its_window`: slot
+   5 gives the BSTR for 30011, VT_I4 50020 for 30003, VT_EMPTY for the name (30005), the help text
+   and the live setting; the variant read from a 24-byte buffer (its type at 0, its value at 8),
+   which holds `RawVariant`'s layout.
+4. `Without_a_window_it_has_no_host`: slot 6 gives 0 for a provider made with no window.
+5. `Its_answers_are_the_same_from_a_thread_without_a_dispatcher`: facts 2 to 4 again from a
+   thread-pool thread.
+6. `The_processing_values_are_UI_Automations`: `SpeechProcessing` is 1, 2 and 3 as
+   `ImportantMostRecent`, `All` and `MostRecent`.
+
+Every CI job runs them. If CI's first run shows that the generated COM code cannot run off Windows,
+the facts that need it are conditioned on Windows with a stated reason,
+`Assert.SkipUnless(OperatingSystem.IsWindows(), …)`: a test of code that exists for Windows alone,
+not a test skipped for a machine; the lead records it then (15.7.2, item 16).
+
+**`SpeechTurnTests`** (App.Tests, new, `[AvaloniaFact]`, a headless window and
+`RecordingSpeech.On`):
+1. `What_is_asked_in_one_turn_is_said_once_after_it_the_newest_of_each_slot_in_the_order_first_asked`.
+2. `Drop_takes_back_what_a_slot_asked_in_the_turn`, and `Holds` is true for an asked slot until the
+   job and false after `Drop`; the job calls a request's `said` once after passing it on, and a
+   request dropped or replaced in its slot never calls its own.
+3. `Nothing_is_posted_without_a_backend_or_a_listening_client`: no recorder, nothing; a recorder
+   with `ClientsAreListening` false, nothing; true, said; a source asked before it is attached to a
+   window keeps nothing, and asked again once attached, said. Each ask that keeps nothing calls its
+   `said` once, at the ask; one that is kept calls it at the job.
+4. `A_source_that_left_its_window_or_is_hidden_at_the_job_says_nothing`: beside a source that stays
+   shown in its window, which is said.
+5. `The_job_runs_after_the_turns_loaded_and_default_jobs`: a recorder wrapper and jobs at Loaded and
+   Default posted after the ask write into one list; the request comes last.
+
+**`StatusSpeechViewModelTests`** (App.Tests, new): the two view models' event, `[Fact]` without a
+synchronization context as `OperationStatusViewModelTests` does (`WithoutContext`, `NewQueue`), and
+the dashboard `[AvaloniaFact]` with a `BulkHost` as `DashboardBulkViewModelTests` makes it.
+1. `An_operation_the_user_started_asks_for_its_start_and_its_result_and_never_its_progress`: twenty
+   percentages; the event's texts are `Fetching from origin…`, `Fetched from origin`.
+2. `A_result_without_a_message_asks_for_Ready`.
+3. `Behind_an_auto_fetch_the_wait_is_asked_for_and_the_auto_fetchs_own_texts_are_not`: as
+   `StatusBarTests.Behind_an_auto_fetch_…` stages it (`StatusBarTests.cs:259-305`, read): the wait,
+   then the push's start and result; a failed auto-fetch alone, nothing; a background success,
+   nothing.
+4. `A_stage_panel_operation_asks_for_nothing_though_it_clears_the_last_result`: then the next
+   fetch's start is asked for.
+5. `An_ssh_notice_is_asked_for_as_it_shows_and_the_running_text_again_as_it_ends`: and on a tab
+   without a queue the notice is asked for and its end, `Ready`, is not; nor is it on a view model
+   just made with a queue, before any operation, nor after a stage-panel operation: in each, the
+   notice once and nothing at its end.
+6. `The_same_spoken_text_asks_for_nothing_again`: a new waiting count and the end of Cancel's window
+   change nothing; the next result is asked for.
+7. `A_notice_over_a_result_already_asked_for_asks_for_nothing_at_its_end`: a fetch's result asked
+   for; ssh's notice shows (asked for) and ends: no request for the result again; the next fetch's
+   start is asked for. And a result not yet asked for when the notice came (raised behind it) is
+   asked for at the notice's end.
+8. `UntoldNews_is_the_last_news_until_it_is_told_or_the_text_is_no_news`: after a start, its text;
+   after `MarkTold`, null; after a result, its text; while ssh's notice shows over it, null, and
+   after the notice's end the result again, untold; after `MarkTold`, null, and after another notice
+   over the told result and its end, null still; after a stage-panel operation's `Ready`, null;
+   while ssh's notice shows, null in every tab's view model, though each raised the event for it.
+9. `A_dashboards_run_asks_for_its_start_its_Cancel_all_and_its_result_and_never_its_rows_done`: as
+   `DashboardBulkViewModelTests.A_screen_reader_is_told_of_…` stages it (`:115-…`, read).
+
+**`StatusBarSpeechTests`** (App.Tests, new, `[AvaloniaFact]`, `ShellDriver.StartWithTabs` with a
+recorder):
+1. `A_fetch_is_announced_at_its_start_and_its_result_once_each_and_its_progress_never`: twenty
+   percentages; two requests, `OperationStatus`, MostRecent, not held.
+2. `A_switch_of_tabs_announces_nothing_heard_and_only_the_active_tabs_operations_are_announced`:
+   two tabs with different last results, each heard; the switch, nothing; an operation in the
+   inactive tab, nothing while it is inactive; one in the active tab, its start and result; a
+   dashboard tab's run, its texts.
+3. `Where_the_window_announces_the_operation_text_is_no_live_region_and_still_names_each_spoken_text`:
+   the peer's and the property's live setting Off; a client-made peer records the start's and the
+   result's Name changes as `StatusBarTests.cs:553-603` does; after `Speech.UseBackend(window,
+   null)` Polite again and the next fetch asks for nothing.
+4. `With_no_client_listening_nothing_is_asked`: the recorder's `ClientsAreListening` false, then
+   true.
+5. `A_result_that_ends_while_its_tab_is_not_shown_is_announced_once_at_the_switch_back`: a fetch
+   started in tab A (its start asked for), Ctrl+Tab to B, the fetch's result in A: no request;
+   Ctrl+Tab to A: one request, the result, after the switch's focus moves; Ctrl+Tab to B and to A
+   again: nothing.
+6. `An_announcement_asked_in_the_turn_of_a_switch_is_not_said_for_the_tab_left`: the active tab's
+   operation raises its news and the tab is switched before the dispatcher runs: nothing of the old
+   tab is said (the slot dropped), and its news is said at the switch back (still untold).
+7. `The_window_s_ssh_notice_is_announced_once_and_never_at_a_switch_of_tabs`: two repository tabs
+   and a dashboard tab, the first shown; a notice shown through the window's
+   `MainWindowViewModel.Dialogs.Notices.Show`, as git's prompt shows one: one request, the notice's
+   text; Ctrl+Tab to the second tab, to the dashboard and back to the first while it shows: nothing;
+   the notice's end: nothing, each tab's text before it having been `Ready`; Ctrl+Tab to the
+   dashboard after it: nothing; a second notice shown while the second tab is shown: one request,
+   there; a third shown and ended while the dashboard is shown, after a run of the dashboard's whose
+   result was heard: the notice once, and nothing at its end; a fourth shown and Ctrl+Tab pressed in
+   the same turn, before the dispatcher runs: one request, the notice, after the switch.
+8. `A_result_untold_behind_a_notice_is_announced_once_at_the_switch_to_its_tab`: a fetch in tab B
+   ends while tab A is shown (no request); ssh's notice shows (one request) and ends (nothing);
+   Ctrl+Tab to B: one request, the fetch's result; Ctrl+Tab to A and back to B: nothing.
+
+**`PaletteSpeechTests`** (App.Tests, new, `[AvaloniaFact]`, `StartWithTabs` with a recorder,
+`PressPalette`, `TypeInPalette`, as `CommandPaletteViewTests` drives it):
+1. `Down_and_Up_announce_the_highlighted_entrys_label_and_key_and_interrupt`: `Palette`,
+   ImportantMostRecent; an entry with a key, `{Label}, {KeyText}`; one without, its label; the wrap
+   from the last entry to the first announced.
+2. `PageDown_and_PageUp_announce_as_Down_and_Up_and_a_press_that_moves_nothing_from_the_entry_last_said_asks_nothing`:
+   each PageDown and PageUp that moves the highlight, one request, its entry's words; PageDown on
+   the last entry and PageUp on the first, once that entry was said, nothing.
+3. `Typing_announces_the_new_highlighted_entry_once_after_the_typing_pauses`: MostRecent; on a fresh
+   opening (its request `Fetch all remotes, Ctrl+Shift+F`), `fet` typed in one turn: nothing after
+   `TypingPause`, since `fet` keeps highlighted the entry the opening said (the empty text, `f`,
+   `fe` and `fet` all put command 0 first, `PaletteMatcher.cs:32-61`, read; P2 compares with the
+   last entry asked for). Then Esc, a new opening and Down (`Pull, Ctrl+Shift+L` asked), and `fet`
+   typed in one turn: one request after `TypingPause`, `Fetch all remotes, Ctrl+Shift+F`, the first
+   of the two entries `fet` lists (`Fetch origin`, the remote's menu item, `RepositoryMenus.cs:355`,
+   read, comes second). Then Esc, a new opening and Down again, and `fet` typed a dispatcher turn
+   apart between letters (each letter's turn run before the next, faster than the pause): one
+   request, after the last letter's pause, and none in between; a letter that keeps the entry after
+   the pause, nothing; another such letter and Down during its pause, the Down's request alone,
+   `Fetch origin`, ImportantMostRecent, and none at the pause's end; and in a palette opened again
+   (its opening's request said), a text that lists one entry (`fetch or`, which lists `Fetch origin`
+   alone on "ops", inferred from `PaletteMatcher.TierOf`, and which the fact asserts first) with
+   Down within the pause: one request at the Down, `Fetch origin`, ImportantMostRecent, and none at
+   the pause's end (the pause is stopped only when P1 asks; the Down moved nothing, and P1 asks
+   since `Fetch origin` is not the last entry asked for).
+4. `Typing_to_no_match_announces_No_matches_once_and_the_next_match_is_announced`: after the
+   opening's request, Down and `fet` (its entry announced after the pause, as in fact 3), `zz` typed
+   (the box holds `fetzz`, which lists nothing) and Down pressed within the pause: nothing at the
+   Down (nothing is highlighted, and the pause goes on), and after the pause one request, `No
+   matches`, MostRecent, and none between the letters; a third `z`, nothing; Down after the pause,
+   nothing; Backspace until the box holds `fet` again: one request after the pause, `Fetch all
+   remotes, Ctrl+Shift+F`.
+5. `Opening_the_palette_announces_its_highlighted_entry_once_the_box_has_the_focus`: one request,
+   `Fetch all remotes, Ctrl+Shift+F`, MostRecent, made while the box has the focus and after the
+   focus event onto it (a wrapping backend of the test's notes, at each request, the window's
+   focused element and the count of `RecordFocusEvents()`); the first Down, `Pull, Ctrl+Shift+L`;
+   Mod+Shift+P while the palette is open, which selects the box's text (KD20), nothing; the window
+   deactivated and activated again with the palette open, by reflection of its callbacks as
+   `MainWindowBringForwardTests.Deactivate` calls one (`:116-133`): the focus back on the box and no
+   request (a later focus of the box asks nothing, 15.3.3); the palette opened at `workspace`
+   (`OpenPaletteAsync("workspace")`, as the next dashboard's key opens it with no dashboard open,
+   `AppCommands.cs:166`), one request, its highlighted entry's words.
+6. `The_pointer_and_the_items_built_again_announce_nothing_and_the_next_Down_announces_its_entry`:
+   the items as `CommandPaletteViewTests.cs:343-…` builds them again (read).
+7. `Enter_closes_the_palette_and_nothing_it_asked_is_said_after`.
+8. `A_disabled_entry_is_announced_with_its_reason_after_its_label_and_key`: on a fresh "ops" (no
+   change in its work tree, as `CommandPaletteViewTests` starts it), Down four times from the
+   opening's entry: the fourth Down's request (the fifth since the opening's) `Stash changes…,
+   Ctrl+Shift+S, There are no changes to stash`, ImportantMostRecent; Down twice more: the sixth
+   Down's request `Undo, Ctrl+Z, Nothing to undo` (phase 6's K10 list,
+   `Phase6Expectations.K.OpsCommands`, read); `delete main` typed: after the pause `Delete main on
+   origin…`; Down: `Delete main…, You cannot delete the branch you are on`, an item without a key
+   (`CommandPaletteViewTests.cs:130-134`, read); Enter on it: the palette stays open and nothing is
+   asked; no request holds the word "disabled". And `CommandPaletteView.SpokenWords` of a disabled
+   entry made with a null reason and of one made with an empty reason: its label and key alone, with
+   no separator after them.
+9. `A_move_by_key_onto_the_entry_last_said_is_announced_after_typing`: on a fresh opening (its
+   request `Fetch all remotes, Ctrl+Shift+F`), Down and Down (`Pull, Ctrl+Shift+L`, then `Push,
+   Ctrl+Shift+K`), `pu` typed in one turn (it lists `Pull`, then `Push`: both labels start with it,
+   and the commands come before the items, `PaletteMatcher.cs:56-61, 105-108`, read; the fact
+   asserts it first, with `Pull` highlighted) and Down within the pause: one request at the Down,
+   `Push, Ctrl+Shift+K`, ImportantMostRecent, and none at the pause's end. The Down moved the
+   highlight onto the entry last asked for, which is heard (15.3.3, P1); on a build that compares
+   the entry after the key with the last one asked for alone, the Down asks nothing and the fact
+   fails.
+
+**`GitSetupSpeechTests`** (`VisualCommit.VisualTests.Phase8a`, new, `[AvaloniaFact]`, the first-run
+screen through `FakeGitSetupProbe` as `GitSetupShellTests` starts it, with a recorder):
+1. `The_screen_at_start_announces_its_title_then_its_body_held_for_the_front`: two requests of
+   `GitSetup`, All, `WaitsForFront`, `VisualCommit needs Git` and its body (5.3's words, as
+   `Phase8aExpectations` has them).
+2. `A_search_that_ends_on_another_state_announces_its_title_and_one_that_ends_on_the_same_state_nothing`:
+   `Git 2.29.0 is too old`, MostRecent, held; nothing while the search runs.
+3. `Choose_announces_Checking_and_then_the_refusal_on_the_error_lines_activity`: held probe,
+   `Checking…` in a turn of its own; the refusal; `GitSetupError`, MostRecent, held.
+4. `When_git_is_found_the_screen_hides_and_announces_nothing_more`: after its start's announcement;
+   the error line cleared by the new state asks for nothing either.
+5. `A_switch_to_another_tab_on_the_screen_announces_nothing`: two empty tabs, after the start's.
+6. `Details_after_Continue_without_it_announces_the_title_and_body_again`: the helper-missing state.
+7. `Where_the_window_announces_the_title_and_error_line_are_no_live_regions_and_still_name_their_changes`:
+   Off with the recorder, the Name changes as `GitSetupShellTests` records them; Polite after
+   `UseBackend(window, null)`.
+8. `A_screen_that_first_shows_while_a_repository_tab_is_active_is_announced_at_the_first_switch_to_an_empty_tab`:
+   a repository tab active and an empty tab second, the screen's state set by the fake probe: no
+   request while the repository tab is active (no view yet); Ctrl+Tab to the empty tab: the title
+   and the body, once; back and forth again: nothing.
+9. `The_screens_showing_is_asked_for_once_its_view_is_in_the_window_not_when_its_data_context_comes`:
+   a handler of the test's on the view's `DataContextChanged` reads `TopLevel.GetTopLevel(view)`
+   null there; the start's two requests are recorded all the same, once the view is in the window
+   and shown.
+10. `Two_states_in_one_turn_give_one_title_and_the_body_of_the_last`: two states applied to the view
+    model in the turn in which the showing's G1 was asked (the fake probe's answers completed before
+    the dispatcher runs): the title and the body of the second state, All, in that order, and
+    nothing of the first.
+
+**`InstanceNoticeSpeechTests`** (`VisualCommit.VisualTests.Phase8a`, new, `[AvaloniaFact]`;
+`InstanceNoticeHost.Show` gains an optional `RecordingSpeech`, put in before the window shows):
+1. `The_notice_opening_announces_nothing_its_first_unanswered_try_its_status_and_its_second_nothing`:
+   `It still did not answer.`, `InstanceNotice`, MostRecent, asked after Try again had the focus
+   back.
+2. `Where_the_notice_announces_its_status_is_no_live_region`: Off with the recorder; Polite after
+   `UseBackend(window, null)`.
+
+Unchanged and passing as they are, since they run with no backend: `StatusBarTests`,
+`OperationStatusViewModelTests`, `DashboardBulkViewModelTests`, `CommandPaletteViewTests`,
+`CommandPaletteViewModelTests`, `GitSetupShellTests`, `GitSetupViewModelTests`,
+`FirstRunFocusTests`, `FirstRunSearchTests`, `InstanceNoticeLiveRegionTests`,
+`InstanceNoticeViewModelTests`, `OutcomeAtFocusTests`, `SpeechSeamTests` (the contract's), and every
+picture-taking class. A helper of the package's, `ShellDriver.Phase8a.Speech.cs`, holds
+`WaitForSpeechAsync(RecordingSpeech, int mark, Func<SpeechRequest, bool>, string what)` and nothing
+that computes words.
+
+What only the cold listener can hold (proof's facts, 15.4.4): that a text raised by
+`UiaRaiseNotificationEvent` from the hidden child reaches a client registered on the desktop that
+has read nothing of the app, with its words, activity and processing, and from the sender
+`VisualCommitSpeech` (the status bar's fetch, the palette's highlight by Down and by a typed letter,
+the first-run screen's title and body at start, with the listener's registrations made before the
+app starts, so that the hold for the front is crossed too); that `UiaClientsAreListening` is true
+for such a client; that a warm client gets no LiveRegionChanged once the live setting is Off; that
+the window's close with a speech window raises no fault (the pass's other launches go on); and that
+the app's log after the listener holds `speech:` lines and none of the words it announced. Held by
+no test: the foreground rule against Windows' real foreground (held headless with the fake raiser;
+the listener clicks the window before its keys), the Open dialog's moment before G3, and what
+Narrator says.
+
+#### 15.3.7 What a reader is told, as the report's walk-through has it
+
+The report's part U (its walk-through and U4) carries these words; Narrator's own words around them
+(the window's type, a list's, a group's or a dialog's name as context, a list's count of items,
+"edit", "button", "Scan off", the echo of typed letters) are allowed for, and an expected result
+names the words that must be among what is heard and what must not be heard. The reason for each
+change, in the report's "Changes to expected results": the owner's listen of 2026-11-29 and D474.
+- **Step 14** (Ctrl+Shift+F): heard `Fetched from all remotes` once, and `Fetching from all
+  remotes…` once before it unless the fetch ended before Narrator had said it (MostRecent; measured
+  +173 ms and +1084 ms after the key, `announce-child-run.txt`), whatever has the focus. Not heard:
+  a stage, a percentage, either text twice.
+- **Step 15** (the search's Enter): R8, rows' words.
+- **Step 16** (Ctrl+Shift+P): heard "Search commands, edit" (Narrator's, with the palette's name,
+  "Command palette", possibly before it as context: the palette is a dialog named by its title,
+  `CommandPaletteView.axaml:8-9`, read), then the entry highlighted as the palette opens, "Fetch all
+  remotes, Ctrl+Shift+F" (P3), after the box's focus speech; Down and Up: the highlighted entry's
+  label and, where it has one, its key, as its row shows them, at once (a disabled entry's reason
+  after them, which step 16 meets in none); after the typed letters and a pause of 300 ms, the new
+  highlighted entry once, after the last letter's echo (P2); after "zz", the box holding "fetzz",
+  "No matches" once, after the pause (P4). Not heard: every entry at once, an entry's detail, an
+  entry or "No matches" between the typed letters, the same entry twice while the letters keep it
+  highlighted, "No matches" twice, a word for "disabled".
+- **Step 18** (Ctrl+Tab from the search box to the stopped merge's tab): no status is heard at the
+  switch (on Windows; 15.3.2), the merge's tab having run no operation of the user's that ended
+  unheard; the search bar, the other tab's, hides with the focus, which `FocusAfterSwitch` gives to
+  the graph area, so the merge's entry row is heard by the focus, not selected (15.2.5, R2, D481).
+- **Step 20** (the second start, the stand-in `none`): heard "VisualCommit, window" and the focused
+  tab's button (Narrator's), then `VisualCommit needs Git` and its body, each once, in that order,
+  after the window's own words (the held texts go out after the activation has given the focus
+  back, 15.1.3). Not heard: either twice.
+- **Step 21** (Check again): possibly the screen's name, `VisualCommit needs Git`, as Narrator's
+  context reading when Tab enters the screen (the screen is a group named by its title,
+  `GitSetupView.axaml:8-11`; whether Narrator reads a Custom element as context is unknown), then
+  "Check again, button" (with the title as its description only with Narrator's advanced detail
+  on); no `Checking…`; the search ends on the same state, so no title is announced; the focus back
+  on "Check again, button". A search that ends on another state would also give that state's title,
+  once.
+- **Step 21a** (Choose, `whoami.exe`): Windows' Open dialog as Narrator reads it; possibly
+  "VisualCommit, window" as the dialog closes and the window is active again; possibly
+  `Checking…`; "Choose git.exe…, button" as the focus comes back, then the refusal `This Git did not
+  report its version. Git said: {first line}`, once, after the button (a second time only as the
+  button's description with advanced detail on).
+- **The notice** (not in the walk-through): after an unanswered try, "Try again, button", then `It
+  still did not answer.`, once; at a second unanswered try "Try again, button" alone, by its focus,
+  the status not having changed (a limit, 15.3.8).
+- **Part U's scripted checks** (proof's method 4, with a recorder, 15.4.8): the status bar's fetch
+  gives exactly S1's and S4's requests; the palette's opening gives P3's request, its Down P1's with
+  the entry's label and key, its typed word P2's and `zz` P4's, "No matches"; each request's
+  activity and processing as 15.1.4's table.
+
+#### 15.3.8 Risks and what is not proven
+
+- What Narrator says with a notification, and in what order against its focus speech; whether a
+  MostRecent notification takes the place of unsaid All ones of its activity (G1's title and body
+  before G2); whether NVDA and JAWS speak these notifications. The lead's Narrator pass and the
+  owner's listen, with the speech recap, are the proof (15.6; ruling 117's limit 1).
+- **The sender is a hidden, disabled child window of no size**, whose provider leaves every property
+  but its AutomationId and control type to the window's host provider, so that it reports
+  `IsOffscreen` true and `IsEnabled` false (inferred: the host provider of a hidden, disabled
+  window). The lead measured its delivery to a client registered on the desktop, not Narrator's
+  handling; whether UI Automation or Narrator filters a notification from a hidden child as
+  off screen or outside the control view is the prototype's open doubt (5) (`spike-announce.md`,
+  forTheLead), and Microsoft's example that Narrator spoke from was a hidden label, not a disabled
+  window (`found-narrator.md`). If the lead's pass or the owner's listen hears none of these texts
+  while the cold listener's (N)s arrive and the log has their "raised" lines, the next build is
+  known and none of it reopens the route, each a change of `SpeechProvider` or `SpeechWindow` alone,
+  in this order: (1) the provider answers `IsControlElement` true, `IsContentElement` true,
+  `IsOffscreen` false and `IsEnabled` true itself (the prototype's fallback (3), not measured); (2)
+  the sender `child-visible`, the same child with `WS_VISIBLE` at 0×0 (measured with the listener,
+  `announce-child-visible-run.txt`); (3) the sender `main`, a provider hosted by the main window's
+  own handle (measured, `announce-main-run.txt`). Each is tried by the lead's pass with the speech
+  recap before the owner's next listen.
+- One channel cuts both ways: a client that listens only to live regions and not to notifications
+  hears none of these texts on Windows 1709 and later. NVDA and JAWS handle notifications (believed,
+  not tried; `route-announce.md`).
+- A reader with advanced detail on hears G2's title, G3's refusal and N1's status twice, once as the
+  notification and once as the focused button's description (D463 (3)); with Narrator's setting off,
+  as on the owner's machine (`AutoreadAdvancedInfo=0`, `found-narrator.md`), once.
+- That ComWrappers and the COM generator work on Linux and macOS, where `SpeechProviderTests` runs,
+  is inferred; CI's first run shows it, and if they do not, the facts that need them are conditioned
+  on Windows with a stated reason (15.3.6; 15.7.2, item 16).
+- `UiaClientsAreListening`'s cost and answers are inferred, not measured.
+- With the status bar at MostRecent, a fast operation's start may be replaced by its result before
+  Narrator says it; the result names what ran, so nothing is lost, but the walk-through's step 14
+  allows for it.
+- A disabled palette entry without a reason (the toolbar's commands before the refs are read,
+  `ToolbarViewModel.cs:568`, read) is announced by its label and key alone: no word is added for
+  "disabled" (D482), so nothing then says why Enter does nothing there (15.3.3). The lead accepted
+  it as a limit on 2026-11-30, for plan.md's risks and the handoff; a disabled entry a user can meet
+  for longer than a start-up moment without a reason would reopen it (15.7.2, item 37).
+- **Two limits, accepted by the lead on 2026-11-30**, recorded beside ruling 117's, for plan.md's
+  risks and the handoff: palette entries with equal labels sound alike, the detail being left out of
+  the words (phase 6's "Create branch here…" items, `Phase6Expectations.K.CreateBranch`, read), as
+  their peers' names do today (15.4.12; 15.7.2, item 20); and at the single-instance notice an
+  unanswered try whose status does not change announces nothing: Try again gets the focus back and
+  is spoken by its focus, as Check again is after a search that ends on the same state, the status
+  being its help text, which Narrator reads by itself only with advanced detail on (15.3.2; 15.7.2,
+  item 7).
+
+### 15.4 proof: the cold listener in every pass, launch 13, the real window's graph focus, part U
+
+Package `proof` (15.5.5), the last of the four: started from the phase branch after rows' and
+speech's merges. Test code only: proof changes no file under `src/`. "(read)" marks a claim that
+rests on the code or a run.txt at the place given; "(inferred)" a conclusion, with what it rests
+on.
+
+#### 15.4.1 What it delivers, and what it leaves
+
+Delivers, against D474 (3):
+- **The cold listener in every real-window pass.** `Phase8aColdListener`'s opt-in goes, and the
+  class runs whenever `tests/VisualCommit.RealWindowTests` runs whole. After the fix it no longer
+  accepts any of (F), (N) and (L) for a step: on Windows with the app's backend each step requires
+  one channel, the rows by (F) alone, what takes no focus by (N) alone, no (L) anywhere, and the
+  words, the activity and the processing of each (N) as 15.1.4 gives them. Its three facts stay,
+  rewritten so; six facts are new (15.4.4). Its warm controls become one-channel controls, and a
+  fallback fact with `VISUALCOMMIT_SPEECH=off` holds the polite live regions on Windows, and with
+  them the listener's own hearing of (L) in every pass.
+- **Launch 13 for the focus route.** `Check_U_graph_row_and_names` records the row's moves with the
+  listener's recorder and asserts one focus event per move onto `GraphSelectedRow`, the two runtime
+  ids by turns, UI Automation's focused element the row (ruling 35's old check inverted), one child
+  under the graph, and no live region; its names part is unchanged.
+- **The real window's "the focus is in the graph".** `RealApp.GraphHasKeyboardFocus()` keeps its
+  name and its ten callers and means R1's shape; `RealApp.GraphFocusNow()`,
+  `RealApp.WaitForGraphFocus` and `RealApp.DescribeGraphFocus()` are new (15.1.6's last paragraph);
+  every real-window place that reads the focused element against `GraphRows` is listed in 15.4.7
+  with what it becomes.
+- **Part U's announcements, scripted.** A new check U4 and its method 4 hold, with a recorder put in
+  as the window's backend, what the status bar, the palette and a row moved elsewhere announce.
+  Methods 1 and 2 are rows' (15.2.12; 15.5.1's second adjustment); proof adds to
+  `Phase8aExpectations.U` what method 4, launch 13 and the listener read, after rows' changes to it.
+- **The pin.** Nothing new: `AvaloniaPinTests` is the contract commit's (15.1.9); proof's facts name
+  it where their failure can mean Avalonia moved.
+
+Leaves alone: `Phase8aOrder`, `Phase8aOrderTests` and the 8a pass's other twelve launches; launch
+13's names part; every picture; `WaitForRuleTests`; the rules of the listener's own coldness (the
+calls of the class's head stay the only ones a cold part makes); `ColdHearing.Speaks` and its (F),
+(N), (L) classification, which stays route-agnostic, so that `base-run.txt` reads by the same rules
+as a run on the fix.
+
+#### 15.4.2 Contracts
+
+`Phase8aExpectations.U.cs` stays BCL-only (the real-window project links it, design 0.3). Its
+additions, beside rows' members:
+
+```csharp
+// The announcements (D474 (2); design 15.1.3, 15.1.4), as the report writes them; equal to
+// SpeechActivities' and SpeechProcessing's names (Phase8aExpectationTests.U).
+public static class Activities
+{
+    public const string OperationStatus = "VisualCommit.OperationStatus";
+    public const string GraphRow = "VisualCommit.GraphRow";
+    public const string Palette = "VisualCommit.Palette";
+    public const string GitSetup = "VisualCommit.GitSetup";
+    public const string GitSetupError = "VisualCommit.GitSetupError";
+    public const string InstanceNotice = "VisualCommit.InstanceNotice";
+}
+
+public static class Processings
+{
+    public const string ImportantMostRecent = "ImportantMostRecent";
+    public const string All = "All";
+    public const string MostRecent = "MostRecent";
+}
+
+// A key pressed in the palette and the entry it leaves highlighted, as phase 6's K10 lists it.
+public sealed record PaletteMove(string Key, string Label, string? KeyText);
+
+// The palette's spoken words: the label, then ", " and the key where it has one, then ", " and a
+// disabled entry's reason where it has one (15.1.4; CommandPaletteView.SpokenWords).
+public static string PaletteWords(string label, string? key, string? reason = null);
+
+// The empty palette on "ops" before any run (phase 6's K10, Phase6Expectations.K.OpsCommands), in
+// Windows' words: its highlighted entry as Ctrl+Shift+P opens it, then Down, Down, Up from it.
+public static PaletteMove PaletteOpening { get; }               // Ctrl+Shift+P, Fetch all remotes
+public static IReadOnlyList<PaletteMove> PaletteMoves { get; }  // Pull, Push, Pull
+public const string PaletteQuery = "fet";            // Fetch all remotes, then Fetch origin
+public const string PaletteNoMatchLetters = "zz";    // the box then holds "fetzz": no entry
+public const string PaletteNoMatches = "No matches"; // CommandPaletteViewModel.NoMatchesText
+public const string SpeechVariable = "VISUALCOMMIT_SPEECH";      // Speech.Variable
+public const string SpeechOff = "off";                           // Speech.Off
+```
+
+`RealApp.ColdListener` (`RealApp.ColdListener.cs`) gains:
+
+```csharp
+// A listener whose registrations are made before the app starts (its own UIA3Automation): focus
+// changes system-wide, LiveRegionChanged and Notification on the desktop's subtree. Until Attach,
+// every sender is read as another program's (its process id alone, with a notification's own
+// arguments); Attach names the app's process, decides FromApp for what came before, and registers
+// the window's record-only events.
+public static ColdListener BeforeLaunch();
+public void Attach(RealApp app);
+
+// For a focus event from the app: the sender's own help text too (D463 (3)'s outcomes, the row's
+// hint). ColdEvent gains HelpText.
+```
+
+and `RealApp` gains `PressInOneInput(VirtualKeyShort key, int times)` (one `SendInput` call of `2 ×
+times` key events, down and up by turns, only while the window is in front) and
+`LiveSettingOf(AutomationElement element)` (the raw read the listener's reader makes, through
+`GetCurrentPropertyValueEx`, in `ColdHearing.LiveSettingName`'s words), both in the same partial.
+
+`ColdHearing` gains, all pure:
+
+```csharp
+// What one step must give on Windows with the app's backend: the words, the one kind that carries
+// them, for (N) the activity and the processing, and for (F) whether the row is selected (false
+// for the graph's entry row, D481); for (L), in ColdRoute.LiveRegions alone, its sender's
+// automation id. Words null: the step must give no counted event with any of otherWords.
+public sealed record ColdExpectation(string? Words, ColdHeard Kind, string? ActivityId = null,
+    string? Processing = null, bool Selected = true, string? SenderId = null);
+
+// The route a launch has: Backend, the app's backend (every fact but the fallback's); LiveRegions,
+// no backend (VISUALCOMMIT_SPEECH=off), as on macOS and Linux (Fallback_live_regions).
+public enum ColdRoute { Backend, LiveRegions }
+
+// The one-channel rule: exactly one event of the expected kind with the words (for (F): from the
+// app, a ListItem GraphSelectedRow, IsSelected "true", or "false" where Selected is false, its
+// raw live setting "Off"; for (N): the
+// activity and processing given, and no focus event from the app within U.EventWait after it,
+// since a focus change after a notification is what a screen reader lets cut it); no other
+// counted event with those words or any of otherWords, of any kind; no (L) at all from the app.
+// In ColdRoute.LiveRegions, the rule's mode without the backend: an (L) stands where the backend
+// would raise an (N), exactly one from the app with the words, from SenderId, its raw live setting
+// "Polite"; an (F) as above but its raw live setting "Polite"; no (N) at all from the app; no
+// other counted event with those words or any of otherWords.
+// Each broken rule is one problem, in words.
+public static IReadOnlyList<string> OneChannelProblems(string label,
+    IReadOnlyList<ColdEvent> events, ColdExpectation expected,
+    IReadOnlyCollection<string> otherWords, ColdRoute route = ColdRoute.Backend);
+
+// The turns rule (D474 (1)): an (F) that follows another (F) with no focus event of the app's
+// between them comes from the other runtime id.
+public static IReadOnlyList<string> TurnsProblems(string label, IReadOnlyList<ColdEvent> events);
+
+// The log rule (D475; 15.1.8): the app's lines that start "speech: " and hold any of
+// the words.
+public static IReadOnlyList<string> WordsInLog(IEnumerable<string> logLines,
+    IEnumerable<string> words);
+
+// The class's facts in their order (Phase8aColdOrder's).
+public static IReadOnlyList<string> FactOrder { get; }
+```
+
+`ColdHearing.Verdict` keeps its signature; its words name the control "CONTROL (one channel)": held,
+"after {element} was read on purpose, {what} gave exactly one {kind} and no live region, and its
+live setting read Off"; failed, "a client that has read the element hears it twice, or not at all";
+not run, as today. A cold part that failed beside a control that held still says the failure is the
+app's.
+
+`ColdHearing.IsStep2GraphFocus` (`ColdHearing.cs:250-256`, read: a focus event onto `GraphRows`
+from a List named `Commit graph`) goes with the walk's step 2 as it was: since D481 the graph with
+rows and nothing selected gives the focus to its entry row, so step 2 is a one-channel step,
+`ColdExpectation("Working changes", ColdHeard.Focus, Selected: false)` (15.4.4).
+
+#### 15.4.3 The listener after the fix: what a pass is, and why coldness still matters
+
+The class runs in every real-window pass, its own class beside the 8a pass, ordered by its own
+`Phase8aColdOrder` (`ITestCaseOrderer`, the facts of 15.4.4 in that table's order), held by
+`ColdListenerRuleTests` as `Phase8aOrderTests` holds `Phase8aOrder` (the order names exactly the
+class's `[Fact]`s, each once). The runs of 2026-11-29 took the facts in two different orders (read:
+`base-run.txt` began with `Cold_status_bar`, `announce-child-run.txt` with `Cold_rows`); a fixed
+order makes two run.txt files comparable line by line. `Phase8aOrder` and `Phase8aOrderTests` are
+untouched: they name the 8a pass's thirteen facts, and the listener is not among them.
+
+The opt-in variable goes and is not inverted. A gate check that skips unless a variable is set can
+pass a gate unrun, and one that runs unless a variable is set can be switched off for a gate by the
+same mistake; the pass has no such switch for any other check (the performance series'
+`VISUALCOMMIT_PERF_RUNS` is no gate check, D457). The lazy fixture (`Phase8aColdRun`) stays: it
+costs nothing and keeps a class run alone with `--filter-method` from emptying the folder before its
+first fact (its comment loses the skip). Read: `Phase8aColdListener.cs:653-655`,
+`ColdHearing.cs:130-159`, `Phase8aColdRun` at `:80-94`.
+
+What a pass on the fix means (inferred, from the bridge's code as `found-bridge.md` and
+`found-later-steps.md` read it): an (F) is raised by the window's peer's `FocusChanged` through
+`RootAutomationNode.OnRootFocusChanged`, which makes the focused element's node itself, and an (N)
+is raised by the app's own provider; neither depends on a node a client made, and no client on the
+desktop can make either appear for an element the app did not focus or a text it did not announce.
+So a pass on the fix needs no base build's failure beside it in the same session, which the class's
+head asked of a pass on a prototype. What a warm client could change is (L), and after the fix every
+fact but the fallback fact requires no (L): a warm desktop makes that rule stricter, not looser. The
+refusal beside a running Narrator, Magnifier, Inspect or the other `WarmClientNames` stays: a screen
+reader running beside the pass would speak through the speakers and can take keys, and the pass is
+measured as the 2026-11-29 runs were. `base-run.txt` (outside the repository,
+`D:/Projects/Personal/phase8-work/gate/narrator/runs/`) stays the proof that the listener's rules
+fail on `750eb33`'s code and hear a warm live region; the report quotes its verdicts, the handoff
+names where it is kept, and it is not copied into the repository (its lines hold the owner's
+temporary folder's path, read: `Cold_status_bar: the copy's remotes: origin C:\Users\…`).
+
+Before its first fact the class checks Windows 10 1709 or later
+(`OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)`) and fails, not skips, with "the
+notifications of D474 (2) need Windows 10 1709 or later"; the laptop runs 26300 (read: run.txt's
+`Windows: Microsoft Windows 10.0.26300`).
+
+Every fact also reads the app's log (cold: a file) at its end: run.txt gets its lines that start
+`speech: `, and `ColdHearing.WordsInLog` with every word the fact expected must find none (D475's
+rule: no announced word in the log). The app's log is written from Debug up by default
+(`FileAppLog.cs:32`, read; that `AppSession` passes no other level is inferred), so the raised lines
+(15.1.8) are there too, and run.txt shows for each (N) whether its activity's "raised" line came: an
+(N) missing beside a "raised" line is "raised, not delivered", one missing with "not raised, the
+window is not in front" or "held" is the foreground rule's, which tells a failure's cause without a
+second run.
+
+#### 15.4.4 The facts
+
+Each fact is a fresh process, as today; every key goes through `Keys`, `KeysOn` or `TypeKeys` (D444;
+never F1, Enter or Space but onto the element named); every wait counts from the key; each step's
+events are noted with `ColdHearing.Describe`, as today. "One channel" below is `OneChannelProblems`
+with the expectation given. Times are estimates from the 2026-11-29 runs (read: `Cold_rows` 44.7 s
+on the focus prototype, `Cold_row_elsewhere` 10.7 s and `Cold_status_bar` 8.4 s on the notification
+prototype) and the waits added (inferred).
+
+| # | Fact | Holds | Cold | Time |
+|---|---|---|---|---|
+| 1 | `Cold_rows` | U1, U4: steps 1 to 9 and 12 of the walk-through, then two and five Downs in one input (R3) | yes | 70 s |
+| 2 | `Cold_tab_switch` | U1: R4, a switch of tabs with the focus in the graph and elsewhere | yes | 35 s |
+| 3 | `Cold_row_elsewhere` | U4: the search's Enter, F3 and Shift+F3 (step 15) | yes | 14 s |
+| 4 | `Cold_ref_click` | U4: a branch clicked in the left panel by the real mouse (step 10) | no: the row is found through UI Automation | 14 s |
+| 5 | `Cold_status_bar` | U4: a fetch's start and result (step 14) | yes | 10 s |
+| 6 | `Cold_palette` | U4: the palette's highlight as it opens, by Down and Up and by typing, and "No matches" (step 16) | yes | 16 s |
+| 7 | `Cold_first_run` | U4: the first-run screen's title and body at start on two restored tabs, Check again, Choose refused (steps 20 to 21a) | the start and Check again: yes; Choose: the Open dialog is found through UI Automation | 32 s |
+| 8 | `Cold_notice_status` | U4: the single-instance notice's status after an unanswered try | yes | 16 s |
+| 9 | `Fallback_live_regions` | U1, U4 without the backend (`VISUALCOMMIT_SPEECH=off`; the one-channel rule's `ColdRoute.LiveRegions`): the live regions as on macOS and Linux, and the listener's hearing of (L) | no: warm by design | 22 s |
+
+About 3 min 50 s with the class's build up to date (inferred from the column); it joins the pass's
+40 min 56 s of 2026-11-27.
+
+**1. `Cold_rows`.** `RealApp.ColdListener.BeforeLaunch()` first (fact 7's), then as today up to step
+8: one tab on "ops" with README.md changed, `Attach`, the pointer on the title bar,
+`EnsureForeground`. Then:
+- Step 1: from the start to the first key, no (N) and no (L) from the app (nothing is announced at a
+  start with git, no row being selected and no operation run; the entry row comes with the focus
+  outside the graph, in silence, R8).
+- Step 2: F6 until a focus event from the app names `GraphSelectedRow` (at most `MostF6` presses, as
+  today): no row is selected at the start, so the graph exposes its entry row, the working-changes
+  row (D481; R1). One channel `ColdExpectation("Working changes", ColdHeard.Focus, Selected:
+  false)`: the (F) a ListItem `GraphSelectedRow`, `IsSelected` false, its name `Working changes`,
+  its help text empty, its raw live setting `Off`; UI Automation's focused element
+  `GraphSelectedRow` after it, of the (F)'s runtime id; no focus event from the app onto `GraphRows`
+  and no counted event with any other row's words. This part fails on the old code and on the focus
+  prototype alike (`base-run.txt` and `focus-run.txt`, step 2: one focus event onto `GraphRows`
+  "Commit graph" in both, the state in which the owner heard "No item in view", 15.7.2 item 28).
+- Steps 3 to 8 (`Steps3To8`, unchanged): each move that lands on a new row is one channel with
+  `(row's words, Focus)`, the other rows' words as `otherWords`; the first, Down from step 2's entry
+  row, selects that same row and is one channel `("Working changes", Focus)`, selected, from the
+  other runtime id than step 2's (F) (`Steps3To8` already counts it as a move onto display row 0,
+  from −1, `ColdHearing.cs:297-320`, read); UI Automation's focused element after it
+  `GraphSelectedRow`, its runtime id the (F)'s (read by `FocusedId()` and its own runtime id,
+  cold); and `TurnsProblems` over step 2's and the walk's events. The (F)'s own help text, read by
+  the listener's reader at the event as it reads the name (`ColdEvent.HelpText`, cold), is the row's
+  hint where the walk-through reads it on Narrator+0: `Commit 88d6b91` at step 4's HEAD row and
+  `Commit dff8fbf, 3 commits selected` at step 6's Alpha one. PageDown on the last row:
+  `(null, Focus)` with every row's words, a wait of `U.EventWait`.
+- Step 9, from the working-changes row where step 8 ends: Shift+F10: a focus event from the app onto
+  the menu's first item, `Stage all`, and no counted event with a row's words; Esc: one channel
+  `("Working changes", Focus)`, the menu's return onto the row's list item, and no focus event onto
+  `GraphRows` between the two.
+- Step 12: Down to the stash's row (one channel, as step 3's second move); F6 to the right panel
+  (the stash's details, the first stop's focus event noted); Ctrl+Shift+M: a focus event from the
+  app onto `CommitSummary`, then one channel `("Working changes", Notification, Activities.GraphRow,
+  Processings.MostRecent)` after it (the command selects the working-changes row while the focus is
+  outside the graph, R8), and no focus event onto `GraphSelectedRow`. Then Shift+F6 back into the
+  graph area: one channel `("Working changes", Focus)`, the row the command selected.
+- R3, two keys: from the working-changes row where step 12 ends, `PressInOneInput(DOWN, 2)`: within
+  `U.EventWait` exactly two (F), in order, the stash's words then "Conflicting change"'s, by turns,
+  no (N) or (L), the focus on the row "Conflicting change". This is D478's claim, that
+  each key press that lands on a new row is one focus change before the next key is handled (R3's
+  inference about Windows' order of posted and input messages); a failure here is a finding against
+  R3's priority, not a flaky step.
+- R3, five keys: `PressInOneInput(DOWN, 5)`, from "Conflicting change" (display row 2): the (F)s in
+  row order, none twice, by turns, the last "Add core"'s words (display row 7), the row the
+  selection rests on, and the focus there; their count is recorded (five by R3) and judged only by
+  the rule that the row the selection rests on is the last one spoken (the lead, 2026-11-30; 15.7.2
+  item 19). Key repeat itself cannot be made by `SendInput` (the keyboard makes it), so this stands
+  for it.
+- The control: `GraphRows` found and its first child read on purpose (`WarmTheRow`); that child's
+  raw live setting `Off` (`LiveSettingOf`); Up: one channel with `("Alpha one"'s words, Focus)`.
+  That read makes the cursor's node, which on the old code made the live region speak
+  (`base-run.txt`); here it must add nothing (15.1.5).
+
+**2. `Cold_tab_switch`.** Two tabs, A and B, each on its own copy of "ops" with README.md changed, A
+active (R4's hard case: the scenario's SHAs are pinned, so "Main work" is `88d6b91` in both, and
+both working-changes rows have the one key of a working-changes row; inferred from `ScenarioTests`
+and the row's key, 15.1.2). Before any key, B's history loaded and its working tree read, by the
+app's log alone, as each fact waits for its tab (`Opened`, `Phase8aColdListener.cs:1003-1016`,
+read): B, the tab not shown, loads after A, at most 5 s after it (the restored tabs' wait,
+`ShellDriver.cs:159-160`, read; the same session code, inferred), and a switch to a B with no row
+yet would give two focus events by R1 and R4, onto `GraphRows` and then onto the row. The pointer
+on the title bar, the listener, `EnsureForeground`. Then:
+1. F6 until the graph's row has the focus, as fact 1's step 2: one channel `("Working changes",
+   Focus)`, not selected, A's entry row. Ctrl+Tab to B and back to A before any Down: each one
+   channel `("Working changes", Focus)`, not selected, by turns (both entry rows have the one key of
+   a working-changes row not selected, so only the generation moves the focus, 15.2.4 step 2). Down:
+   one channel `("Working changes", Focus)`, selected, by turns.
+2. Ctrl+Tab to B, which has no row selected: one channel `("Working changes", Focus)`, not selected,
+   B's entry row, from the other runtime id than step 1's last (F) (R4: with the focus in the graph
+   a switch moves the focus to the other cursor whenever the new tab has rows, selected or not); no
+   focus event from the app onto `GraphRows`. Down: one channel `("Working changes", Focus)`,
+   selected, by turns.
+3. Ctrl+Tab to A, whose exposed row has B's key (both working-changes rows selected): one channel
+   `("Working changes", Focus)`, from the other runtime id than step 2's last (F) (R4: the focus
+   moves to the other cursor even when the key is the same). Ctrl+Tab to B: the same.
+4. In B, Down four times to "Main work" (each one channel); Ctrl+Tab to A, Down four times to "Main
+   work" (each one channel); Ctrl+Tab to B: one channel `("Main work"'s words, Focus)`, by turns
+   (the same SHA in two clones).
+5. Shift+F6 to the left panel's first section (`Local branches`, a focus event onto `Section`, the
+   keyboard pass's `TabSwitch` rule). Ctrl+Tab to A: the focus on A's first section (its focus
+   event), and within `U.EventWait` no counted event with any row's words and no (N) of
+   `OperationStatus` (D476: nothing at a switch of tabs but what was never heard, and
+   neither tab ran an operation; "Main work" is exposed in A, but the focus is not in the graph).
+- `TurnsProblems` over the fact's events. The control: `GraphRows`' first child read on purpose, its
+  raw live setting `Off`; F6 into the graph area (A's "Main work" exposed): one channel `("Main
+  work"'s words, Focus)`, and Ctrl+Tab to B: the same, by turns.
+
+**3. `Cold_row_elsewhere`.** As today up to the Enter (Ctrl+F waited for through the focused element
+alone, `alpha` typed, no counted event). Then Enter, F3 and Shift+F3, each through `KeysOn` onto
+`SearchBox`: one channel `(words, Notification, Activities.GraphRow, Processings.MostRecent)` with
+"Alpha two", "Alpha one", "Alpha two" in turn; no focus event onto `GraphSelectedRow` (today's
+`FocusOntoRow`); the focus still `SearchBox`. The control: `GraphRows`' first child read on purpose,
+its raw live setting `Off`; F3: one channel with "Alpha one"'s words, no (L).
+
+**4. `Cold_ref_click`.** One tab on "ops" with README.md changed; the listener; `EnsureForeground`,
+so that no click is the window's activation (15.2.9); the left panel's
+rows `Local branches › main`, `› feature` and, once open, `› feature › alpha`, each found by
+`RealApp.RefRow` (a search of the window through UI Automation, which may make any node, the
+cursor's among them: this fact is not cold, and the (N) route does not need it to be; what it holds
+is the channel beside a moving focus). Then real clicks: `main`: one channel `("Main work"'s words,
+Notification, GraphRow, MostRecent)`, the focus event onto `RefItem` "main" first (its time before
+the (N)'s, recorded), no focus event onto the row; `feature`: the folder opens, within `U.EventWait`
+no counted event with any row's words (the selection did not change); `alpha`: one channel with
+"Alpha two"'s words. The control is the fact itself: after the search's reads the cursor is likely
+warm (inferred: `ShownElements` walks the window), so its raw live setting is read and must be
+`Off`, and a click on `main` again is one channel.
+
+**5. `Cold_status_bar`.** As today (a real Ctrl+Shift+F, the end waited for in the log). The start
+and the result: each one channel `(text, Notification, Activities.OperationStatus,
+Processings.MostRecent)`, the start's (N) before the result's; no (N) of another activity. The
+processing is a hint to the client, which raises both, so the listener counts both. The control:
+`OperationStatus` found on purpose, its raw live setting `Off`; a second fetch: the same two, each
+one channel. The listener cannot stage what the status bar must not announce (an auto-fetch, git's
+percentages, ssh's notice, a dashboard's run): speech's `StatusBarSpeechTests` hold it.
+
+**6. `Cold_palette`.** One tab on "ops"; the listener; `EnsureForeground`. Ctrl+Shift+P, waited for
+until the focused element is `CommandPaletteBox`: one channel `(PaletteWords(U.PaletteOpening.Label,
+U.PaletteOpening.KeyText), Notification, Palette, MostRecent)`, "Fetch all remotes, Ctrl+Shift+F",
+after the focus event onto `CommandPaletteBox` (P3 is asked once the box has the focus, 15.3.3),
+with no focus event from the app within `U.EventWait` after it. Then Down, Down, Up
+(`U.PaletteMoves`): each one channel `(PaletteWords(label, key), Notification, Palette,
+ImportantMostRecent)`, "Pull, Ctrl+Shift+L", "Push, Ctrl+Shift+K", "Pull, Ctrl+Shift+L"; the focus
+stays on the box, no focus event onto a palette row (they take none, phase 6's 5.8). Then `fet`
+typed (`U.PaletteQuery`): within `TypedWait`, the palette's `TypingPause` and `U.EventWait` after
+the last letter, exactly one (N) of `Palette`, `MostRecent`, "Fetch all remotes, Ctrl+Shift+F", the
+first of the two entries `fet` lists (P2 asks once the typing has paused, 15.3.3), and none before
+the last letter. Then `zz` typed (`U.PaletteNoMatchLetters`; the box holds `fetzz`, which lists
+nothing): within the same wait after the last letter, exactly one (N) of `Palette`, `MostRecent`,
+`U.PaletteNoMatches`, "No matches" (P4), and none before the last letter. Esc, waited for until the
+palette has gone (through the focused element). The control: Ctrl+Shift+P again, the opening's one
+channel as before; `CommandPaletteList` found on purpose and its first item read; Down: one channel
+with "Pull, Ctrl+Shift+L" (the palette has no live region, 15.1.5, so this holds that a read adds no
+second channel). The words come from phase 6's report (`Phase6Expectations.K.OpsCommands`, linked),
+not from the app; `TypingPause` is the app's (`CommandPaletteView.TypingPause`, 15.3.3).
+
+**7. `Cold_first_run`.** `RealApp.ColdListener.BeforeLaunch()` first; then part F's launch 7's start
+with the walk-through's step 20 session, two restored tabs, each on a copy of "ops" (read: launch 7
+starts `Launch(data, OneTab(repo.Path), RealApp.StandInEnvironment(F.MissingLaunchStandIn))`, the
+stand-in `none`; here the session holds two tabs, as `Cold_tab_switch` makes its two, and both come
+back as `New tab` on the first-run screen), `Attach`; the pointer on the title bar;
+`EnsureForeground`, noted with whether a click was needed. Then:
+- At start, before any key, within `LoadTimeout` of the start: one channel `(F.MissingTitle,
+  Notification, Activities.GitSetup, Processings.All)` and one `(F.MissingBodyWindows, …)`, the
+  title's (N) before the body's, each once although two tabs show the screen; after the body's (N)
+  no focus event from the app within `U.EventWait` (the one-channel rule's, 15.4.2), so that the
+  start's own focus events, the window's and the active tab's, came before them; when the window
+  came to the front only by the click, both after the click and after the activation's focus event
+  (the hold of 15.1.4's foreground rule, released after the focus is given back, 15.1.3).
+- Tab until the focused element is `F.CheckAgainId` (at most twelve presses; each press's focus
+  event noted); its focus event's help text the title (D463 (3)). `KeysOn` Enter: within the
+  search's time (`LoadTimeout`), no counted event with `Checking…` (the button's text, never
+  announced), no (N) of `GitSetup` (the state did not change, D476), and a focus event
+  onto `F.CheckAgainId` after the search, its help text the title.
+- Shift+Tab until the focused element is `F.ChooseId`; `KeysOn` Enter; Windows' Open dialog answered
+  with `C:\Windows\System32\whoami.exe` by `ChooseFileInDialogGuarded(F.NativePickerTitle, …)`
+  (read: `RealApp.Phase8a.cs:291`; it finds the dialog and its box through UI Automation, a tree
+  outside Avalonia's, and confirms it only while the dialog is in front). Within `U.EventWait` of
+  the dialog's close: a focus event onto `F.ChooseId`, its help text the refusal, and one or two (N)
+  of `GitSetupError`, each `MostRecent`, a `Checking…` allowed before the focus event, the last (N)
+  after the focus event, starting with `F.ChooseNoVersionFormat`'s text before `{0}` and longer than
+  it, with no focus event from the app within `U.EventWait` after it; no (L). (The order is the
+  design's: the focus comes back at `Loaded` when Choose's run ends, `FocusReturn.cs:42-49`, read,
+  and the refusal's turn is said at `Background`, so Narrator speaks the button and then the
+  refusal, and no focus speech cuts it, 15.3.3.)
+  (The first line whoami prints is not typed in the test: the control compares the element's own
+  text.) run.txt notes whether the app's log holds a "held" line for `GitSetupError` (the refusal
+  met the foreground rule, 15.1.4).
+- The control: `GitSetupTitle` and `GitSetupError` found on purpose: their raw live settings `Off`,
+  `GitSetupError`'s name the last (N)'s display string; Choose and whoami.exe again: the same (N)s,
+  each one channel. Confirming the Open dialog adds whoami.exe to the user's recent lists of the
+  common file dialog, as part F's F4 does with git (read: `Phase8aRealWindowPass.F.cs:146`).
+- What it cannot stage: the title after a search that ends on another state. The stand-in's answer
+  is fixed for the app's life (its variables are the app's environment at its start, read:
+  `RealApp.StandInEnvironment`), so speech's `GitSetupSpeechTests` hold it with a fake probe.
+
+**8. `Cold_notice_status`.** The data folder's `instance.lock` held by the test with
+`FileShare.None` and no `instance.json`, as part I's launch 5 does it (read:
+`Phase8aRealWindowPass.I.cs:377`; the listener holds its own copy of those four lines, so part I's
+file is not touched); `BeforeLaunch()`; the start with no session, the process's main window the
+notice; `Attach`; before any key the notice in front with `InstanceNoticeTryAgain` focused, else one
+click on its title bar (as part I's launch 5). No (N) of `InstanceNotice` before the try (the status
+line is empty). `KeysOn` Enter onto Try again: within `I.StatusShowsWithin` a focus event onto
+`I.TryAgainId`, its help text `I.StillNoAnswer`, and after it one channel `(I.StillNoAnswer,
+Notification, Activities.InstanceNotice, Processings.MostRecent)`, with no focus event from the app
+within `U.EventWait` after the (N) (Try again gets the focus back at `Loaded`,
+`InstanceNoticeWindow.axaml.cs:67-76`, and the status's turn is said at `Background`, 15.3.3). The
+control: `InstanceNoticeStatus` found on purpose, its raw live setting `Off`; a second Enter: within
+`I.StatusShowsWithin` no (N) and no (L) of the status (its text does not change after the first
+unanswered try, read: `InstanceNoticeViewModel.ShowsStatus`), the focus back on Try again. The
+fact's end is its own: the verdict, then a real click on `I.CloseId`, exit code `I.ClosedExitCode`.
+
+**9. `Fallback_live_regions`.** The launch's environment `{ [U.SpeechVariable] = U.SpeechOff }`: no
+backend in any window, as on macOS and Linux (15.1.7). One tab on "ops" with README.md changed. The
+app's log holds `speech: VISUALCOMMIT_SPEECH=off: no notifications; the polite live regions speak.`
+(15.1.8). Each step is held by `OneChannelProblems` in `ColdRoute.LiveRegions`, the one-channel
+rule's mode without the backend (15.4.2): an (L) where the backend would raise an (N), the raw live
+settings `Polite`, and no (N) from the app at all. Warm by design: `OperationStatus` found on
+purpose, its raw live setting `Polite`; a real Ctrl+Shift+F: one channel `(the start's text,
+LiveRegion, SenderId: "OperationStatus")`, then one with the result's text. Ctrl+F, `alpha`, Enter
+(Alpha two); `GraphRows`' first child read on purpose, its raw live setting `Polite`; F3: one
+channel `("Alpha one"'s words, LiveRegion, SenderId: "GraphSelectedRow")`, and no focus event onto
+the row (R8 without the backend). Esc (the focus back in the graph, on the row): one channel
+`("Alpha one"'s words, Focus)`, its raw live setting `Polite`; Down: one channel `("Add core"'s
+words, Focus)` and no (L), although the cursor is warm and Polite (a move with the focus in the
+graph is a focus change alone, on every platform, 15.0). This fact is the listener's hearing of (L)
+in every pass, and the fallback's real delivery on Windows.
+
+#### 15.4.5 The warm controls' fate
+
+On the old code a control read the element on purpose and showed that the listener then hears (L),
+which made a cold failure the app's (`base-run.txt`: all three held). On the fix a read on purpose
+gives no (L) on Windows by design, so a control that waits for one would fail. Each becomes a
+one-channel control (15.4.4's last bullet of each fact): the same read on purpose, the element's
+raw live setting `Off`, the same move once more, exactly one event of the expected kind and no (L).
+That holds what the notification prototype's run showed broken (read: `announce-child-run.txt`, the
+warm controls `counted 2 (L, N)` and `counted 4 (L, N, L, N)`). The listener's hearing is then shown
+by the focus events that every fact's start gives on any route, onto `Local branches` and into the
+graph (onto `GraphRows` on the old code, onto the entry row's `GraphSelectedRow` since D481), by the
+cold parts themselves, and for (L) by fact 9.
+
+#### 15.4.6 Launch 13 (`Check_U_graph_row_and_names`)
+
+Its rows part changes; its names part, its scenario, its session and its close stay. In order:
+- The wait for the graph's rows below the banner, as today (a search: launch 13 is warm, and its
+  rows part does not depend on coldness). Then `app.ListenCold()`, the listener as launch 13's
+  recorder, which replaces `RecordSelectedRowEvents`: the same reader thread and the same
+  `ColdEvent`s, so the launch and the listener read events alike. The class keeps its name
+  (`RealApp.ColdListener`) for this warm use; renaming it would touch every listener line, and
+  launch 13's comment says so.
+- With the window already in front (`EnsureForeground`, so that the click is no activation, which
+  would give two focus events, 15.2.9), a real click on display row 1, "Ours edits":
+  `WaitForGraphFocus("the clicked row", StepTimeout, GraphFocus.Row)`, replacing
+  `WaitForFocusOn(U.GraphRowsId, StepTimeout)` (`:77`); exactly one focus event from the app since
+  the click, onto `GraphSelectedRow` with "Ours edits"'s words, and none onto `GraphRows` (D479: a
+  click from outside the graph gives the row the focus in one change). Nothing is selected before
+  the click, so the graph exposes its entry row, `Working changes, 1 conflict`, to which the active
+  cursor was keyed in silence while the focus was outside the graph (D481, R8); the press selects
+  before it focuses and the cursor is re-keyed at its focus (15.2.2, 15.2.3), so the one event
+  carries Ours edits' words, selected, and an event with the entry row's words before it would be a
+  finding against A3 or 15.2.3's order. Then `GraphRows`' children read once (`FindAllChildren`):
+  exactly one, `GraphSelectedRow`, UI Automation's focused element (compared by runtime id), its
+  name and help text "Ours edits"'s, its raw live setting `Off`.
+- Real Up, Down, Down (`U.MergeMoves`), one at a time: after each, within `U.EventWait`, one channel
+  `(the move's words, Focus)`; then the exposed row as today (`AssertExposedRow`: the graph's one
+  child named as the move's row, its help text the hint, ListItem, the Selection pattern that one
+  element, its height a display row's ± 1 inside `GraphRowsBounds()`), and `GraphRows` with exactly
+  one child; UI Automation's focused element `GraphSelectedRow`, the (F)'s runtime id (ruling 35's
+  old check at `:248`, "never the row", inverted: D474 (1)). `TurnsProblems` over the three moves.
+- run.txt: each move's events in `ColdHearing.Describe`'s words, as the listener writes them.
+- In the names part, after the real click on `ResolverCloseButton` and the wait until the resolver
+  has closed (the walk-through's step 19): within `U.EventWait`, exactly one focus event from the
+  app onto `GraphSelectedRow` with `Working changes, 1 conflict` (the working-changes row the names
+  part clicked before it opened the resolver), and none onto `GraphRows`: the focus given back to
+  the graph area lands on the row (A4). The names part is otherwise unchanged.
+- `WaitForLiveRegion` (`:181`) goes; `EventsSince`, `NoteEvents` and `Described` read `ColdEvent`s.
+
+#### 15.4.7 The real window's "the focus is in the graph"
+
+`RealApp.GraphFocus.cs` (new) gives 15.1.6's `GraphFocus` as UI Automation shows it. A look reads UI
+Automation's focused element and `GraphRows` with its children (`FindAllChildren`, a warm read):
+`Row` when the focused element is `GraphSelectedRow`, class `CommitGraphRow`, ListItem, and the one
+child of `GraphRows` (by runtime id), selected or the entry row; `Graph` when it is `GraphRows` and
+`GraphRows` has no child, which since D481 means a graph with no row at all; `WrongShape` when it is
+`GraphRows` with a child, or a `GraphSelectedRow` that is not `GraphRows`' one child; `Elsewhere`
+otherwise. A look that fails is "not yet" (D473's rule, `RealApp.Poll`); `WaitForGraphFocus(string
+what, TimeSpan timeout, GraphFocus? expected = null)` waits for `expected`, or for `Graph` or `Row`
+when it is null, and its time-out says `DescribeGraphFocus()`, which names the focused element,
+whether it is selected (its SelectionItem pattern's `IsSelected`, a warm read), the graph's children
+and the shape. The cold listener never calls them: they read below the graph. Every real-window
+place that reads the focused element against `GraphRows`, from a search of the worktree
+(`GraphRows`, `GraphHasKeyboardFocus`, `WaitForFocusOn(`, `WaitForFocusedElement(`,
+`HasFocusOnScreen(`, `FocusedId()` and `HasKeyboardFocus(` in
+`tests/VisualCommit.RealWindowTests/*.cs`, and the linked expectations' constants for `"GraphRows"`,
+of which only `U.GraphRowsId` and `G.GraphId` exist and only the first is read in the real window),
+with rows' search of the same project:
+
+| Place | Today | After the fix | A row selected there (read from the steps before it) |
+|---|---|---|---|
+| `RealApp.Phase5.cs:87` `GraphHasKeyboardFocus()` | `GraphRows`' own `HasKeyboardFocus` | `GraphFocusNow() is Graph or Row` | — |
+| `Phase5RealWindowPass.A.cs:463` | wait, after the search's Esc | unchanged call | no (`WaitForNothingSelected` follows): `Row`, the entry row, the working-changes row (the copy has `src/Reader.cs` changed and `scratch.txt` new, `:446, 451`), not selected (D481) |
+| `Phase5RealWindowPass.A.cs:502` | wait, after a click on the working-changes row | unchanged call | yes: `Row` |
+| `Phase5RealWindowPass.B.cs:124` | wait, after the blame's Show in graph | unchanged call | yes: `Row` |
+| `Phase5RealWindowPass.B.cs:280` | wait, after the reflog's Esc | unchanged call | yes: `Row` |
+| `Phase5RealWindowPass.F.cs:59` | wait, after the search's Esc | unchanged call | yes, the match: `Row` |
+| `Phase6RealWindowPass.K.cs:54` | wait, after a click on "Main work" | unchanged call | yes: `Row` |
+| `Phase6RealWindowPass.K.cs:154, 190, 199, 208` | waits after the palette and dialogs | unchanged calls | yes: `Row` |
+| `Phase6RealWindowPass.K.cs:224` | `WaitForFocusedElement("GraphRows", …)` after F6 (KD22), through `RealApp.Phase6.cs:198-216` | `WaitForGraphFocus("F6 into the graph area (KD22)", StepTimeout)` | as the tab left it |
+| `Phase8aRealWindowPass.U.cs:77` | `WaitForFocusOn(U.GraphRowsId, StepTimeout)` | `WaitForGraphFocus("the clicked row", StepTimeout, GraphFocus.Row)` (15.4.6) | yes |
+| `Phase8aRealWindowPass.U.cs:90` | `using (var events = app.RecordSelectedRowEvents())` | the listener's recorder (15.4.6) | yes |
+| `Phase8aRealWindowPass.U.cs:181-202` | `WaitForLiveRegion` and the move's reads | removed; one channel per move (15.4.6) | yes |
+| `Phase8aRealWindowPass.U.cs:229` | `FocusedId()` written into each move's note | kept; it now reads `GraphSelectedRow` | yes |
+| `Phase8aRealWindowPass.U.cs:248` | the focus `GraphRows`, "never the row" | the focus `GraphSelectedRow`, the (F)'s runtime id | yes |
+| `RealApp.Phase8a.cs:575, 741, 750` | `RecordSelectedRowEvents`, `RowEvent`, `SelectedRowEvents` | removed (the listener records) | — |
+| `RealApp.Phase6.cs:193` | the comment names `GraphRows` as a focused element | names `GraphSelectedRow` while the graph has a row, selected or the entry row | — |
+| `Phase8aRealWindowPass.U.cs:36-44` | the method's comment: the focused element `GraphRows` after the click, the first child read before `RecordSelectedRowEvents`, a LiveRegionChanged per move, the focus "still `GraphRows`, never the row (ruling 35)" | rewritten to 15.4.6: one focus event onto the row at the click and per move, by turns, the focus on `GraphSelectedRow`, no live region, the resolver's close onto the row | yes |
+| `Phase8aRealWindowPass.U.cs:207-209` | `AssertExposedRow`'s comment: "UI Automation's focused element `GraphRows`, never the row (ruling 35)" | the focused element `GraphSelectedRow`, of the last focus event's runtime id (ruling 35 as D474 changes it) | yes |
+
+Left as they are, since they read no focus: `RealApp.Phase5.cs:80-84` (`GraphRowsBounds`, the
+graph's own bounds), `Phase8aRealWindowPass.K.cs:281` (a count of shown graphs),
+`Phase8aRealWindowPass.U.cs:68` (the wait for the rows). Every other `HasKeyboardFocus(`,
+`HasFocusOnScreen(` and `WaitForFocusOn(` in the project names another element. The spike's builder
+expected these waits to fail whenever a row is exposed (read: `spike-focus-built.md`,
+`howTheLeadRunsIt`); no real-window test was run on the prototype.
+
+#### 15.4.8 Part U's scripted checks
+
+What each method asserts after the fix (the report's part U has the words):
+- **Method 1** (`Check_U1_graph_row_by_keys`, rows', 15.2.12): no recorder of announcements, so the
+  headless window has no backend, as on macOS and Linux; `RecordFocusEvents()` and both cursors'
+  Name changes from step 3. Each move: one focus event onto `GraphSelectedRow` with the table's name
+  and hint, the peer by turns; no Name change. Step 8: no focus event onto the row, one Name change
+  of the active cursor, its old value the working-changes row's words (D480). Its three pictures,
+  `u1a`, `u1b`, `u1c`.
+- **Method 2** (`Check_U1_U3_stopped_merge_rows_and_resolver`, rows'): the focus events recorded
+  before the click, which gives one focus event onto the row (D479); the three moves as method 1's;
+  U3's resolver as today. Its picture `u3a`.
+- **Method 3** (`Check_U2_U3_sweep_and_names_on_the_ops_tab`): unchanged; the sweep walks the active
+  cursor as a named list item (15.0). Its pictures `u2a`, `u3b`.
+- **Method 4** (`Check_U4_what_takes_no_focus_is_announced`, proof's, new): started with a
+  `RecordingSpeech` (8a's `OpenAsync` gains `ISpeechBackend? speech = null`, last, passed to
+  `ShellDriver.StartWithTabs`, a change proof makes in `Phase8aChecks.Support.cs`), so it holds
+  Windows' route; one start, no picture; the palette's opening, its three moves, its typed word and
+  "No matches", the search's Enter, F3 and Shift+F3 and its Esc, two branches clicked, a fetch, each
+  with the request the recorder holds (the report's U4). A disabled entry is left to
+  `PaletteSpeechTests` (8): on U4's "ops", README.md changed, the first disabled entry of the
+  palette's empty list is its seventh, `Undo` (`Undo, Ctrl+Z, Nothing to undo`; the order of
+  `AppCommands.RepositoryRows`, `AppCommands.Palette.cs:18-30`, and phase 6's K10 list,
+  `Phase6Expectations.K.OpsCommands`, read; `Stash changes…` enabled by the change, inferred), which
+  the walk-through's step 16, which U4 repeats, does not reach. About 25 s (inferred: part U's
+  methods take under 40 s each, the report's conventions).
+
+The six pictures stay the same files. The proof that no picture changes: the recorders take no
+part in layout or drawing, and `u1a` is still captured twice, before and after the peers and
+recorders are made, the same bytes; the frame of a focused cursor is the graph's (rows' F26 and F27,
+15.2.13); `u1a`, `u1b` and `u1c` show the graph framed with a row selected by the keys, the case the
+frame could change in; and after the default run on the fix every scripted picture is checked
+against the gate's list, `tr -d '\r' < docs/test-reports/phase-8a-pictures.sha256 | grep
+'/scripted/' | sha256sum -c --quiet`, each that differs compared with `scripts/compare-pictures.py`
+against the gate's references and explained as one of ruling 116's run-to-run kinds (15.6). Method
+4 takes none, and the listener none.
+
+#### 15.4.9 Tests
+
+Written first, against the merged rows and speech (9.4's rule):
+- `ColdListenerRuleTests` (no window; in every pass and alone with `--filter-class
+  "*ColdListenerRuleTests"`): `Only_the_value_1_turns_the_listener_on` goes, and
+  `Step_2_takes_only_a_focus_event_from_a_List_named_Commit_graph`
+  (`ColdListenerRuleTests.cs:182-193`, read: seven calls of `IsStep2GraphFocus`) goes with
+  `IsStep2GraphFocus`, step 2's entry row being held by the one-channel rule's `Selected: false`
+  cases below; new: the one-channel rule for each kind (an (F) alone passes, an (F) with an (L) of
+  the same words fails, an (F) whose live setting is `Polite` fails, an (F) not selected fails where
+  a selected row is expected and an (F) selected where the entry row is (`Selected` false, D481),
+  two (F)s fail, an (N) of another activity or processing fails, an (N) beside a focus event onto
+  the row fails where the focus must stay, an (N) followed within `U.EventWait` by a focus event of
+  the app's fails, one preceded by it passes); the rule's mode without the backend,
+  `ColdRoute.LiveRegions` (one (L) from `SenderId` with the words and the live setting `Polite`
+  passes; an (L) from another element, an (L) whose live setting is `Off`, two (L)s and an (N) from
+  the app of any words each fail; an (F) whose live setting is `Polite` passes, one whose live
+  setting is `Off` fails, and one beside an (L) of its words fails); the turns rule (by turns
+  passes, two (F)s from one runtime id with no focus event between fail, with a focus event onto
+  `GraphRows` between pass); the log rule; `PaletteWords`' use; the verdict's new words; `Describe`
+  with a focus sender's help text; the order names exactly the class's facts, each once (by
+  reflection, as `Phase8aOrderTests` does).
+- `Phase8aExpectationTests.U`: `Activities` equal `SpeechActivities`' constants; `Processings` equal
+  `SpeechProcessing`'s names, which FlaUI's `NotificationProcessing` shares (read:
+  `announce-child-run.txt`'s "processing ImportantMostRecent", "All", "MostRecent"); `PaletteWords`
+  of the opening's entry and the three moves' entries, and of a disabled entry with its reason
+  (`Undo`, `Ctrl+Z`, `Nothing to undo`), equal `CommandPaletteView.SpokenWords` of the same entries
+  (the join of 15.1.4); `PaletteOpening` and `PaletteMoves` equal
+  `Phase6Expectations.K.OpsCommands`' first three; `PaletteNoMatches` equals
+  `CommandPaletteViewModel.NoMatchesText`; the speech variable's constants equal `Speech.Variable`
+  and `Speech.Off`.
+- `Phase8aChecksU.Check_U4_what_takes_no_focus_is_announced` (the report's U4).
+- The listener's nine facts and launch 13: the lead's runs (15.5.5).
+
+Facts 6 and 9 read `Phase6Expectations.K.OpsCommands` and phase 3's `OperationTexts` through the
+linked files, as the listener reads part U's now; `OperationTexts` is the app's (read:
+`Phase8aColdListener.cs:226`), as today.
+
+#### 15.4.10 Visual checks, earlier pictures and earlier tests
+
+No visual check is new. U4's real-window column is the listener; no capture. The six part U pictures
+are the same files (15.4.8). No earlier picture changes. Earlier tests proof changes: the
+real-window places of 15.4.7, each through the helper, none weakened (the helper waits for the shape
+R1 names, with `WrongShape` in its message); launch 13's rows part; the listener's three facts and
+its rule tests. The expected results that change are in the report's "Changes to expected results",
+each with its reason.
+
+#### 15.4.11 Time, the pass, what cannot be done cold
+
+The pass gains about 3 min 50 s (15.4.4), the class's nine facts and the new rule tests, which the
+lead counts at the first run. The listener needs, beyond the pass's conditions: Windows 10 1709 or
+later, no screen reader or inspector running (it refuses), and the Open dialog's entry in the recent
+lists (fact 7). What no real-window fact can hold, and what holds it instead:
+- The foreground rule's drop and the hold's release with another program in front: the pass may not
+  bring another program forward (D444's spirit, 12.3.2); `RuledSpeechBackendTests`.
+- No client listening: the listener is a client; `RuledSpeechBackendTests`.
+- A title after a search that ends on another state: fact 7's last bullet; `GitSetupSpeechTests`.
+- ssh's notice, a dashboard's run and Cancel all, an auto-fetch, git's percentages:
+  `StatusBarSpeechTests`.
+- Key repeat itself: fact 1's five keys stand for it.
+- Narrator's words and its order of a notification against its focus speech: the lead's Narrator
+  pass and the owner's listen (15.6).
+- The walk-through's steps that the real window does not repeat, each with what holds it: step 10's
+  folder and branch rows, step 11's second F6 (`FileList`'s first row), step 13 (the activity log's
+  toggle) and step 17 (the settings' sections and About) are focus events onto ordinary controls,
+  no part of the route, of the kind Narrator spoke on 2026-11-29 (steps 1 and 2: "Repo ops button",
+  "Local branches button"), held headless by the keyboard pass and the sweep; step 18's switch to
+  the stopped merge's tab from the search box, whose bar hides with the focus, so that
+  `FocusAfterSwitch` gives the graph area the focus and the redirect lands it on the merge's entry
+  row (15.2.5), which the headless F18 and S5 to S7 hold and `Cold_tab_switch` holds with the focus
+  in the graph between two copies of "ops" (the update's part of the route is the same, R4); step
+  21's Tab onto Check again, which `Cold_first_run` makes. Covered: steps 1 to 9 and 12
+  (`Cold_rows`), 10 (`Cold_ref_click`), 11's first F6 (`Cold_tab_switch`'s control), 14
+  (`Cold_status_bar`), 15 (`Cold_row_elsewhere`), 16 (`Cold_palette`), 19 (launch 13), 20 to 21a
+  (`Cold_first_run`) and the notice (`Cold_notice_status`).
+
+#### 15.4.12 Risks, unverified
+
+- **R3's order** (fact 1's two keys) rests on an inference about Windows' message order; the fact is
+  its proof, and a failure there reopens R3's priority, not the fact.
+- **Fact 7's refusal and the foreground rule.** The refusal shows after the Open dialog closes and
+  the probe has run; if the window is not yet the foreground window then, the refusal is held
+  (15.1.4) and raised after the activation has given the focus back, and the fact sees it after the
+  activation's focus event, with the log's "held" line in run.txt. A refusal that never comes,
+  beside a "held" line, is a finding against the hold's release (`CameToFront`, which `Speech` posts
+  after `Window.Activated`, 15.1.3), which the fact exists to find (inferred risk).
+- **The palette's items that share a label.** 15.1.4 speaks the label and the key, not the detail
+  (read: `PaletteEntry`'s detail, e.g. phase 6's "Create branch here…" items,
+  `Phase6Expectations.K.CreateBranch`, whose labels are equal and whose details are the refs); such
+  items sound alike, as the item's peer's name does today (`found-later-steps.md` on the palette's
+  items). Accepted by the lead on 2026-11-30 as a limit, for plan.md's risks (15.3.8; 15.7.2, item
+  20).
+- **Fact 4 and fact 7's Choose are not cold**, by design (15.4.4); their (N)s do not depend on
+  nodes.
+- **The click from outside** (launch 13): one focus event by D479; two, the graph's then the row's,
+  would be a finding against 15.2.2's case A3 in the real window (the headless F11 holds A3 on the
+  headless platform's input).
+- **`HelpText` of a focus sender** is read as the sender's own property (cold); that Avalonia's
+  bridge answers it for a button's node without another element is inferred from the bridge's
+  property map (`found-bridge.md`).
+- **Narrator's position words.** If Narrator says "1 of 1" on the row, the walk-through records it
+  as the "N of M" limit (15.0), not as a fault; whether it does is the listen's.
+
+### 15.5 The work packages: their order, files and "done when"
+
+#### 15.5.1 The packages and their order
+
+| Package | Branch, worktree | Depends on | Owns |
+|---|---|---|---|
+| contract (the lead) | the phase branch, the main checkout | `wip/p8a-narrator` merged into the phase branch: the cold listener's commits and this design (15.7.2 item 12) | 15.1.9's list (15.5.2) |
+| rows | `wip/p8a-rows`, `C:/vc-wt/p8a-rows` | contract | the graph's files, `KeyRegions.cs`, `FocusReturn.cs`, `FocusReturn.Presses.cs`; every headless test of the old shape (15.2.11); part U's U1, methods 1 and 2 (15.2.12) (15.5.3) |
+| speech | `wip/p8a-speech`, `C:/vc-wt/p8a-speech` | contract | the Windows backend, the csproj, the status bar, the first-run screen, the notice, the palette's view; their tests (15.5.4) |
+| proof | `wip/p8a-proof`, `C:/vc-wt/p8a-proof` | rows and speech merged | the real-window project's files of 15.5.5; part U's method 4 and its expectations (15.5.5) |
+
+rows and speech are built at the same time and share no file; proof starts after both merges. Each
+package writes its tests first, against the contract commit (proof's against the merged rows and
+speech), and they fail there (9.4's rule), but those that hold behaviour the contract has already.
+The lead merges rows and speech one after the other, in either order, each after its classes and
+0.4's lagged list with 15.6's additions, and at each changes the guide's
+`keyboard-and-screen-readers.md` as 15.6 says: at rows' merge its statement 1 and statement 2's
+sentence on the focus in the graph, at speech's merge its statement 3, and statement 2's Windows
+sentence, which needs both, at whichever of the two merges comes second; then proof; then the whole
+default run (`bash scripts/heavy-run.sh`) before the gate, with no builder working (ruling 23).
+
+**Where two packages would meet, and how the contract commit removes it** (from the prototypes'
+diffs against `461515f` and the search of `8279eba`):
+- `CommitGraphControl.Automation.cs`: both prototypes changed it (the focus route's rewrite; the
+  notification route's post and its `SpeakExposedRow`). The graph's own announcement is rows' (R8),
+  through the contract's `Speech`, so speech adds no file of the graph.
+- `AppSession.cs`: the notification prototype added `Speech.Configure`; the contract makes it, and
+  the `speech` parameter, so neither package edits it.
+- The tests' helpers: both need recorders; the contract adds `ShellDriver.Phase8a.RowFocus.cs`,
+  `FocusEventRecorder` and `RecordingSpeech`; anything more goes in a new partial of each package's
+  (rows' `ShellDriver.Phase8a.RowFocus.Graph.cs` only if the contract commit has gone in without
+  15.1.6's static forms; speech's `ShellDriver.Phase8a.Speech.cs`).
+- `GitIsolation.cs`: the contract strips the variable.
+- `Phase8aExpectations.U.cs` and `Phase8aChecks.U.cs`: rows' first, proof's after rows' merge, never
+  at once. `Phase8aExpectations.U.cs` is compiled into the real-window project (its csproj links the
+  expectations), so rows changes no member that project reads (`GraphRowsId`, `SelectedRowId`,
+  `EventWait`, the rows' names and moves, `LaunchRowNames`, `GraphRowLaunch` and the rest it uses)
+  and adds what it needs beside them; proof changes those with launch 13.
+
+**Where the split differs from the lead's first expectation, and why** (confirmed by the lead on
+2026-11-30, 15.7.2 item 1):
+1. rows makes the graph's announcement of a move elsewhere (15.1.2, R8), not speech: the call lies
+   in the graph's update, whose files are rows'; with the seam and the recorder in the contract,
+   rows tests it alone.
+2. rows rewrites part U's U1, methods 1 and 2 (`Check_U1_graph_row_by_keys`,
+   `Check_U1_U3_stopped_merge_rows_and_resolver`): both assert a Name change per focused move and
+   one row peer (`Phase8aChecks.U.cs:406-458`), and fail as soon as rows lands (the prototype's
+   measurement, `spike-focus-built.md`, read: the time-out at `Phase8aChecks.U.cs:408`). Left to
+   proof, the phase branch would carry a failing class from rows' merge to proof's. proof adds part
+   U's method 4 (U4) and launch 13's.
+
+#### 15.5.2 contract
+
+Files: 15.1.9's list. **Done when:** 15.1.9's runs pass; CI green in its six jobs; nothing in any
+picture or test changed.
+
+#### 15.5.3 rows
+
+Product, in `src/VisualCommit.App/`:
+- `Controls/GraphRowCursor.cs`: the contract's class filled (15.2.1) and
+  `GraphRowCursorAutomationPeer` (15.2.6).
+- `Controls/CommitGraphControl.RowFocus.cs`: the contract's five members filled; the cursors'
+  fields, `OnGettingFocus` (15.2.2), `OnCursorFocused` (15.2.3), the row update (15.2.4),
+  `OnDataContextChanged` and the generation (15.2.5), the announcement elsewhere (15.2.7), the tab
+  stops (15.2.1) and the press's focus (15.2.2).
+- `Controls/CommitGraphControl.Automation.cs`: `OnLostFocus` (`:55-59`) goes; `OnGotFocus`
+  (`:44-53`) posts the row update only for the graph's own focus; `_automationUpdatePosted`,
+  `ScheduleAutomationUpdate`, `RunAutomationUpdate` (`:39-93`), `FocusArrived`, `_focusArrived`,
+  `_lastRaisedName`, `RaiseRowName` and `CommitGraphRowAutomationPeer` (`:216-391`) go; the graph's
+  peer lists and selects the active cursor's peer (15.2.6); the file's header comment says D474's
+  route instead of the live region's. `ExposedRow`, `ExposedRowName`, `ExposedRowHint`,
+  `ExposedRowBoundsInControl`, `BringExposedRowIntoView`, `SelectExposedRowAlone` and
+  `ExposedRowKey` become `internal`, for the cursor's peer in its own file (the app has no
+  `InternalsVisibleTo`, so no test reads them); `ExposedRowKey` gains `IsSelected`, `ExposedRow()`
+  gives the entry row while nothing is selected and the graph has a row, and `ExposedRowHint()`
+  gives the entry row's hint with the count 1 (15.1.2, the entry row; 15.2.1; D481).
+- `Controls/CommitGraphControl.cs`: the constructor (`:143-151`) adds the cursors; `ArrangeOverride`
+  (`:373-377`) arranges them; `OnPropertyChanged` (`:445-448`) and `OnDataChanged` (`:769-770`) post
+  the row update; `OnPointerPressed` (`:544-568`) and the pointer branch of `OnContextRequestedHere`
+  (`:500-509`) select before they focus (15.2.2, case A3).
+- `Views/KeyRegions.cs`: F6's success test (`:135`; 15.2.8, entry 0).
+- `Views/FocusReturn.cs` (`:214`) and `Views/FocusReturn.Presses.cs`: R7 (15.2.8, entry 3).
+
+Tests: new `tests/VisualCommit.App.Tests/GraphRowFocusTests.cs` and `GraphRowFocusShellTests.cs`;
+new facts in `tests/VisualCommit.VisualTests.Phase8a/KeyboardPassTests.AfterPress.Reading.cs`
+(15.2.10); the rewrites of 15.2.11; part U's U1 in `Phase8aChecks.U.cs`, `Phase8aExpectations.U.cs`
+(no member that the real-window project reads; 15.5.1's rule) and `Phase8aExpectationTests.U.cs`
+(15.2.12); a new partial `tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.RowFocus.Graph.cs`
+only if the contract commit has gone in without 15.1.6's static forms. Not rows':
+`Accessibility/**`, the status bar, the first-run screen, the notice and the palette (speech);
+`tests/VisualCommit.RealWindowTests` (proof; its sites are in 15.4.7).
+
+**Done when:**
+- `GraphRowFocusTests` (F1 to F40, F11b, F13b and F16b), `GraphRowFocusShellTests` (S1 to S15), K1
+  and K2 failed on the contract commit (but F25, F33, F34 and F35) and pass; among them the entry
+  row's facts of D481 (F5, F6, F9, F12, F16b, F19, F20, F37 to F40, S2, S14, S15).
+- Two runs on rows' own code with one part put back as the contract has it, each in the package's
+  worktree and undone after it, as the spike made its experiment (`spike-focus-built.md`,
+  EXPERIMENT): with `Views/KeyRegions.cs` at the contract's version, S1 and S2 fail; with
+  `Views/FocusReturn.cs` and `Views/FocusReturn.Presses.cs` at the contract's version, K1, K2 and
+  F36 fail. Each run's failing facts are written in the package's merge notes.
+- Every site of 15.2.11's App.Tests, phases 4 and 5 and 8a tables is rewritten as it says, through
+  the helpers, and passes, each class alone: the graph's automation and control tests,
+  `ActivityLogViewTests`, `CompareViewTests`, `GraphAreaHooksTests`, `SearchBarTests`,
+  `WindowKeysTests`, `KeyRouterTests`, `RepositoryMenusTests`, `DialogHostTests`,
+  `ShellDriverPhase5PagesTests`, phase 4's B and C checks, phase 5's A, B and F checks, the keyboard
+  pass whole (`--filter-class "*.KeyboardPassTests"`), 8a's parts K and U; and as they are:
+  `CommitKeyTests`, `RegionKeysTests`, `CommandPaletteViewTests`, `AutomationSweepTests`,
+  `WorkingChangesTests`, phase 6's K checks, `FirstRunFocusTests`, `AccessibleNameSweepTests`,
+  `OutcomeAtFocusTests`, `GraphRowSpeechTests` (the classes the prototype measured, by
+  `spike-focus-built.md`'s commands, among them).
+- 15.2.13's picture checks: the pictures of 8a's parts K and U, phase 6's K checks (`k12a` among
+  them, the graph framed by F6 with nothing selected, drawn since D481 for the entry row's cursor)
+  and the phase 4 and 5 checks named there are the files of
+  `docs/test-reports/phase-8a-pictures.sha256`, or differ only as the gate's inspection classed
+  differences from run to run (ruling 116's kinds: a caret, a fake's port, a temporary folder's
+  name, About's version line).
+- `grep` of the package's diff finds no `IsFocused` of the graph, no `[PrivateApi]`, no reflection
+  and no P/Invoke in `src/`, and no `.axaml` change.
+- No warning on Windows; `tests/VisualCommit.RealWindowTests` and `tests/VisualCommit.GuideShots`
+  build in Release; CI's macOS and Linux jobs build and pass the classes above (the route is the
+  same code on every platform).
+- The guide's `keyboard-and-screen-readers.md` stays true for the keys (the keys, F6, Tab's one stop
+  and "the new row is read" are unchanged; read): rows changes no page: the page is the lead's, who
+  changes at rows' merge its statement 1 and statement 2's sentence on the focus in the graph, and
+  statement 2's Windows sentence too when speech is merged first (15.6).
+
+#### 15.5.4 speech
+
+| File (`src/VisualCommit.App/`) | New or changed | What |
+|---|---|---|
+| `Accessibility/ISpeechRaiser.cs` | new, public | `ClientsAreListening`, `IsInFront`, `int Raise(SpeechRequest)`, `IDisposable` (15.3.4) |
+| `Accessibility/RuledSpeechBackend.cs` | new, public | the rules of 15.1.4 as 15.3.4 states them, over an `ISpeechRaiser`, and `IsBroken` |
+| `Accessibility/SpeechTurn.cs` | new, public | one element's requests, said once per dispatcher turn (15.3.3) |
+| `Accessibility/Win32/WindowsSpeech.cs` | the contract's file, its body | `TryMake`: the version, the handle, a `RuledSpeechBackend` over a `UiaSpeechRaiser` |
+| `Accessibility/Win32/UiaInterop.cs` | new, internal | the enums, the IID, `IRawElementProviderSimple`, `RawVariant`, the `LibraryImport`s |
+| `Accessibility/Win32/SpeechProvider.cs` | new, public | the provider (public for its tests, its interface implemented explicitly) |
+| `Accessibility/Win32/SpeechWindow.cs` | new, internal | the hidden child window, its class and its window procedure |
+| `Accessibility/Win32/UiaSpeechRaiser.cs` | new, internal | the raiser: the gate, the foreground, the window made at the first raise |
+| `VisualCommit.App.csproj` | changed | `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>`, nothing else (15.3.5) |
+| `ViewModels/Operations/IStatusBarOperation.cs` | changed | the event `AnnouncementRequested`, `UntoldNews` and `MarkTold` |
+| `ViewModels/Operations/OperationStatusViewModel.cs` | changed | raises it by 15.3.3's rule |
+| `ViewModels/Workspaces/DashboardBulkViewModel.cs` | changed | raises it by 15.3.3's rule |
+| `Controls/StatusText.cs` | changed | the property `Operation`, its turn |
+| `Views/Shell/StatusBarView.axaml` | changed | `Operation="{Binding ActiveTab.OperationStatus}"`; `acc:Speech.LiveText="True"` for `LiveSetting="Polite"` |
+| `Views/Commands/CommandPaletteView.axaml.cs` | changed | P1 to P4 of 15.1.4: the opening, the moves, the typed text after its pause (`TypingPause`) and "No matches"; `SpokenWords`, a disabled entry's reason among the words |
+| `Views/Shell/GitSetupView.axaml`, `.axaml.cs` | changed | `acc:Speech.LiveText="True"` twice; G1 to G3 |
+| `Views/InstanceNoticeWindow.axaml`, `.axaml.cs` | changed | `acc:Speech.LiveText="True"`; N1 |
+
+`StatusBarView.axaml.cs` does not change: the binding follows the active tab's operation. Tests, new
+(15.3.6): `tests/VisualCommit.App.Tests/RuledSpeechBackendTests.cs`, `SpeechProviderTests.cs`,
+`SpeechTurnTests.cs`, `StatusSpeechViewModelTests.cs`, `StatusBarSpeechTests.cs`,
+`PaletteSpeechTests.cs`; in 8a's project `GitSetupSpeechTests.cs` and
+`InstanceNoticeSpeechTests.cs`, and `InstanceNoticeHost.cs` changed (an optional recorder given to
+`Show` before the window shows); a helper of its own in a new
+`tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.Speech.cs`. No page of the guide is
+speech's: the lead changes `keyboard-and-screen-readers.md`'s statement 3 at speech's merge, and
+statement 2's Windows sentence there too when rows is merged first (15.6).
+
+**Done when:**
+- Every class of 15.3.6 failed on the package's first commit and passes, each run alone, every fact
+  of them failing there but `SpeechProviderTests` 1, 4 and 6, its guards; the unchanged classes of
+  15.3.6 pass as they are (`StatusBarTests`, `DashboardBulkViewModelTests`,
+  `GitSetupShellTests`, `InstanceNoticeLiveRegionTests`, `OutcomeAtFocusTests`,
+  `CommandPaletteViewTests` and the rest it names, run with no backend).
+- The pictures of the classes whose views the package changes (`StatusBarTests`' and phase 3's
+  status bar pictures, phase 6's palette checks, 8a's parts F and I) are the files of
+  `docs/test-reports/phase-8a-pictures.sha256`, or differ only by ruling 116's kinds: the package
+  draws nothing new, and the headless window has no backend in the scripted walk-through, so its
+  views are those of today.
+- No warning on Windows; CI's six jobs build and pass the package, `RuledSpeechBackendTests` on
+  every job (no Windows call made off Windows), and `SpeechProviderTests` on every job where the
+  generated COM code runs: if CI's first run shows that it cannot run off Windows, the facts that
+  need it are conditioned on Windows with a stated reason
+  (`Assert.SkipUnless(OperatingSystem.IsWindows(), …)`), a test of code that exists for Windows
+  alone, and the lead records it (15.3.6; 15.7.2, item 16); a Release build of the app,
+  `tests/VisualCommit.RealWindowTests` and `tests/VisualCommit.GuideShots`.
+- `git grep` in `src/` finds no `DisableRuntimeMarshalling`, no `ComVariant`, no `[PrivateApi]`, no
+  `IEmbeddedRootProvider`, no `VISUALCOMMIT_SPEECH_SENDER`, and no `LiveSetting="Polite"`.
+- What only the real window shows of speech's work (the notifications' delivery from
+  `VisualCommitSpeech`) is proof's done-when (15.5.5), since speech is merged before proof starts.
+
+#### 15.5.5 proof
+
+All in `tests/` (proof's, after rows' and speech's merges):
+
+| File | Change |
+|---|---|
+| `VisualCommit.RealWindowTests/Phase8aColdListener.cs` | the opt-in removed; the three facts rewritten for one channel; six new facts; the controls; `Phase8aColdOrder`; the fixture's comment |
+| `VisualCommit.RealWindowTests/ColdHearing.cs` | `ListenerVariable`, `SkipReason`, `IsTurnedOn` and `IsStep2GraphFocus` removed; the one-channel rules (with `ColdExpectation.Selected` for the entry row, and `ColdRoute.LiveRegions`, the mode without the backend, with `ColdExpectation.SenderId`), the turns rule, the log rule, the order's names, the verdict's words (15.4.2) |
+| `VisualCommit.RealWindowTests/ColdListenerRuleTests.cs` | the opt-in's test removed, and `Step_2_takes_only_a_focus_event_from_a_List_named_Commit_graph` with `IsStep2GraphFocus` (step 2's entry row held by the one-channel rule's `Selected: false` cases); tests of every new rule and of the order |
+| `VisualCommit.RealWindowTests/RealApp.ColdListener.cs` | a listener registered before the app starts; a focus sender's help text read; two keys in one input; a raw live setting read |
+| `VisualCommit.RealWindowTests/Phase8aRealWindowPass.U.cs` | launch 13's row part (15.4.6) |
+| `VisualCommit.RealWindowTests/RealApp.Phase8a.cs` | `RecordSelectedRowEvents` (`:575`), `RowEvent` (`:741`) and `SelectedRowEvents` (`:750`) removed |
+| `VisualCommit.RealWindowTests/RealApp.Phase5.cs` | `GraphHasKeyboardFocus()` (`:87`) delegates to `GraphFocusNow()` |
+| `VisualCommit.RealWindowTests/RealApp.GraphFocus.cs` | new (15.1.6): `GraphFocusNow`, `WaitForGraphFocus`, `DescribeGraphFocus` |
+| `VisualCommit.RealWindowTests/Phase6RealWindowPass.K.cs` | `:224` |
+| `VisualCommit.RealWindowTests/RealApp.Phase6.cs` | `:193`, the comment of `FocusedAutomationId` |
+| `VisualCommit.VisualTests.Phase8a/Phase8aChecks.U.cs` | method 4 (U4) added, with its helpers; methods 1 to 3 as rows leaves them |
+| `VisualCommit.VisualTests.Phase8a/Phase8aChecks.Support.cs` | `OpenAsync` gains `ISpeechBackend? speech = null`, last, passed to `ShellDriver.StartWithTabs` (method 4) |
+| `VisualCommit.VisualTests.Phase8a/Phase8aExpectations.U.cs` | the activities, the processings, `PaletteMove`, the palette's words (`PaletteWords`, with a disabled entry's reason), its opening, moves, typed text and "No matches" (`PaletteOpening`, `PaletteMoves`, `PaletteQuery`, `PaletteNoMatchLetters`, `PaletteNoMatches`), the speech variable, the listener's and launch 13's expectations, added beside rows' members (15.4.2) |
+| `VisualCommit.VisualTests.Phase8a/Phase8aExpectationTests.U.cs` | the new constants against the app's |
+
+The callers of `GraphHasKeyboardFocus` keep their lines: `Phase5RealWindowPass.A.cs:463, 502`,
+`B.cs:124, 280`, `F.cs:59`, `Phase6RealWindowPass.K.cs:54, 154, 190, 199, 208`. `Phase8aOrder` and
+`Phase8aOrderTests` stay: the listener is a class of its own.
+
+**Done when:**
+- `ColdListenerRuleTests`, `Phase8aOrderTests` and `WaitForRuleTests` pass with no window; part U's
+  four methods and `Phase8aExpectationTests` pass, each class alone; the six pictures are the gate's
+  files; the real-window project builds in Release with no warning.
+- The lead's runs on the merged code, the owner told: `Phase8aColdListener` whole, every fact a
+  fresh process, all nine holding, its run.txt read and kept beside `base-run.txt`; phase 8a's
+  real-window part alone (`--filter-class "*Phase8aRealWindowPass"`), launch 13 holding; phase 5's
+  and phase 6's real-window parts that call the helper (`--filter-class "*Phase5RealWindowPass"` and
+  `"*Phase6RealWindowPass"`), holding.
+- In that run of `Phase8aColdListener`: the status bar's, the palette's, the first-run screen's and
+  the notice's notifications arrive from `VisualCommitSpeech` with 15.1.4's words, activity and
+  processing, each once (speech's work in the real window, moved here from speech's done-when).
+- That run of `Phase8aColdListener` and of launch 13 is the first of their two runs on their own
+  before the gate's counted round, the owner told (D477; 15.6); the second is made on the commit the
+  counted round runs on.
+- The listener's command row and the pass's count and time in CLAUDE.md are the lead's at the close
+  (15.6).
+
+### 15.6 What the gate needs after the build, and which docs change
+
+- **The passes.** D460: the gate's passes run again on the fix's commit. Both passes on one commit
+  on the Windows machine: the default run through `bash scripts/heavy-run.sh` and the real-window
+  pass, which now holds `Phase8aColdListener` (about 3 min 50 s more than 2026-11-27's 40 min 56 s,
+  15.4.4; inferred from the prototypes' runs); the list of pictures right after them; then the live
+  command on the counted round, its offline classes first (D335; the fix touches no hosting code).
+  D246's two runs of 8a's real-window checks and the live command's run before the pictures are made
+  once (CLAUDE.md, closing step 1) and are not repeated by D246's wording; but its reason,
+  real-window code that never ran before the gate, applies to `Phase8aColdListener`, a new class of
+  six new facts, one of which confirms Windows' Open dialog, the kind of step behind phase 6's
+  failed rounds that D246 cites, and to launch 13 as rewritten. So `Phase8aColdListener` and launch
+  13 run twice on their own before the counted round, the owner told (the lead's ruling of
+  2026-11-30; D477): the first is proof's done-when run (15.5.5), the second on the commit the
+  counted round will run on, about 4 minutes each with launch 13 (`--filter-class
+  "*Phase8aColdListener"`, then `--filter-method "*Check_U_graph_row_and_names"`). CI's six jobs
+  read on the Gate commit; the guide workflow, which watches the app's source, runs on the fix's
+  push and its `guide-site` is compared with run 46024262689's (the 84 pictures the same files).
+- **The pictures.** None is to change. The scripted pictures are checked against the gate's list, as
+  CLAUDE.md's "What to know" gives the check for a round, and each that differs is compared with
+  `scripts/compare-pictures.py` against the gate's references and explained as one of the run-to-run
+  kinds 13.1's ruling 116 names (About's version line names the new commit), or the package is not
+  done. The frame's proof is u1a, u1b and u1c (the graph framed by the keyboard with a row selected,
+  so drawn for a focused cursor), phase 6's k12a (framed by F6 with nothing selected, so drawn since
+  D481 for the entry row's cursor) and 8a's part K, with rows' F26 and F27 (15.2.13).
+  Every picture of both passes is inspected as D247 says. The cold listener takes no picture; its
+  run.txt (`artifacts/visual/phase-8a-cold/real-window/run.txt`) is read by the lead and kept beside
+  `base-run.txt`.
+- **The lagged list** (0.4) gains four classes on its App.Tests line, each as a `--filter-class`
+  argument: `*GraphRowFocusShellTests`, `*GraphAreaHooksTests`, `*DialogHostTests` and
+  `*StatusBarSpeechTests`, the classes of this package that start the app on real git and whose
+  focus or announcement follows a reload; 8a's project is in it whole already. It runs at rows',
+  speech's and proof's merges (the lead, 2026-11-30; 15.7.2 item 11).
+- **The docs that change with the build** (the lead's at the merges and the close):
+  - architecture.md: the graph's automation (the cursors, the redirect, the update, the children);
+    the announcement seam and its Windows backend; the live setting rule; `VISUALCOMMIT_SPEECH` in
+    the test switches; the cold listener in the real-window pass.
+  - The guide's `keyboard-and-screen-readers.md`, the lead's alone: no package edits it; each
+    statement goes in at the merge that makes it true (the lead, 2026-11-30; 15.7.2 item 39):
+    statement 1 at rows' merge; statement 2's first sentence, on the focus in the graph, at rows'
+    merge, and its Windows sentence ("also read when the selection moves while the focus is
+    elsewhere"), which rests on speech's backend, at speech's merge, or with the rest of statement 2
+    at rows' merge if speech merges first; statement 3 at speech's merge. The guide workflow then
+    checks it (its links only; no test reads these sentences: the guide's tests hold the pages and
+    anchors the app links to and the shortcuts page's tables). Its section "Screen readers" has
+    three statements the route makes untrue or incomplete, each checked against 15.1, the page's
+    statements being checked against the source (13.1's rulings 94 and 95): (1) "In the graph, the
+    selected row is read: its commit's summary, author, date and labels, such as `current branch
+    main`, and as its description the commit's short SHA." becomes "In the graph, the keyboard focus
+    rests on the selected row, which a screen reader reads as an item of the commit list: its
+    commit's summary, author, date and labels, such as `current branch main`, and as its description
+    the commit's short SHA, with the number of commits selected when there are several. When no row
+    is selected, the focus rests on the top row, which is not selected, and the first Down selects
+    it." (D481; what a screen reader says of a row that is not selected is Narrator's, 15.6 (e), so
+    the page names the state, not a word); (2) "When you move the selection, the new row is read."
+    becomes "When you move the selection with the keys, the focus moves to the new row and it is
+    read. On Windows the new row is also read when the selection moves while the focus is elsewhere,
+    such as after a click on a branch in the left panel or the search's Enter." (its sentence on
+    Windows rests on speech's backend, R8 through `Speech.Announce`, 15.2.7, which the phase branch
+    has once speech is merged; before that the row moved elsewhere raises only the polite live
+    region's Name change); (3) "The status bar's messages, such as an operation's result, are read
+    as they change." is untrue (only what the user started is announced, D463 (1), D476) and becomes
+    "On Windows (Windows 10 version 1709 and later), VisualCommit also announces what takes no
+    focus: the start and the result of an operation you start, such as a fetch, from the status bar,
+    but not its progress or a fetch in the background; the command highlighted in the command
+    palette, with its key and, when it cannot run, why, and "No matches" when nothing matches what
+    you typed; and the first-run screen's message when it shows, and its error when a chosen Git is
+    refused. On other systems the status bar's message and the first-run screen's are marked for
+    screen readers as texts that change." The paragraph "Narrator on Windows is the one screen
+    reader VisualCommit is tested with. Others may work, but have not been tried." stays.
+    Statement 3 keeps the page's level of detail (the lead's ruling of 2026-11-30: short and true):
+    the command highlighted as the palette opens is the command highlighted, so the opening needs no
+    words of its own, and the single-instance notice, which the page does not name, is left out.
+  - plan.md's risks: the screen readers' risk (Orca's attach, "N of M", Narrator's words unheard
+    until the listen, Avalonia's next version through `AvaloniaPinTests`), R3's priority unproven on
+    macOS and Linux (15.7.2 item 2), and the limits the lead accepted on 2026-11-30: palette entries
+    with equal labels sound alike, and at the single-instance notice a second unanswered try is
+    heard only by Try again's focus (15.3.8; items 20 and 7), a row changed while a dialog over the
+    graph has the focus is announced and spoken again at the return (15.2.9; item 15), the menu key
+    on the entry row with nothing selected opens the empty graph area's menu, not the row's
+    (15.1.2; item 36), a disabled palette entry without a reason is announced by its label and key
+    alone (15.3.8; item 37), and a multi-selection whose focus commit is not in the loaded rows
+    counts as none selected, the entry row exposed while those rows are drawn selected (15.1.2;
+    item 38), these three each with what would reopen it (15.7.2).
+  - The handoff's Known issues: the same, touch and pen, which focus the row at the release and
+    which no fact stages (15.2.10; item 33), and the two prototype branches `wip/p8a-spike-focus`
+    and `wip/p8a-spike-announce` left local and why (D396); where `base-run.txt` is kept.
+  - CLAUDE.md's Commands: a row for the cold listener alone, the real-window command with
+    `--filter-class "*Phase8aColdListener"`, with its time at its first run on the fix; the
+    real-window pass's count and time. Its "What to know": a bullet that the listener refuses to run
+    beside Narrator, Magnifier, Inspect, AccEvent and the other clients
+    `ColdHearing.WarmClientNames` names and before Windows 10 1709, that its `Cold_first_run` adds
+    `whoami.exe` to the user's recent lists of the common file dialog as part F's F4 does with git,
+    and what `VISUALCOMMIT_SPEECH=off` does.
+  - This design: 1.12, 9.3.2 to 9.3.4 and 9.3.9's step 2 ("Commit graph, list" alone while no row
+    is selected, which D481 changes) pointing here, a ruling in 13.1 for the build.
+  - status.md; the report's part U and "Found by the gate" as built, the Checks table's results,
+    and "What proves each Delivers item"'s R7 row, which gains `GraphRowFocusTests`,
+    `GraphRowFocusShellTests`, the speech classes, U4 and the cold listener, with the classes' names
+    as built. The report's two settlements of 2026-11-21 that gave step 2's old words (the item
+    "The walk-through's step 2" and open point 86) each carry, with this design, a note "Changed by
+    D481 (2026-11-30)" after it, as step 19's notes follow the settlements they change: step 2
+    now expects the entry row, "Working changes", by the focus. decisions.md holds D475 to D482 as
+    15.7.3 has them, appended by the lead with this design; what the build changes in one of them is
+    a new decision, with its reason.
+- **The lead's Narrator pass, before the owner is asked, if the owner allows it.** No Narrator has
+  spoken on either mechanism: the cold listener proves that the events arrive, not what Narrator
+  makes of them, and five unknowns can each fail a step of the walk-through on their own: (a) a
+  position: Narrator's template for a list item names one, `{PositionInSet} of {SizeOfSet}`
+  (`found-narrator.md`, from `NarratorControlTemplates.xml`), Avalonia 12.1.3 forwards none (15.0),
+  and the graph lists one child, so Narrator may say "1 of 1" on every row (steps 3 to 8), or
+  nothing; (b) a row twice: Narrator's list template holds `{SelectionItem} selected`, so when the
+  focus enters the list onto its row (step 9's Esc, step 11's first F6, step 19) its reading of the
+  list as context may say the row before the row's own focus speech; (c) the sender: a hidden,
+  disabled window of no size (15.3.8), which no Narrator has spoken from; (d) the order of a
+  notification against Narrator's focus speech (steps 10, 12, 16, 20, 21a), and the screen's name as
+  context at step 21's Tab (a Custom element named by the title); (e) an item not selected: at step
+  2, and at step 18, where the switch from the search box gives the focus to the merge's graph area
+  (`FocusAfterSwitch`, 15.2.5), the focus lands on the graph's entry row, not selected (D481), and
+  Narrator's template for a list item ends with its selection state, whose strings are "selected"
+  and "non-selected" (`found-narrator.md`, `SRH.dll.mui`'s 1224 and 1225), so Narrator may say
+  "Working changes" with "non-selected" after it, or nothing after it; it may read the list as
+  context before it, by its template for a list with no selection, its name and its count of items;
+  and, should it again find no item it can present, it may say "No item in view", which would be a
+  finding against D481's route, not a word of Narrator's own. So the lead runs Narrator on the
+  laptop, the speakers speaking, only with the owner's yes, asked on 2026-11-29 and again on
+  2026-11-30 and not answered yet; the question does not block the hand-off (the lead, 2026-11-30;
+  15.7.2 items 17 and 31). The pass: on the Release build of the Gate commit, the walk-through's
+  steps 1 to 21a from the same start files, Insert as the Narrator key (never Caps Lock), the speech
+  recap read back after each block of steps, and AccEvent beside it (never Inspect, which warms the
+  tree), checking (a) to (e) by name. A "1 of 1" goes to the walk-through's notes as the "N of M"
+  limit (15.0), with no fix (the bridge forwards no position); a row heard twice at a focus entering
+  the list is written down as Narrator's context reading when the cold listener's run shows one
+  focus event there, and as the app's otherwise; silence for every notification while the listener's
+  (N)s arrive is fixed before the owner listens, by 15.3.8's three fallbacks in their order; a
+  notification cut by a focus speech of the app's is a finding against 15.1.3's posting or 15.3.3's
+  order. Without the owner's yes, the hand-off message names (a) to (e) as unproven, step by step
+  (steps 3 to 8 for (a); 9, 11 and 19 for (b); 10, 12, 14 to 16, 20 and 21a for (c); 10, 12, 16, 20
+  and 21a for (d); 2 and 18 for (e)), and the owner's listen is the first hearing.
+- **What the owner is asked.** To listen again (D460): the Narrator walk-through, steps 1 to 21a, on
+  the Release build of the new Gate commit, with Narrator's speech recap (Narrator+Alt+X) open and
+  its text pasted after steps 8, 15 and 21a, so that what was said is on record. Before it, the lead
+  adds `set "VISUALCOMMIT_SPEECH="` to both start files (`narrator-walk.cmd` and
+  `narrator-walk-no-git.cmd`, which set none, read at their lines 9 to 30), so that the listen does
+  not depend on the owner's environment, and makes the data folder again with the program beside it
+  if its session no longer holds the two tabs as made (the first listen used it; unread). Step 2 is
+  mended, and nothing there is the owner's to accept: the build exposes at step 2 the row the first
+  Down selects, not selected, and gives it the focus (D481; 15.7.2 item 28), so that where Narrator
+  said "No item in view" on 2026-11-29 the owner is to hear "Working changes" by the focus, and the
+  message that asks for the listen says so. The other checks by hand that wait (the second start,
+  phase 6's System step) can be taken on the same build. No decision of the owner's is needed for
+  the route, which is the lead's by D435 and D460; the owner is told what D474 and 15 change.
+
+### 15.7 Open points and decisions, as the lead settled them (2026-11-30)
+
+#### 15.7.1 What the integration settled
+
+The four drafts disagreed in these places; the contracts' draft stands unless another showed from
+the code that it was wrong, and each item says which way it went and on what.
+1. **The status bar's processing: MostRecent, not All** (speech's, against the contracts' 15.1.4 and
+   D476). The contracts' reason, that a fast result must not drop the start that says what ran,
+   fails on the code: every result names what ran (`OperationTexts`, for example `FetchFailed`,
+   `OperationTexts.cs:341`, read), and the lead's direction is that a newer text of an activity
+   replaces an unsaid one. Delivery does not depend on the processing (inferred), so the lead's
+   measurement with All still stands for delivery; proof's `Cold_status_bar`, U4 and the
+   walk-through's step 14 expect MostRecent.
+2. **The hold: a request of processing All joins its activity's held ones, any other takes their
+   place** (speech's 15.3.4 rule 5, against the contracts' "the newest of its activity"). The
+   contracts' rule would let G1's body, of the same activity, take the place of its own held title.
+3. **The Warning at a dropped backend is the backend's** (speech's, against the contracts' `Speech`
+   logging one): 15.1.8's line carries the HRESULT or the exception, which only the backend has;
+   `Speech` writes none.
+4. **"Waiting for auto-fetch…" is announced** (speech's S2, against the contracts' open point 5).
+   The text means the user's own operation waits: a background operation starts only on an idle
+   queue, and "a waiting operation is never a background one" (`IOperationQueue.cs:29, 40`;
+   `OperationStatusViewModel.cs:342-345`, read). The lead confirmed it on 2026-11-30 (15.7.2, item
+   34).
+5. **`OperationStatus`'s one channel is `Speech.LiveText`, not a peer override** (speech's, against
+   the contracts' 15.1.5 table): `StatusBarTests.cs:537` reads `AutomationProperties.GetLiveSetting`
+   beside the peer's (read), which an override with the XAML's setting gone would leave Off, so
+   `StatusBarTests` would not pass unchanged as the contracts' split says.
+6. **The log says when a client starts or stops listening, not each dropped request** (speech's,
+   against the contracts' 15.1.8): `FileAppLog` writes from Debug up by default (`FileAppLog.cs:32`,
+   read), so the contracts' line would be written at every status change in every session without
+   a reader. The per-request "not in front" and "held" lines stay, which proof's run.txt reads.
+7. **`VISUALCOMMIT_SPEECH` stays** (the contracts', against speech's recommendation to remove it):
+   speech found no test or launch that needs it, but proof's `Fallback_live_regions` does, the only
+   real-window proof of the live regions on Windows and of the listener's hearing of them. Speech's
+   proposed decision to remove it is dropped.
+8. **A zero handle is asked again because `Speech` reads the handle itself** (speech's open point
+   6, into the contracts' 15.1.3): `TryMake`'s null alone does not tell a window whose handle is not
+   there yet from one that never has one.
+9. **The first-run screen: G1 is "comes to show", and G1 to G3 are held for the front** (speech's,
+   against the contracts' one hold for the start's texts). The code has two showings after start
+   (`MainWindowViewModel.Git.cs:38-48`, Details… after Continue; a search that ends on one of the
+   screen's states while git had worked), and the screen shows only in a state with its content
+   (`GitSetupViewModel.cs:95`, read). With the contracts' one hold and item 2's rule, a later title
+   of the same screen would remove G1's held texts and itself be dropped, and the return would hear
+   nothing; so G2 is held too, and G3, which follows Windows' Open dialog, waits for the front as
+   well (its moment against the activation is inferred, and `Cold_first_run` shows it).
+10. **A click from outside the graph is one focus change** (rows' case A3 and D479, against the
+    contracts' open point 8, which assumed that selecting before `Focus(Pointer)` would give one):
+    Avalonia focuses the element under the pointer in the press's tunnel, before the graph's own
+    handler (`FocusManager.cs:33-40, 288-312`, read). Proof's draft accepted one or two focus events
+    at launch 13 and method 2 after the contracts' open point; both now require one (15.4.6,
+    15.2.12), and method 2 records the focus events before its click, where proof's draft made the
+    recorder after it.
+11. **R4 is built with a generation of the data context** (rows', folded into D478): a flag
+    cleared by the update alone gives two events where `FocusAfterSwitch` places the focus at
+    `Loaded` (`MainWindow.Keys.cs:122-138`, read). The contracts' rejection of "the tab in the row's
+    key" fits the data's instance in the key, not a generation, which a reload does not change.
+12. **R8 is narrowed** (rows', D480): with the backend a row is announced only while an
+    element of the window outside the graph has the focus and the graph is shown, since a focus on
+    nothing (`TopLevel.cs:860-866`, read) is followed by a placement that speaks the row, and a page
+    that moves the graph's selection behind it speaks its own row
+    (`ShellDriverPhase5PagesTests.cs:97-100`, read). The lead's ruling of 2026-11-30 narrowed it
+    again: only a selected row is announced, never the entry row (D480, D481; 15.7.2 item 28).
+13. **The cursor that is not the active one reports itself not selected** (rows', in D480, against
+    the contracts' 15.1.1 "IsSelected true"): the contracts' peer already answers as a row not shown
+    for the other cursor (empty help text, empty bounds, off screen); a stale element a client kept
+    must not claim the selection. Every measured focus event was on the active cursor
+    (`runs/focus-run.txt`: `IsSelected true`).
+14. **15.1.6 gains the static `GraphFocusOf` and `DescribeGraphFocus(graph)` and a timeout on
+    `WaitForGraphFocusAsync`** (rows'): the `Host` tests have no driver, and `GraphAreaHooksTests`
+    waits 10 s (`:59, 123, 187, 261`, read).
+15. **The old shape's list** (rows', against the contracts' 15.2): `KeyboardPassTests.cs:762` and
+    `:918` (`SameAfterSwitch`), which R4 makes false by design, are added;
+    `FirstRunFocusTests.cs:299` is no site of the old shape (`StartEmptyAsync`, `:277`, read).
+16. **`AvaloniaPinTests`' message names `FocusManager`'s focus in a press's tunnel and
+    `WindowBaseAutomationPeer.OnFocusChanged` too** (rows' open point 11), which the route rests on.
+17. **Methods 1 and 2 start without a recorder of announcements** (rows', against proof's draft,
+    which started them with one): rows owns them by the split, and without a backend their step 8
+    holds the path of macOS and Linux (the active cursor's Name change, its old value the cursor's
+    words); U4's method 4 holds the announcement with a recorder. `OpenAsync`'s `speech` parameter
+    is therefore proof's change, for method 4, not rows'.
+18. **The palette's opening (P3), "No matches" (P4) and a disabled entry's reason were left to the
+    lead** (the contracts' 15.1.4 and the lead's list of what the palette announces, against
+    speech's proposal): they went beyond that list, so the integration made them D482 and its tests
+    followed the list. The lead took D482 on 2026-11-30 (15.7.2, item 6), and speech's and proof's
+    tests take the forms with them (`PaletteSpeechTests` 3 to 5 and 8, `Cold_palette`'s opening and
+    "No matches", U4's first and last palette rows).
+19. **`StatusBarView.axaml.cs` does not change** (speech's, against the contracts' file list): the
+    binding in the `.axaml` follows the active tab's operation.
+20. **The listener's time** is proof's estimate, about 3 min 50 s with the steps 15.4.4 adds, where
+    the contracts' 15.3 said about 4 minutes.
+21. **The decision numbers.** The drafts proposed D475 to D481 twice over. Here: the contracts' D475
+    to D478, with speech's amendments of D476 folded into D476 and items 2, 3, 6 and 9 into D475;
+    rows' D480 folded into D478; proof's D479 folded into D477; rows' D479 stays D479; rows' D481 is
+    D480; proof's D480 is D481; speech's D479 is D482; speech's D480 is dropped (item 7).
+22. **The report's U1 keeps the results of `750eb33`, each marked "Before D474"** (the instruction
+    not to touch the results of checks that ran): each Result cell reads "Before D474: Pass", with
+    the note in its row that they are of the check as it stood before D474; the gate's next round
+    writes the new results (15.7.2, item 27).
+
+#### 15.7.2 Open points, each as the lead settled it (2026-11-30)
+
+The lead ruled on every point on 2026-11-30, after the design's reviews; a point whose answer
+waits for an event (the first run on the fix, CI's first run, the owner's listen, the gate) names
+it.
+
+1. **The split's two adjustments** (15.5.1): rows makes R8's announcement and rewrites part U's U1.
+   Settled by the lead on 2026-11-30: confirmed, as 15.5.1 has it.
+2. **R3's priority** rests on Windows' order of retrieval (a posted message before the next input
+   message), Microsoft's documented order, not read in code; macOS's and Linux's order of a posted
+   signal against input is not read. Settled by the lead on 2026-11-30: accepted, `Default` (D478);
+   on Windows the first run of `Cold_rows` on the fix settles it by its two keys in one input (a
+   failure reopens the priority); on macOS and Linux it is recorded as unproven.
+3. **R4's signal**, the graph's own `DataContext` change, is inferred from the bindings
+   (`MainWindow.axaml:41`, `CommitGraphView.axaml:76`, read); a repository reopened in its tab gives
+   one focus event too. Settled by the lead on 2026-11-30: both accepted (D478); F16 to F18, S5 and
+   `Cold_tab_switch` hold them.
+4. **The holds and the dropped backend** (D475): the first-run screen's three holds and the backend
+   latched at its first refused or failed raise go beyond the lead's direction. Settled by the lead
+   on 2026-11-30: accepted, with a backend that latched anywhere dropped by its own word
+   (`ISpeechBackend.IsBroken`, 15.1.3, 15.3.4; D475), so that no element stays Off without a
+   backend that works; the first run of `Cold_first_run` on the fix shows whether the refusal ever
+   meets the foreground rule (a "held" line in its run.txt).
+5. **The palette's join** of the label and the key with `GraphRowSpeech.Separator` (", "), as
+   Narrator joins a name and its key: whether that counts as new wording. Settled by the lead on
+   2026-11-30: no new wording; the join holds a disabled entry's reason too (D482).
+6. **P3, P4 and a disabled entry's reason** (D482): without P3 a reader's first Down skips the first
+   entry, which is said only when Up comes back to it (the palette opens with entry 0 highlighted,
+   `CommandPaletteViewModel.cs:150-177`, and Down moves from there, `:101-112`, read); without P4
+   silence after a letter cannot be told from a slow reader; a disabled entry (`Delete main…`, "You
+   cannot delete the branch you are on" in its row, `CommandPaletteViewTests.cs:131-134`, read)
+   would be announced without why Enter does nothing, though its reason is the row's own help text
+   and tooltip (`PaletteEntry.ToolTip`). Settled by the lead on 2026-11-30: taken (D482). A reader
+   who opens the palette and presses Enter runs the highlighted entry and must have heard it; the
+   opening's entry is MostRecent, so that it follows the box's own focus speech; "No matches" is the
+   palette's own text (`CommandPaletteViewModel.NoMatchesText`), said after the typing pause; a
+   disabled entry's reason follows its label and key with the same separator, and no word is added
+   for "disabled". Written into 15.1.4 (P1 to P4), 15.3.2, 15.3.3, 15.3.6, 15.3.7, 15.4.2, 15.4.4
+   (fact 6), 15.4.8, 15.4.9, 15.5.4, 15.6 and the report's step 16, U4 and `Cold_palette`'s row.
+7. **A second unanswered try at the notice announces nothing**, since its status does not change
+   (`InstanceNoticeLiveRegionTests`, read); the user then hears only Try again's focus, with the
+   status as its description, which Narrator reads only with advanced detail on. Announcing at each
+   unanswered try would answer every press with the same words. Settled by the lead on 2026-11-30:
+   as designed; Try again gets the focus back (`InstanceNoticeWindow.axaml.cs:63-78`, read) and is
+   spoken by its focus, as Check again is after a search that ends on the same state. Recorded as a
+   limit beside ruling 117's (15.3.8).
+8. **A switch of tabs announces no status on Windows that was heard**, which changes ruling 100's
+   answer on the notification path, while the live region keeps it elsewhere: the platforms differ
+   for a result already heard. A start or a result of what the user started that was raised while
+   its tab was not shown is said once at the switch back (`UntoldNews`, 15.3.3), which ruling 100's
+   answer would also have said; without it a fetch started in one tab and ended while another was
+   shown would never be heard on Windows. Settled by the lead on 2026-11-30: accepted (D476). ssh's
+   notice, the window's, is told once for the window and never at a switch (15.3.3).
+9. **The listener's hearing of notifications after the fix** has no control of its own: the
+   prototypes' runs of 2026-11-29 heard them, and the cold parts hear them; a failed notification
+   fact is then the app's or the desktop's, which the app's `speech:` lines in run.txt tell apart.
+   Settled by the lead on 2026-11-30: left to the first run of `Phase8aColdListener` on the fix.
+10. **The hidden child window in UI Automation's tree** (the sender `VisualCommitSpeech`, Text, no
+    name) is inferred harmless for the pass's searches of names (`Phase7aRealWindowPass.cs:361`,
+    `Phase7bRealWindowPass.cs:569` look for tokens); not run. Settled by the lead on 2026-11-30:
+    left to the first run on the fix that makes those searches, the first whole real-window pass.
+11. **The lagged list's four additions** (15.6). Settled by the lead on 2026-11-30: accepted; the
+    four classes join the lagged list at rows', speech's and proof's merges.
+12. **Whether the cold listener's two commits come into the phase branch before the contract
+    commit** (15.1.9; their facts skip until proof removes the opt-in). Settled by the lead on
+    2026-11-30: yes; `wip/p8a-narrator`, the cold listener's two commits and this design, is merged
+    into the phase branch before the contract commit.
+13. **R8 without the backend behind a hidden graph**: the path is left as D435 had it, a hidden
+    graph's Name change included; giving it the backend's guard would change no test (no fact
+    records a hidden graph's Name change, searched). Settled by the lead on 2026-11-30: left as D435
+    had it.
+14. **F32 by reflection** of the headless window's callbacks, as `MainWindowBringForwardTests`
+    already does (`:116-133`), or the fact moved to the real window (proof's). Settled by the lead
+    on 2026-11-30: by reflection, as `MainWindowBringForwardTests` does (15.2.10).
+15. **A row changed while a dialog over the graph has the focus** is announced, and the return then
+    speaks the row again, which is rare (a dialog closes at its confirm, before the operation's
+    reload, D104; inferred, not measured). A menu gives no such pair: one opened from the graph
+    announces nothing (R8's menu clause, S13), and one opened from another element gives the focus
+    back to that element, not to the row (`MenuLayer.FocusOutsideMenus`,
+    `MenuLayer.axaml.cs:111-115`, read). Settled by the lead on 2026-11-30: accepted as rare; the
+    owner's listen or a later finding reopens it.
+16. **`SpeechProviderTests` on Linux and macOS** rest on ComWrappers and the COM generator working
+    there (inferred). Settled by the lead on 2026-11-30: decided at CI's first run.
+    `RuledSpeechBackendTests` run on every job. If the generated COM code cannot run off Windows,
+    the facts of `SpeechProviderTests` that need it are conditioned on Windows with a stated reason
+    (`Assert.SkipUnless(OperatingSystem.IsWindows(), …)`): a test of code that exists for Windows
+    alone, not a test skipped for a machine. The lead records it then (15.3.6, 15.5.4).
+17. **What Narrator says**: its words round a focused list item (a position "1 of 1", the list's
+    selection read as context, its word for an item not selected, which the entry row is, D481),
+    its speech for a notification from a hidden, disabled sender, its order against its focus
+    speech, and whether a MostRecent notification replaces unsaid All ones of its activity (G1
+    before G2). Settled by the lead on 2026-11-30: the lead's Narrator pass before the owner's
+    listen (15.6), with 15.3.8's three fallbacks for a silent sender, is made only with the owner's
+    yes, asked on 2026-11-29 and again on 2026-11-30 and not answered yet; without it the hand-off
+    names 15.6's five unknowns, step by step, and the owner's listen with the speech recap is the
+    first hearing (ruling 117's limit 1).
+18. **The listener's nine facts**: `Cold_ref_click` and `Cold_notice_status` repeat routes the
+    headless tests hold, and dropping them saves about 30 s; `Fallback_live_regions` is the only
+    real-window proof of the fallback path and of the listener's hearing of (L) after the fix.
+    Settled by the lead on 2026-11-30: all nine facts stay.
+19. **`Cold_rows`' five keys** are judged only by their order and by the last one, on the row the
+    selection rests on, while the two keys are judged by R3's claim (exactly two); R3's claim for
+    any count would require five there. Settled by the lead on 2026-11-30: as written, the two keys
+    exact, the five by their order and the last.
+20. **Palette entries with equal labels** (phase 6's "Create branch here…" items,
+    `Phase6Expectations.K.CreateBranch`, read) sound alike under 15.1.4's words, the detail left
+    out, as the item's peer's name does today. Settled by the lead on 2026-11-30: accepted as a
+    limit, recorded for plan.md's risks (15.3.8, 15.4.12, 15.6).
+21. **U4 as a new check of part U**, where the contracts named "part U's announcement checks"
+    without an id. Settled by the lead on 2026-11-30: U4 is a new check of part U.
+22. **The walk-through's step 16** makes Down, Down and Up on the empty list, then types "fet" and
+    "zz", where the step had typed "fet" alone. "fet" lists two entries, `Fetch all remotes` and
+    `Fetch origin`, the remote's menu item (`RepositoryMenus.cs:355`, read; `PaletteMatcher.Rank`
+    puts the command first, `PaletteMatcher.cs:56-61`, read), where the first round took it for one:
+    Down and Up after it would move between those two only. "fetzz" lists nothing, no label or
+    detail holding it (`PaletteMatcher.TierOf`, `:77-98`, read), and the palette then shows `No
+    matches` (`CommandPaletteView.axaml:83-93`, read). Settled by the lead on 2026-11-30: step 16 as
+    the lead wrote it, with the opening's entry, the three moves, "fet" and "zz" (the report's step
+    16).
+23. **The start files and the data folder of the listen** (15.6, "What the owner is asked").
+    Settled by the lead on 2026-11-30: the lead's, before the listen.
+24. **The report's R7 row** in "What proves each Delivers item". Settled by the lead on
+    2026-11-30: as written; the lead writes it at the close (15.6).
+25. **Orca on Linux and "N of M"** stay limits, for plan.md and the handoff (15.0). Settled by the
+    lead on 2026-11-30: as written.
+26. **A3's reliance on every left press reaching `OnPointerPressed`**: no ancestor of the graph
+    handles a press in its tunnel (searched, 15.2.2). Settled by the lead on 2026-11-30: as written;
+    F11 to F13 and S1 to S12 hold it.
+27. **The U1 row's results** of `750eb33` until the gate's next round (15.7.1, item 22). Settled by
+    the lead on 2026-11-30: the results of `750eb33` kept, each marked "Before D474": each Result
+    cell reads "Before D474: Pass", with the note the row already has; the gate's next round writes
+    the new results.
+28. **Step 2: "No item in view"** (the walk-through's step 2; D481). Settled by the lead on
+    2026-11-30: option (a). The owner's first listen heard "No item in view" after the F6 into the
+    graph, where "Commit graph, list" was expected, and recorded the step as failed ("Fail at steps
+    2 to 6"); the graph then had the focus with no row selected and no child in UI Automation
+    (`base-run.txt` and `focus-run.txt`, step 2: one focus event onto `GraphRows` "Commit graph"),
+    and a commit list of nine rows that a screen reader calls empty is false information. So while
+    the graph has rows and none is selected it exposes its entry row, the row the first Down selects
+    (the working-changes row while it is shown, else the first commit;
+    `CommitGraphControl.cs:634-666`, read), not selected, and the focus in the graph rests on it as
+    on any row; the row's key gains whether it is selected, so that the first Down, which selects
+    that same row, moves the focus to the other cursor and is heard again, now selected; an entry
+    row that changes while nothing is selected re-keys the focused cursor in place and is not heard;
+    with the focus elsewhere only a selected row is announced (D480). The graph itself holds the
+    focus only while it has no row. No key, word or picture changes. Written into 15.0, 15.1.1,
+    15.1.2 (the entry row, R1, R2, R4 to R6, R8, `ExposedRowIsSelected`), 15.1.6, 15.1.9, 15.2.1 to
+    15.2.7, 15.2.9 to 15.2.13, 15.4.2, 15.4.4 to 15.4.7, 15.4.9, 15.5.3, 15.5.5 and 15.6, and into
+    the report's part U. Rejected with it, in D481: (b), leaving out the graph's Selection pattern
+    while it is empty (it changes nothing that was measured, and the list would still have no item);
+    (c), keeping the graph with no item and telling the owner beforehand (the reader is still told
+    the list is empty).
+29. **A press from outside on a row of a multi-selection** gives two focus events (15.2.2, 15.2.9):
+    the press exposes the multi-selection's focus row, and the release, which selects the clicked
+    row alone, moves the focus to it. Both are true states, and F11b holds them. The other way, the
+    focus given at the release for that press when no drag started (and at the drag's start when one
+    did), gives one event onto the clicked row, but the focus then stays outside the graph while the
+    button is held, and a drag would move it later than every other press. Settled by the lead on
+    2026-11-30: accepted as written; D479 names the case.
+30. **D246's two runs for the cold listener and launch 13** (15.6): by D246's wording only 8a's
+    real-window checks' two runs are made, once, and they were; its reason applies to the new class.
+    Settled by the lead on 2026-11-30: two runs of `Phase8aColdListener` and of launch 13 on their
+    own before the counted round, the owner told; the first is proof's done-when run, the second on
+    the commit the counted round runs on (15.5.5, 15.6; D477).
+31. **The lead's Narrator pass as a step that blocks the hand-off** (15.6): it needs the owner's
+    leave, asked on 2026-11-29 and not answered then. Settled by the lead on 2026-11-30: no block
+    (item 17); the leave was asked again on 2026-11-30, with the five unknowns named (the fifth, an
+    item not selected, D481), and without it the hand-off names them as unproven, step by step.
+32. **The palette's typed text announced after a pause** (P2, 300 ms, the search box's own delay): a
+    word typed letter by letter is one announcement after the last letter's echo, where the first
+    letter that changed the top entry would have asked at once and been cut by the next echo. A
+    slower typist who pauses between letters hears each pause's entry when it changed. Settled by
+    the lead on 2026-11-30: 300 ms, a number of the app's and no word; "No matches" waits for the
+    same pause (P4).
+33. **Touch and pen** focus the row at the release (A2, 15.2.2); no headless fact stages them
+    (15.2.10). Settled by the lead on 2026-11-30: recorded for the handoff; a real-window fact would
+    need a touch screen.
+34. **"Waiting for auto-fetch…" announced** (S2; 15.7.1, item 4): the lead's direction of 2026-11-29
+    said nothing for a background auto-fetch, and the text shows only while an operation of the
+    user's waits behind one (`OperationStatusViewModel.cs:342-345`; a waiting operation is never a
+    background one, `IOperationQueue.cs:29, 40`, read). Settled by the lead on 2026-11-30:
+    announced, the state of the user's own operation (D476).
+35. **A move by key onto the entry last asked for** (P1; 15.3.3): with P1 comparing the entry after
+    the key with the last one asked for alone, Down, Down (`Push` said), `pu` typed (`Pull`
+    highlighted, the pause running) and Down within the pause would land on `Push` in silence, and
+    `Pull` would never be said; a reader would not know the highlight moved. Settled by the lead on
+    2026-11-30: a press of Down, Up, PageDown or PageUp asks for the highlighted entry
+    (ImportantMostRecent, and it stops the typing pause) when it moved the highlight (the entry's
+    key before the press differs from its key after it) or when the entry is not the last one asked
+    for; a press that moved nothing and leaves highlighted the entry last asked for asks nothing,
+    and the pause runs on. One entry listed and Down within the pause is heard at the Down as before
+    (`PaletteSpeechTests` 3), so nothing is lost. A list box speaks every move of its focus; the
+    cost is one repeat of an entry heard before the typing. Written into 15.1.4 (P1), 15.3.2,
+    15.3.3, 15.3.6 (`PaletteSpeechTests` 2, 3 and the new 9) and D476; `Cold_palette` and the
+    walk-through's step 16 do not change, each of their moves landing on an entry other than the
+    last one asked for.
+36. **The menu key on the entry row** (15.1.2, the entry row): with nothing selected, Shift+F10 or
+    the Menu key on the entry row opens the empty graph area's menu (Fetch all remotes, Pull, Push),
+    as with the graph focused before, not that row's menu; Down, then the menu key, opens the row's.
+    Settled by the lead on 2026-11-30: accepted as a limit; the keys stay (D474 (1), D481). What
+    would reopen it: the owner's listen, or a reader who reports looking for the row's menu there.
+37. **A disabled palette entry without a reason** (15.3.3, 15.3.8) is announced by its label and key
+    alone: the toolbar's commands before the refs are read (`ToolbarViewModel.cs:568`, read), an
+    entry whose `DisabledReason` is null. Settled by the lead on 2026-11-30: accepted as a limit; no
+    word is added for "disabled" (D482). What would reopen it: a disabled entry a user can meet for
+    longer than a start-up moment without a reason.
+38. **A multi-selection whose focus commit is not in the loaded rows** (15.1.2, the entry row):
+    `FocusRow` is −1 while `Selection.IsMultiple` (`CommitGraphControl.Selection.cs:81-83`, read),
+    so the key handler counts it as none selected, and the graph exposes its entry row, not
+    selected, with the hint's count 1, while those rows are drawn selected; inferred to arise only
+    while pages load. Settled by the lead on 2026-11-30: accepted as a limit. What would reopen it:
+    a state a user can stay in.
+39. **The guide's `keyboard-and-screen-readers.md`** (15.6): the page is the lead's and no package
+    edits it; each of its three statements must be true on the phase branch from the merge that
+    brings it in. Settled by the lead on 2026-11-30: statement 1 at rows' merge; statement 2's
+    sentence on the focus in the graph at rows' merge, and its Windows sentence ("also read when the
+    selection moves while the focus is elsewhere"), which rests on speech's backend, at speech's
+    merge, or with the rest of statement 2 if speech merges first; statement 3 at speech's merge,
+    short and true at the page's level of detail. Written into 15.5.1, 15.5.3, 15.5.4 and 15.6.
+
+#### 15.7.3 The decisions, as the lead takes them (2026-11-30)
+
+Each is a row the lead appends to `docs/decisions.md`, dated 2026-11-30, in this text; the first
+paragraph is the decision, the second its reason and what was rejected.
+
+**D475 (2026-11-30). The app's announcements: one backend per window, and its rules** (the lead,
+design 15.1.3 to 15.1.5, 15.1.8, 15.3.4; adds to D474 (2)). The controls say a text without a peer
+through `Speech`, which keeps one backend for each top-level window, resolved by every member of
+`Speech` for the element's window, with its handlers on the window's `Activated` and `Closed`
+attached when the backend is made: on Windows 10 1709 and later the app's own UI Automation provider
+on a hidden, disabled child window of that window raises `UiaRaiseNotificationEvent` (the sender
+`child`, as measured); no backend on macOS, Linux, an older Windows, the headless tests' stub
+window, or with `VISUALCOMMIT_SPEECH=off`, which the harness removes from every test process.
+Nothing is raised while no client listens or while the window is not the foreground window; the
+first-run screen's texts wait for the front, held, the newest of their group (a text of processing
+All joins its activity's held ones, any other takes their place), until the window is activated and
+has given the focus back: `Speech` posts the release after the activation by a wait of its own, two
+rounds at `Loaded` and then a job at `Background`, never inside `Activated`, which Avalonia raises
+in the window procedure before it restores the focus, and not through `FocusReturn.WhenActive`,
+whose look runs inside its second `Loaded` round. `Speech.Configure` may be called again (the
+notice's Try again starts the session in its process): the later call's log and answer hold for the
+backends made after it. No announced word is written to the log: its activity, its length and the
+HRESULT; the log says when a client starts or stops listening, not each dropped request. Where a
+window has a backend, each announced element's live setting is Off (`Speech.LiveSettingFor`,
+`Speech.LiveText`). A backend latched by a refused or failed raise, or by a raiser's answer that
+throws, says so itself (`ISpeechBackend.IsBroken`); `Speech` reads it after every call into the
+backend and at `IsAnnouncing`, `IsListening` and `LiveSettingFor`, and drops a broken backend for
+its window there, the first time, whether the raise was its own call's, one made inside
+`CameToFront` or a queued one: the backend's Warning is written once, the window's live regions
+speak again, and the backend is disposed in a job posted at `Background`; so an element is never
+Off without a backend that works, and the texts lost are the one whose raise failed and those held,
+queued or asked in the same turn behind it. Source-generated COM and `LibraryImport`,
+`AllowUnsafeBlocks`, never `DisableRuntimeMarshalling`.
+
+One channel per element and platform: a client that reached a live region and also gets a
+notification hears it twice (the lead's run (c), 2026-11-29). The foreground rule keeps the app from
+talking over another program, and every other announced text stays shown for the user's return; the
+first-run screen may show before Windows puts the window in front and is the first thing a new user
+meets (D450's reason), and its refusal follows Windows' Open dialog. A text raised inside
+`Activated` would go out just before the activation's focus event, whose speech a screen reader puts
+first, so the held texts that exist for a late front would be the ones lost; `WhenActive`'s look
+runs in the same `Loaded` round as D462's looks, with no order between them. A member that did not
+resolve the backend could leave a window's first activation without its handler. A raise can fail
+where `Speech` sees no outcome, inside `CameToFront` or as a queued request, and a backend left
+latched would keep its elements Off with nothing to speak them; every raise is made inside a call of
+`Speech`'s, so the backend's own word, read after each call, drops it before that call's caller goes
+on. The app's log is written from Debug up, so a line per dropped request would be written at each
+status change in every session without a reader. Rejected: a sender switch kept in the product (the
+prototype's four senders; measured, `child` taken); raising whatever the foreground (the
+prototype's, for its logs); logging the words (the prototype's: commit subjects and authors in the
+log); a hold for the start's texts alone (a later title of the same screen would remove them and
+itself be dropped); `CameToFront` returning an outcome (a queued raise inside `Announce` would still
+need the backend's own word).
+
+**D476 (2026-11-30). What is announced, with its activity and processing** (the lead, design 15.1.4,
+15.3.2, 15.3.3; adds to D474 (2); narrows D463 (1) on the notification path; changes ruling 100
+there). The status bar's start, ssh's notice, the wait behind auto-fetch and the result of what the
+user started, and on a dashboard a run's start, notice, Cancel all and result
+(`VisualCommit.OperationStatus`, MostRecent); never git's stages and percentages, auto-fetch's own
+texts, a stage-panel operation's `Ready`, a result again at the end of ssh's notice, nor anything
+heard at a switch of tabs; a start or result raised while its tab was not shown is said once at the
+switch to it; ssh's notice, which is the window's, is told once for the window, by the status bar of
+the tab shown, and a switch of tabs while it shows says nothing. A selected row that changes while
+an element outside the graph has the focus and the graph is shown (`VisualCommit.GraphRow`,
+MostRecent; D480), never at a switch of tabs nor while a menu opened from the graph has the focus.
+The command palette's highlighted entry, its label, its key and a disabled entry's reason joined by
+`, ` (`VisualCommit.Palette`: ImportantMostRecent when Down, Up, PageDown or PageUp moves the
+highlight or leaves highlighted an entry other than the last one said, MostRecent when the typed
+text leaves highlighted an entry other than the last one said, once the typing has paused for
+300 ms, the search box's delay); its entry as it opens and "No matches" are
+D482's. The first-run screen's title and body as it comes to show, at start, after a search that
+ends on one of its states while git had worked, and after Details… undoes Continue
+(`VisualCommit.GitSetup`, All each); its title when a search changes its state (MostRecent); its
+error line (`VisualCommit.GitSetupError`, MostRecent); all three held for the front. The
+single-instance notice's status when it changes (`VisualCommit.InstanceNotice`, MostRecent); an
+unanswered try whose status does not change announces nothing, and Try again, given the focus back,
+is spoken by its focus. The words are the elements' own. On Windows a switch of tabs announces no
+status that was heard, which changes ruling 100's answer on the notification path only; and the
+first-run screen's showing that began while a repository tab was active is said at the first switch
+to an empty tab.
+
+A move the user made by key interrupts, and every move by key is heard, as a list box speaks every
+move of its focus: compared with the entry last said alone, a Down after typing that lands on that
+entry would be silent, and the reader would not know the highlight moved; a text that follows an act
+on another element waits for that element's focus speech, and a newer one of its activity replaces
+an unsaid older one, which for the status bar loses nothing, since every result names what ran
+(`OperationTexts`); the wait behind auto-fetch, "Waiting for auto-fetch…", is the user's own
+operation's state, since a waiting operation is never a background one (`IOperationQueue`), so it is
+announced. Background work the user did not start, and the other tab's state shown by a switch once
+it was heard, are not news, and the switch's focus speech is what the user asked for; a result that
+ended while its tab was not shown was never heard, and a status bar that follows the active tab
+alone would lose it; ssh's notices are the window's, shown in every tab's status bar, so a notice
+said at each switch would be said again unasked. A typed letter's echo can cut an announcement made
+between letters. The screen comes to show by three paths the code has, and its message is what a new
+user must hear. A second unanswered try at the notice would say the same words at each press; Try
+again's focus answers it, as Check again's does after a search that ends on the same state (a limit,
+beside ruling 117's). Without the backend nothing changes: the polite live regions speak what they
+spoke (D463 (1) and (2), ruling 100). Rejected: All for the status bar (a backlog when operations
+follow each other, and the result says what ran); announcing the pointer's highlight in the palette
+(a reader's own mouse reading reads it); a move by key compared with the entry last said alone (a
+move onto it after typing would be silent).
+
+**D477 (2026-11-30). The cold listener in every real-window pass, and what it requires** (the lead,
+design 15.4; D474 (3)). `Phase8aColdListener`'s opt-in (`VISUALCOMMIT_COLD_LISTENER`) is removed,
+not inverted, and the class runs in every real-window pass, as its own class outside `Phase8aOrder`,
+in its own order (`Phase8aColdOrder`), with nine facts: `Cold_rows` (with two and five Downs in one
+input), `Cold_tab_switch`, `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`,
+`Cold_palette`, `Cold_first_run` (its listener registered before the app starts),
+`Cold_notice_status` and `Fallback_live_regions`. On Windows with the app's backend each step
+requires one channel: a row moved with the focus in the graph exactly one focus event onto the row's
+list item, selected, or not selected for the graph's entry row (D481), its live setting Off, from
+the other cursor than the focus event before it when no other focus event came between; a text that
+takes no focus exactly one notification with its activity and processing (design 15.1.4); no live
+region's event anywhere. Each warm control becomes a one-channel control: after the element is read
+on purpose its live setting reads Off and the same move gives one event and no live region.
+`Fallback_live_regions`, with `VISUALCOMMIT_SPEECH=off`, holds the polite live regions on Windows
+and the listener's hearing of them, by the one-channel rule's mode without the backend
+(`ColdRoute.LiveRegions`: a live region's event where a notification would be, its live setting
+Polite, no notification from the app). Each fact copies the app's `speech:` log lines into run.txt,
+none of which may hold a word the fact expected. A pass on the fix needs no failure of the old build
+beside it; the base run's `run.txt` of 2026-11-29 is kept, outside the repository, as the proof that
+the listener fails on the old code and hears a warm live region. Before the gate's counted round
+`Phase8aColdListener` and launch 13 run twice on their own, the owner told: the first is proof's
+done-when run, the second on the commit the counted round runs on. `AvaloniaPinTests` holds Avalonia
+at 12.1.3 and names what to read again when it moves.
+
+A gate check that skips unless a variable is set can pass a gate unrun, and one that runs unless a
+variable is set can be switched off by the same mistake. The listener of 2026-11-29 counted any of
+the three kinds, which proved that the events arrive on one route or another; after the fix two
+channels at once are a defect (the notification prototype's warm controls), so each kind is required
+where it belongs, and the fallback's kind by a rule named for it. A client on the desktop cannot
+make a focus event onto an element the app did not focus or a notification the app did not raise,
+and a warm desktop could fake only a live region, which is now forbidden in every fact but the
+fallback's. The route rests on Avalonia's node rule, focus code and dispatcher, which an upgrade may
+change unnoticed. D246's reason, real-window code that never ran before the gate, applies to a new
+class of six new facts, one of which confirms Windows' Open dialog, and to launch 13 as rewritten.
+Rejected: keeping the warm controls as they were (they would fail by design); a headless model of
+the bridge's node rule (a second copy of Avalonia's code to keep in step); a run of the old build in
+each pass (its code is gone).
+
+**D478 (2026-11-30). The row's update and a switch of tabs** (the lead, design 15.1.2, R3 and R4;
+15.2.4, 15.2.5). The graph's row update is posted once per dispatcher turn at
+`DispatcherPriority.Default`, with or without a client, so that each key press that lands on a new
+row is one focus change onto it, in order, before the next key, under key repeat too. A change of
+the graph's data context (a switch of tabs) adds one to a generation of the graph's, and each row
+cursor carries the generation it was keyed in; with the focus in the graph and a row exposed, the
+update moves the focus to the other cursor when the focused cursor's key or generation differs from
+the exposed row's, so a switch moves it even when the new row's key is the old one's; an entry row
+that changes while nothing is selected, in the same generation, re-keys the focused cursor in place
+instead (D481); with the focus elsewhere it announces no row.
+
+Avalonia runs a job above `Input` without waiting for pending input, and a job at Background only
+when none is pending, so the prototype's Background let two keys pressed close together make one
+move; `ListBox` moves the focus inside its key handler. One graph control serves every tab, and the
+row's key holds no tab: two tabs whose rows share a key (two copies, the working-changes row in
+both) would otherwise switch in silence. `FocusAfterSwitch` places the focus at `Loaded`, before the
+update, when a switch took it away; a flag that only the update clears would then give that focus
+and the update's move, two changes onto one row, while a cursor focused after the switch carries the
+new generation and needs no move. The generation changes only at a switch or a repository reopened
+in its tab, never at a reload, so a reload with the same row stays silent. Rejected: the tab in the
+row's key (it would speak the row again at every reload); a flag cleared by the update; MainWindow
+telling the graph of a switch (a second owner for the rule, where the graph's own data context
+already says it).
+
+**D479 (2026-11-30). A click from outside gives the graph's row the focus in one change** (the lead,
+design 15.2.2, case A3; adds to D474 (1)). The graph cancels the pointer focus that Avalonia gives
+it in a press's tunnel when the focus comes from outside the graph, and its own press handler gives
+itself the focus once the press has selected, which the redirect hands to the row's cursor keyed to
+the row the press exposes (the entry row, not selected, when the press leaves nothing selected,
+D481; the graph itself when it has no row); a right-click from outside selects before it focuses,
+and a right-click on another row with the focus in the graph runs the row's update in its own
+handler, so that either way the menu is asked for with the focus on its row. Two focus events remain
+where the platform or the selection gives two states: a click that activates the window (the
+remembered row, then the clicked one), and a press on a row of a multi-selection, which keeps the
+multi-selection until the release (its focus row, then the clicked row); both as a native list gives
+them.
+
+Avalonia's `FocusManager` focuses the element under the pointer in the tunnel of `PointerPressed`,
+before the control's own press handler (`FocusManager.cs:33-40, 288-312` at 12.1.3), so a press
+handler that selects first cannot help alone; without the cancel every click from outside is two
+focus changes, the list's ("Commit graph, list") and then the row's (the prototype's measurement),
+and a reader speaks a fragment of the list's name before each clicked row. A `ListBox` gives one,
+its item being the hit element's focusable ancestor. A right-click's menu takes the focus in the
+handler that asked for it, before a posted update would run, so the update would find the focus on
+the menu and the row would be announced over it. Rejected: the two changes kept; the pointer focus
+redirected to the active cursor (it stands for the row selected before the click: two changes, the
+first with the wrong words); for a press on a multi-selection, the focus given at the release (the
+focus then stays outside the graph while the button is held, and a drag would move it later than
+every other press).
+
+**D480 (2026-11-30). The graph's row with the focus elsewhere: only a selected row is announced,
+and what its Name change carries** (the lead, design 15.1.2, R8; 15.2.6, 15.2.7; narrows D474 (2)'s
+row line, as D476 words it). With the focus outside the graph only a selected row is announced (with
+the backend) or raises its Name change (without it): a selection made or moved, a selection made
+from the entry row among them; an entry row that comes, changes or goes, and a selection that goes
+away, re-key the active cursor in silence (D481). With the backend the row is announced only while
+an element of the window outside the graph holds the focus and the graph is shown; not when the
+focus is on nothing (a deactivated window, an action that hid the focused element), nor while it is
+in a menu opened from the graph (read through the window's menu layer, `FocusOutsideMenus`), nor
+behind a page or a diff. Without the backend the active cursor's Name change carries as its old
+value the words it was keyed with (the entry row's when nothing was selected, null when the graph
+had no row), and the live region keeps D435's rule for a selected row. The cursor that is not the
+active one reports itself not selected.
+
+The element that gets the focus next speaks the row by its own focus event, so an announcement on
+nothing would say it twice, and so does a menu's return to the row; a page's list that moves the
+graph's selection behind it speaks its own row. A background change must not make a screen reader
+speak unasked: the entry row changes at a reload, and a selection that goes away leaves no row the
+user chose; the next placement of the focus in the graph speaks the entry row. The words a cursor
+was keyed with are what a client that reached it last read. A stale element a client kept must not
+claim the selection. Rejected: announcing the entry row with the focus elsewhere (a reload would
+speak a row the user did not choose).
+
+**D481 (2026-11-30). With rows and none selected the graph exposes its entry row, not selected, and
+the focus in the graph rests on it** (the lead, design 15.1.2, the entry row, R1, R2, R4 to R6 and
+R8; 15.2; the walk-through's step 2; amends what D474 (1) meant on 2026-11-29). While the graph has
+rows and none is selected, it exposes its entry row, the row its key handler selects on the first
+Down from no selection (the working-changes row while it is shown, else the first commit), not
+selected: `ExposesRow` is true whenever the graph has a row, `ExposedRowIsSelected` says whether the
+exposed row is selected, the row's key carries whether it is selected, the cursor's peer reports
+`IsSelected` false, its name the row's words and its help text the row's hint without a count of
+selected commits, and the graph's `GetSelection()` is empty. With the focus in the graph it rests on
+the active cursor whether or not a row is selected: a selection made from the entry row, a
+selection that goes away, a switch to a tab with rows and rows after none each move the focus, one
+focus event, and no rows after some move it to the graph; an entry row that changes while nothing is
+selected (the working-changes row comes or goes, a new first commit) re-keys the focused cursor in
+place, with no focus event, and is not heard. The graph itself holds the focus only while it has no
+row: D474 (1)'s last sentence, "With no row exposed the graph holds the focus as before", stays as
+worded, "no row exposed" meaning "no row at all". No key changes (the first Down still selects the
+entry row, then heard again as selected, and the menu key with nothing selected still opens the
+empty graph area's menu, as with the graph focused before) and no picture: the cursor draws nothing
+and selects nothing.
+
+The owner reported step 2 as a failure on 2026-11-29: with the graph focused, no row selected and
+no item in UI Automation, Narrator said "No item in view" of a commit list of nine rows, which
+tells a reader it is empty, false information. A native list that takes the focus with nothing
+selected focuses its first item, not selected (inferred). A cursor's peer reports `IsSelected` from
+its state, so the entry row is not heard as selected; a background change must not make a screen
+reader speak unasked, so an entry row that changes in place is not heard. Rejected: the graph left
+with no item while nothing is selected (the shape of 2026-11-29, which the owner failed, and the
+first form of this decision); leaving out the graph's Selection pattern while it is empty (nothing
+measured says Narrator would then name the list, which would still have no item); telling the owner
+beforehand that step 2 would sound as before (the reader is still told the list is empty);
+selecting a row by the focus alone (it changes the right panel and the selection by a focus alone,
+and phase 6's `k12a` and every check that enters the graph with nothing selected would change).
+
+**D482 (2026-11-30). The command palette also announces its highlighted entry as it opens, "No
+matches" when the typed text leaves none, and a disabled entry's reason** (the lead, design 15.1.4,
+P3 and P4, 15.3.3; adds to D476). As the palette opens, once its box has the focus, its highlighted
+entry (MostRecent on `VisualCommit.Palette`, so that it follows the box's own focus speech); once
+the typing has paused, `CommandPaletteViewModel.NoMatchesText`, "No matches", the palette's own
+text, when the typed text leaves no entry (MostRecent), once until an entry is highlighted again;
+and wherever an entry is announced, a disabled entry's reason after its label and key, joined by the
+same separator: the row's own help text and tooltip (`PaletteEntry.ToolTip`). No word is added for
+"disabled".
+
+A reader who opens the palette and presses Enter runs the highlighted entry and must have heard it;
+without the opening's entry the first Down skips the first entry, which is never said until Up comes
+back to it; without "No matches", silence after a letter cannot be told from a slow reader; a
+disabled entry announced without its reason does not say why Enter does nothing. Rejected:
+announcing the pointer's highlight (a reader's own mouse reading reads it); a word for "disabled"
+(it would be new wording, and the reason says it); the opening's entry ImportantMostRecent (it would
+cut the box's own focus speech).

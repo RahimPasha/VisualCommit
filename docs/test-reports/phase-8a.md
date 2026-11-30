@@ -3212,15 +3212,24 @@ K's; open point 66).
 
 ### Part U: screen readers: the graph's row, the names and the sweep
 
-Part U covers §9 (D411, D435 as D450 amends D445, D49 as D435 amends it; design 9, 1.12): the commit
-graph as a UI Automation List whose one child, the ListItem `GraphSelectedRow`, is the selected row (the
-focus row while several are selected), named by its subject, author, date and refs, its short SHA its
-help text, a polite live region whose name change is raised once per move, wherever the keyboard focus
-is (U1); a name on every interactive control, proven by the sweep `AutomationSweep` over 14 states of
-the app (U2); and the fixed names of 1.12's table, read with every tooltip, help text and key as they
-were (U3). Checks U1 to U3, design 9.5's list, with its six pictures. Its R steps (9.5, 12.3.4 launch
-13, 12.5): U1's rows and U3's names, on a stopped merge, one launch, no capture. The Narrator
-walk-through, 21 steps and step 21a by the owner, is this part's check by hand (9.3.9; D411, D450).
+Part U covers §9 (D411, D435 as D450 amends D445, D49 as D435 amends it; design 9, 1.12) and the
+route D474 gave the graph's row and what takes no focus (design 15; ruling 117): the commit graph as
+a UI Automation List whose one child, the ListItem `GraphSelectedRow`, is the exposed row (the focus
+row while several are selected; with none selected the row the first Down selects, exposed not
+selected, D481), named by its subject, author, date and refs, its short SHA its help text; while a
+row is exposed and the keyboard focus is in the graph, the focus rests on that list item, one of the
+graph's two row cursors, and each move gives the focus to the other cursor, keyed to the new row
+(U1); a name on every interactive control, proven by the sweep `AutomationSweep` over 14 states of
+the app (U2); the fixed names of 1.12's table, read with every tooltip, help text and key as they
+were (U3); and what takes no focus, announced on Windows 10 1709 and later by a UI Automation
+notification from the app's own provider: the status bar's start and result of what the user
+started, a selected row that changes while the focus is not in the graph, the command palette's
+highlighted entry, with a disabled entry's reason, and its "No matches", the first-run screen's
+title, body and error line, the single-instance notice's status (U4). Checks U1 to U4, with design
+9.5's six pictures and none more. Its R steps: U1's rows and U3's names on a stopped merge in launch
+13 (12.3.4), one launch, no capture; U1's rows and U4's announcements in the cold listener,
+`Phase8aColdListener`, nine launches, no capture (design 15.4). The Narrator walk-through, 21 steps
+and step 21a by the owner, is this part's check by hand (9.3.9; D411, D450, D474).
 
 #### Conventions of part U
 
@@ -3229,17 +3238,23 @@ walk-through, 21 steps and step 21a by the owner, is this part's check by hand (
   rows, the names of 1.12's table and today's tooltips, help texts and keys they keep, the picture
   names, the scenarios' extra state (open point 79), and for §12 launch 13's facts: its scenario and
   session, the untracked file's name and content, the three rows' names and hints, the names it reads,
-  the 5 s it waits for each event; 9.5's last paragraph); `Phase8aExpectationTests.U.cs` (the names
-  equal `AutomationNames`' constants and formats; the words equal `GraphRowSpeech`'s constants; every
-  picture name matches 0.3's pattern and is used once); `AccessibleNameSweepTests.cs` (8a's project,
+  the 5 s it waits for each event; 9.5's last paragraph; since D474 also the announcements' activity
+  ids and processings, the palette's words and moves and the speech variable, design 15.4.2);
+  `Phase8aExpectationTests.U.cs` (the names equal `AutomationNames`' constants and formats; the
+  words equal `GraphRowSpeech`'s constants; every picture name matches 0.3's pattern and is used
+  once; since D474 the announcements' constants equal the app's); `AccessibleNameSweepTests.cs`
+  (8a's project,
   ruling 37; 14 facts, 9.3.8: 13 start the app once each, and state 14 shows §4's notice window
   alone); `ShellDriver.Phase8a.Uia.cs` (`GraphRowPeer()`, the window's peer made once,
-  `RecordNameChanges(AutomationPeer)`; 1.15); `AutomationSweep` (Testing:
-  `FindProblems`, `AssertNamed`, `AutomationProblem`; 1.12). The App.Tests classes of 9.4
-  (`GraphRowSpeechTests`, `CommitGraphControlAutomationTests`, `AutomationSweepTests`,
-  `StatusBarTests.The_operation_text_is_a_polite_live_region`) are not checks; "What proves each
-  Delivers item" names them. §12's method is in `Phase8aRealWindowPass.U.cs`, with
-  `RealApp.Phase8a.cs`'s `RecordSelectedRowEvents` (12.2).
+  `RecordNameChanges(AutomationPeer)`; 1.15); since D474 `ShellDriver.Phase8a.RowFocus.cs`
+  (`RecordFocusEvents()`, `RecordSpeech()`, `GraphFocusNow()`, `WaitForGraphFocusAsync`; design
+  15.1.6); `AutomationSweep` (Testing: `FindProblems`, `AssertNamed`, `AutomationProblem`; 1.12).
+  The App.Tests classes of 9.4 (`GraphRowSpeechTests`, `CommitGraphControlAutomationTests`,
+  `AutomationSweepTests`, `StatusBarTests.The_operation_text_is_a_polite_live_region`) and since
+  D474 those of design 15.2.10 and 15.3.6 are not checks; "What proves each Delivers item" names
+  them. §12's method is in `Phase8aRealWindowPass.U.cs`, recording with the cold listener's
+  `RealApp.ColdListener`; the cold listener is `Phase8aColdListener` with `ColdHearing` (design
+  15.4).
 - **Scenarios and sessions.** "ops" (`Scenarios.OperationsAsync()`, phase 3's G0; its SHAs pinned by
   `ScenarioTests`, phase 3's report): commits by Test Author on 2026-01-01, HEAD on a clean `main`;
   with a working change the graph's display rows are 0 the working-changes row, 1 the stash
@@ -3262,40 +3277,64 @@ walk-through, 21 steps and step 21a by the owner, is this part's check by hand (
   data folder. Dates are UTC in both harnesses (`DateDisplay.TimeZoneVariable`, which `GitIsolation`
   and `RealApp` set to `UTC`), so the names hold 9.3.5's dates.
 - **What stands for a screen reader.** The headless run has no UI Automation client and no Windows
-  bridge. `GraphRowPeer()` makes the window's peer and the graph's, once, as a client's first read
-  does, and returns the graph's one child; `RecordNameChanges(row)` stands for a client's handler of the
-  row's Name property changes, recording each change's old and new value in order. A Name change of a
-  peer whose live setting is Polite is what the Windows bridge turns into LiveRegionChanged (9.3.7); so
-  the scripted checks assert the Name change and the live setting, and only the real window asserts the
-  LiveRegionChanged event (D450). Every other name is read through the control's own automation peer
-  (`ControlAutomationPeer.CreatePeerForElement`): its name, help text, accelerator key, automation id
-  and control type, as a client reads them, never `AutomationProperties` alone (a control that sets no
-  help text gives its tooltip as one through its peer: U3 says where). No fake stands for git: every
-  check runs on real git.
-- **What is read where.** "The exposed row" is the graph peer's one child: its automation id
-  `GraphSelectedRow`, class `CommitGraphRow`, control type ListItem, its name, its help text, its live
-  setting Polite, its `IsSelected` true and `SelectionContainer` the graph's peer; the graph's peer
-  `GraphRows`, control type List, name `Commit graph`, `CanSelectMultiple` true, `IsSelectionRequired`
-  false, `GetSelection()` exactly that one peer. "One Name change" is one more change in the recorder,
-  waited for, then asserted alone once the dispatcher has settled (`WaitForIdleAsync`): the row's
-  `Update` is posted at Background, once per dispatcher turn (9.3.4), so a check never asserts at the
-  key. The keyboard focus is `FocusedAutomationId()`, the focused control's own automation id or its
-  nearest ancestor's: it names a control, never a peer, so headless it cannot be `GraphSelectedRow`
-  whatever §9 does. Ruling 35 is asserted here as the focus on `GraphRows` (on the left panel's
-  `RefItem` after a click there) and no control in the window carrying the automation id
-  `GraphSelectedRow` (the id is the row peer's alone), and in the real window as UI Automation's
-  focused element never `GraphSelectedRow` (launch 13). The row peer's `HasKeyboardFocus` is the
-  graph's `IsFocused` (9.3.3). The row peer's bounding rectangle is the display row's: 26 high
-  (`WindowLayout.RowHeight`), inside the graph control's bounds, its vertical centre the
-  graph's own `RowBounds` (or `WorkingRowBounds`) centre in the window's coordinates, `IsOffscreen`
-  false. A sweep's result is `AutomationSweep.AssertNamed(window, state)`: no problem of 9.3.8's four
-  rules (`empty`, `type name`, `key text`, `duplicate`), as D456 reads them (U2), the `duplicate` rule
-  not applying to `RefItem` under `RefList`, the one exemption `AutomationSweep` holds by the automation
+  bridge. `RecordFocusEvents()` (`FocusEventRecorder`) makes the window's peer, as a client's first
+  read does, and records each of its focus changes with the focused peer and that peer's id, class,
+  control type, name, help text and selection read at the event: what Windows' bridge turns into UI
+  Automation's focus event, making the focused element's node itself (Avalonia 12.1.3,
+  `RootAutomationNode.OnRootFocusChanged`; D474). Methods 1 and 2 start without a recorder of
+  announcements, so the headless window has no backend, as on macOS and Linux: a move made with the
+  focus outside the graph is the active cursor's Name change, a polite live region (D474 (2)).
+  Method 4 starts with `RecordingSpeech` (`OpenAsync`'s `speech`), which stands for Windows' backend
+  of D474 (2): with it the window counts as one that announces, so the announced elements' live
+  setting is Off, and it records each request (the words, the activity, the processing, whether it
+  waits for the front) in order; it applies none of the Windows backend's rules (no client, the
+  foreground), which `RuledSpeechBackendTests` hold. `GraphRowPeer()` returns the graph's one child,
+  the active cursor's peer, and a check reads it again after each move. `RecordNameChanges(peer)`
+  stands for a client's handler of a peer's Name changes; part U records both cursors' to hold that
+  a move made in the graph raises none. Only the real window asserts UI Automation's focus event and
+  the notification (launch 13, the cold listener). Every other name is read through the control's
+  own automation peer (`ControlAutomationPeer.CreatePeerForElement`): its name, help text,
+  accelerator key, automation id and control type, as a client reads them, never
+  `AutomationProperties` alone (a control that sets no help text gives its tooltip as one through
+  its peer: U3 says where). No fake stands for git: every check runs on real git.
+- **What is read where.** "The exposed row" is the graph peer's one child, the active cursor's peer:
+  its automation id `GraphSelectedRow`, class `CommitGraphRow`, control type ListItem, its name, its
+  help text, its live setting Off with the recorder in (Polite without one), its `IsSelected` true
+  and `SelectionContainer` the graph's peer; the graph's peer `GraphRows`, control type List, name
+  `Commit graph`, `CanSelectMultiple` true, `IsSelectionRequired` false, `GetSelection()` exactly
+  that one peer. U1's methods read it with a row selected. While the graph has rows and none is
+  selected, the exposed row is the graph's entry row, the row the first Down selects (the
+  working-changes row while it is shown, else the first commit), its `IsSelected` false, its help
+  text its hint without a count, and `GetSelection()` empty (D481; design 15.1.2, the entry row); no
+  check of part U meets that state headless, which `GraphRowFocusTests` and
+  `GraphRowFocusShellTests` hold (design 15.2.10), and the cold listener's `Cold_rows` and
+  `Cold_tab_switch` hold in the real window. "One focus event onto the row" is one more event in the
+  focus recorder onto a peer whose id is `GraphSelectedRow`, waited for, then asserted alone once
+  the dispatcher has settled (`WaitForIdleAsync`): the row's update is posted at Default, once per
+  dispatcher turn (design 15.1.2, R3), so a check never asserts at the key; "by turns" is its peer
+  differing from the focus event's before it and, from the second on, the same as the one two before
+  (the two cursors). "One Name change" and "one request" are one more change in a cursor's Name
+  recorder, or one more request in the recorder of the activity named, asserted the same way. The
+  keyboard focus is `GraphFocusNow()` (`Row` while the focus is in a graph that has rows, on a
+  selected row or on the entry row; `Graph` while the focus is in a graph with no row at all;
+  `Elsewhere` outside the graph; `WrongShape` fails) and `FocusedAutomationId()`, the focused
+  control's own automation id or its nearest ancestor's: the cursor carries none, so it reads
+  `GraphRows` on the row too, and it names a control, never a peer. Ruling 35 as D474 and D481
+  change it: while the graph has rows and the focus is in it, the focus rests on the exposed row's
+  list item, selected or the entry row; no control in the window carries the automation id
+  `GraphSelectedRow` (the id is the cursor's peer's alone); in the real window UI Automation's
+  focused element is then `GraphSelectedRow` (launch 13, the cold listener). The exposed row's
+  bounding rectangle is the display row's: 26 high (`WindowLayout.RowHeight`), inside the graph
+  control's bounds, its vertical centre the graph's own `RowBounds` (or `WorkingRowBounds`) centre
+  in the window's coordinates, `IsOffscreen` false. A sweep's result is
+  `AutomationSweep.AssertNamed(window, state)`: no problem of 9.3.8's four rules (`empty`, `type
+  name`, `key text`, `duplicate`), as D456 reads them (U2), the `duplicate` rule not applying to
+  `RefItem` under `RefList`, the one exemption `AutomationSweep` holds by the automation
   id, with its reason in a comment (open point 81); `AssertNamed`, which methods 2 and 3 run, throws
-  `AutomationSweepException` when it finds a problem, naming every problem. `AccessibleNameSweepTests`
-  reads each state's problems with `AutomationSweep.FindProblems` instead and fails once at the fact's
-  end (U2). Git's state is the scenario's `ExactStateAsync()`, read before the first step and at the
-  end.
+  `AutomationSweepException` when it finds a problem, naming every problem.
+  `AccessibleNameSweepTests` reads each state's problems with `AutomationSweep.FindProblems` instead
+  and fails once at the fact's end (U2). Git's state is the scenario's `ExactStateAsync()`, read
+  before the first step and at the end.
 - **The sweep's states** (9.3.8; 1.17's bullets on wave 2). `AccessibleNameSweepTests`, one
   `[AvaloniaFact]` each, 14 in all, 13 with one start: (1) the welcome page and the palette; (2) the
   settings screen, each section (About's among them, `2: settings, About`), the Git program row,
@@ -3353,106 +3392,124 @@ walk-through, 21 steps and step 21a by the owner, is this part's check by hand (
   rule).
 - **The lagged list** (9.7, 0.4): nothing new; 8a's project is its last line, and part U and
   `AccessibleNameSweepTests` run in it at §9's merge and at each later merge that runs the list.
-- **Time** (0.6, 9.7): each method under about 40 s alone; part U with the sweep's starts about 3 to 5
-  minutes of 8a's project.
+- **Time** (0.6, 9.7): each method under about 40 s alone; part U, four methods, with the sweep's
+  starts about 3 to 5 minutes of 8a's project.
 
 #### Test methods and app starts (part U)
 
-Three methods, three starts (9.7), each on a fresh copy of its scenario and a fresh data folder; beside
-them `AccessibleNameSweepTests`, 14 facts: 13 starts of the app, and state 14's notice window shown
-alone (9.3.8). Method 2 makes on the stopped merge what the real window's launch 13 reads of the
-graph's rows (it has no capture, so it has no twin; 12.3.4). The step letters run on in the table's
-order: `u3a` in method 2, `u3b` in method 3 (9.5's names).
+Four methods, four starts (9.7; design 15.4), each on a fresh copy of its scenario and a fresh data
+folder; beside them `AccessibleNameSweepTests`, 14 facts: 13 starts of the app, and state 14's
+notice window shown alone (9.3.8). Method 2 makes on the stopped merge what the real window's launch
+13 reads of the graph's rows (it has no capture, so it has no twin; 12.3.4). Method 4 starts with a
+recorder of the window's announcements, as Windows' backend stands for it; methods 1 to 3 have none.
+The step letters run on in the table's order: `u3a` in method 2, `u3b` in method 3 (9.5's names).
 
 | # | Test method | Checks | Start and what is set before it | Window, theme | Pictures |
 |---|---|---|---|---|---|
 | 1 | `Check_U1_graph_row_by_keys` | U1 | one tab on a fresh "ops" (`Scenarios.OperationsAsync()`), README.md changed in its work tree | 1100×700, dark | `u1a`, `u1b`, `u1c` |
 | 2 | `Check_U1_U3_stopped_merge_rows_and_resolver` | U1 (the stopped merge's three rows, launch 13's), U3 (the resolver) | one tab on a fresh `Scenarios.ConflictsStoppedAsync(ConflictsStop.Merge)`, `u-untracked.txt` written into its work tree (launch 13's session) | 1100×700, dark | `u3a` |
 | 3 | `Check_U2_U3_sweep_and_names_on_the_ops_tab` | U2, U3 (the ops tab) | one tab on a fresh "ops": README.md changed, `src/core.txt` changed and staged, `u-untracked.txt` written (open point 79) | 1100×700, dark | `u2a`, `u3b` |
+| 4 | `Check_U4_what_takes_no_focus_is_announced` | U4 | one tab on a fresh "ops", README.md changed; a `RecordingSpeech` at the start | 1100×700, dark | none |
 
 #### Steps and expected results (part U)
 
 A step numbered in a method runs on from that method's last step in an earlier check.
 
 **U1. The graph's selected row, as a screen reader meets it** (R: the stopped merge's three rows in
-launch 13, no capture; D411, D435, D450, D49; design 1.12, 9.3.2 to 9.3.5, 9.5, 12.3.4 launch 13).
-Methods 1 and 2.
+launch 13, no capture; the rows by the keys and at a switch of tabs in the cold listener; D411,
+D474, D49; design 1.12, 9.3.5, 9.5, 15.1.2, 15.2.12, 15.4, 12.3.4 launch 13). Methods 1 and 2.
 
 Steps, method 1:
 1. Open the tab on the fresh "ops"; wait until it is ready and the graph drawn, display row 0 the
    working-changes row. Take `ExactStateAsync()`.
 2. Click `Local branches › main` in the left panel; wait until "Main work" (display row 4) is the
-   graph's one selected row and the right panel shows its details (`DetailsSubject` `Main work`). Press
-   F6; wait until `GraphRows` has the keyboard focus. Screenshot (`u1a-graph-row-head`).
-3. Make the row's peer (`GraphRowPeer()`) and record its Name changes (`RecordNameChanges`). Capture a
-   frame, the pointer at the neutral point (`app.Capture()`, not saved).
-4. Press Down; wait for one Name change.
-5. Press Up; wait for one Name change.
-6. Press Shift+Down; wait for one Name change. Press Shift+Down; wait for one Name change. Screenshot
-   (`u1b-graph-rows-three-selected`).
-7. Press Up six times, one at a time, each followed by a wait for one Name change. Screenshot
-   (`u1c-graph-working-row`).
+   graph's one selected row and the right panel shows its details (`DetailsSubject` `Main work`).
+   Press F6; wait until the focus is in the graph (`WaitForGraphFocusAsync`). Screenshot
+   (`u1a-graph-row-head`).
+3. Make the graph's peer and the row's (`GraphRowPeer()`), record the window's focus events
+   (`RecordFocusEvents()`) and both cursors' Name changes (`RecordNameChanges`). Capture a frame,
+   the pointer at the neutral point (`app.Capture()`, not saved).
+4. Press Down; wait for one focus event onto the row.
+5. Press Up; wait for one focus event onto the row.
+6. Press Shift+Down; wait for one focus event onto the row. Press Shift+Down; wait for one.
+   Screenshot (`u1b-graph-rows-three-selected`).
+7. Press Up six times, one at a time, each followed by a wait for one focus event onto the row.
+   Screenshot (`u1c-graph-working-row`).
 8. Click `Local branches › feature` (the folder opens); wait until its rows show and the app is idle.
    Click `Local branches › feature › alpha`; wait for one Name change.
 9. Take `ExactStateAsync()` again.
 
 Steps, method 2:
-1. Open the tab on the fresh stopped merge (with `u-untracked.txt`); wait until it is ready, the banner
-   shown. Take `ExactStateAsync()`.
+1. Open the tab on the fresh stopped merge (with `u-untracked.txt`); wait until it is ready, the
+   banner shown. Take `ExactStateAsync()`. Record the window's focus events (`RecordFocusEvents()`).
 2. Click display row 1, "Ours edits" (below the banner; `ShellDriver.GraphRowPoint(0)`, which counts
    commit rows without the working-changes row); wait until it is the graph's one selected row and
-   `GraphRows` has the keyboard focus. Make the row's peer (`GraphRowPeer()`) and record its Name
-   changes.
-3. Press Up; wait for one Name change. Press Down; wait for one Name change. Press Down; wait for one
-   Name change.
+   the focus is in the graph (`WaitForGraphFocusAsync`). Make the row's peer (`GraphRowPeer()`) and
+   record both cursors' Name changes.
+3. Press Up; wait for one focus event onto the row. Press Down; wait for one. Press Down; wait for
+   one.
 
 Expected, method 1:
 - After step 2 (`u1a`): the graph's rows framed by the keyboard's focus frame (`:focus-visible`, as
-  phase 6's `k12a-f6-graph`), "Main work" selected; `Local branches › main` with the selection
-  background (D98); the right panel shows "Main work"'s details. `FocusedAutomationId()` `GraphRows`.
+  phase 6's `k12a-f6-graph`; the frame of a focused cursor is drawn round the graph, D474 (1)),
+  "Main work" selected; `Local branches › main` with the selection background (D98); the right panel
+  shows "Main work"'s details. `GraphFocusNow()` `Row`; `FocusedAutomationId()` `GraphRows`.
 - After step 3: the frame equals `u1a`'s, the same bytes (9.6). The graph's peer: `GraphRows`, List,
-  `Commit graph`, one child, the exposed row: `GraphSelectedRow`, ListItem, class `CommitGraphRow`, live
-  setting Polite, `IsSelected` true, its name `Main work, Test Author, 2026-01-01 12:04, current branch
-  main, remote branch origin/main, tag v1.1` and its help text `Commit 88d6b91` (9.3.5's example word for
-  word), its bounds display row 4's; `GetSelection()` that one peer; `HasKeyboardFocus` true. No Name
-  change is recorded between step 3 and step 4's key.
-- After each of steps 4 to 8: exactly one Name change since the key or the click, its new value the
-  row's name in the table below; from the second change on, its old value the name the change before
-  raised (the first change's old value is open point 77). Then the graph's peer has one child, the same
-  peer instance as after step 3 (9.3.2: one row peer for the graph's life); the exposed row's name and
-  help text are the table's, its bounds the display row's, `GetSelection()` that one peer, whatever
-  the number of rows selected (9.3.2); its `HasKeyboardFocus` and `FocusedAutomationId()` as the table
-  says (`GraphRows`, `RefItem` after step 8); no control in the window carries the automation id
-  `GraphSelectedRow` (the conventions: only the real window reads UI Automation's focused element).
+  `Commit graph`, one child, the exposed row: `GraphSelectedRow`, ListItem, class `CommitGraphRow`,
+  live setting Polite (no backend), `IsSelected` true, its name `Main work, Test Author, 2026-01-01
+  12:04, current branch main, remote branch origin/main, tag v1.1` and its help text `Commit
+  88d6b91` (9.3.5's example word for word), its bounds display row 4's; `GetSelection()` that one
+  peer; `HasKeyboardFocus` true. No focus event and no Name change is recorded between step 3 and
+  step 4's key.
+- After each of steps 4 to 7: exactly one focus event since the key, onto a peer whose id is
+  `GraphSelectedRow`, ListItem, class `CommitGraphRow`, `IsSelected` true, its name and help text
+  the table's as read at the event; its peer by turns (not the peer of the focus event before it,
+  and from the second on the one two events before: the two cursors, D474 (1)); no Name change of
+  either cursor (a move with the focus in the graph is a focus change alone). Then the graph's peer
+  has one child, that event's peer; the exposed row's name and help text the table's, its bounds the
+  display row's, `GetSelection()` that one peer, whatever the number of rows selected;
+  `GraphFocusNow()` and `FocusedAutomationId()` as the table says; no control in the window carries
+  the automation id `GraphSelectedRow`.
 
   | After | Key | The exposed row (display row); selected | Name | Help text | Focus |
   |---|---|---|---|---|---|
-  | step 4 | Down | Alpha two (5); one | `Alpha two, Test Author, 2026-01-01 12:03, branch feature/alpha, remote branch origin/feature/alpha` | `Commit ce5ea6a` | `GraphRows` |
-  | step 5 | Up | Main work (4); one | `Main work, Test Author, 2026-01-01 12:04, current branch main, remote branch origin/main, tag v1.1` | `Commit 88d6b91` | `GraphRows` |
-  | step 6, first | Shift+Down | Alpha two (5), the focus row; Main work and Alpha two | `Alpha two, …` as after step 4 | `Commit ce5ea6a, 2 commits selected` | `GraphRows` |
-  | step 6, second | Shift+Down | Alpha one (6), the focus row; Main work, Alpha two and Alpha one | `Alpha one, Test Author, 2026-01-01 12:02` | `Commit dff8fbf, 3 commits selected` | `GraphRows` |
-  | step 7, 1st | Up | Alpha two (5); one | as after step 4 | `Commit ce5ea6a` | `GraphRows` |
-  | step 7, 2nd | Up | Main work (4); one | as after step 5 | `Commit 88d6b91` | `GraphRows` |
-  | step 7, 3rd | Up | Fast-forward me (3); one | `Fast-forward me, Test Author, 2026-01-01 12:05, branch feature/ff` | `Commit d93814d` | `GraphRows` |
-  | step 7, 4th | Up | Conflicting change (2); one | `Conflicting change, Test Author, 2026-01-01 12:06, branch feature/conflict` | `Commit 078ef05` | `GraphRows` |
-  | step 7, 5th | Up | the stash (1); one | `Stash: On main: Experiment, 2026-01-01 12:07, stash@{0}` (9.3.5's example) | `Commit 0e95aca` (open point 78) | `GraphRows` |
-  | step 7, 6th | Up | the working-changes row (0) | `Working changes` | empty | `GraphRows` |
-  | step 8 | a click on `alpha` | Alpha two (5); one | as after step 4 | `Commit ce5ea6a` | `RefItem` named `alpha` (the row's text; open point 81); the row's `HasKeyboardFocus` false |
+  | step 4 | Down | Alpha two (5); one | `Alpha two, Test Author, 2026-01-01 12:03, branch feature/alpha, remote branch origin/feature/alpha` | `Commit ce5ea6a` | `Row`, `GraphRows` |
+  | step 5 | Up | Main work (4); one | `Main work, Test Author, 2026-01-01 12:04, current branch main, remote branch origin/main, tag v1.1` | `Commit 88d6b91` | `Row`, `GraphRows` |
+  | step 6, first | Shift+Down | Alpha two (5), the focus row; Main work and Alpha two | `Alpha two, …` as after step 4 | `Commit ce5ea6a, 2 commits selected` | `Row`, `GraphRows` |
+  | step 6, second | Shift+Down | Alpha one (6), the focus row; Main work, Alpha two and Alpha one | `Alpha one, Test Author, 2026-01-01 12:02` | `Commit dff8fbf, 3 commits selected` | `Row`, `GraphRows` |
+  | step 7, 1st | Up | Alpha two (5); one | as after step 4 | `Commit ce5ea6a` | `Row`, `GraphRows` |
+  | step 7, 2nd | Up | Main work (4); one | as after step 5 | `Commit 88d6b91` | `Row`, `GraphRows` |
+  | step 7, 3rd | Up | Fast-forward me (3); one | `Fast-forward me, Test Author, 2026-01-01 12:05, branch feature/ff` | `Commit d93814d` | `Row`, `GraphRows` |
+  | step 7, 4th | Up | Conflicting change (2); one | `Conflicting change, Test Author, 2026-01-01 12:06, branch feature/conflict` | `Commit 078ef05` | `Row`, `GraphRows` |
+  | step 7, 5th | Up | the stash (1); one | `Stash: On main: Experiment, 2026-01-01 12:07, stash@{0}` (9.3.5's example) | `Commit 0e95aca` (open point 78) | `Row`, `GraphRows` |
+  | step 7, 6th | Up | the working-changes row (0) | `Working changes` | empty | `Row`, `GraphRows` |
+  | step 8 | a click on `alpha` | Alpha two (5); one | as after step 4 | `Commit ce5ea6a` | `Elsewhere`, `RefItem` named `alpha` (the row's text; open point 81); the row's `HasKeyboardFocus` false |
 
-  In the table's rows with `GraphRows` the row's `HasKeyboardFocus` is true. Step 8's click on the
-  folder `feature` raises no Name change: the graph's selection did not change (9.3.4).
+  In the table's rows with `Row` the exposed row's `HasKeyboardFocus` is true. Step 8 gives no focus
+  event onto the row: its focus events are onto the left panel's rows. Its click on the folder
+  `feature` gives no Name change: the graph's selection did not change. Its click on `alpha` gives
+  exactly one Name change, of the active cursor's list item: its old value `Working changes`, the
+  words the cursor was keyed with (design 15.2.7; D480), its new value `Alpha two, Test
+  Author, 2026-01-01 12:03, branch feature/alpha, remote branch origin/feature/alpha`; none of the
+  other cursor. Without a recorder of announcements the window has no backend, as on macOS and
+  Linux, so a row moved with the focus elsewhere is this polite live region; U4 holds its
+  announcement where the window has one. The exposed row's peer then names Alpha two, read again.
 - After step 6 (`u1b`): three rows with the selection background, "Main work", "Alpha two" and "Alpha
-  one"; the right panel the multi-selection panel, `3 commits selected` (9.9 item 3); `Local branches ›
-  main` without the selection background (D98: several selected). The graph's rows still framed.
+  one"; the right panel the multi-selection panel, `3 commits selected` (9.9 item 3); `Local
+  branches › main` without the selection background (D98: several selected). The graph's rows still
+  framed.
 - After step 7 (`u1c`): the working-changes row selected, the right panel the stage panel,
   `Unstaged files (1)` with README.md, `Staged files (0)`; the graph's rows framed.
 - After step 9: `ExactStateAsync()` unchanged.
 
 Expected, method 2:
-- After step 2: the exposed row's name `Ours edits, Test Author, 2026-01-01 12:09, current branch main`,
-  its help text `Commit da31c97`; `FocusedAutomationId()` `GraphRows`.
-- After step 3, one Name change after each key, the table's names (`Phase8aExpectations.U`'s for launch
-  13):
+- After step 2: exactly one focus event since the click, onto `GraphSelectedRow` named `Ours edits,
+  Test Author, 2026-01-01 12:09, current branch main`, and none onto `GraphRows` (a click from
+  outside the graph gives the row the focus in one change; design 15.2.2, D479); the exposed row's
+  name that one, its help text `Commit da31c97`; `GraphFocusNow()` `Row`; `FocusedAutomationId()`
+  `GraphRows`.
+- After step 3, exactly one focus event onto the row after each key, by turns, the table's names
+  (`Phase8aExpectations.U`'s for launch 13), and no Name change:
 
   | Key | The exposed row (display row) | Name | Help text |
   |---|---|---|---|
@@ -3461,7 +3518,7 @@ Expected, method 2:
   | Down | Kinds edits (2) | `Kinds edits, Test Author, 2026-01-01 12:08, branch feature/kinds` | `Commit 3a9de3e` |
 
   Each time `GraphSelectedRow`, ListItem, live setting Polite, one element in `GetSelection()`, its
-  bounds the display row's (below the banner), the focus on `GraphRows`. `u-untracked.txt` does not
+  bounds the display row's (below the banner), `GraphFocusNow()` `Row`. `u-untracked.txt` does not
   change the working-changes row's text (it counts conflicts only).
 
 **U2. The sweep: every interactive control named** (not R; D411, D435; design 1.12, 9.3.8, 9.4, 9.5).
@@ -3651,70 +3708,236 @@ splitters), the control has neither, and the peer gives none:
   file as committed, no longer modified) and one new ref under `refs/visualcommit/backup/`, whose
   commit holds README.md as it was (D67); `src/core.txt` still staged, `u-untracked.txt` still untracked.
 
+**U4. What takes no focus, announced** (R: the cold listener's facts `Cold_row_elsewhere`,
+`Cold_ref_click`, `Cold_status_bar`, `Cold_palette`, `Cold_first_run`, `Cold_notice_status`, and
+without the backend `Fallback_live_regions`, no capture; D474 (2), D463 (1) as D474 adds to it, D476
+and D482; design 15.1.3 to 15.1.5, 15.3.3, 15.4). Method 4. The first-run screen's and the notice's
+announcements are held headless by `GitSetupSpeechTests` and `InstanceNoticeSpeechTests`, the live
+regions without the backend by `StatusBarTests`, `GitSetupShellTests` and
+`InstanceNoticeLiveRegionTests` (design 15.3.6). A disabled entry of the palette, announced with its
+reason after its label and key (D482), is held by `PaletteSpeechTests` alone, not by U4: on U4's
+"ops", README.md changed, the first disabled entry of the palette's empty list is its seventh,
+`Undo` (`Undo, Ctrl+Z, Nothing to undo`; phase 6's K10 order, `Stash changes…` enabled by the
+change), which the walk-through's step 16 does not reach; U4 repeats step 16, as `Cold_palette`
+does, and a disabled entry's words are the same join as any entry's, said by the same request.
+
+Steps, method 4:
+1. Open the tab on the fresh "ops", a recorder of the window's announcements given at the start and
+   the window's focus events recorded; wait until it is ready. Take `ExactStateAsync()`.
+2. Press Ctrl+Shift+P; wait until the palette shows with `CommandPaletteBox` focused and one request
+   of `VisualCommit.Palette` has come. Press Down, Down, Up, each followed by a wait for one request
+   of `VisualCommit.Palette`. Type `fet`; wait until the palette lists `Fetch all remotes` first and
+   highlighted and `Fetch origin` after it, the palette's typing pause (`TypingPause`, 300 ms) has
+   passed, one request of `VisualCommit.Palette` has come and the app is idle. Type `zz` (the box
+   then holds `fetzz`); wait until the palette shows `No matches`, the pause has passed, one request
+   has come and the app is idle. Press Esc; wait until the palette has closed.
+3. Press Ctrl+F; wait until `SearchBox` is focused. Type `alpha`; wait until the search has counted
+   its matches. Press Enter, then F3, then Shift+F3, each followed by a wait for one request of
+   `VisualCommit.GraphRow`. Press Esc; wait until the search bar has closed and the focus is in the
+   graph.
+4. Click `Local branches › main`; wait for one request. Click `Local branches › feature` (the folder
+   opens); wait until its rows show and the app is idle. Click `Local branches › feature › alpha`;
+   wait for one request. Take `ExactStateAsync()` again.
+5. Press Ctrl+Shift+F; wait until the status bar shows the fetch's result.
+
+Expected: the requests since each key, of the activity named, each with the element's own words
+(1.12's rule for names: nothing new is worded; the palette's words are the entry's label, then `, `
+and its key where it has one, then `, ` and a disabled entry's reason where it has one, and `No
+matches` is the palette's own text, design 15.1.4); the keys' words the platform's
+(`KeyTexts.Current`), Windows' quoted:
+
+| After | Key | Activity | Requests (words; processing) | Focus |
+|---|---|---|---|---|
+| step 2 | Ctrl+Shift+P | `VisualCommit.Palette` | one, the entry highlighted as the palette opens, after the focus moved to the box: `Fetch all remotes, Ctrl+Shift+F`; `MostRecent` | `CommandPaletteBox` |
+| step 2 | Down | `VisualCommit.Palette` | one: `Pull, Ctrl+Shift+L`; `ImportantMostRecent` | `CommandPaletteBox` |
+| step 2 | Down | `VisualCommit.Palette` | one: `Push, Ctrl+Shift+K`; `ImportantMostRecent` | `CommandPaletteBox` |
+| step 2 | Up | `VisualCommit.Palette` | one: `Pull, Ctrl+Shift+L`; `ImportantMostRecent` | `CommandPaletteBox` |
+| step 2 | `fet` typed | `VisualCommit.Palette` | one, after the typing pause: `Fetch all remotes, Ctrl+Shift+F`; `MostRecent` | `CommandPaletteBox` |
+| step 2 | `zz` typed | `VisualCommit.Palette` | one, after the typing pause: `No matches`; `MostRecent` | `CommandPaletteBox` |
+| step 2 | Esc | any | none | where it was before the palette |
+| step 3 | Enter | `VisualCommit.GraphRow` | one: `Alpha two, Test Author, 2026-01-01 12:03, branch feature/alpha, remote branch origin/feature/alpha`; `MostRecent` | `SearchBox` |
+| step 3 | F3 | `VisualCommit.GraphRow` | one: `Alpha one, Test Author, 2026-01-01 12:02`; `MostRecent` | `SearchBox` |
+| step 3 | Shift+F3 | `VisualCommit.GraphRow` | one: as after Enter | `SearchBox` |
+| step 3 | Esc | `VisualCommit.GraphRow` | none: one focus event onto the row instead, Alpha two's words | `Row`, `GraphRows` |
+| step 4 | a click on `main` | `VisualCommit.GraphRow` | one: `Main work, Test Author, 2026-01-01 12:04, current branch main, remote branch origin/main, tag v1.1`; `MostRecent` | `RefItem` `main` |
+| step 4 | a click on `feature` | `VisualCommit.GraphRow` | none (the selection did not change) | `RefItem` `feature` |
+| step 4 | a click on `alpha` | `VisualCommit.GraphRow` | one: as after Enter | `RefItem` `alpha` |
+| step 5 | Ctrl+Shift+F | `VisualCommit.OperationStatus` | exactly two, in order: `Fetching from all remotes…`, `Fetched from all remotes`; each `MostRecent` | `RefItem` `alpha` |
+
+- After every step: no request of an activity the row does not name; no focus event onto
+  `GraphSelectedRow` but the one after step 3's Esc; no request waits for the front; no Name change
+  of either cursor (one channel where the window announces, D474 (2)).
+- After step 2: no focus event onto a row of the palette (they take none; phase 6's 5.8); no request
+  between the typed letters; no request with a disabled entry's reason (no entry step 2 meets is
+  disabled).
+- After step 4: `ExactStateAsync()` equal to step 1's.
+- After step 5: no other request of `VisualCommit.OperationStatus` (no stage, no percentage; this
+  local fetch reports none, so `StatusBarSpeechTests` hold that); the status text's peer's live
+  setting Off and the exposed row's Off (one channel where the window announces, D474 (2)).
+
 #### The Narrator walk-through by hand (part U)
 
-The owner, at the gate, about 20 minutes (D411, D450; design 9.3.9, 13.3); recorded under "Checks by
-hand". The lead starts the app by the PowerShell line with CLAUDE.md's isolating variables and
-`VISUALCOMMIT_TIME_ZONE=UTC`, on a data folder whose session holds two tabs: a copy of "ops" with
-README.md changed, active, and second a copy of the stopped merge
-(`Scenarios.ConflictsStoppedAsync(ConflictsStop.Merge)`, as launch 13's; open point 85). Narrator:
-Ctrl+Win+Enter. For each step the owner writes "as expected", or the words heard: a step whose words
-differ is written down as heard. `{date}` is the Date column's own (`yyyy-MM-dd HH:mm`), in UTC, which
-the start line sets, so that the dates heard are 9.3.5's (open point 85). Expected, step by step:
+The owner, at the gate, about 20 minutes (D411, D450, D474; design 9.3.9, 13.3, 15.6); recorded
+under "Checks by hand". The lead starts the app by the PowerShell line with CLAUDE.md's isolating
+variables and `VISUALCOMMIT_TIME_ZONE=UTC`, `VISUALCOMMIT_SPEECH` cleared (design 15.6), on a data
+folder whose session holds two tabs: a copy of "ops" with README.md changed, active, and second a
+copy of the stopped merge (`Scenarios.ConflictsStoppedAsync(ConflictsStop.Merge)`, as launch 13's;
+open point 85). Narrator: Ctrl+Win+Enter. Narrator's speech recap (Narrator+Alt+X) is open beside
+the app, and its text is pasted into the record after steps 8, 15 and 21a, so that what was said is
+on record; the owner comes back to VisualCommit by Alt+Tab or a click on its title bar, never by a
+click inside the window, which would place the focus there or select a row. For each step the owner
+writes "as expected", or the words heard: a step whose words differ is written down as heard.
+`{date}` is the Date column's own (`yyyy-MM-dd HH:mm`), in UTC, which the start line sets, so that
+the dates heard are 9.3.5's (open point 85).
 
-1. The app in front: its title, `VisualCommit` (the window's title, 7.3).
-2. F6 until the graph has the focus: "Commit graph, list" alone (the focus on `GraphRows`, ruling 35).
-   A tab opens with no row selected (the right panel's placeholder), and while no row is selected the
-   graph exposes and speaks no row (9.3.2, 9.3.4; open point 86).
-3. Down: each next row's name, once, its subject, author, date and refs (9.3.5). From no selection the
-   first Down selects the working-changes row, "Working changes"; then "Stash: On main: Experiment,
-   {date}, stash@{0}"; "Conflicting change, Test Author, {date}, branch feature/conflict"; "Fast-forward
-   me, Test Author, {date}, branch feature/ff".
-4. HEAD's row (one more Down): "Main work, Test Author, {date}, current branch main, remote branch
-   origin/main, tag v1.1".
-5. Home, End, PageDown: each landing row, once: Home "Working changes"; End "Initial commit, Test Author,
-   {date}"; PageDown on the last row moves nothing, so nothing new is heard (9.3.4: the same row raises
-   nothing; open point 86).
-6. Up until "Main work" is heard, then Shift+Down twice: "Alpha two, Test Author, {date}, branch
-   feature/alpha, remote branch origin/feature/alpha", then "Alpha one, Test Author, {date}". Is "3
-   commits selected" heard (the hint `Commit dff8fbf, 3 commits selected`; 9.9 item 3)? Note it.
-7. Down: one row, no count: "Add core, Test Author, {date}, tag v1.0".
-8. Up to "Working changes": each row once, ending "Working changes".
-9. Shift+F10: the menu's first item, `Stage all` (the working-changes row's menu, headed `Working
-   changes`, its first item highlighted, D105); Esc: back on the graph.
-10. A branch clicked in the left panel (`Local branches › feature` opened, then `alpha`): its commit's
-    row, "Alpha two, Test Author, {date}, branch feature/alpha, remote branch origin/feature/alpha",
-    though the focus stays on the left panel's row (9.3.4). Narrator may also read the focused branch
-    row, "alpha, button", now with its help text, the ref's full name, "feature/alpha" (D456 (3)). As
-    the folder opens it keeps its row, and its button the name "feature" (D462 (3)), so no row is named
-    "Avalonia.Controls.DockPanel" for a moment, as in the spike's S4 (open point 93): hearing that name
-    is a finding. Whatever is heard is written down as heard.
-11. F6 to the right panel, twice from the left panel: the first F6 gives the graph, "Commit graph,
-    list" and Alpha two's row once more (9.3.4: the graph takes the focus with a row exposed; Narrator
-    may read the List's selection, or the row twice, 9.9 item 2: note which); the second puts the focus
-    on `FileList`'s first row, the first changed file's row, Alpha two's one changed file (phase 6's
-    design 6.6, the mark `FileList`; phase 6's K12 after its step 13). That row is a `ChangedFile`
-    button named by the file's own name, not its path: "alpha.txt, button" (`ChangedFileRow.Name`; 1.12
-    and 9.3.6 rename no file row). Its path, `src/alpha.txt`, is the row's tooltip
-    (`ChangedFileRow.ToolTip`), which its peer gives as its help text (U3's fallback): if Narrator reads
+Since D474 (2026-11-29, after the owner's first listen heard no row; design 13.1's ruling 117) the
+row is heard because it takes the keyboard focus, and what takes no focus is announced by a UI
+Automation notification, where until then both came through polite live regions that Narrator never
+reached. Each step names what must be among what is heard, and how it comes: by the focus (the
+element that takes the keyboard focus, which Narrator always speaks) or by a notification (D474 (2):
+a text that takes no focus, said in its turn or, for a move just made by a key, at once). Narrator
+adds words of its own, which no step counts against the app: a window's type ("window"), a
+control's type ("button", "edit", "menu item"), "selected" after a list item that is selected and a
+word for not selected after one that is not (its strings hold "non-selected"; design 15.6, (e)),
+the name of a list, a group or a dialog as context when the focus enters it ("Branches, remotes,
+tags and stashes, list", "Commit graph, list", "Command palette"), a list's count of items as
+context ("1 item": the commit list holds its focused row alone, design 15.0, "N of M"), a key it
+reads from the element ("Ctrl+J"), and "Scan off", its scan mode's state. A help text, such as a
+row's `Commit 88d6b91`, is what Narrator's settings call advanced detail: it is read on Narrator+0,
+and by itself only when "Read advanced detail, like help text, on buttons and other controls" is on
+(on the laptop it is off, as Narrator's settings read on 2026-11-29). If Narrator gives a list item
+a position ("1 of 1"), note it: the app gives none (design 15.0, "N of M"). If, as the focus enters
+the commit list onto its row (steps 9, 11 and 19), Narrator reads the list as context with its
+selected item, so that the row's words come twice, note it as heard: the cold listener's run of the
+same build says whether the app gave one focus event there (design 15.6). Coming back to
+VisualCommit from the speech recap, Narrator reads the window and the focused element again (for
+example "VisualCommit, window" and the row): that is not counted against the step before or after.
+Most steps also name what must not be heard; at any step, a row or a text heard twice for one key is
+written down as heard. Expected, step by step:
+
+1. The app in front, by the focus: its title, "VisualCommit", and "window" (the owner heard "Visual
+   Commit Window" on 2026-11-29), then the focused control, the active tab's button, "repo-ops,
+   button". Narrator may add "Scan off". Not to be heard: a row's words or a status text (no row is
+   selected and no operation has run).
+2. F6 until the graph has the focus. The first F6, by the focus: "Local branches, button", with the
+   left panel's list as context ("Branches, remotes, tags and stashes, list"). The second F6 gives
+   the graph area: a tab opens with no row selected (the right panel's placeholder), and the graph
+   gives the focus to its entry row, the row the first Down selects, not selected (D481; design
+   15.1.2). Expected by the focus: the entry row's words, "Working changes"; Narrator may read
+   "Commit graph, list" before them as context, with a count of items, "1 item" (the graph lists its
+   focused row alone, design 15.0, "N of M"), and may say a word for not selected after them. Note
+   what is heard before and after "Working changes". Not to be heard: "No item in view" (on
+   2026-11-29 Narrator said it there, the graph then focused with no item in UI Automation, and the
+   step was recorded as failed, "Checks by hand"); "selected" after the entry row (no row is
+   selected) (open point 86).
+3. Down: each next row's name, once, by the focus, which moves to the row (D474 (1)): its subject,
+   author, date and refs (9.3.5). The first Down selects the working-changes row on which step 2's
+   focus stood: by the focus, "Working changes" again, now selected, with "selected" possibly after
+   it (the focus moves to the graph's other row cursor, D481); then "Stash: On main: Experiment,
+   {date}, stash@{0}"; "Conflicting change, Test Author, {date}, branch feature/conflict";
+   "Fast-forward me, Test Author, {date}, branch feature/ff". Narrator may add "selected" after
+   each. Not to be heard: a row twice for one key, "No item in view", "Commit graph" alone in place
+   of a row.
+4. HEAD's row (one more Down), by the focus: "Main work, Test Author, {date}, current branch main,
+   remote branch origin/main, tag v1.1". Narrator+0 here reads its help text, "Commit 88d6b91": note
+   whether it does.
+5. Home, End, PageDown: each landing row, once, by the focus: Home "Working changes"; End "Initial
+   commit, Test Author, {date}"; PageDown on the last row moves nothing, so nothing new is heard (no
+   focus change; open point 86). Not to be heard: "Initial commit" again after PageDown.
+6. Up until "Main work" is heard (each row once: "Add core…", "Alpha one…", "Alpha two…", "Main
+   work…"), then Shift+Down twice, by the focus: "Alpha two, Test Author, {date}, branch
+   feature/alpha, remote branch origin/feature/alpha", then "Alpha one, Test Author, {date}".
+   Narrator+0 on Alpha one reads its help text, "Commit dff8fbf, 3 commits selected" (9.9 item 3);
+   "3 commits selected" is not expected without it. Note what is heard.
+7. Down: one row, by the focus, no count: "Add core, Test Author, {date}, tag v1.0".
+8. Up to "Working changes": each row once, by the focus, ending "Working changes". Paste the speech
+   recap's text.
+9. Shift+F10, by the focus: the menu's first item, "Stage all, menu item" (the working-changes row's
+   menu, headed `Working changes`, its first item highlighted, D105); Narrator may add its key,
+   "Ctrl+Shift+A", a position, and the menu or its heading as context. Esc, by the focus: back on
+   the row, "Working changes" (the focus comes back to the row's list item, D474 (1)), with "Commit
+   graph, list" as context possibly before it. Not to be heard: "Commit graph, list" alone, or "No
+   item in view", which would mean the focus came back to the list and not to its row.
+10. A branch clicked in the left panel (`Local branches › feature` opened, then `alpha`). By the
+    focus: "feature, button" (the folder keeps its row and its button the name "feature", D462 (3)),
+    then "alpha, button", whose help text is the ref's full name, "feature/alpha" (D456 (3));
+    Narrator may add the left panel's list as context. By a notification, after the branch row is
+    spoken or beside it: its commit's row, "Alpha two, Test Author, {date}, branch feature/alpha,
+    remote branch origin/feature/alpha" (D474 (2): the row changed while the focus was not in the
+    graph; the folder's click changes no row and gives none). Not to be heard: the row twice;
+    "Avalonia.Controls.DockPanel" (open point 93). Note the order of the branch row and the commit's
+    row.
+11. F6 to the right panel, twice from the left panel. The first F6 gives the graph area, with a row
+    exposed, so the focus goes to the row: by the focus, "Alpha two, Test Author, {date}, branch
+    feature/alpha, remote branch origin/feature/alpha", with "Commit graph, list" as context
+    possibly before it (9.9 item 2 as D474 settles it: the row is the focused element, said once).
+    The second F6, by the focus: `FileList`'s first row, the first changed file's row, Alpha two's
+    one changed file (phase 6's design 6.6, the mark `FileList`; phase 6's K12 after its step 13).
+    That row is a `ChangedFile` button named by the file's own name, not its path: "alpha.txt,
+    button" (`ChangedFileRow.Name`; 1.12 and 9.3.6 rename no file row); Narrator may add "Changed
+    files, list" as context. Its path, `src/alpha.txt`, is the row's help text (U3's fallback): if
+    Narrator reads
     the path, note where. No Tab: Alpha two changed one file, and Tab would leave the list (open point
-    86).
-12. Ctrl+Shift+M (the commit message), Shift+Tab to README.md's row ("README.md, button"), then Tab:
-    "Stage README.md, button" (D425: Tab from a row's own button reaches its Stage).
-13. The status bar's toggle: "Activity log, button, Ctrl+J".
-14. Ctrl+Shift+F: the start, `Fetching from all remotes…`, and the result, `Fetched from all remotes`,
-    are read (`OperationStatus`, a polite live region, 9.3.7). git's stages and percentages are not
-    spoken (D463 (1)), but this local fetch reports none, so `StatusBarTests` alone holds that. Note
-    whether the start is heard.
-15. Ctrl+F, a word (9.3.9 names none; this report takes `alpha`, which matches Alpha one and Alpha two,
-    the message search ignoring case; open point 86), Enter: the match's row, its name and ", matches
-    the search" if its hint is read; the focus stays in `SearchBox`.
-16. Ctrl+Shift+P, "fet": the entries whose words hold "fet", each label with its key where it has one.
+    86). Not to be heard: Alpha two's row twice at the first F6.
+12. Ctrl+Shift+M (the commit message), by the focus: "Summary, edit". By a notification: "Working
+    changes" (the command selects the working-changes row while the focus is outside the graph, D474
+    (2)); note whether it comes after "Summary, edit" or before it. Shift+Tab to README.md's row, by
+    the focus: "README.md, button"; then Tab: "Stage README.md, button" (D425: Tab from a row's own
+    button reaches its Stage). Not to be heard: "Working changes" twice.
+13. The status bar's toggle, by the focus: "Activity log, button"; Narrator may add "Ctrl+J".
+14. Ctrl+Shift+F, by notifications (D474 (2), D463 (1)), whatever has the focus: the result,
+    `Fetched from all remotes`, once, and the start, `Fetching from all remotes…`, once before it,
+    unless the fetch ended before Narrator had said the start, which the result then replaces (D476:
+    a newer text of the status bar takes the place of an unsaid one, and the result names what ran).
+    git's stages and percentages are not spoken (D463 (1)), but this local fetch reports none, so
+    `StatusBarSpeechTests` alone holds that. Note whether the start is heard. Not to be heard:
+    either text twice (the status text's live region is off where the app announces), a percentage,
+    the graph's row (the fetch changes no row).
+15. Ctrl+F, by the focus: "Search, edit", with the search bar's name as context possibly before it.
+    A word (9.3.9 names none; this report takes `alpha`, which matches Alpha one and Alpha two, the
+    message search ignoring case; open point 86); Narrator echoes the letters as its settings say.
+    Enter, by a notification: the match's row, from the working-changes row the first match, "Alpha
+    two, Test Author, {date}, branch feature/alpha, remote branch origin/feature/alpha"; the focus
+    stays in `SearchBox`. The row's hint, ", matches the search", is its help text and is not part
+    of a notification: it is not expected. Not to be heard: "Search, edit" again after Enter,
+    "Commit graph", the row twice. Paste the speech recap's text.
+16. Ctrl+Shift+P (the focus in the search box, still open from step 15), by the focus: "Search
+    commands, edit", with the palette's name, "Command palette", possibly before it as context.
+    Then by a notification, the command highlighted as the palette opens, "Fetch all remotes,
+    Ctrl+Shift+F" (D482): the empty list is the commands' own order, Fetch all remotes, Pull, Push
+    (phase 6's K10 and 5.6; step 14 ran Fetch all remotes by its key, not from the palette, so it is
+    no run of the palette's). Note its order against "Search commands, edit". Down twice, then Up,
+    each by a notification, at once: the highlighted command's label and key, "Pull, Ctrl+Shift+L",
+    "Push, Ctrl+Shift+K", "Pull, Ctrl+Shift+L". Then "fet", the letters echoed as Narrator's
+    settings say, and by a notification, once the typing has paused (300 ms after the last letter):
+    the highlighted command, "Fetch all remotes, Ctrl+Shift+F", once ("fet" also lists "Fetch
+    origin" after it, which is not said). Then "zz", the box holding "fetzz", which lists nothing:
+    by a notification, once the typing has paused, "No matches", once (D482). Esc closes the
+    palette, and the focus goes back to the search box: by the focus, "Search, edit". Not to be
+    heard: an entry twice for one key, an entry that is not the highlighted one, an entry or "No
+    matches" between the typed letters, the same entry twice while the letters keep it highlighted,
+    "No matches" twice.
 17. Ctrl+,, Down to About, Enter, then Narrator+W: About's texts, the owner's name as `AboutCreator`
-    reads it and the version as `AboutVersion` reads it (part A; D398, D409).
-18. The resolver (the stopped merge's tab, the conflicted file opened from the stage panel): "Next
-    conflict, button, Alt+Down".
-19. Narrator+Tab on the graph: "Commit graph, list" (ruling 35: the focus is the graph, never the row).
+    reads it and the version as `AboutVersion` reads it (part A; D398, D409). Each Down is heard by
+    the focus, the settings' section buttons. Narrator+W may read more of the window, the graph's
+    row among it. Esc closes the settings screen, and the focus goes back to the search box, still
+    open from step 15: by the focus, "Search, edit".
+18. Ctrl+Tab to the stopped merge's tab. The search bar is the ops tab's and hides with the focus at
+    the switch, so the focus goes to the merge's graph area (design 15.2.5, `FocusAfterSwitch`); the
+    merge's tab has no row selected, so the focus lands on its entry row: by the focus, "Working
+    changes, 1 conflict", not selected, as at step 2 (D481; design 15.1.2, R2), with "Commit graph,
+    list" possibly before it as context and a count of items, as at step 2. No status text and no
+    notification at the switch (D476: a switch says only a start or a result that ended while its
+    tab was not shown, and the merge's tab ran none). Down selects the row: by the focus, the same
+    words, "selected" possibly after them, and the stage panel shows. Then the resolver (the
+    conflicted file, `notes.txt`, opened from the stage panel): "Next conflict, button", by the
+    focus; Narrator may add "Alt+Down". Not to be heard: "selected" after the entry row before the
+    Down; a status text at the switch; "No item in view".
+19. Back on the graph (the resolver closed by its button `Close the resolver`, the focus given back
+    to the graph area), by the focus: the exposed row, "Working changes, 1 conflict". Narrator+Tab:
+    the same row's words again, "Working changes, 1 conflict", with "selected" possibly after them
+    (ruling 35 as D474 and D481 change it: while the graph has rows the focus is on a row). Not to
+    be heard: "Commit graph, list" alone, or "No item in view".
 20. After step 19 the owner closes VisualCommit by its window (Alt+F4), and the lead waits until the
     window has gone. The lead then makes the second start: the same start line with
     `VISUALCOMMIT_GIT_STAND_IN=none` added beside the isolating variables and
@@ -3722,59 +3945,83 @@ the start line sets, so that the dates heard are 9.3.5's (open point 85). Expect
     now. Its two tabs come back, each `New tab` on the first-run screen, as part F's F1 shows a
     restored tab whose git is missing (5.3, "Place"). A start on that folder while the first window is
     still open would only bring that window forward and exit with code 0 (D421; design 4.3.1), and
-    show no first-run screen (open point 85). The first-run screen shows: the state's title,
-    "VisualCommit needs Git", and its body,
-    "VisualCommit works through the Git installed on this computer, and it found none: not on the PATH,
-    nor in Git for Windows' usual install folders." (5.3; part F's F1).
-21. Tab to "Check again", Enter: no "Checking…" is read while the search runs (the button is disabled
-    and without the focus then, and its text is no live region; if Narrator names the window as the
-    focus leaves the button, note it); when the search ends the focus is given back, and Narrator reads
-    "Check again, button" and, as its description, the title of the state the search ended on, here
-    "VisualCommit needs Git" (5.3; open point 86; D463 (3): the button's help text is the screen's
-    title at all times, so the Tab to it may already be heard with it; `OutcomeAtFocusTests` holds the
-    focus event described by the title of the state a search ended on, there `Git 2.29.0 is too old`).
-    Note what is heard, and, if no description follows "button", how Narrator's setting "Hear advanced
-    detail, like help text, on buttons and other controls" stood: Narrator reads a help text as what
-    its settings call advanced detail, and whether that setting is on by default was not checked.
+    show no first-run screen (open point 85). By the focus: "VisualCommit, window" and the focused
+    control (likely the active tab's button, "New tab, button"; inferred from step 1). By
+    notifications, in their turn, once the window is in front, after the window's own words and the
+    focused control (design 15.1.3: a text held for the front is said after the window has given the
+    focus back): the state's title, "VisualCommit needs Git", then its body, "VisualCommit works
+    through the Git installed on this computer, and it found none: not on the PATH, nor in Git for
+    Windows' usual install folders." (5.3; part F's F1; D474 (2)), each once although both tabs show
+    the screen. Note their order against the window's own words. Not to be heard: the title or the
+    body twice, either cut short by the window's words.
+21. Tab to "Check again", by the focus: "Check again, button"; Narrator may read the screen's name,
+    "VisualCommit needs Git", before it as context when Tab enters the screen (the screen is a group
+    named by its title; that is Narrator's context reading, not a notification, design 15.3.7); its
+    help text is the screen's title at all times (D463 (3)), read on Narrator+0. Enter: no
+    "Checking…" is read while the search runs (the button's text while it is disabled and without
+    the focus; no notification says it); if Narrator names the window as the focus leaves the
+    button, note it. The search ends on the same state, so no title is announced (D476: the title
+    is announced when a search changes the state; `OutcomeAtFocusTests` and
+    `GitSetupSpeechTests` hold a search that ends on another state). When it ends the focus is given
+    back, and Narrator reads "Check again, button" again, by the focus, with the title as its help
+    text (5.3; open point 86). Note what is heard, and, if no description follows "button" on
+    Narrator+0, how Narrator's setting "Read advanced detail, like help text, on buttons and other
+    controls" stood. Not to be heard: "Checking…", the title or the body by themselves other than as
+    the context named above.
 
-    21a. Shift+Tab to "Choose git.exe…" (the button before "Check again"), Enter, and in Windows' Open
-    dialog choose `C:\Windows\System32\whoami.exe`, a program every Windows has, which answers
-    `--version` with an error of its own and exits. Choose runs the chosen file itself, whatever the
-    stand-in says (`GitAccess.ProbeAsync`), and refuses it: `GitSetupError` shows `This Git did not
-    report its version. Git said: {first line}` (`GitSetupTexts.ChooseNoVersionFormat`, `{first line}`
-    the first line whoami printed), nothing is written into `settings.json`, the focus comes back to
-    "Choose git.exe…", and Narrator reads "Choose git.exe…, button" with the refusal as its description
-    (its help text, the error line's text; D463 (3); `OutcomeAtFocusTests` holds the focus event with a
-    refusal as its description). Note what is heard, as in step 21.
+    21a. Shift+Tab to "Choose git.exe…" (the button before "Check again"), by the focus: "Choose
+    git.exe…, button". Enter, and in Windows' Open dialog (its own words) choose
+    `C:\Windows\System32\whoami.exe`, a program every Windows has, which answers `--version` with an
+    error of its own and exits. Choose runs the chosen file itself, whatever the stand-in says
+    (`GitAccess.ProbeAsync`), and refuses it: `GitSetupError` shows `This Git did not report its
+    version. Git said: {first line}` (`GitSetupTexts.ChooseNoVersionFormat`, `{first line}` the
+    first line whoami printed), nothing is written into `settings.json`, and the focus comes back to
+    "Choose git.exe…". As the dialog closes Narrator may read the window again, "VisualCommit,
+    window". By the focus: "Choose git.exe…, button", with the refusal as its help text (D463 (3);
+    `OutcomeAtFocusTests`). Then by a notification, after the button: the refusal, `This Git did not
+    report its version. Git said: {first line}`, once; "Checking…", the error line's text while the
+    file is probed, may come before the button, or be replaced by the refusal unsaid (D476). Note
+    what is heard and in which order. Not to be heard: the refusal twice, the refusal cut short by
+    the button. Paste the speech recap's text.
 
-The single-instance notice is not in the walk-through. After an unanswered try its Try again gets the
-focus back, described by the status, `It still did not answer.` (its help text, the notice's
-`StatusLine`, none before an unanswered try; D463 (3)). An unanswered try needs a process that holds the
-data folder's `instance.lock` and answers nothing, as part I's launch 5 does in its test process (the
-file opened with `FileShare.None`, no `instance.json`); the walk-through stages none. Two classes hold
-what a reader is told there: `InstanceNoticeLiveRegionTests` the status, a polite live region that a
-client reaches only once a try went unanswered, and the focus back on Try again; and
-`OutcomeAtFocusTests` the focus event on Try again with the status as its description, as it holds
-Choose's, Check again's and the settings row's Browse's, each event read as Windows' bridge takes it
+The single-instance notice is not in the walk-through. After an unanswered try its status, `It still
+did not answer.`, is announced on Windows (D474 (2)), and Try again gets the focus back, described
+by that status (its help text, the notice's `StatusLine`, none before an unanswered try; D463 (3)).
+An unanswered try needs a process that holds the data folder's `instance.lock` and answers nothing,
+as part I's launch 5 does in its test process (the file opened with `FileShare.None`, no
+`instance.json`); the walk-through stages none. What a reader is told there is held by
+`InstanceNoticeSpeechTests` (the announcement, headless, with a recorder), the cold listener's
+`Cold_notice_status` (the notification in the real window, from the notice's own provider), and,
+without the backend, `InstanceNoticeLiveRegionTests` (the status, a polite live region that a client
+reaches only once a try went unanswered, and the focus back on Try again); `OutcomeAtFocusTests`
+holds the focus event on Try again with the status as its description, as it holds Choose's, Check
+again's and the settings row's Browse's, each event read as Windows' bridge takes it
 (`ClientWalk.RecordFocus`) and each button's name its own. Browse is described by the row at all times
-(`GitProgramViewModel.BrowseHelpText`): by its status while it has one, its refusal or `Checking…`, else
-by its path and its note joined by a full stop and a space, so that a reader is told what the row shows
-on Tab onto it (for the git found on the PATH, `C:\Program Files\Git\cmd\git.exe. Found on the PATH.`),
-after a Browse that passes and after the row's "Use the Git on the PATH" pressed by the keys, which
-gives Browse the focus (`FirstRunFocusTests`). Until step 19's second round (`ff510ad`, merged at
+(`GitProgramViewModel.BrowseHelpText`): by its status while it has one, its refusal or `Checking…`,
+else by its path and its note joined by a full stop and a space, so that a reader is told what the
+row shows on Tab onto it (for the git found on the PATH, `C:\Program Files\Git\cmd\git.exe. Found on
+the PATH.`), after a Browse that passes and after the row's "Use the Git on the PATH" pressed by the
+keys, which gives Browse the focus (`FirstRunFocusTests`). Until step 19's second round (`ff510ad`,
+merged at
 `950ca7d`) none of these buttons had a description, and `InstanceNoticeLiveRegionTests` alone held what
 a reader is told at the notice; until its third round (`afa6a5e`, merged at `c9c3279`) Browse had none
 without a status.
 
-Silence where a row's name is expected (step 3's rows, step 5's Home and End) means that the live
-region does not reach Narrator (9.9 item 1): a finding that reopens the route, by a decision and a
-gate round. The silences this text expects (no row after step 2's "Commit graph, list", none being
-selected; step 5's PageDown on the last row) are no finding. Before the gate the owner makes a short
-listen, steps 2 to 6 and 14 (about 5 minutes; 13.3, 13.4 item 13), so that a change of route lands
-before the review: D455 brought it forward from §9's merge to the first build the owner can hear,
-and the owner was asked after the spike and again at §9's merge (status.md, "Waiting on the owner",
-names its start file). Its words go into status.md, and the report quotes them here once the listen
-is held (open point 89).
+A second unanswered try announces nothing, the status not having changed: Try again, given the focus
+back, is spoken by its focus, "Try again, button", as "Check again, button" is at step 21 after a
+search that ends on the same state, and the status is its help text, read on Narrator+0 or with
+advanced detail on (a limit the lead accepted on 2026-11-30, design 15.3.8).
+
+Silence where a row is expected after a key with the focus in the graph (steps 2 to 9, 11, 18, 19)
+means that Narrator did not speak a focus change onto the row; silence where a notification is
+expected (steps 10, 12, 14, 15, 16, 20, 21a) means that Narrator did not speak a notification.
+Either is the finding that would reopen D474 (ruling 117, "What would reopen it"). The cold listener
+in the same build's real-window pass says whether the event arrived (its run.txt), the app's log
+says whether a notification was raised (its `speech:` lines, which hold no word, design 15.1.8), and
+the speech recap says what Narrator took. The silences this text expects (step 5's PageDown on the
+last row; no title at step 21) are no finding; at step 2 "No item in view" is a finding against
+D481's route, as silence is. The owner's first listen, on 2026-11-29, is recorded under "Checks by
+hand".
 
 #### Texts these checks rely on (part U)
 
@@ -3794,7 +4041,15 @@ read as `, `, else `Working changes`; the hint `Commit {short SHA}`, then `, {n}
 the row's id `GraphSelectedRow`, class `CommitGraphRow` (9.3.3). The sweep's rules `empty`, `type name`,
 `key text`, `duplicate`, and `AutomationProblem`'s fields (1.12). The branch rows' help text, the
 ref's full name (`RefItemRow.ToolTip`; D456 (3)): `feature/alpha` and `origin/feature/alpha` for the
-two `alpha` rows (`Phase8aExpectations.U.RefRowHelpTexts`).
+two `alpha` rows (`Phase8aExpectations.U.RefRowHelpTexts`). New with D474 (design 15.1.3, 15.1.4):
+the announcements' activity ids `VisualCommit.OperationStatus`, `VisualCommit.GraphRow`,
+`VisualCommit.Palette`, `VisualCommit.GitSetup`, `VisualCommit.GitSetupError` and
+`VisualCommit.InstanceNotice` (`SpeechActivities`), their processing `All`, `MostRecent` and
+`ImportantMostRecent` (`SpeechProcessing`, UI Automation's names), and the palette's spoken words,
+an entry's label, then `, ` and its key where it has one, then `, ` and a disabled entry's reason
+where it has one (`PaletteEntry.ToolTip`, the row's own help text), and its `No matches`
+(`CommandPaletteViewModel.NoMatchesText`, the palette's own text); no other word is new. The
+variable `VISUALCOMMIT_SPEECH` and its value `off` (`Speech.Variable`, `Speech.Off`).
 
 Today's texts the steps pass through, as the code has them on `d2318ba`: the tooltips, help texts and
 keys of U3's table (where a control sets no `AutomationProperties.HelpText`, its help text as a client
@@ -3804,7 +4059,9 @@ files (0)`, `Staged files (1)`; the stage rows' tooltips (`ChangedFileRow.RowToo
 resolve it`); the menus' `Hide feature/alpha`, `Solo feature/ff`, `Compare feature/conflict with main`
 (`OperationTexts.MenuTexts`, over the branch's name), the working-changes row's menu `Working changes`
 with `Stage all`; the confirmation `Discard changes?` with `Discard`; the restore bar's `Discarded
-changes to README.md.` and `Restore`; the status bar's `Fetching from all remotes…` and `Fetched from
+changes to README.md.` and `Restore`; the empty palette's first three entries before any run, `Fetch
+all remotes` (Ctrl+Shift+F), `Pull` (Ctrl+Shift+L) and `Push` (Ctrl+Shift+K) (phase 6's K10,
+`Phase6Expectations.K.OpsCommands`); the status bar's `Fetching from all remotes…` and `Fetched from
 all remotes` (the walk-through's step 14); the search bar's mode `Commits`; the comparison's ends
 `From main` and `To feature/conflict` (`CompareViewModel.FromText` and `ToText`), which method 3's
 step 3 reads.
@@ -3813,35 +4070,45 @@ The walk-through's words are the texts above, part F's first-run texts (5.3) and
 
 #### The real window (part U)
 
-One launch (12.3.4 launch 13; 12.5: of part U's three checks, U1 and U3 repeated, no capture, no
-twin), `Check_U_graph_row_and_names` in `Phase8aRealWindowPass.U.cs`, the thirteenth and last method of
-`Phase8aOrder`. It reads `RealApp.HighContrastIsOn()` first (12.3.1), starts on a new data folder D
-whose session holds one tab on the scenario's copy, dark (`RealApp.Launch(D, session)`), sized 1100×700
-(`Sized`; 200 % on the laptop), the copy declared before the app; it waits on named conditions with a
-limit; it takes no capture; run.txt gets its start, its end, every event and every name it reads
-(D445); and it ends with the app closed by its window, exit code 0. It presses nothing of 12.3.2's list.
-Before the launch, `u-untracked.txt` is written into the work tree of a copy of
-`Scenarios.ConflictsStoppedAsync(ConflictsStop.Merge)` (its name and content `Phase8aExpectations.U`'s,
-as method 2 writes it).
+One launch of the 8a pass and the cold listener's nine (12.3.4 launch 13; design 15.4; 12.5: of part
+U's four checks, U1, U3 and U4 repeated, no capture, no twin).
+
+Launch 13, `Check_U_graph_row_and_names` in `Phase8aRealWindowPass.U.cs`, the thirteenth and last
+method of `Phase8aOrder`. It reads `RealApp.HighContrastIsOn()` first (12.3.1), starts on a new data
+folder D whose session holds one tab on the scenario's copy, dark (`RealApp.Launch(D, session)`),
+sized 1100×700 (`Sized`; 200 % on the laptop), the copy declared before the app; it waits on named
+conditions with a limit; it takes no capture; run.txt gets its start, its end, every event and every
+name it reads (D445); and it ends with the app closed by its window, exit code 0. It presses nothing
+of 12.3.2's list. Before the launch, `u-untracked.txt` is written into the work tree of a copy of
+`Scenarios.ConflictsStoppedAsync(ConflictsStop.Merge)` (its name and content
+`Phase8aExpectations.U`'s, as method 2 writes it).
 
 13. `Check_U_graph_row_and_names` (method 2 is the scripted counterpart of its rows and resolver; no
     twin). Wait until the graph shows its rows below the merge's banner.
-    - **The row.** A real click on display row 1, "Ours edits" (`GraphRowCentreY(1)`, which takes the
-      banner into account); wait until UI Automation's focused element is `GraphRows`. Read
-      `GraphSelectedRow`, the graph's first child, once (its node made; D455), its name `Ours edits,
-      Test Author, 2026-01-01 12:09, current branch main`; then `RecordSelectedRowEvents()`, which
-      queues each Name change and LiveRegionChanged on `GraphRows`' subtree (kind, id, time).
-      Real Up, then real Down twice, one at a time. After each, within 5 s, a LiveRegionChanged from
-      `GraphSelectedRow` (D445 as D450 amends it): a Name change alone fails the method and is written
-      to run.txt (D450; open point 87). Then
-      `GraphSelectedRow`'s name and help text are method 2's table's (`Phase8aExpectations.U`): after Up
-      `Working changes, 1 conflict` and an empty help text; after the first Down `Ours edits, Test
-      Author, 2026-01-01 12:09, current branch main`, `Commit da31c97`; after the second `Kinds edits,
-      Test Author, 2026-01-01 12:08, branch feature/kinds`, `Commit 3a9de3e`. Each time: control type
-      ListItem; `GraphRows`' Selection pattern holds one element, `GraphSelectedRow`; the row's bounding
-      rectangle `WindowLayout.RowHeight` ± 1 high (26 ± 1, in `GraphRowsBounds()`'s units; open point
-      87) and inside `GraphRowsBounds()`; UI Automation's focused element still `GraphRows`, never
-      `GraphSelectedRow` (ruling 35). run.txt: each move's events by kind, id and time, and their counts.
+    - **The row.** The listener (`RealApp.ColdListener`, the cold listener's recorder) started, the
+      window in front (`EnsureForeground`: a click that activates the window gives two focus events,
+      design 15.2.9). A real click on display row 1, "Ours edits" (`GraphRowCentreY(1)`, which takes
+      the banner into account); wait until the focus is in the graph on the row
+      (`RealApp.WaitForGraphFocus`); exactly one focus event from the app since the click, onto
+      `GraphSelectedRow` with its name `Ours edits, Test Author, 2026-01-01 12:09, current branch
+      main`, and none onto `GraphRows` (a click from outside the graph gives the row the focus in
+      one change; design 15.2.2, D479), nor any with the entry row's words, `Working changes, 1
+      conflict` (nothing is selected before the click, so the graph exposes its entry row, and the
+      press selects before it gives the focus; D481, design 15.4.6). `GraphRows` has exactly one
+      child in UI Automation, `GraphSelectedRow`, UI Automation's focused element, its live setting
+      Off. Real Up, then real Down twice, one at a time. After each, within 5 s, exactly one focus
+      event onto `GraphSelectedRow`, ListItem, class `CommitGraphRow`, selected, its live setting
+      Off, with the row's name, from the other runtime id than the focus event before it (the two
+      cursors by turns, D474 (1)), and no LiveRegionChanged or notification with a row's words (one
+      channel). Then `GraphSelectedRow`'s name and help text are method 2's table's
+      (`Phase8aExpectations.U`): after Up `Working changes, 1 conflict` and an empty help text;
+      after the first Down `Ours edits, Test Author, 2026-01-01 12:09, current branch main`, `Commit
+      da31c97`; after the second `Kinds edits, Test Author, 2026-01-01 12:08, branch feature/kinds`,
+      `Commit 3a9de3e`. Each time: `GraphRows` with one child; its Selection pattern holds one
+      element, `GraphSelectedRow`; the row's bounding rectangle `WindowLayout.RowHeight` ± 1 high
+      (26 ± 1, in `GraphRowsBounds()`'s units; open point 87) and inside `GraphRowsBounds()`; UI
+      Automation's focused element `GraphSelectedRow`, of the last focus event's runtime id (ruling
+      35 as D474 changes it). run.txt: each move's events as the cold listener writes them.
     - **The names** (1.12), each read through UI Automation, asserted equal to U3's table's name and
       written to run.txt with its `AcceleratorKey`:
       - the resolver's five: a real click on display row 0, the working-changes row (open point 87), and,
@@ -3849,7 +4116,10 @@ as method 2 writes it).
         the resolver shows, `ResolverPreviousConflict`, `ResolverNextConflict`, `ResolverPreviousFile`,
         `ResolverNextFile`, `ResolverCloseButton`; a real click on `ResolverCloseButton`, and a wait
         until the resolver has closed (a real Esc would leave it open: the double-click leaves the
-        focus in its result, phase 4's design 11.10; the lead at §9's merge);
+        focus in its result, phase 4's design 11.10; the lead at §9's merge); then, within 5 s,
+        exactly one focus event from the app onto `GraphSelectedRow` with `Working changes, 1
+        conflict` and none onto `GraphRows` (the walk-through's step 19: the focus given back to the
+        graph area lands on the row; design 15.4.6);
       - a real Ctrl+J; once the activity log shows, `ActivityLogToggle` `Activity log`,
         `ActivityLogClose` `Close the activity log`, and the three splitters, `Resize the left panel`,
         `Resize the right panel`, `Resize the activity log`;
@@ -3868,13 +4138,43 @@ as method 2 writes it).
         quotes the name read.
     - The app closed by its window, exit code 0.
 
-The spike (9.3.1; D455), a FlaUI UIA3 client on the Release build of §9's first stage, on "ops" at
-200 %, saw no event from `GraphSelectedRow` while it had read nothing below the graph; once it had
-read the graph's first child, its handler received one Name change and one LiveRegionChanged from the
-row per move, which is why the launch reads that child first. Unverified until D246's runs (12.9):
-this launch's own run, on the stopped merge and the merged code (its events and their counts in
-run.txt; a LiveRegionChanged asserted per move, ruling 32 and D450; the scripted run asserts one Name
-change), and the row's bounds under per-monitor DPI at 200 %, which the spike did not record.
+The cold listener, `Phase8aColdListener` (`ColdHearing`, `RealApp.ColdListener`; D474 (3), D477;
+design 15.4), a real-window class of its own beside the 8a pass, outside `Phase8aOrder`, in every
+real-window pass, its facts in `Phase8aColdOrder`'s order. It listens as a screen reader that never
+reads below what it is handed: focus changes system-wide, LiveRegionChanged and notifications on the
+desktop's subtree, each sender's own properties read as its event arrives; it counts (F) a focus
+event onto the row's list item, (N) a notification, (L) a live region's event, each with the
+expected words; it refuses to run beside Narrator, Magnifier, Inspect, AccEvent and the other
+clients `ColdHearing.WarmClientNames` names, and before Windows 10 1709. Each fact is a fresh
+process, ends with the app closed and a verdict in run.txt
+(`artifacts/visual/phase-8a-cold/real-window/run.txt`), and copies the app's `speech:` log lines
+into run.txt, none of which may hold a word it expected. On Windows with the app's backend a step
+requires one channel: the rows by (F) alone, what takes no focus by (N) alone, with the activity and
+processing of U4's table, and no (L) anywhere (`Fallback_live_regions` alone, without the backend,
+requires (L) where the others require (N), by the one-channel rule's mode for it, design 15.4.2);
+each fact but `Fallback_live_regions` ends with a control that reads the element on purpose and
+finds its live setting Off, then repeats the move, which gives what the fact requires and no (L);
+`Fallback_live_regions` reads its elements on purpose and finds them Polite.
+
+| Fact | Check | What it does | What it requires |
+|---|---|---|---|
+| `Cold_rows` | U1, U4 | the walk-through's steps 1 to 9 and 12 on "ops" with README.md changed, the listener registered before the start, then two and five Downs in one input; F6 into the graph first | step 1: no (N) and no (L) before the first key; step 2: one (F) onto the entry row, `Working changes`, not selected, and no focus event onto `GraphRows` (D481; on the old code the graph itself took the focus there, a List named `Commit graph` with no item, `base-run.txt`); each of the 21 moves that land on a row: one (F) with its words, by turns, the first, Down from the entry row, `Working changes` again, selected, UI Automation's focus on the row, at steps 4 and 6 its help text the row's hint; PageDown on the last row nothing; step 9: Shift+F10 a focus event onto `Stage all`, Esc one (F) "Working changes"; step 12: Down to the stash's row, F6 to the right panel, then Ctrl+Shift+M: a focus event onto `CommitSummary`, then one (N) `VisualCommit.GraphRow` "Working changes", and Shift+F6 back into the graph one (F) "Working changes"; two Downs in one input: two (F) in order; five: in order, the last on the row the selection rests on |
+| `Cold_tab_switch` | U1 | two tabs on two copies of "ops", the second's history loaded before the first key; Ctrl+Tab between them with the focus in the graph, on their entry rows before any Down, on the working-changes row and on "Main work" in both (one key in both tabs), and with the focus in the left panel | with the focus in the graph: one (F) with the new tab's row at each switch, by turns, also when the key is the same; to a tab with no row selected: one (F) onto its entry row, `Working changes`, not selected, and none onto `GraphRows` (D481); with the focus elsewhere: no row and no status announced |
+| `Cold_row_elsewhere` | U4 | the walk-through's step 15: Ctrl+F, `alpha`, Enter, F3, Shift+F3 | each: one (N) `VisualCommit.GraphRow`, `MostRecent`, the row's words; no (F) onto the row; the focus kept in `SearchBox` |
+| `Cold_ref_click` | U4 | the walk-through's step 10 by the real mouse: `main`, the folder `feature`, `alpha` | `main` and `alpha`: one (N) each, as above, the branch row's focus event first; the folder: nothing |
+| `Cold_status_bar` | U4 | the walk-through's step 14: Ctrl+Shift+F | the start and the result: one (N) each, `VisualCommit.OperationStatus`, `MostRecent`, in order |
+| `Cold_palette` | U4 | the walk-through's step 16: Ctrl+Shift+P, Down, Down, Up, `fet`, `zz` | at the opening one (N) `VisualCommit.Palette`, `MostRecent`, `Fetch all remotes, Ctrl+Shift+F`, after the box's focus event; each move one (N) `VisualCommit.Palette`, `ImportantMostRecent`, `Pull, Ctrl+Shift+L`, `Push, Ctrl+Shift+K`, `Pull, Ctrl+Shift+L`; the typed word: none before the last letter, then once the typing has paused exactly one (N) `MostRecent`, `Fetch all remotes, Ctrl+Shift+F`; `zz`: none before the last letter, then once the typing has paused exactly one (N) `MostRecent`, `No matches`; the focus kept in the box |
+| `Cold_first_run` | U4 | the walk-through's steps 20 to 21a: a start with no git (the stand-in `none`) on two restored tabs, the listener registered before it; Check again; Choose with `whoami.exe` | at start: one (N) `VisualCommit.GitSetup`, `All`, the title, then one with the body, each once for the two tabs, after the start's focus events and with none of the app's after them; Check again: no `Checking…`, no title, the focus back on it with the title as its help text; Choose: the focus back on Choose with the refusal as its help text, then the last (N) `VisualCommit.GitSetupError`, `MostRecent`, the refusal, with no focus event of the app's after it |
+| `Cold_notice_status` | U4 | an unanswered try at the notice, the data folder's `instance.lock` held by the test, as part I's launch 5 | the focus back on Try again with the status as its help text, then one (N) `VisualCommit.InstanceNotice`, `MostRecent`, `It still did not answer.`, with no focus event of the app's after it; exit code 2 by Close |
+| `Fallback_live_regions` | U1, U4 | `VISUALCOMMIT_SPEECH=off`, no backend, as on macOS and Linux: the status text and the row read on purpose, a fetch, the search's F3, Down in the graph | the fetch's start and result: one (L) each from `OperationStatus`, no (N); F3: one (L) from `GraphSelectedRow`, no (N); Down in the graph: one (F) and no (L) |
+
+The listener's base run, on `750eb33`'s code on 2026-11-29 (kept outside the repository,
+`D:/Projects/Personal/phase8-work/gate/narrator/runs/base-run.txt`), failed in all three of its
+facts of then, `Cold_rows` on 21 of the 21 moves that land on a row, `Cold_status_bar` on the start
+and the result, `Cold_row_elsewhere` on the search's Enter, while each warm control held with a
+LiveRegionChanged once the element was read on purpose: the owner's silence reproduced, and the
+proof that the listener hears (design 13.1's ruling 117). [LEAD: the first run on the fix: its date,
+commit, each fact's verdict and time, quoted from its run.txt.]
 
 ### Part G: the user guide's links: F1, the palette row, the first-run links and About's link
 
@@ -4412,9 +4712,10 @@ picture is proven by its method's assertions alone. What the launches read and m
 | A4 | The license: `Show license…` by Tab and Enter; over the dimmed screen `MIT License`, no switch, `LICENSE`'s 21 lines in view, `Copy all` left, `Close` right, the focus in the text; Copy all puts `LICENSE` (`\n`) on the clipboard; Esc gives the focus back to `Show license…` (D432); one empty tab, dark, 1100×700 | Pass | Pass | `a4a-license`; real window `a4a-license` | R: Tab, a real Enter, Esc (launch 3); Copy all never pressed in the real window. Method 1, after A1's step 3. Open points 58, 59, 66 |
 | A5 | The third-party notices: within 1 s the title, five switch buttons in one row, the first selected, `THIRD-PARTY-NOTICES.md` from its top; End shows its last line; `Avalonia` shows `notices/Avalonia-NOTICE.md` from its top; Close gives the focus back (D431, D432); one empty tab, dark, 1100×700 | Pass | n/a | `a5a-notices-top`, `a5b-notices-end`, `a5c-notices-avalonia` | Not R. Method 4. The measured time goes here. Open points 60, 61, 70. The method writes the time to the test's output, which the default run's log does not keep for a test that passes, so the counted run's is not on record; the method asserts it within 1 s (`A.NoticesWithin`), and it held |
 | A6 | "About VisualCommit…" on a repository tab: one row, highlighted, no key, no detail; Enter opens About; nothing in the repository changes (D417, ruling 54); "graph", dark, 1100×700 | Pass | n/a | `a6a-palette-about` | Not R. Method 5. `a6a` shows the box's caret, which varies by nature |
-| U1 | The graph's selected row in UI Automation: `GraphRows` a List with one child, the ListItem `GraphSelectedRow`, named by its subject, author, date and refs (`Main work, Test Author, 2026-01-01 12:04, current branch main, remote branch origin/main, tag v1.1`; `Stash: On main: Experiment, …, stash@{0}`; `Working changes`), its help text `Commit {short SHA}` with `, 3 commits selected` on the focus row, live setting Polite; one Name change per move (Down, Up, Shift+Down twice, Up through the stash to the working-changes row, a branch clicked in the left panel); the focus on `GraphRows`, on `RefItem` after the click; the peer changes no pixel; the stopped merge's working row and next two rows (D411, D435, D450, D49); "ops" with README.md changed and the stopped merge, dark, 1100×700 | Pass | Pass | `u1a-graph-row-head`, `u1b-graph-rows-three-selected`, `u1c-graph-working-row`; real window none | R: on the stopped merge with `u-untracked.txt` (launch 13): real Up and Down twice, each raising a LiveRegionChanged from `GraphSelectedRow` within 5 s, a Name change alone failing (D450); no capture. Methods 1 and 2. Open points 76, 77 and 78. Launch 13 (run.txt): after the graph's first child was read, Up, Down and Down each raised one Name change and one LiveRegionChanged from `GraphSelectedRow`, the focus on `GraphRows` |
+| U1 | The graph's selected row in UI Automation: `GraphRows` a List with one child, the ListItem `GraphSelectedRow` (the active row cursor), named by its subject, author, date and refs (`Main work, Test Author, 2026-01-01 12:04, current branch main, remote branch origin/main, tag v1.1`; `Stash: On main: Experiment, …, stash@{0}`; `Working changes`), its help text `Commit {short SHA}` with `, 3 commits selected` on the focus row, live setting Polite without a backend (Off where the window announces); while a row is exposed and the focus in the graph, the keyboard focus on that list item, one focus event per move onto it, the two cursors by turns, and no Name change (Down, Up, Shift+Down twice, Up through the stash to the working-changes row); a branch clicked in the left panel: no focus event onto the row, one Name change of its list item, its old value the cursor's words (no backend; U4 holds the announcement); the focus on `RefItem` after the click; the cursors change no pixel; the stopped merge's working row and next two rows, its click one focus event onto the row (D411, D474, D49); "ops" with README.md changed and the stopped merge, dark, 1100×700 | Before D474: Pass | Before D474: Pass | `u1a-graph-row-head`, `u1b-graph-rows-three-selected`, `u1c-graph-working-row`; real window none | R: on the stopped merge with `u-untracked.txt` (launch 13): the click one focus event onto `GraphSelectedRow`; real Up and Down twice, each one focus event onto `GraphSelectedRow` within 5 s, by turns, UI Automation's focused element the row, no live region; and the cold listener's `Cold_rows` and `Cold_tab_switch` (design 15.4); no capture. Methods 1 and 2. Open points 76, 77 and 78. The results Pass and Pass are of the check as it stood before D474, on `750eb33` (one Name change per move, a polite live region, the focus on `GraphRows`): launch 13 (run.txt): after the graph's first child was read, Up, Down and Down each raised one Name change and one LiveRegionChanged from `GraphSelectedRow`, the focus on `GraphRows`; Narrator spoke no row on that build ("Checks by hand"). The check as D474 changes it runs at the gate's next round ("Changes to expected results") |
 | U2 | The sweep: `AccessibleNameSweepTests` reports nothing in its 14 states (the first-run screen's name and help text its title and body in states 10 to 13); the busiest state of the ops tab, the activity log, a selected and a hovered stage row, two hidden branches, swept with nothing reported (D411, D435); "ops" with three changes, dark, 1100×700 | Pass | n/a | `u2a-sweep-ops-tab` | Not R. Method 3 and `AccessibleNameSweepTests`; the first run's findings, on the code before, listed under U2 at §9's merge. Open points 79, 80, 81 and 90 |
 | U3 | The names of 1.12's table with every tooltip, help text and key as before: the resolver's five, the search bar's three, the comparison's two, `Close the diff`, `Activity log` and `Close the activity log`, the three splitters, `Stage README.md`, `Discard README.md`, `Unstage src/core.txt`, `Show feature/alpha in the graph`, `Stop soloing feature/ff`, `Dismiss the restore offer` (D411, D435; ruling 34); the two `alpha` rows' help texts `feature/alpha` and `origin/feature/alpha` (D456); the stopped merge and "ops", dark, 1100×700 | Pass | Pass | `u3a-resolver-names`, `u3b-stage-row-names`; real window none | R: in launch 13, the resolver's five, the activity log's two, the three splitters, the search bar's three and `u-untracked.txt`'s three, each with its `AcceleratorKey` in run.txt; no capture. Methods 2 and 3; method 3 confirms a discard (D67's backup ref). Open points 75, 82, 83 and 84. Launch 13 read all 16 names with their `AcceleratorKey` as the table has them (run.txt) |
+| U4 | What takes no focus, announced on Windows by a UI Automation notification from the app's own provider (D474 (2)): the palette's highlighted command as it opens and by the typed word (`Fetch all remotes, Ctrl+Shift+F`, `MostRecent`), by Down and Up (`Pull, Ctrl+Shift+L`, `ImportantMostRecent`), and `No matches` when the typed text leaves none (`MostRecent`); the row moved by the search's Enter, F3 and Shift+F3 and by a branch clicked in the left panel (`VisualCommit.GraphRow`, `MostRecent`), the focus where it was; a fetch's start and result (`VisualCommit.OperationStatus`, `MostRecent`), nothing else of the status bar; the announced elements' live setting Off; in the real window also the first-run screen's title and body at start and its refusal, and the notice's status, and without the backend the polite live regions as before (D474, D476, D482); "ops" with README.md changed, dark, 1100×700 | Not yet [LEAD: the gate's result] | Not yet [LEAD: the gate's result] | none; real window none | R: the cold listener's `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`, `Cold_palette`, `Cold_first_run`, `Cold_notice_status` and `Fallback_live_regions` (design 15.4); no capture. Method 4, with a recorder. The first-run screen and the notice headless: `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`; a disabled entry's reason: `PaletteSpeechTests` |
 | G1 | "Open the user guide" and F1: `Ctrl+Shift+P`, `guide`: one row `Open the user guide` with the key `F1`, no detail; F1 with the palette open opens nothing; Enter closes the palette and opens `https://rahimpasha.github.io/VisualCommit/` once; F1 on the graph opens it again, Shift+F1 and Ctrl+F1 nothing; F1 over the settings screen nothing; Keyboard shortcuts ends with the group `Help`, its one row `Open the user guide` · `F1` wholly in view, no note; 12 groups, 51 rows; no git call by the command or the key, nothing written (D417, ruling 62); "ops", dark, 1100×700 | Pass | n/a: no real window opens a browser (design 0.5, 11.5) | `g1a-palette-guide`, `g1b-shortcuts-help` | Not R. Method 1. `g1a` shows the palette box's caret, which varies by nature. Steps 3 and 6 are this report's additions from 11.3.1 (open point 104). Open points 103 to 105, settled |
 | G2 | The first-run screen's link: Tab to `GitSetupGuideLink` (`How VisualCommit finds Git`) in Missing, the chosen Git gone, too old and not working, each after the one before by "Check again", and to `What the helper does` with the helper missing; each Enter opens only its state's address (`https://rahimpasha.github.io/VisualCommit/troubleshooting/git.html#git-missing`, `#git-chosen-missing`, `#git-too-old`, `#git-not-working`, `#helper-missing`), each F1 the start page; the palette's row listed on the first-run screen; no search started, no git call, nothing written (D417; design 1.7, 5.3); one empty tab per start, Windows' guidance, dark, 1100×700 | Pass | n/a: no real window opens a browser (design 0.5, 11.5) | `g2a-first-run-guide-link` | Not R. Methods 2 and 3. Method 2's last step is this report's addition from 11.3.1 (open point 104). The link's frame is Fluent's, read against a capture taken before the focus moved (ruling 80) and inspected in `g2a`. Open points 99 to 102, settled |
 | G3 | About's guide link: `Ctrl+,`, five Downs and Enter to About, four Tabs to `Open the user guide` beside the label `User guide`, underlined and framed outside its text (`LinkFrame`); Enter opens `https://rahimpasha.github.io/VisualCommit/` once, the link keeping the focus (D409, D417; design 1.13, 8.3.1); "ops", dark, 1100×700 | Pass | n/a: no real window opens a browser (design 0.5, 11.5) | `g3a-about-guide-link` | Not R. Method 4 |
@@ -4436,7 +4737,7 @@ status.md's "Next step" links.
 | The icon's look-alike comparison: the owner's mark, by eye, against Git's logo and the well-known Git clients' icons, with no image search (the owner's wish, 2026-11-20) | Part B (design 1.17, 7.8; 13.4 item 11) | Pass (the lead, from memory; see Notes) | By the lead on 2026-11-27, as design 13.4 item 11 settles it (the owner wanted no image search; the lead compares and records it): no look-alike found. The mark is an indigo rounded tile (`#4C5BE0`) with a white eye whose corners run on as one line through the tile, and a white filled pupil; at the small sizes the eye alone, outlined. Held against it, as the lead remembers them and with no picture of them at hand: Git's logo (an orange-red diamond with a white branch of three nodes) and the icons of GitHub Desktop (a purple tile with the Octocat's mark, the nearest in hue), Fork and Sourcetree (blue with a white mark, the nearest in build: a fork, a tree), GitKraken (a teal kraken), Tower (a tower), Sublime Merge, SmartGit, GitButler, Git Extensions, TortoiseGit (a turtle), gitg, SourceGit and lazygit (the research's list, web-brand 1.5). None shows an eye or a line through its tile. Limit: a comparison from memory by the lead, a language model, with no board of the icons side by side; the owner, who chose the mark, can overrule it at any time |
 | A second start of the app while another window is in front of the first, from the lead's isolating start file; what came to the front is noted | Part I (design 4.6; part I's conventions, "By hand at the gate") | Not yet [LEAD: the owner's results] | macOS's second start is 8b's Mac checklist ("macOS checklist for the owner"). The owner's, still to come. The lead's start file is `…/gate/hand/second-start/second-start.cmd`, beside a data folder, an empty git configuration and an XDG folder of its own. It sets the isolating variables design 4.6 lists and, beyond them, clears `VISUALCOMMIT_GIT_STAND_IN` and the six `VISUALCOMMIT_LIVE_*` variables, and it starts the Release build in `src/VisualCommit.App/bin/Release/net10.0/`. Started once, it opens one empty tab; started again while another window is in front of the first, it makes the check's second start |
 | The taskbar button's icon, if B2 found no button on the display that holds the window: the owner's mark, not .NET's default icon | Part B (B2; design 7.5, 12.3.4; open point 51) | Not run: not needed | Only if B2's taskbar step is "Not run". It ran: in the counted round's pass on `750eb33` launch 3 found one button, `VisualCommit - 1 running window`, on the taskbar of the display that holds the window, after 0.0 s, and captured it (`b2-taskbar-button`, `b2-taskbar-button-enlarged`); the inspection read the owner's mark on it, not .NET's default icon. D246's two runs found it too |
-| The Narrator walk-through, 21 steps and step 21a, by the owner (about 20 minutes): the graph's row, the names, About, and, started with `VISUALCOMMIT_GIT_STAND_IN=none` after the first app has closed (D421), the first-run screen | Part U (D411, D450; design 9.3.9, 13.3, 13.4 item 16) | Fail at steps 2 to 6 in the owner's first listen, 2026-11-29: Narrator speaks no row of the graph (Notes); heard again after the fix [LEAD: the owner's results] | **The owner's first listen, 2026-11-29** (Windows 11 build 26300, Narrator, the pass's Release build of `750eb33` started from `narrator-walk.cmd`; steps 1 to 6, as the owner wrote them down, then stopped: "Fix the issues and get back to me and I will test and answer again"). Step 1: "Visual Commit Window", then "Repo ops button", then "Scan off". Step 2: after the first F6 "Branches remotes tags and smashes list" (the owner's spelling; the list's name is `Branches, remotes, tags and stashes`), then "Local branches button"; after another F6 the graph had the focus and Narrator said "No item in view", where "Commit graph, list" was expected. Step 3: nothing on any Down. Step 4: nothing. Step 5: silence after Home, End and PageDown. Step 6: nothing. Steps 7 to 21a were not taken. The silence on the rows is the finding that 9.9 item 1 and D460 name: Narrator does not read below the graph by itself, so the selected row's live region, whose UI Automation node Avalonia makes only for a client that reaches it (D455), raises nothing that Narrator hears; launch 13 passed because it reads the graph's first child before it listens. By D460 the route gets a new decision, its fix is code, the gate's passes run again on the fix's commit, and the owner listens again; what the route became is recorded here and under "Found by the gate" when it is built. What follows is the row as it stood before the listen. The steps and the words expected at each: part U's "The Narrator walk-through by hand". Each step "as expected", or the words heard. Started on two tabs (the ops copy active, the stopped merge second) with `VISUALCOMMIT_TIME_ZONE=UTC`. Silence where a row's name is expected (step 3's rows, step 5's Home and End) is a finding that reopens the route (9.9 item 1); step 2's "Commit graph, list" alone, no row being selected, is none. Open points 85 and 86. The owner's, still to come. Prepared by the lead in `…/gate/hand/narrator/`, built from the tests' own scenarios by a small program beside it (`…/gate/hand/make/`), each file a byte copy, verified by two readers: `repo-ops`, a copy of "ops" with README.md changed and not staged; `repo-ops-origin.git`, its origin, for step 14's fetch; `repo-merge`, the stopped merge with `notes.txt` in conflict; a data folder whose session holds the two tabs, `repo-ops` active; and two start files, `narrator-walk.cmd` (steps 1 to 20's close) and `narrator-walk-no-git.cmd` (step 20's second start, with `VISUALCOMMIT_GIT_STAND_IN=none`). Where they differ from part U's text of the start: they are `.cmd` files, not the PowerShell line; beyond CLAUDE.md's isolating variables and `VISUALCOMMIT_TIME_ZONE=UTC` both set `VISUALCOMMIT_AUTO_FETCH_MINUTES=0`, as every test process has it, so that step 14's fetch never waits behind a fetch in the background, and both clear the six `VISUALCOMMIT_LIVE_*` variables; the first also clears `VISUALCOMMIT_GIT_STAND_IN`; and the stopped merge is a copy without the `u-untracked.txt` that launch 13 writes into its work tree ("Changes to expected results") |
+| The Narrator walk-through, 21 steps and step 21a, by the owner (about 20 minutes): the graph's row, the names, the announcements, About, and, started with `VISUALCOMMIT_GIT_STAND_IN=none` after the first app has closed (D421), the first-run screen | Part U (D411, D450, D474; design 9.3.9, 13.3, 13.4 item 16, 15.6) | Fail at steps 2 to 6 in the owner's first listen, 2026-11-29: Narrator speaks no row of the graph (Notes); the second listen, on the fix: [LEAD: the owner's results] | **The owner's second listen, on the fix (D474)** [LEAD: the date], on the Release build of [LEAD: the Gate commit] (`0.1.0+[LEAD: …]`), started from the same two start files, to which the lead adds `set "VISUALCOMMIT_SPEECH="` before the listen (design 15.6), with Narrator's speech recap (Narrator+Alt+X) open and its text pasted after steps 8, 15 and 21a. The steps and the words expected at each: part U's "The Narrator walk-through by hand", as D474 changed it ("Changes to expected results", 2026-11-30). Step 2 of the first listen ("No item in view", no "Commit graph") is mended by the build: while the graph has rows and none is selected it exposes the row the first Down selects, not selected, and gives it the focus, so that step 2 expects the working-changes row's words, "Working changes", by the focus, and "No item in view" there is a finding (D481; design 15.7.2 item 28, 15.6); the message that asks for this listen says so. The lead's own Narrator pass on the same build before this listen, if the owner allowed it (design 15.6; the five unknowns: a position on the rows, a row twice as the focus enters the list, the hidden sender, a notification's order against the focus speech, and what Narrator says of the entry row, which is not selected): [LEAD: allowed or not, and what its speech recap showed of each]. Each step "as expected", or the words heard: [LEAD: the owner's results, step by step]. The speech recap after step 8: [LEAD: pasted]; after step 15: [LEAD: pasted]; after step 21a: [LEAD: pasted]. The cold listener of the same build's real-window pass: [LEAD: its verdicts, from its run.txt]. **The owner's first listen, 2026-11-29** (Windows 11 build 26300, Narrator, the pass's Release build of `750eb33` started from `narrator-walk.cmd`; steps 1 to 6, as the owner wrote them down, then stopped: "Fix the issues and get back to me and I will test and answer again"). Step 1: "Visual Commit Window", then "Repo ops button", then "Scan off". Step 2: after the first F6 "Branches remotes tags and smashes list" (the owner's spelling; the list's name is `Branches, remotes, tags and stashes`), then "Local branches button"; after another F6 the graph had the focus and Narrator said "No item in view", where "Commit graph, list" was expected. Step 3: nothing on any Down. Step 4: nothing. Step 5: silence after Home, End and PageDown. Step 6: nothing. Steps 7 to 21a were not taken. The silence on the rows is the finding that 9.9 item 1 and D460 name: Narrator does not read below the graph by itself, so the selected row's live region, whose UI Automation node Avalonia makes only for a client that reaches it (D455), raises nothing that Narrator hears; launch 13 passed because it reads the graph's first child before it listens. By D460 the route gets a new decision, its fix is code, the gate's passes run again on the fix's commit, and the owner listens again; what the route became is recorded here and under "Found by the gate" when it is built. What follows is the row as it stood before the listen. The steps and the words expected at each: part U's "The Narrator walk-through by hand". Each step "as expected", or the words heard. Started on two tabs (the ops copy active, the stopped merge second) with `VISUALCOMMIT_TIME_ZONE=UTC`. Silence where a row's name is expected (step 3's rows, step 5's Home and End) is a finding that reopens the route (9.9 item 1); step 2's "Commit graph, list" alone, no row being selected, is none. Open points 85 and 86. The owner's, still to come. Prepared by the lead in `…/gate/hand/narrator/`, built from the tests' own scenarios by a small program beside it (`…/gate/hand/make/`), each file a byte copy, verified by two readers: `repo-ops`, a copy of "ops" with README.md changed and not staged; `repo-ops-origin.git`, its origin, for step 14's fetch; `repo-merge`, the stopped merge with `notes.txt` in conflict; a data folder whose session holds the two tabs, `repo-ops` active; and two start files, `narrator-walk.cmd` (steps 1 to 20's close) and `narrator-walk-no-git.cmd` (step 20's second start, with `VISUALCOMMIT_GIT_STAND_IN=none`). Where they differ from part U's text of the start: they are `.cmd` files, not the PowerShell line; beyond CLAUDE.md's isolating variables and `VISUALCOMMIT_TIME_ZONE=UTC` both set `VISUALCOMMIT_AUTO_FETCH_MINUTES=0`, as every test process has it, so that step 14's fetch never waits behind a fetch in the background, and both clear the six `VISUALCOMMIT_LIVE_*` variables; the first also clears `VISUALCOMMIT_GIT_STAND_IN`; and the stopped merge is a copy without the `u-untracked.txt` that launch 13 writes into its work tree ("Changes to expected results") |
 | Phase 6's System step: with System chosen in the settings screen, Windows' app mode switched while the app runs; the window, its title bar and the open views follow within a second | Phase 6 (D224; phase 6's report, "By hand on Windows at acceptance") | Not yet [LEAD: the owner's results] | The owner's, still to come; its steps are in phase 6's report and on the lead's page for the owner (above) |
 | The guide's site, from the `guide-site` artifact of `guide.yml`'s run on the gate commit, or of a `workflow_dispatch` run of it on that commit (`gh run download <id> -n guide-site`, the downloaded folder served by `python -m http.server`), by the lead: every picture of the catalogue (42 shots, 84 files, 11.3.2, less any the lead dropped during §11, 13.4 item 21), the Light and the Navy theme each showing its own image of each picture (D440); the text drawn in them (the graph, the diffs) the demo's alone, which `LeakGuard` does not see (11.9); search finds "rebase"; the browser's network panel shows no request to another host (ruling 18, D441); every `SUMMARY.md` link opens its page; and the five addresses the first-run links open each reach its section of `troubleshooting/git.html` (`#git-missing`, `#git-chosen-missing`, `#git-too-old`, `#git-not-working`, `#helper-missing`; this report's addition, open point 108) | Part G (design 0.5, 11.5, 11.9; rulings 18, 61; D439 to D441, D451) | Pass | By the lead (ruling 114). Read on the `guide-site` artifact of `guide.yml`'s run 45917903593, on `53e07c4`, downloaded on 2026-11-26: 35 HTML files and the 42 shots in both themes, 84 pictures; `scripts/check-guide-links.py` has no finding; the search index holds "rebase", and in headless Edge, with the site served from the laptop, the search listed "22 search results for 'rebase'"; the Light theme showed the light pictures and Navy the dark ones; the pages asked for nothing outside the laptop's own server (Edge itself contacted Microsoft's services, as at any start); the five anchors are in `troubleshooting/git.html`. Two Opus inspectors read the 42 shots in both themes against their pages: 38 passed at once; three doubts were no fault (`first-run-not-working` and `first-run-too-old` show the fake probe's made-up Windows paths, ruling 63, and both inspectors found no other text in their shots than the demo's; `resolver`'s scroll bar across its last line is on ruling 95's list, and its Result pane's first line, cut in half, is the app's own scrolling); one alt text was wrong. Two faults of the pages were corrected in docs (D471, ruling 114; `6035e71`): each of the 92 image tags now carries `width`, half its picture's pixel width, since on a display at 100 % a picture showed at twice the app's size; and the settings page's Git picture's alt text names no path. Run 45953481558, on `6035e71`, downloaded on 2026-11-26: the links' check has no finding, each of the 92 tags carries its width, the 84 pictures are the files read before, and in headless Edge at scale 1 the graph page's picture is 440 CSS pixels wide, the app's own size. Run 45965143205, on `e632e72`, downloaded on 2026-11-27: the links' check has no finding, and the 84 pictures and the pages are the files of run 45953481558. The artifact is kept 14 days (11.3.4), and a gate commit that changes only the real-window project starts no guide run (D451): `750eb33`'s push changed nothing the guide's workflow watches and started none, so the lead started one by hand, as D451 says (`gh workflow run guide.yml --ref phase/8a-release-readiness`: run 46024262689 on `6120f86`, docs alone after the Gate commit; its site downloaded on 2026-11-27 into `…/gate/guide-site-46024262689/`). Its site holds the same 84 pictures and 35 pages as run 45953481558's, each of the 92 picture tags with its width and the five anchors in place, and the links' check has no finding on it: that reading is the gate's check of the guide's site (ruling 116). Not measured: Firefox and Safari (ruling 114). Open points 108, 110 |
 | After the merge (ruling 64; D408, D451): at "Phase 8a accepted", before `master` is pushed, GitHub Pages' source set to "GitHub Actions" (the owner, or the lead through `gh api` at the owner's word); after the push, the guide's run on `master` read, and run again by `workflow_dispatch` if it ran before the setting; the live address `https://rahimpasha.github.io/VisualCommit/` answers; the `github-pages` environment's branch rule read, and if it admits more than `master`, the owner's leave asked to set it | Part G (design 0.5, 11.5, 11.9, 13.3) | Not yet | At "Phase 8a accepted", not at the gate; the guide's run is recorded beside CI's in `status.md` (11.3.4, D451). Until then the app's links answer "not found" (1.7, 11.9) |
@@ -5452,6 +5753,217 @@ so A1's capture at that size is not run there (run.txt says so).
   behind one; the live command's tokens must not reach the app or its git, as the harness removes
   them from every test process; and `u-untracked.txt` is launch 13's own addition, which no step of
   the walk-through names. No word expected at a step changes.
+- **Part U's opening paragraph and its conventions "Code", "What stands for a screen reader", "What
+  is read where" and "Time"** (2026-11-30, after the owner's first Narrator listen of 2026-11-29;
+  D474, design 13.1's ruling 117, design 15). Part U now covers the focus route of the row and the
+  announcements (U4), and its conventions say what stands for each headless: a recorder of the
+  window's focus events (`RecordFocusEvents()`) for UI Automation's focus event, and a recorder put
+  in as the window's backend (`RecordingSpeech`, method 4) for the notifications, with which the
+  announced elements' live setting is Off. Ruling 35 as D474 and D481 change it: while the graph has
+  rows and the focus is in it, the focus rests on the exposed row's list item, the selected row or,
+  with none selected, the entry row, the row the first Down selects, not selected; UI Automation's
+  focused element is then `GraphSelectedRow`, where these conventions had it never the row; and
+  `GraphFocusNow()`'s `Graph` means a graph with no row at all. Reason: on 2026-11-29 the owner
+  heard no row of the graph with Narrator; Avalonia 12.1.3's Windows bridge passes a peer's events
+  on only through a node that a client made, Narrator made none below the focused list, so the row's
+  live region raised nothing, and the scripted and real-window checks passed because they read the
+  row first; and with no row selected the focused graph had no item, of which Narrator said "No item
+  in view" (D481). No picture changes.
+- **U1, method 1, steps 2 to 8, and method 2, steps 1 to 3** (2026-11-30; D474 (1), design 15.1.2,
+  15.2.12). Each move with the focus in the graph is one focus event onto the row's list item, the
+  two cursors by turns, with no Name change of either cursor, where each was one Name change of one
+  row peer for the graph's life; `GraphFocusNow()` `Row` where `GraphRows` had the focus; step 8's
+  click on `alpha` one Name change of the active cursor's list item, its old value `Working
+  changes`, the words the cursor was keyed with (D480), where the first change's old
+  value was open point 77; method 2 records the focus events before its click, which gives one
+  focus event onto its row (D479). Neither method has a recorder of announcements: the
+  live setting stays Polite, as on macOS and Linux, and U4 holds the announcement. Reason: the
+  owner's listen (above); a focus change onto another element is what a screen reader speaks
+  without having read the tree, and a list box moves its focus from item to item so. `u1a`, `u1b`
+  and `u1c` are the same files: the frame of a focused cursor is drawn round the graph, and `u1a`'s
+  two frames, before and after the recorders, are still the same bytes. The Checks table's results
+  for U1, each "Before D474: Pass", are of the check before this change, on `750eb33`.
+- **U4, new, and method 4, new** (2026-11-30; D474 (2), D476, D482; design 15.1.3 to 15.1.5, 15.4).
+  What takes no focus is announced on Windows: the palette's highlighted entry as it opens and as it
+  moves, its typed word's entry and "No matches", the row moved by the search and by a branch's
+  click, the status bar's start and result, each with its activity and processing, held with a
+  recorder; in the real window by the cold listener; a disabled entry's reason, which no step of U4
+  meets, by `PaletteSpeechTests`. The methods table gains method 4. Reason: these texts took no
+  focus and were polite live regions, which a cold Narrator never hears (the cold listener's base
+  run of 2026-11-29: the fetch's start and result and the search's row unheard); the palette's
+  highlight had no route at all; a reader who opens the palette and presses Enter runs the
+  highlighted entry and must have heard it, and silence after a letter cannot be told from a slow
+  reader (D482). No picture.
+- **The real window (part U), launch 13's row** (2026-11-30; D474 (1), D481, design 15.4). The click
+  is one focus event onto the row, none with the entry row's words before it (nothing is selected
+  before the click), and after each move one focus event onto `GraphSelectedRow` within
+  5 s, by turns, UI Automation's focused element the row, `GraphRows` with one child, and no live
+  region, where it waited for a LiveRegionChanged and asserted the focus on `GraphRows`, never the
+  row (ruling 35); the click is made with the window in front; and after the resolver's close by its
+  button, one focus event onto the row `Working changes, 1 conflict`, where the launch asserted only
+  that the resolver closed. Reason: the owner's listen; the old launch read the graph's first child
+  before it listened, which made the node Narrator never made; a click that activates the window
+  gives two focus events by Windows' order; the walk-through's step 19 had no real-window check. No
+  capture.
+- **The real window (part U), the cold listener, new in every pass** (2026-11-30; D474 (3), D477;
+  design 15.4). `Phase8aColdListener` runs in every real-window pass, its opt-in removed, with nine
+  facts, each requiring one channel on Windows, a notification with no focus event of the app's
+  after it, each but `Fallback_live_regions` ending with a control that finds the element's live
+  setting Off, and `Cold_rows` with the walk-through's steps 1, 9 and 12 and the rows' hints,
+  `Cold_palette` with the palette's opening and `No matches` (D482), and `Fallback_live_regions` by
+  the one-channel rule's mode without the backend. `Cold_rows`' step 2 and `Cold_tab_switch`'s
+  switches between the two tabs' entry rows and to a tab with no row selected each require one
+  focus event onto the graph's entry row, `Working changes`, not selected, and none onto
+  `GraphRows`, where the graph itself took the focus there (D481); `Cold_tab_switch` waits for its
+  second tab's history before its first key, since a switch to a tab with no row yet gives two
+  focus events by design (design 15.4.4). Reason: a gate check that skips unless a variable is set
+  can pass a gate unrun, and only a client that reads nothing below what it is handed meets the app
+  as the owner's Narrator did; a focus speech after a notification is what cuts it; the
+  walk-through's steps that the route serves are repeated cold where a fact can stage them (design
+  15.4.11 names the rest); a list focused with no item is what Narrator called "No item in view". No
+  capture.
+- **The Checks table: U1's row, and U4's new row** (2026-11-30; D474). U1's row names the focus
+  route and keeps its results of `750eb33`, with a note that they are of the check before D474; U4's
+  row is new. Reason: as above.
+- **The Narrator walk-through: its start, and how each step is heard** (2026-11-30; D474, design
+  15.6). The speech recap is open and pasted after steps 8, 15 and 21a, the owner coming back to the
+  app by Alt+Tab or its title bar, never by a click inside the window; the start clears
+  `VISUALCOMMIT_SPEECH`; each step says by which mechanism its words come (the focus or a
+  notification), which words of Narrator's own are allowed ("window", a control's type, "selected",
+  a word for not selected, a list's, a group's or a dialog's name as context, a list's count of
+  items, a key, "Scan off", a position), and, most steps, what must not be heard; a row or a text
+  heard twice for one key is written down at any step. Steps 1, 13 and 17 change so: step 1 expects
+  the focused control, "repo-ops, button", after the window's title and names what is not to be
+  heard, where it expected the title alone; step 13's "Ctrl+J" is Narrator's own reading, allowed,
+  where it was part of the words expected; step 17 hears each Down by the focus, lets Narrator+W
+  read the graph's row, and closes the settings screen by Esc, the focus back on the search box,
+  "Search, edit", where the step ended in the settings. Reason: the owner's first listen was
+  recorded from memory, and its words beside the expected ones ("Repo ops button", "Scan off", "No
+  item in view") showed which of Narrator's own words a step must allow for; a click inside the
+  window on the return from the speech recap would place the focus or select a row before the next
+  step; the start files set no `VISUALCOMMIT_SPEECH`, so the notifications would depend on the
+  owner's environment (design 15.6); step 18 begins with the switch from the search box that step 17
+  leaves open.
+- **The Narrator walk-through, step 2** (2026-11-30; D474, D481, design 15.7.2 item 28). After the
+  second F6 the entry row's words, "Working changes", are expected by the focus, not selected, with
+  "Commit graph, list" and a count of items, "1 item", possibly before them as context and a word
+  for not selected possibly after them, where the list's name, "Commit graph", and "list" were
+  expected; not to be heard: "No item in view", and "selected" after the entry row. The step says
+  that on 2026-11-29 Narrator said "No item in view" there, which recorded the step as failed.
+  Reason: the owner's listen; with no row selected the graph had the focus and no item in UI
+  Automation, and a reader told "No item in view" of a list of nine rows is told it is empty; since
+  D481 the graph with rows and none selected exposes the row the first Down selects, not selected,
+  and gives it the focus, as a native list focuses its first item.
+- **The Narrator walk-through, steps 3 to 8** (2026-11-30; D474 (1), D481). Each row is heard by the
+  focus, with "selected" allowed after it, where it was heard through the row's live region; the
+  first Down, which selects the entry row step 2 stood on, gives "Working changes" again, now
+  selected, where it gave the row for the first time; step 4 and step 6 add Narrator+0, which reads
+  the row's help text (`Commit 88d6b91`; `Commit dff8fbf, 3 commits selected`). Reason: the owner's
+  listen; the row's help text is reached only through the focused row; the first Down selects the
+  entry row and moves the focus to the graph's other row cursor.
+- **The Narrator walk-through, step 9** (2026-11-30; D474 (1)). After Esc the row, "Working
+  changes", is heard as the focus comes back to it, where "back on the graph" was. Reason: the menu
+  gives the focus back to the graph, which gives it to its row.
+- **The Narrator walk-through, step 10** (2026-11-30; D474 (2)). The commit's row is heard by a
+  notification after or beside the branch row's own words, where it came through the live region.
+  Reason: the owner's listen; the left panel's row keeps the focus.
+- **The Narrator walk-through, step 11** (2026-11-30; D474 (1)). The first F6 gives the row itself
+  the focus, heard once with "Commit graph, list" possibly as context, where the graph took it and
+  the row might come twice (9.9 item 2). Reason: the graph gives its focus to its row while one is
+  exposed.
+- **The Narrator walk-through, step 12** (2026-11-30; D474 (2)). "Working changes" is expected by a
+  notification beside "Summary, edit". Reason: Ctrl+Shift+M selects the working-changes row while
+  the focus is outside the graph, and such a change is announced.
+- **The Narrator walk-through, step 14** (2026-11-30; D474 (2), D463 (1), D476). The
+  result comes by a notification, once, and the start before it, once, unless the result replaced
+  it before Narrator said it, where both came through the status text's live region; neither is
+  heard twice. Reason: the cold listener's base run heard neither through the live region, and a
+  newer text of the status bar takes the place of an unsaid one, the result naming what ran.
+- **The Narrator walk-through, step 15** (2026-11-30; D474 (2)). The match's row comes by a
+  notification and ", matches the search" is not expected, where the row's name and that hint were.
+  Reason: a notification carries the row's words, and the hint is a help text, read only on the
+  focused row.
+- **The Narrator walk-through, step 16** (2026-11-30; D474 (2), D476, D482). The command highlighted
+  as the palette opens is heard by a notification after the box's focus speech, before which
+  Narrator may read the palette's name, "Command palette", as context; Down twice and Up on
+  the empty list each give the highlighted entry by a notification, its label and its key; "fet"
+  gives its highlighted entry once after the typing has paused, and "zz" "No matches" once after the
+  pause; its Esc gives the focus back to the search box, "Search, edit"; where the step typed "fet"
+  and expected "the entries whose words hold 'fet'". Reason: the palette's highlight takes no focus
+  and had no route; a reader who opens the palette and presses Enter runs the highlighted entry and
+  must have heard it, and silence after a letter cannot be told from a slow reader (D482); "fet"
+  lists two entries, Fetch all remotes and Fetch origin, so the moves are made on the empty list,
+  whose order is the commands' own; an entry asked for between the typed letters could be cut by the
+  next letter's echo, so it waits for a pause (design 15.1.4, P2); step 14 ran Fetch all remotes by
+  its key, which is no run of the palette's (`MainWindowViewModel.Commands.cs`, the palette's runs),
+  so the list starts with it by the commands' own order; the palette is a dialog named by its title
+  (`CommandPaletteView.axaml:8-9`), which Narrator may read as context; the search bar, open since
+  step 15, has the focus before the palette and gets it back.
+- **The Narrator walk-through, step 18** (2026-11-30; D474, D476, D481). The step names its
+  switch, Ctrl+Tab from the search box that steps 15 to 17 leave open, and expects at it the merge's
+  entry row by the focus, "Working changes, 1 conflict", not selected, as at step 2, with "Commit
+  graph, list" and a count of items possibly before it, no status text and no notification; then
+  Down, the same words, selected, and the stage panel from which the conflicted file is opened;
+  where at the switch what step 2 heard was expected, and no row and no status text. Reason: the
+  search bar is the ops tab's and hides with the focus at the switch, so the focus goes to the
+  merge's graph area (design 15.2.5, `FocusAfterSwitch`), which gives it to its row since D474, the
+  entry row while none is selected (D481); a start or a result that ended while its tab was not
+  shown is said at the switch to it (design 15.3.3), and the merge's tab ran none; the stage panel
+  shows once the working-changes row is selected.
+- **The Narrator walk-through, step 19** (2026-11-30; D474 (1), D481; ruling 35 as D474 and D481
+  change it). The step now closes the resolver by its button, `Close the resolver`, and the focus
+  given back to the graph area lands on the row, heard by the focus, "Working changes, 1 conflict",
+  where the step began with Narrator+Tab on the graph; Narrator+Tab reads the row, "Working
+  changes, 1 conflict", where it read "Commit graph, list" because the focus was the graph and never
+  the row. Reason: the focus is on a row while the graph has rows; the walk-through had no step for
+  the return from the resolver, which launch 13 now holds (design 15.4.6).
+- **The Narrator walk-through, step 20** (2026-11-30; D474 (2)). The title and the body are expected
+  by notifications at start, once the window is in front and after the window's own words, each
+  once for the two tabs, where they were expected without a route (the screen takes no focus, and
+  its title's live region does not change at start). Reason: the first thing a new user meets must
+  be heard (D450's reason), and nothing spoke it; a text held for the front is said after the window
+  has given the focus back, so that the window's focus speech does not cut it (design 15.1.3).
+- **The Narrator walk-through, step 21** (2026-11-30; D474 (2), D476). No title is
+  expected after a search that ends on the same state; the focus back on "Check again" is heard by
+  the focus, its help text the title on Narrator+0; the screen's name may come before "Check again,
+  button" as Narrator's context. Reason: the title is announced when a search changes the state;
+  here it does not; the screen is a group named by its title, which Narrator may read as context
+  when Tab enters it.
+- **The Narrator walk-through, step 21a** (2026-11-30; D474 (2)). The refusal is expected by a
+  notification once the Open dialog has closed, after the focus back on "Choose git.exe…", with
+  "Checking…" allowed before the button and "VisualCommit, window" allowed as the dialog closes,
+  where it came only as Choose's help text. Reason: the error line takes no focus, and its live
+  region was never reached; the focus comes back at the run's end and the refusal is said in its
+  turn after it (design 15.3.3), so that the button's focus speech does not cut it.
+- **The Narrator walk-through, its opening** (2026-11-30; D474, design 15.6). Two more of Narrator's
+  own readings are allowed for: the list read as context with its selected item as the focus enters
+  the list onto its row, noted and judged against the cold listener's one focus event there; and the
+  window and its focused element read again on the return from the speech recap. Reason: neither
+  comes from the app, and the owner would otherwise write either down as a deviation.
+- **The Narrator walk-through: the note on the single-instance notice, and the note on silence**
+  (2026-11-30; D474). The notice's status is announced on Windows, held by
+  `InstanceNoticeSpeechTests` and the cold listener's `Cold_notice_status`, and a new paragraph says
+  that a second unanswered try announces nothing and is heard by Try again's focus (a limit, D476);
+  silence where a row or a notification is expected is the finding that would reopen D474, told
+  apart by the cold listener's run.txt, the app's `speech:` log lines and the speech recap, where
+  silence on a row meant that the live region did not reach Narrator (9.9 item 1); step 2 is among
+  the steps whose row is heard by the focus, and "No item in view" there is a finding (D481), where
+  no row after step 2's "Commit graph, list" was an expected silence; step 18, whose switch now
+  lands the focus on the merge's entry row, is among them too. The paragraph on the short
+  listen before the gate goes: it was held on 2026-11-29 and is recorded under "Checks by hand".
+  Reason: D474 replaced the live region as the route; D481 gives the graph with rows an item at
+  step 2.
+- **Texts these checks rely on (part U)** (2026-11-30; D474 (2)). The announcements' activity ids
+  and processing, the palette's spoken words (the label, then `, ` and its key, then `, ` and a
+  disabled entry's reason), its `No matches` and the empty palette's first three entries. Reason:
+  method 4, launch 13 and the cold listener read them (D474 (2), D482), where part U relied on no
+  announced text; no word is new.
+- **Checks by hand, the Narrator row** (2026-11-30; D474, D481). The row records the second listen
+  on the fix, with the speech recap's text, beside the first listen's record, which stays as it was
+  written, where the row held that record and a place for the owner's results after the fix; it says
+  that step 2 of the first listen is mended by the build, which exposes there the row the first Down
+  selects, not selected, and that the lead's Narrator pass checks five unknowns, the fifth what
+  Narrator says of that row. Reason: the owner failed step 2 and asked for the issues to be fixed.
 
 ### Wave 1's comparison with phase 7b's references (2026-11-20)
 
@@ -7432,6 +7944,8 @@ confirms):
   to the graph is heard as "Commit graph, list" alone while no row is selected (9.3.2, 9.3.4); step 3's
   first Down selects the working-changes row, and each later step that assumed a selection is worded
   from the row the keys really reach, as this part has them.
+  **Changed by D481 (2026-11-30):** step 2 now expects the entry row, "Working changes", by the
+  focus.
 - **The walk-through's step 11** (open point 86). 9.3.9's step 11 ("F6, Tab to a file: its path,
   'button'") against the details panel as built: F6 into the right panel already puts the focus on
   `FileList`'s first row (`KeyRegionNavigator`'s mark `FileList`, phase 6's design 6.6; phase 6's K12
@@ -7583,6 +8097,8 @@ Still open, each with the reading this report takes and who settles it; a point 
     the title of the state the search ended on (built in step 19's second round, `ff510ad`;
     `OutcomeAtFocusTests`). Step 14 listens for the start and the result only, and step 21a, Choose
     refused, is added ("Changed in this report after its first commit").
+    **Changed by D481 (2026-11-30):** step 2 now expects the entry row, "Working changes", by the
+    focus.
 87. **Launch 13's details 12.3.4 leaves.** The click on the working-changes row before the double-click
     on `notes.txt` (the stage panel shows only then); `WindowLayout.RowHeight` ± 1 read in
     `GraphRowsBounds()`'s units (the window's, not the capture's pixels at 200 %); the run.txt line and
