@@ -1,0 +1,70 @@
+using Avalonia.Controls;
+using Avalonia.Threading;
+using VisualCommit.App.Accessibility;
+
+namespace VisualCommit.Testing.Headless;
+
+/// <summary>
+/// Every request a window's controls make, in order (D474 (2); docs/phase-8a-design.md 15.1.6):
+/// says nothing and applies none of the Windows backend's rules, which <c>RuledSpeechBackendTests</c>
+/// holds. Put in by <c>AppSession.Start</c>'s <c>speech</c>, <see cref="ShellDriver.Start"/>'s
+/// <c>speech</c>, <see cref="ShellDriver.RecordSpeech"/> or <see cref="On"/>. UI thread alone.
+/// </summary>
+public sealed class RecordingSpeech : ISpeechBackend
+{
+    private readonly List<SpeechRequest> _requests = [];
+
+    /// <summary>A recorder put in as <paramref name="window"/>'s backend (<see cref="Speech.UseBackend"/>), in place of the one it had.</summary>
+    public static RecordingSpeech On(TopLevel window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        var recorder = new RecordingSpeech();
+        Speech.UseBackend(window, recorder);
+        return recorder;
+    }
+
+    /// <summary>Every request so far, the oldest first.</summary>
+    public IReadOnlyList<SpeechRequest> Requests => _requests;
+
+    /// <summary>How many requests have come: a mark for <see cref="Since"/>.</summary>
+    public int Count => _requests.Count;
+
+    /// <summary>The last request; throws when none has come.</summary>
+    public SpeechRequest Last => _requests.Count > 0 ? _requests[^1] : throw new InvalidOperationException("No request has come.");
+
+    /// <summary>Whether a client listens, as the backend answers it: true unless a test sets it.</summary>
+    public bool ClientsAreListening { get; set; } = true;
+
+    /// <summary>False, unless a test sets it: then <see cref="Speech"/> drops the recorder at its next read.</summary>
+    public bool IsBroken { get; set; }
+
+    /// <summary>Whether <see cref="Dispose"/> has run: the window closed, or the recorder was replaced or dropped.</summary>
+    public bool IsDisposed { get; private set; }
+
+    /// <summary>The requests that came after <paramref name="mark"/> (a <see cref="Count"/> read before).</summary>
+    public IReadOnlyList<SpeechRequest> Since(int mark)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(mark);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(mark, _requests.Count);
+        return _requests.Skip(mark).ToList();
+    }
+
+    /// <summary>The requests of one activity (<see cref="SpeechActivities"/>), in order.</summary>
+    public IReadOnlyList<SpeechRequest> Of(string activityId) =>
+        _requests.Where(request => request.ActivityId == activityId).ToList();
+
+    /// <summary>Records <paramref name="request"/>; <see cref="SpeechOutcome.Raised"/>.</summary>
+    public SpeechOutcome Announce(SpeechRequest request)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        _requests.Add(request);
+        return SpeechOutcome.Raised;
+    }
+
+    /// <summary>Nothing: the recorder holds nothing for the front.</summary>
+    public void CameToFront()
+    {
+    }
+
+    public void Dispose() => IsDisposed = true;
+}

@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.Views;
@@ -107,6 +108,12 @@ public partial class App : Application
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         launch.ExitCode = 2;
         var paths = AppPaths.Resolve();
+
+        // The notice is made without AppSession.Start, which tells Speech its log and variable for
+        // the main window: the notice's window gets its own (D475, docs/phase-8a-design.md 15.1.3).
+        // When Try again starts the session here, the session's call replaces this one for the
+        // windows made after it; the notice's backend keeps the log it was made with.
+        Speech.Configure(new FileAppLog(paths.LogDirectory), Environment.GetEnvironmentVariable(Speech.Variable));
         var platform = OperatingSystem.IsWindows() ? GuidancePlatform.Windows
             : OperatingSystem.IsMacOS() ? GuidancePlatform.MacOS
             : GuidancePlatform.Linux;
