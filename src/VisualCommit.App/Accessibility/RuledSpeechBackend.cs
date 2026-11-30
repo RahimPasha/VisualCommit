@@ -6,8 +6,9 @@ namespace VisualCommit.App.Accessibility;
 /// The rules of the Windows backend over a raiser (D474 (2), D475; docs/phase-8a-design.md 15.1.4,
 /// 15.1.8, 15.3.4), platform-neutral, so that <c>RuledSpeechBackendTests</c> holds them on every CI
 /// job with a fake raiser: nothing raised while no client listens or while the window is not in
-/// front; the first-run screen's requests held for the front; a refused or failed raise, or a
-/// raiser's answer that throws, latches the backend (<see cref="IsBroken"/>); nothing it does throws.
+/// front; the first-run screen's requests held for the front, and nothing held while no client
+/// listens; a refused or failed raise, or a raiser's answer that throws, latches the backend
+/// (<see cref="IsBroken"/>); nothing it does throws.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,7 +17,7 @@ namespace VisualCommit.App.Accessibility;
 /// <see cref="SpeechOutcome.Empty"/>; (3) a request that comes while a raise is under way (a dispatcher
 /// job run in a nested message loop during the raise) is queued behind it, <see cref="SpeechOutcome.Held"/>,
 /// and raised by the outer call after its own; (4) no listening client
-/// <see cref="SpeechOutcome.NoClient"/>, nothing kept, the held requests untouched; (5) a request of
+/// <see cref="SpeechOutcome.NoClient"/>, nothing kept, and what is held dropped; (5) a request of
 /// processing <see cref="SpeechProcessing.All"/> joins its activity's held requests, any other removes
 /// them first, whether it is then held, said or dropped; (6) not in front: held when it waits for the
 /// front (the newest <see cref="HeldLimit"/>), else <see cref="SpeechOutcome.NotInFront"/>; (7) in
@@ -42,6 +43,12 @@ namespace VisualCommit.App.Accessibility;
 /// the answer of <see cref="ClientsAreListening"/> changes, the first read included, not at each
 /// request dropped for want of a client.
 /// </para>
+/// <para>
+/// Nothing is held while no client listens (the lead's ruling of 2026-11-30, D484): every read of the
+/// raiser's <c>ClientsAreListening</c> that answers false, in <see cref="Announce"/>, in
+/// <see cref="CameToFront"/> or in <see cref="ClientsAreListening"/>, drops what is held. A reader that
+/// starts later reads the window itself, and a held text may be of a state the screen has since left.
+/// </para>
 /// </remarks>
 public sealed class RuledSpeechBackend : ISpeechBackend
 {
@@ -55,7 +62,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
     private readonly IAppLog _log;
 
-    /// <summary>The requests held for the front, oldest first (rule 6).</summary>
+    /// <summary>The requests held for the front, oldest first (rule 6); dropped at every read that finds no client listening (D484).</summary>
     private readonly List<SpeechRequest> _held = [];
 
     /// <summary>The requests made while a raise was under way, in order (rule 3).</summary>
@@ -88,7 +95,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>
     /// The raiser's answer; false after <see cref="Dispose"/> or a latch, without asking it. A raiser
     /// whose answer throws latches the backend (<see cref="SpeechOutcome.Failed"/>, one Warning), and
-    /// the answer is false.
+    /// the answer is false. A raiser's answer of false drops what is held (D484).
     /// </summary>
     public bool ClientsAreListening => !_disposed && _latched is null && ReadListening() == true;
 
@@ -187,7 +194,8 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>Rules 4 to 7 for one request, which rules 1 to 3 have let through.</summary>
     private SpeechOutcome Process(SpeechRequest request)
     {
-        // Rule 4: before the hold, so that a request is not kept, nor the held ones touched, unheard.
+        // Rule 4: before the hold, so that a request is not kept unheard; the read has dropped what
+        // was held (D484).
         switch (ReadListening())
         {
             case null:
@@ -243,14 +251,11 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return;
         }
 
-        switch (ReadListening())
+        // No client: the read has dropped what was held (D484); a reader started later reads the
+        // window itself.
+        if (ReadListening() != true)
         {
-            case null:
-                return;
-            case false:
-                // A reader started later reads the window itself.
-                _held.Clear();
-                return;
+            return;
         }
 
         if (ReadInFront() != true)
@@ -374,7 +379,10 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         return SpeechOutcome.Raised;
     }
 
-    /// <summary>The raiser's <c>ClientsAreListening</c>, its changes logged; null when it threw and latched the backend.</summary>
+    /// <summary>
+    /// The raiser's <c>ClientsAreListening</c>, its changes logged; when it is false, what is held is
+    /// dropped (D484); null when it threw and latched the backend.
+    /// </summary>
     private bool? ReadListening()
     {
         bool listening;
@@ -392,6 +400,12 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         {
             _listening = listening;
             _log.Debug(listening ? "speech: a client listens." : "speech: no client listens; requests are dropped until one does.");
+        }
+
+        if (!listening)
+        {
+            // Nothing is held while no client listens (D484).
+            _held.Clear();
         }
 
         return listening;

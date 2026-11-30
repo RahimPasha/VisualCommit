@@ -155,7 +155,13 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(3, secondRaiser.Raised.Count);
     }
 
-    /// <summary>Fact 5 (15.3.6; 15.3.4, rule 5): one of processing All joins its activity's held requests; any other removes them first, whether it is then held, said or dropped.</summary>
+    /// <summary>
+    /// Fact 5 (15.3.6; 15.3.4, rules 4 and 5): one of processing All joins its activity's held requests;
+    /// any other removes them first, whether it is then held, said or dropped. A read that finds no
+    /// client listening, which comes before rule 5, drops every held request, of every activity: the
+    /// lead ruled so on 2026-11-30 (D484, nothing is held while no client listens), so that a state the
+    /// screen has left is never raised to a reader that starts later.
+    /// </summary>
     [Fact]
     public void A_newer_request_of_an_activity_takes_the_place_of_its_held_ones_and_one_of_processing_All_joins_them()
     {
@@ -203,18 +209,41 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(SpeechOutcome.Raised, said.Announce(TooOld));
         Assert.Equal([Checking, TooOld], saidRaiser.Raised);
 
-        // One asked while no client listens is dropped before rule 5 (rule 4 comes first): its
-        // activity's held requests stay, and are raised at the next front with a client.
-        var (unheard, unheardRaiser, _) = Make();
-        unheardRaiser.InFront = false;
-        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Title));
-        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Body));
-        unheardRaiser.Listening = false;
-        Assert.Equal(SpeechOutcome.NoClient, unheard.Announce(TooOld with { WaitsForFront = false }));
-        unheardRaiser.Listening = true;
-        unheardRaiser.InFront = true;
-        unheard.CameToFront();
-        Assert.Equal([Title, Body], unheardRaiser.Raised);
+        // G1's title and body and the error line held; the reader stops, and the screen moves to G2,
+        // whose title is not kept (rule 4 comes first). A reader starts and the window comes to the
+        // front: nothing is raised, for the read that found no client dropped every held request, of
+        // either activity (D484); the reader reads the window itself. Found by Announce and by the
+        // backend's own ClientsAreListening alike. A request asked after that is held and raised at the
+        // front as usual.
+        foreach (var read in new[] { "Announce", "ClientsAreListening" })
+        {
+            var (unheard, unheardRaiser, _) = Make();
+            unheardRaiser.InFront = false;
+            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Title));
+            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Body));
+            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Checking));
+            unheardRaiser.Listening = false;
+            if (read == "Announce")
+            {
+                Assert.Equal(SpeechOutcome.NoClient, unheard.Announce(TooOld));
+            }
+            else
+            {
+                Assert.False(unheard.ClientsAreListening);
+            }
+
+            unheardRaiser.Listening = true;
+            unheardRaiser.InFront = true;
+            unheard.CameToFront();
+            Assert.Empty(unheardRaiser.Raised);
+
+            unheardRaiser.InFront = false;
+            Assert.Equal(SpeechOutcome.Held, unheard.Announce(TooOld));
+            unheardRaiser.InFront = true;
+            unheard.CameToFront();
+            Assert.Equal([TooOld], unheardRaiser.Raised);
+            Assert.False(unheard.IsBroken);
+        }
     }
 
     /// <summary>Fact 6 (15.3.6; 15.3.4, rule 6, <c>CameToFront</c> and <c>Dispose</c>): the hold keeps the newest <see cref="RuledSpeechBackend.HeldLimit"/>, eight; it is dropped at the close and at a front with no client listening.</summary>
