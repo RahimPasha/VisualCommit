@@ -29,7 +29,9 @@ namespace VisualCommit.App.Tests;
 /// "One focus event" counts the events onto an element. Where the focused element is hidden or
 /// removed first (a dialog's removal, the search bar's close, a page's close, a welcome page's Open
 /// hidden by a switch of tabs), Avalonia first clears the focus to nothing, an event on no element
-/// (15.2.9), which <see cref="OnElements"/> leaves out; everywhere else every event counts. The
+/// (15.2.9), which <see cref="OnElements"/> leaves out; everywhere else every event counts. S16, a
+/// click whose selection hides the right panel that has the focus, asserts that event in its place
+/// (the readers' first round added it, C-1, and counted S8 strictly, T-2). The
 /// announcements are the graph's own, those of <see cref="SpeechActivities.GraphRow"/>: other
 /// elements (the status bar of the speech package) announce through the same backend.
 /// </para>
@@ -416,7 +418,10 @@ public class GraphRowFocusShellTests
             app.Settle();
 
             Assert.True(repository.IsWorkingRowSelected, "Ctrl+Shift+M did not select the working-changes row.");
-            Assert.Equal(["CommitSummary"], OnElements(events.Since(mark)).Select(focus => focus.AutomationId));
+
+            // Every event counts: the row's cursor stays shown, so the focus goes from it to the
+            // summary in one change, with no clearing to nothing between (the readers' T-2).
+            Assert.Equal(["CommitSummary"], events.Since(mark).Select(focus => focus.AutomationId));
             var request = Single(speech.Of(SpeechActivities.GraphRow), "Ctrl+Shift+M");
             Assert.Equal(new SpeechRequest(WorkingWords(app), SpeechActivities.GraphRow, SpeechProcessing.MostRecent), request);
             Assert.Equal([0], announcedAtTheSummary);
@@ -755,9 +760,89 @@ public class GraphRowFocusShellTests
         }
     }
 
+    /// <summary>
+    /// S16 (D479; 15.2.2, the click's order; the readers' C-1): "changes". A click, and then a
+    /// right-click, on HEAD's commit row while the stage panel's summary has the focus, and a click on
+    /// the working-changes row while an element of the commit's details has it. The press selects
+    /// first, and its selection hides the right panel that holds the focus, which clears the focus to
+    /// nothing (15.2.9, the graph hidden: <c>InputElement.cs:988-1001</c>); then the press gives the row
+    /// the focus. A client is told one focus event onto an element, the row, and none onto the list;
+    /// the event on no element comes first, as where a dialog or a page closes (the class's remarks).
+    /// The right-click's menu then takes the focus and its Esc gives the same row back, one event.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task S16_A_click_whose_selection_hides_the_focused_panel_is_one_event_onto_an_element_the_row()
+    {
+        using var repo = await Scenarios.ChangesAsync();
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, [repo.Path]);
+        var repository = Repository(app);
+        using var events = app.RecordFocusEvents();
+
+        // A click on HEAD's commit with the focus in the stage panel's summary.
+        await FocusTheSummaryAsync(app);
+        var mark = events.Count;
+        app.Click(app.GraphRowPoint(0));
+        await app.WaitForIdleAsync();
+        app.MoveToNeutral();
+        var clicked = events.Since(mark);
+        Assert.Equal(["(nothing)", SelectedRowId], clicked.Select(IdOf));
+        AssertRow(clicked[^1], RowWords(app, 0), selected: true);
+        AssertRowFocus(app, selected: true, "the click on HEAD's commit from the summary");
+        Assert.False(repository.IsWorkingRowSelected);
+
+        // A right-click on HEAD's commit with the focus in the summary: the row's event before the menu's.
+        await FocusTheSummaryAsync(app);
+        mark = events.Count;
+        app.RightClick(app.GraphRowPoint(0));
+        await app.WaitForAsync(() => app.IsMenuOpen, "the row's menu");
+        app.Settle();
+        var rightClicked = events.Since(mark);
+        Assert.True(rightClicked.Count >= 3, $"After the right-click from the summary the clearing, the row's event and the menu's are expected: {Describe(rightClicked)}.");
+        Assert.Equal(["(nothing)", SelectedRowId], rightClicked.Take(2).Select(IdOf));
+        AssertRow(rightClicked[1], RowWords(app, 0), selected: true);
+        AssertNoGraphEvent(rightClicked.Skip(2), "the menu's opening");
+        Assert.DoesNotContain(rightClicked.Skip(2), focus => focus.Peer is null);
+        var rowPeer = rightClicked[1].Peer;
+        mark = events.Count;
+        app.PressKey(Key.Escape);
+        await app.WaitForAsync(() => !app.IsMenuOpen, "the menu to close");
+        app.Settle();
+        var back = Single(events.Since(mark), "the menu's Esc");
+        AssertRow(back, RowWords(app, 0), selected: true);
+        Assert.Same(rowPeer, back.Peer);
+
+        // A click on the working-changes row with the focus in the commit's details.
+        app.Find<Button>("FlatFilesButton").Focus();
+        app.Settle();
+        Assert.Equal("FlatFilesButton", app.FocusedAutomationId());
+        mark = events.Count;
+        app.Click(app.WorkingRowPoint());
+        await app.WaitForIdleAsync();
+        app.MoveToNeutral();
+        var toWorking = events.Since(mark);
+        Assert.Equal(["(nothing)", SelectedRowId], toWorking.Select(IdOf));
+        AssertRow(toWorking[^1], WorkingWords(app), selected: true);
+        AssertRowFocus(app, selected: true, "the click on the working-changes row from the details");
+        Assert.True(repository.IsWorkingRowSelected);
+    }
+
     // ---- Helpers ---------------------------------------------------------------------------------
 
     private static RepositoryViewModel Repository(ShellDriver app) => app.Session.Shell.ActiveTab.Repository!;
+
+    /// <summary>The working-changes row clicked and its summary given the focus by Ctrl+Shift+M, the app idle.</summary>
+    private static async Task FocusTheSummaryAsync(ShellDriver app)
+    {
+        await ShowStagePanelAsync(app);
+        app.PressKey(Key.M, RawInputModifiers.Control | RawInputModifiers.Shift);
+        await app.WaitForAsync(() => app.FocusedAutomationId() == "CommitSummary", $"the focus in the summary (it is on {app.DescribeFocus()})");
+        await app.WaitForIdleAsync();
+        app.Settle();
+    }
+
+    /// <summary>The focused element's automation id, or <c>(nothing)</c> for an event on no element.</summary>
+    private static string IdOf(RecordedFocus focus) => focus.Peer is null ? "(nothing)" : focus.AutomationId ?? "(no id)";
 
     /// <summary>The app on <paramref name="tabs"/>, <paramref name="activeTab"/> active, its repository read and the watchers quiet, the pointer at rest.</summary>
     private static async Task<ShellDriver> OpenAsync(TempDirectory data, IReadOnlyList<string?> tabs, int activeTab = 0)
