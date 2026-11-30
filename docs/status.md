@@ -1140,14 +1140,44 @@ is "In progress" again since 2026-11-29.
   the search's match, the row spoken after a click in the left panel and the first-run screen's
   title rest on live regions too (D463 (3)) and are checked with the same fix, not left to a second
   listen.
-- *Under way* (started on 2026-11-29): a workflow of Opus readers, read-only, on five questions (the
-  app's route as built and what a change touches; Avalonia 12.1.3's UI Automation bridge on Windows,
-  read from the shipped code; what Narrator speaks and how its speech can be read back; which of
-  steps 7 to 21a share the cause; how the fix is proven before the owner listens again, above all by
-  a listener that stays "cold", never reading below the graph, and fails on today's code), then
-  three designers with a route each (UI Automation's focus on the row; an announcement that needs no
-  node; a real focusable control) and a judge. Its files are outside the repository in
-  `D:/Projects/Personal/phase8-work/gate/narrator/`. Nothing of the app is changed yet.
+- *What the investigation found* (2026-11-29; nine Opus agents, read-only; its files are outside the
+  repository in `D:/Projects/Personal/phase8-work/gate/narrator/`: `found-*.md`, `route-*.md`,
+  `verdict.md`). (a) The cause is as above, read in Avalonia 12.1.3's shipped code: its Windows
+  bridge makes a node only in `AutomationNode.GetOrCreate`, which runs for the window, for the
+  target of a focus event and where a client navigates or reads a selection; Avalonia's own issue
+  #22908 reports it. (b) The fallback D435, D455 and D460 named, `IEmbeddedRootProvider`, does not
+  compile against the reference assemblies (CS9044, CS0535): it needs
+  `AvaloniaAccessUnstablePrivateApis`, which compiles the whole app against `lib/net8.0`. (c) The
+  same cause silences more of the walk-through than steps 3 to 6: steps 7 and 8; the row after a
+  click in the left panel (10) and after the search's Enter (15); the status bar's start and result
+  (14). The command palette's highlighted entry (16) and the first-run screen's title at start (20)
+  have no route at all. (d) Steps 1 and 2's other words are Narrator's own (the window's type, the
+  focused tab, "Scan off", a list's name as context); "No item in view" is Narrator's message for a
+  focused list with no item. (e) Narrator reads a help text only as "advanced detail" (Narrator+0)
+  with this machine's settings, so D463's outcomes told through help texts are probably not heard
+  unasked. (f) Three routes were designed and judged. The judge's answer, to which the lead leans:
+  the selected row takes the keyboard focus through two invisible focusable cursor controls in the
+  graph, as a list box moves the focus from item to item, with public API alone and the same on all
+  three platforms; and Windows notifications (`UiaRaiseNotificationEvent` from a provider of the
+  app's own) for what never takes the focus. Nothing is decided: D474 is recorded when the proving
+  step's facts are in.
+- *Under way: the proving step* (a second workflow, started on 2026-11-29; no app code of the
+  phase's branch is changed). Three worktrees on C: (D: has under 4 GB free), each on a local branch
+  that is never pushed: `C:/vc-wt/p8a-narrator` on `wip/p8a-narrator`, where a builder writes the
+  cold listener, test code alone in `tests/VisualCommit.RealWindowTests` (the class
+  `Phase8aColdListener`: it registers for focus, notification and live-region events as a screen
+  reader does, never reads below the graph, drives the walk-through's steps 2 to 8, a fetch and a
+  search, and counts only an event a screen reader speaks; on today's code it must fail at the first
+  Down while its warm control passes), audited by two readers and fixed; `C:/vc-wt/p8a-spike-focus`
+  on `wip/p8a-spike-focus`, a throwaway prototype of the focus route, built after two reads (where
+  the app relies on the graph itself holding the focus; Avalonia 12.1.3's tab, focus and adorner
+  rules), with the keyboard suites run class by class to measure what it disturbs; and
+  `C:/vc-wt/p8a-spike-announce` on `wip/p8a-spike-announce`, a throwaway prototype of the
+  notification route with a switchable sender. When it ends, the lead reads the three, builds each
+  in Release and runs the cold listener on each, the owner told before each run (it takes the
+  keyboard for a few minutes): on today's code to show the owner's silence reproduced, on the
+  prototypes to see what a cold client receives. The spikes' worktrees and branches are removed once
+  D474 is recorded; `wip/p8a-narrator` becomes the fix's package branch.
 - *Then, in order:* (1) the lead decides the route: D474 in `docs/decisions.md` and ruling 117 in
   design 13.1 (D435 and D455 name Avalonia's `[PrivateApi]` embedded-root focus event as the
   fallback, "or another the build finds"); if the facts do not decide, a spike of an hour first. (2)
