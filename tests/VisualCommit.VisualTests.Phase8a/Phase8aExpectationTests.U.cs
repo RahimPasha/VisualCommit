@@ -255,6 +255,18 @@ public sealed class Phase8aExpectationTestsU
         Assert.Equal((Speech.Variable, Speech.Off), (U.SpeechVariable, U.SpeechOff));
     }
 
+    /// <summary>
+    /// The cold listener's own texts (design 15.4.4): the working-changes row's menu's first item is the app's
+    /// <c>OperationTexts.MenuTexts.StageAll</c>, and the line it looks for in the log without the backend names the
+    /// variable and its value as 15.1.8's Info line writes them.
+    /// </summary>
+    [Fact]
+    public void The_listeners_menu_item_and_log_line_are_the_apps_words()
+    {
+        Assert.Equal(OperationTexts.MenuTexts.StageAll, U.StageAllItem);
+        Assert.Equal($"speech: {Speech.Variable}={Speech.Off}: no notifications; the polite live regions speak.", U.SpeechOffLogLine);
+    }
+
     /// <summary>A palette command entry as the palette builds it (<c>AppCommands.PaletteCommands</c>): enabled, or disabled with <paramref name="reason"/>.</summary>
     private static PaletteEntry Entry(string label, string? key, string? reason = null, bool? enabled = null) =>
         new(label, null, key, enabled ?? reason is null, reason, IsDestructive: false, PaletteEntryKind.Command, 0, () => { });

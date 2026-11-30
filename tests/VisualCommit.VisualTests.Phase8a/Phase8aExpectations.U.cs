@@ -397,6 +397,32 @@ public static partial class Phase8aExpectations
         /// <summary><see cref="SpeechVariable"/>'s value for no backend: the polite live regions speak, as on macOS and Linux (<c>Speech.Off</c>).</summary>
         public const string SpeechOff = "off";
 
+        // ---- The cold listener's facts (design 15.4.4; the report's "The real window (part U)") ----
+
+        /// <summary>
+        /// The Info line the app writes when <see cref="SpeechVariable"/> is <see cref="SpeechOff"/> (design 15.1.8):
+        /// <c>Fallback_live_regions</c> finds it in the app's log before its first key.
+        /// </summary>
+        public const string SpeechOffLogLine = "speech: " + SpeechVariable + "=" + SpeechOff + ": no notifications; the polite live regions speak.";
+
+        /// <summary>The working-changes row's menu's first item, which Shift+F10 on the row focuses (the walk-through's step 9; <c>OperationTexts.MenuTexts.StageAll</c>).</summary>
+        public const string StageAllItem = "Stage all";
+
+        /// <summary>The stage panel's summary box, which Ctrl+Shift+M focuses (the walk-through's step 12; phase 6's K12).</summary>
+        public const string CommitSummaryId = "CommitSummary";
+
+        /// <summary>A section header of the left panel (<c>Local branches</c> among them), where Shift+F6 from the graph lands (the keyboard pass's TabSwitch rule).</summary>
+        public const string SectionId = "Section";
+
+        /// <summary>The palette's list of entries, whose first item <c>Cold_palette</c>'s control reads on purpose.</summary>
+        public const string PaletteListId = "CommandPaletteList";
+
+        /// <summary>
+        /// The program the walk-through's step 21a chooses in Windows' Open dialog, in the system folder: every Windows has
+        /// it, and it answers <c>--version</c> with an error of its own, which Choose refuses (<c>ChooseNoVersionFormat</c>).
+        /// </summary>
+        public const string ChooseRefusedProgram = "whoami.exe";
+
         /// <summary>The separator of an entry's spoken words (<see cref="PaletteWords"/>): the graph's row's.</summary>
         private const string WordsSeparator = ", ";
 
