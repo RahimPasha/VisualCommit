@@ -75,14 +75,33 @@ public sealed class StatusText : TextBlock
     {
         base.OnPropertyChanged(change);
 
-        // Only a peer a client has made hears it: none is made here.
-        if (change.Property == SpokenTextProperty && ControlAutomationPeer.FromElement(this) is { } peer)
+        if (change.Property == SpokenTextProperty)
         {
-            peer.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, change.OldValue, Text);
+            // Only a peer a client has made hears it: none is made here.
+            if (ControlAutomationPeer.FromElement(this) is { } peer)
+            {
+                peer.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, change.OldValue, Text);
+            }
+
+            TellUntold(change.GetNewValue<string?>());
         }
         else if (change.Property == OperationProperty)
         {
             Follow(change.GetNewValue<IStatusBarOperation?>());
+        }
+    }
+
+    /// <summary>
+    /// The spoken text has become its operation's untold news without an event: the end of ssh's
+    /// notice over news that was asked for but never said, the notice having taken its place in the
+    /// slot in the same turn. That news is asked for again now, in the tab shown, and not left for a
+    /// later switch back to it. News told, or never the operation's, asks for nothing.
+    /// </summary>
+    private void TellUntold(string? spokenText)
+    {
+        if (Operation is { UntoldNews: { } news } operation && string.Equals(news, spokenText, StringComparison.Ordinal))
+        {
+            Ask(operation, news);
         }
     }
 

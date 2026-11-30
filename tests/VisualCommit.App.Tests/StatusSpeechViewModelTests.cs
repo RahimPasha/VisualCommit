@@ -408,6 +408,73 @@ public sealed class StatusSpeechViewModelTests
         heard.AssertEachWasTheSpokenText();
     }
 
+    /// <summary>
+    /// Beyond 15.3.6's list (15.3.2, "the same text again"; the readers' round 1, G-3, on the
+    /// triggers' builder's reading of 15.3.3's <c>_resultIsNews</c>): a result in the words the
+    /// running text already said raises nothing, and is no news from then on, though no event carried
+    /// it: the end of ssh's notice over it raises nothing either.
+    /// </summary>
+    [Fact]
+    public Task A_result_in_the_words_already_spoken_is_no_news_at_the_end_of_a_notice_over_it() => WithoutContext(async () =>
+    {
+        var notices = new PromptNotices();
+        using var queue = NewQueue();
+        using var status = new OperationStatusViewModel(queue, notices);
+        using var heard = new Heard(status);
+        await HeldRunAsync(queue, status, "Fetched from origin", "Fetched from origin");
+        Assert.Equal(["Fetched from origin"], heard.Texts);
+
+        using (notices.Show(Presence))
+        {
+            Assert.Equal(["Fetched from origin", Presence], heard.Texts);
+        }
+
+        Assert.Equal("Fetched from origin", status.SpokenText);
+        Assert.Equal(["Fetched from origin", Presence], heard.Texts);
+        heard.AssertEachWasTheSpokenText();
+    });
+
+    /// <summary>
+    /// Beyond 15.3.6's list (15.3.3, <c>UntoldNews</c> "null once SpokenText has become another text
+    /// (a stage-panel operation's Ready)"; the readers' round 1, G-3, on the triggers' builder's
+    /// reading): an untold result without a message, "Ready", is no untold news once a stage-panel
+    /// operation starts, though that operation's "Ready" is the same words; nothing is asked for.
+    /// </summary>
+    [Fact]
+    public Task An_untold_Ready_is_no_news_once_a_stage_panel_operation_starts() => WithoutContext(async () =>
+    {
+        using var queue = NewQueue();
+        using var status = new OperationStatusViewModel(queue);
+        using var heard = new Heard(status);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fetch = queue.RunAsync(Held("Fetching from origin…", string.Empty, gate));
+        await WaitForAsync(() => status.IsRunning);
+        gate.SetResult();
+        await fetch.WaitAsync(Patience, TestCancelled);
+        await WaitForAsync(() => !status.IsRunning && status.Text == OperationStatusViewModel.ReadyText);
+        Assert.Equal(OperationStatusViewModel.ReadyText, status.UntoldNews);
+
+        var stageGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var staging = queue.RunAsync(new GitOperation("Stage", "Staging…", OperationKind.Local, RefreshScope.None, async _ =>
+        {
+            await stageGate.Task;
+            return OperationReport.Done(string.Empty);
+        })
+        {
+            Errors = ErrorDisplay.StagePanel,
+        });
+        await WaitForAsync(() => status.RunningTitle == "Stage");
+        Assert.Equal(OperationStatusViewModel.ReadyText, status.SpokenText);
+        Assert.Null(status.UntoldNews);
+
+        stageGate.SetResult();
+        await staging.WaitAsync(Patience, TestCancelled);
+        await WaitForAsync(() => status.RunningTitle is null);
+        Assert.Null(status.UntoldNews);
+        Assert.Equal(["Fetching from origin…", OperationStatusViewModel.ReadyText], heard.Texts);
+        heard.AssertEachWasTheSpokenText();
+    });
+
     /// <summary>A background auto-fetch (<c>AutoFetchScheduler.Title</c>, ssh's prompts denied) running <paramref name="run"/>.</summary>
     private static GitOperation AutoFetch(Func<Task<OperationReport>> run) =>
         new("Auto-fetch", string.Empty, OperationKind.Network, RefreshScope.None, _ => run())

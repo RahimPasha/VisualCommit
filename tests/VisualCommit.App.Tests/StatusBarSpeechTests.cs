@@ -3,9 +3,12 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using VisualCommit.App.Accessibility;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Operations;
+using VisualCommit.App.Views.Shell;
 using VisualCommit.Core.Operations;
 using VisualCommit.Core.Session;
 using VisualCommit.Core.Workspaces;
@@ -167,7 +170,9 @@ public sealed class StatusBarSpeechTests
     /// Fact 3 (15.3.6; 15.1.5): where the window announces, the operation text is no live region,
     /// its peer's and its property's live setting Off, and a client-made peer is still told of each
     /// spoken text's Name change, as <c>StatusBarTests</c> records them; without the backend it is a
-    /// polite live region again and the next fetch asks for nothing.
+    /// polite live region again, whose Name changes go on. (15.3.6's "the next fetch asks for nothing"
+    /// cannot be seen once no backend is in: <c>UseBackend(window, null)</c> disposes the recorder and
+    /// takes it out of the window, so nothing in the app can reach it any more.)
     /// </summary>
     [AvaloniaFact]
     public async Task Where_the_window_announces_the_operation_text_is_no_live_region_and_still_names_each_spoken_text()
@@ -189,16 +194,14 @@ public sealed class StatusBarSpeechTests
         Assert.Equal([((string?)"Ready", (string?)"Fetching from origin…"), ("Fetching from origin…", "Fetched from origin")], names.Changes);
         Assert.Equal([Status("Fetching from origin…"), Status("Fetched from origin")], recorder.Since(mark));
 
-        // The backend gone: polite again, its Name changes going on, nothing asked of the recorder.
+        // The backend gone: polite again, its Name changes going on.
         Speech.UseBackend(app.Window, null);
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(text));
         Assert.Equal(AutomationLiveSetting.Polite, peer.GetLiveSetting());
-        var after = recorder.Count;
         await HeardRunAsync(app, repository, "Pulling origin/main into main…", "main is already up to date");
         Assert.Equal(
             [((string?)"Ready", (string?)"Fetching from origin…"), ("Fetching from origin…", "Fetched from origin"), ("Fetched from origin", "Pulling origin/main into main…"), ("Pulling origin/main into main…", "main is already up to date")],
             names.Changes);
-        Assert.Equal(after, recorder.Count);
     }
 
     /// <summary>Fact 4 (15.3.6; 15.1.4's no client): while no client listens nothing is asked; once one listens, the next fetch's start and result are.</summary>
@@ -225,7 +228,8 @@ public sealed class StatusBarSpeechTests
     /// <summary>
     /// Fact 5 (15.3.6; S4's untold news, 15.3.2): a fetch started in tab A is announced at its start;
     /// its result, which comes while tab B is shown, is announced once at the switch back to A, after
-    /// the switch's focus moves; later switches say nothing.
+    /// the switch's focus moves (the focus in B's search bar, which the switch hides, given to the
+    /// graph area first, as the walk-through's step 18 has it); later switches say nothing.
     /// </summary>
     [AvaloniaFact]
     public async Task A_result_that_ends_while_its_tab_is_not_shown_is_announced_once_at_the_switch_back()
@@ -258,14 +262,26 @@ public sealed class StatusBarSpeechTests
         app.Settle();
         Assert.Empty(speech.Since(mark));
 
-        // Back to A: the result, once, after every focus move of the switch.
+        // The focus in B's search bar, which A does not show: the switch takes it away.
+        app.PressSearch();
+        Assert.Equal(true, app.SearchBar()?.BoxHasFocus);
+        Assert.Empty(speech.Since(mark));
+
+        // Back to A: the result, once, after every focus move of the switch: the focus the switch
+        // took away was given to A's graph area first.
+        var atPress = focusEvents.Count;
         app.PressCtrlTab();
         Assert.Same(shell.Tabs[0], shell.ActiveTab);
         app.Settle();
         var told = Assert.Single(speech.NotesSince(mark));
         Assert.Equal(Status("Fetched from origin"), told.Request);
+        Assert.True(told.FocusEvents > atPress, "No focus event came between the switch's press and the result's request.");
         Assert.Equal(focusEvents.Count, told.FocusEvents);
         Assert.Same(app.FocusedElement, told.Focused);
+        var graphArea = app.Window.GetVisualDescendants().OfType<CommitGraphView>().First(view => view.IsEffectivelyVisible).GraphAreaFocusTarget();
+        Assert.NotNull(graphArea);
+        Assert.Same(graphArea, told.Focused);
+        Assert.Same(ControlAutomationPeer.CreatePeerForElement((Control)graphArea), focusEvents.Events[told.FocusEvents - 1].Peer);
 
         // To B and back to A: nothing.
         app.PressCtrlTab();
@@ -471,6 +487,71 @@ public sealed class StatusBarSpeechTests
         app.PressCtrlTab();
         Assert.Same(shell.Tabs[1], shell.ActiveTab);
         Assert.Equal([Status(Presence), Status("Fetched from origin")], recorder.Since(mark));
+    }
+
+    /// <summary>
+    /// Beyond 15.3.6's list (15.3.3's untold news; the readers' round 1, G-1): in the tab shown, a
+    /// result asked for and then covered by ssh's notice in the same turn, before the turn's job, is
+    /// not said there (the notice takes its place in the slot); it is said once the notice ends, in
+    /// that tab, and not at a later switch away and back.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_result_covered_by_a_notice_in_its_own_turn_is_announced_at_the_notice_s_end()
+    {
+        using var repoA = await Scenarios.OperationsAsync();
+        using var repoB = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = ShellDriver.StartWithTabs(data.Path, [repoA.Path, repoB.Path], speech: recorder);
+        await app.WaitUntilReadyAsync();
+        var a = await app.WaitForTabOpenedAsync(repoA.Path);
+        await app.WaitForTabOpenedAsync(repoB.Path);
+        var shell = app.Session.Shell;
+        Assert.Same(a, shell.ActiveTab.Repository);
+        var mark = recorder.Count;
+
+        // The result's own turn shows the notice: a job above Background, as git's prompt posts one,
+        // that runs before the turn's job says the result.
+        IDisposable? notice = null;
+        void CoverTheResult(object? sender, string text)
+        {
+            if (text == "Fetched from origin" && notice is null)
+            {
+                Dispatcher.UIThread.Post(() => notice ??= shell.Dialogs.Notices.Show(Presence), DispatcherPriority.Normal);
+            }
+        }
+
+        a.OperationStatus.AnnouncementRequested += CoverTheResult;
+        try
+        {
+            var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var fetching = a.Queue.RunAsync(Held("Fetch origin", "Fetching from origin…", "Fetched from origin", gate));
+            await app.WaitForAsync(() => a.OperationStatus.SpokenText == "Fetching from origin…", "A's running text");
+            app.Settle();
+            gate.SetResult();
+            await fetching;
+            await app.WaitForAsync(() => notice is not null && !a.OperationStatus.IsRunning, "the notice over A's result");
+            app.Settle();
+        }
+        finally
+        {
+            a.OperationStatus.AnnouncementRequested -= CoverTheResult;
+        }
+
+        Assert.Equal(Presence, StatusOf(app).Text);
+        Assert.Equal([Status("Fetching from origin…"), Status(Presence)], recorder.Since(mark));
+
+        // The notice ends: the result, never said, is said now, in the tab shown.
+        notice!.Dispose();
+        app.Settle();
+        Assert.Equal("Fetched from origin", StatusOf(app).Text);
+        Assert.Equal([Status("Fetching from origin…"), Status(Presence), Status("Fetched from origin")], recorder.Since(mark));
+
+        // Told: a switch away and back says nothing.
+        app.PressCtrlTab();
+        app.PressCtrlTab();
+        Assert.Same(a, shell.ActiveTab.Repository);
+        Assert.Equal([Status("Fetching from origin…"), Status(Presence), Status("Fetched from origin")], recorder.Since(mark));
     }
 
     /// <summary>The request of the status bar's text (15.1.4's S rows): <c>OperationStatus</c>, MostRecent, not held.</summary>
