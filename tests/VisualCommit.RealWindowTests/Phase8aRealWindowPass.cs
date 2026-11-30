@@ -9,7 +9,9 @@
 // - Phase8aRealWindowPass.L.cs, .AB.cs, .I.cs, .F.cs, .K.cs and .U.cs: one file per part, A and B
 //   together, as they share one launch; each method one launch.
 // - RealApp.Phase8a.cs: the stand-in for git, a second start, the window's state, icons and captures
-//   outside the window, the built version and the graph row's events; the earlier RealApp files.
+//   outside the window and the built version; the earlier RealApp files. The graph row's events are
+//   recorded by the cold listener's recorder (RealApp.ColdListener.cs), "the focus is in the graph" is
+//   RealApp.GraphFocus.cs's.
 // - The 8a walk-through's expectations (VisualTests.Phase8a/Phase8aExpectations*.cs) are compiled into
 //   this project too (see the .csproj), so both harnesses use the same constants, texts, colours,
 //   picture names and launch facts.

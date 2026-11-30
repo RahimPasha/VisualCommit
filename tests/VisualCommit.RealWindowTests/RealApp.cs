@@ -175,7 +175,17 @@ public sealed partial class RealApp : IDisposable
     /// then adds variables (such as <c>VISUALCOMMIT_*</c> ones a check needs), or removes those
     /// whose value is null.
     /// </summary>
-    public static RealApp Launch(string dataDirectory, IReadOnlyDictionary<string, string?>? environment = null)
+    public static RealApp Launch(string dataDirectory, IReadOnlyDictionary<string, string?>? environment = null) =>
+        Start(dataDirectory, environment, started: null);
+
+    /// <summary>
+    /// The body of every launch (<see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/> and
+    /// <c>LaunchHeard</c>): the built app started, then <paramref name="started"/>, when given, called with its process
+    /// right after <c>Process.Start</c> returns and before its output is read (the cold listener is told the app's
+    /// process there); a hook that throws stops and releases the process before the exception leaves. Then the output
+    /// read, the main window waited for, kept above every other window, the app idle.
+    /// </summary>
+    private static RealApp Start(string dataDirectory, IReadOnlyDictionary<string, string?>? environment, Action<Process>? started)
     {
         if (!File.Exists(Executable))
         {
@@ -186,6 +196,20 @@ public sealed partial class RealApp : IDisposable
 
         var startInfo = StartInfoFor(dataDirectory, environment);
         var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The app did not start.");
+        if (started is not null)
+        {
+            try
+            {
+                started(process);
+            }
+            catch
+            {
+                Stop(process);
+                process.Dispose();
+                throw;
+            }
+        }
+
         process.OutputDataReceived += (_, _) => { };
         process.ErrorDataReceived += (_, _) => { };
         process.BeginOutputReadLine();

@@ -17,12 +17,15 @@ namespace VisualCommit.RealWindowTests;
 /// <summary>
 /// The cold listener's driver (Phase8aColdListener; D474 (3), D477; docs/phase-8a-design.md 15.4.2): a recording of
 /// what UI Automation tells a screen reader that never reads below what it is handed, and the focused element in words.
-/// Every call here is one a screen reader certainly makes: the desktop's root element, the window taken by its handle,
-/// event registrations, UI Automation's focused element, and reads of the properties of the focused element and of event
-/// senders, their own properties alone (one <c>GetCurrentPropertyValueEx</c> each, no cache). None returns another element
-/// of the app's tree: no search, no walk, no parent, no Selection pattern, no point. Two calls read an element a test
-/// found on purpose, and only a control or a fact warm by design makes them: <see cref="LiveSettingOf"/>. The keys of one
-/// input (<see cref="PressInOneInput"/>) and a start whose process the listener knows from its first instant
+/// Every call here is one a screen reader makes, or one harmless to the app's tree: the desktop's root element, the window
+/// taken by its handle, event registrations (the focus, live regions' and notifications', which a screen reader makes; the
+/// window's record-only property and structure registrations, which add no node, since the bridge has no
+/// IRawElementProviderAdviseEvents), UI Automation's focused element, and reads of the properties of the focused element and
+/// of event senders, their own properties alone (one <c>GetCurrentPropertyValueEx</c> each, no cache; a focus sender's class
+/// and live setting among them, which the bridge answers from the sender's own peer). None returns another element of the
+/// app's tree: no search, no walk, no parent, no Selection pattern, no point. One call reads an element a test found on
+/// purpose, and only a control or a fact warm by design makes it: <see cref="LiveSettingOf"/>. The keys of one input
+/// (<see cref="PressInOneInput"/>) and a start whose process the listener knows from its first instant
 /// (<see cref="LaunchHeard"/>) are the listener's too.
 /// </summary>
 public sealed partial class RealApp
@@ -40,9 +43,10 @@ public sealed partial class RealApp
     /// registered before the start (<see cref="ColdListener.BeforeLaunch"/>): the listener is told the app's process the
     /// moment <c>Process.Start</c> returns, before the app can have made a window or raised an event, so that its reader
     /// reads the app's senders as they arrive from the first one on (a notification held for the front and raised at the
-    /// start, design 15.4.4 fact 7). The rest is <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/>'s, line
-    /// for line: the main window waited for, kept above every other window, the app idle. The caller then calls
-    /// <see cref="ColdListener.Attach"/>.
+    /// start, design 15.4.4 fact 7). The rest is <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/>'s own
+    /// body (<c>Start</c>, one method for both): the main window waited for, kept above every other window, the app idle; a
+    /// listener that refuses the process (one that listens to another already) stops the app before the exception leaves.
+    /// The caller then calls <see cref="ColdListener.Attach"/>.
     /// </summary>
     public static RealApp LaunchHeard(ColdListener ears, string dataDirectory, SessionState? session, IReadOnlyDictionary<string, string?>? environment = null)
     {
@@ -53,47 +57,15 @@ public sealed partial class RealApp
             JsonSessionStore.Write(new AppPaths(dataDirectory).SessionFile, session);
         }
 
-        if (!File.Exists(Executable))
-        {
-            throw new FileNotFoundException(
-                "The app has not been built. Build it in the configuration the tests run in, for example: dotnet build -c Release",
-                Executable);
-        }
-
-        var process = Process.Start(StartInfoFor(dataDirectory, environment)) ?? throw new InvalidOperationException("The app did not start.");
-        ears.Expect(process.Id);
-        process.OutputDataReceived += (_, _) => { };
-        process.ErrorDataReceived += (_, _) => { };
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        var automation = new UIA3Automation();
-        try
-        {
-            // As Launch: attached by id, so that FlaUI has a process object of its own.
-            var application = FlaUI.Core.Application.Attach(process.Id);
-            var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
-                ?? throw new TimeoutException("The app's main window did not appear within 30 seconds.");
-
-            var app = new RealApp(process, automation, application, window, dataDirectory);
-            NativeMethods.SetWindowPos(
-                app.Handle, NativeMethods.HwndTopMost, 0, 0, 0, 0,
-                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow);
-            WaitUntilIdle();
-            return app;
-        }
-        catch
-        {
-            automation.Dispose();
-            Stop(process);
-            process.Dispose();
-            throw;
-        }
+        // Launch's own body, the listener told the process right after Process.Start (a hook that throws stops the app).
+        return Start(dataDirectory, environment, process => ears.Expect(process.Id));
     }
 
     /// <summary>
     /// UI Automation's focused element in words for run.txt, read as a screen reader reads it: <c>GetFocusedElement</c>,
-    /// then its own id, control type and name; <c>none</c> when there is none or it cannot be read.
+    /// then its process; for the app's (or one whose process could not be read), its own id, control type and name; for
+    /// another program's, its process alone, as the listener's reader asks another program nothing; <c>none</c> when there is
+    /// none or it cannot be read.
     /// </summary>
     public string FocusedInWords()
     {
@@ -102,11 +74,16 @@ public sealed partial class RealApp
             return "none";
         }
 
+        var process = ReadOr<int?>(() => focused.Properties.ProcessId.ValueOrDefault, null);
+        if (process is { } other && other != _process.Id)
+        {
+            return $"an element of another program (process {other.ToString(System.Globalization.CultureInfo.InvariantCulture)}), not the app's";
+        }
+
         var id = ReadOr(() => focused.Properties.AutomationId.ValueOrDefault, NotReadable);
         var type = ReadOr(() => focused.Properties.ControlType.ValueOrDefault.ToString(), NotReadable);
         var name = ReadOr(() => focused.Properties.Name.ValueOrDefault, NotReadable);
-        var process = ReadOr<int?>(() => focused.Properties.ProcessId.ValueOrDefault, null);
-        var whose = process == _process.Id ? string.Empty : $", process {process?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "unknown"}, not the app's";
+        var whose = process is null ? ", process unknown" : string.Empty;
         return $"{(string.IsNullOrEmpty(id) ? "(no id)" : id)} ({type}) \"{name}\"{whose}";
     }
 
@@ -249,6 +226,12 @@ public sealed partial class RealApp
         private bool _windowRegistered;
         private bool _disposed;
 
+        /// <summary>The event the reader is reading now, taken from the queue and not kept yet; null between reads. Under <see cref="_gate"/>.</summary>
+        private Queued? _reading;
+
+        /// <summary>What removing a handler threw at <see cref="Dispose"/>, in words: the other handlers are removed all the same.</summary>
+        private readonly List<string> _removalFailures = [];
+
         internal ColdListener(UIA3Automation automation, bool ownsAutomation, AutomationElement? window, int? appProcessId)
         {
             _automation = automation;
@@ -315,6 +298,31 @@ public sealed partial class RealApp
 
         /// <summary>The events that have arrived and that the reader has not read yet: 0 unless a read is held up (a hung sender).</summary>
         public int Unread => Math.Max(0, Volatile.Read(ref _unread));
+
+        /// <summary>
+        /// The events that came before <paramref name="mark"/> (their <see cref="ColdEvent.At"/>) and that the reader has not
+        /// kept yet: those still queued and the one it is reading. An event that came at or after the mark is not counted, so
+        /// that a step ended at the mark is not charged with what came after it (another program's focus event among them).
+        /// </summary>
+        public int UnreadBefore(TimeSpan mark)
+        {
+            lock (_gate)
+            {
+                return _queue.Count(item => item.At < mark) + (_reading is { } reading && reading.At < mark ? 1 : 0);
+            }
+        }
+
+        /// <summary>What removing a handler threw at <see cref="Dispose"/>, in words, for run.txt; empty when every removal went through.</summary>
+        public IReadOnlyList<string> RemovalFailures
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return [.. _removalFailures];
+                }
+            }
+        }
 
         /// <summary>
         /// A listener registered before the app starts (design 15.4.2, D477): a UI Automation of its own, focus changes
@@ -417,7 +425,14 @@ public sealed partial class RealApp
             }
 
             _disposed = true;
-            foreach (var handler in _handlers)
+            List<IDisposable> handlers;
+            lock (_gate)
+            {
+                handlers = [.. _handlers];
+                _handlers.Clear();
+            }
+
+            foreach (var handler in handlers)
             {
                 try
                 {
@@ -427,9 +442,16 @@ public sealed partial class RealApp
                 {
                     // The app's window went first: UI Automation has dropped the handler with it.
                 }
+                catch (Exception ex)
+                {
+                    // Anything else is kept, and the other handlers are removed all the same.
+                    lock (_gate)
+                    {
+                        _removalFailures.Add($"{handler.GetType().Name}: {ex.GetType().Name}: {ex.Message}");
+                    }
+                }
             }
 
-            _handlers.Clear();
             _stopping = true;
             _arrived.Release();
 
@@ -446,7 +468,11 @@ public sealed partial class RealApp
             }
         }
 
-        /// <summary>The window's record-only events (Name, HelpText, ItemStatus, Selection; StructureChanged) on its subtree, registered once.</summary>
+        /// <summary>
+        /// The window's record-only events (Name, HelpText, ItemStatus, Selection; StructureChanged) on its subtree, registered
+        /// once; each handler kept for <see cref="Dispose"/> as soon as it is registered, so that one registered before a
+        /// failure is removed too.
+        /// </summary>
         private void RegisterWindow(AutomationElement window)
         {
             var properties = _automation.PropertyLibrary;
@@ -457,14 +483,18 @@ public sealed partial class RealApp
                 properties.Element.HelpText,
                 properties.Element.ItemStatus,
                 properties.Selection.Selection);
+            lock (_gate)
+            {
+                _handlers.Add(names);
+                _registered.Add("PropertyChanged Name, HelpText, ItemStatus, Selection.Selection (the window's subtree; recorded, never counted)");
+            }
+
             var structure = window.RegisterStructureChangedEvent(
                 TreeScope.Subtree,
                 (sender, change, _) => Arrive(new Queued(ColdEventKind.Structure, sender, _clock.Elapsed) { Change = change }));
             lock (_gate)
             {
-                _handlers.Add(names);
                 _handlers.Add(structure);
-                _registered.Add("PropertyChanged Name, HelpText, ItemStatus, Selection.Selection (the window's subtree; recorded, never counted)");
                 _registered.Add("StructureChanged (the window's subtree; recorded, never counted)");
                 _windowRegistered = true;
             }
@@ -485,14 +515,29 @@ public sealed partial class RealApp
             }
         }
 
-        /// <summary>The reader thread: each queued event read at once (<see cref="Read"/>) and kept, until the listener is disposed.</summary>
+        /// <summary>
+        /// The reader thread: each queued event read at once (<see cref="Read"/>) and kept, until the listener is disposed.
+        /// An event is taken from the queue and marked as the one being read in one step under <see cref="_gate"/>, and kept
+        /// and unmarked in one, so that <see cref="UnreadBefore"/> counts each event that is not kept yet once.
+        /// </summary>
         private void ReadArrivals()
         {
             while (true)
             {
                 _arrived.Wait();
-                while (_queue.TryDequeue(out var queued))
+                while (true)
                 {
+                    Queued? queued;
+                    lock (_gate)
+                    {
+                        if (!_queue.TryDequeue(out queued))
+                        {
+                            break;
+                        }
+
+                        _reading = queued;
+                    }
+
                     ColdEvent heard;
                     try
                     {
@@ -507,6 +552,7 @@ public sealed partial class RealApp
                     lock (_gate)
                     {
                         _events.Add(heard);
+                        _reading = null;
                     }
 
                     Interlocked.Decrement(ref _unread);
@@ -523,11 +569,12 @@ public sealed partial class RealApp
         /// One queued event with its sender's own properties read now, on the reader thread, as it arrives: the process id
         /// first; for a sender of another process nothing more (another program is not asked), and while the app's process
         /// is not known every sender counts as another program's; for the app's, and for one whose process could not be read
-        /// (so that a lost (N) or (L) still shows its words in run.txt; it is never counted), its id, control type, class,
-        /// name, live setting (raw, put into words by <see cref="ColdHearing.LiveSettingName"/>, and through FlaUI's typed
-        /// property) and runtime id, for a focus event from the app its help text (design 15.4.2: D463 (3)'s outcomes on a
-        /// button, the row's hint), and for a focus event from the app onto <c>GraphSelectedRow</c> its PositionInSet,
-        /// SizeOfSet and IsSelected. A read that fails gives <see cref="RealApp.NotReadable"/>.
+        /// (so that a lost (N) or (L) still shows its words in run.txt; it is never counted), its name first (the time kept,
+        /// <see cref="ColdEvent.NameReadAt"/>), its id, for a focus event from the app onto <c>GraphSelectedRow</c> its
+        /// IsSelected, for a focus event from the app its help text (design 15.4.2: D463 (3)'s outcomes on a button, the row's
+        /// hint), then its control type, class, live setting (raw, put into words by <see cref="ColdHearing.LiveSettingName"/>,
+        /// and through FlaUI's typed property) and runtime id, and for the row also its PositionInSet and SizeOfSet. A read
+        /// that fails gives <see cref="RealApp.NotReadable"/>.
         /// </summary>
         private ColdEvent Read(Queued queued)
         {
@@ -556,22 +603,37 @@ public sealed partial class RealApp
                 return heard with { ReadAt = _clock.Elapsed };
             }
 
+            // The name first, then the id, then for an (F) onto the row its IsSelected and help text: what a step judges
+            // an (F) by is read nearest its arrival. The row's two cursors answer from the graph's state at the read, and
+            // with keys in one input the app may already be handling the next key (design 15.4.4 fact 1, R3); the time
+            // the name was read is kept (NameReadAt), so that a rule can tell a name read before the next focus event came.
+            // The same reads as before, of the sender alone, in another order.
+            var name = Safe(() => sender.Properties.Name.ValueOrDefault, NotReadable);
+            var nameReadAt = _clock.Elapsed;
             var id = Safe(() => sender.Properties.AutomationId.ValueOrDefault, NotReadable);
             var focusFromApp = heard.FromApp && queued.Kind == ColdEventKind.Focus;
             var ontoRow = focusFromApp && id == U.SelectedRowId;
+            var isSelected = ontoRow ? Raw(sender, _isSelectedPropertyId, ColdHearing.Words) : null;
+            var helpText = focusFromApp ? Safe(() => sender.Properties.HelpText.ValueOrDefault ?? string.Empty, NotReadable) : null;
+            var controlType = Safe(() => sender.Properties.ControlType.ValueOrDefault.ToString(), NotReadable);
+            var className = Safe(() => sender.Properties.ClassName.ValueOrDefault, NotReadable);
+            var liveSetting = Raw(sender, _liveSettingPropertyId, ColdHearing.LiveSettingName);
+            var liveSettingTyped = Safe(() => sender.Properties.LiveSetting.ValueOrDefault.ToString(), NotReadable);
+            var runtimeId = Safe(() => ColdHearing.Words(sender.Properties.RuntimeId.ValueOrDefault), NotReadable);
             return heard with
             {
                 AutomationId = id,
-                ControlType = Safe(() => sender.Properties.ControlType.ValueOrDefault.ToString(), NotReadable),
-                ClassName = Safe(() => sender.Properties.ClassName.ValueOrDefault, NotReadable),
-                Name = Safe(() => sender.Properties.Name.ValueOrDefault, NotReadable),
-                HelpText = focusFromApp ? Safe(() => sender.Properties.HelpText.ValueOrDefault ?? string.Empty, NotReadable) : null,
-                LiveSetting = Raw(sender, _liveSettingPropertyId, ColdHearing.LiveSettingName),
-                LiveSettingTyped = Safe(() => sender.Properties.LiveSetting.ValueOrDefault.ToString(), NotReadable),
-                RuntimeId = Safe(() => ColdHearing.Words(sender.Properties.RuntimeId.ValueOrDefault), NotReadable),
+                ControlType = controlType,
+                ClassName = className,
+                Name = name,
+                NameReadAt = nameReadAt,
+                HelpText = helpText,
+                LiveSetting = liveSetting,
+                LiveSettingTyped = liveSettingTyped,
+                RuntimeId = runtimeId,
                 PositionInSet = ontoRow ? Raw(sender, PositionInSetPropertyId, ColdHearing.Words) : null,
                 SizeOfSet = ontoRow ? Raw(sender, SizeOfSetPropertyId, ColdHearing.Words) : null,
-                IsSelected = ontoRow ? Raw(sender, _isSelectedPropertyId, ColdHearing.Words) : null,
+                IsSelected = isSelected,
                 ReadAt = _clock.Elapsed,
             };
         }

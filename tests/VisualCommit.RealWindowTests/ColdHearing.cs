@@ -93,8 +93,16 @@ public sealed record ColdEvent
 
     public string? ClassName { get; init; }
 
-    /// <summary>The sender's name, read by the listener's reader as the event arrived (<see cref="ReadAt"/>).</summary>
+    /// <summary>The sender's name, read by the listener's reader as the event arrived, the first of its reads (<see cref="NameReadAt"/>).</summary>
     public string? Name { get; init; }
+
+    /// <summary>
+    /// When the reader had read the sender's name, from the listener's start: the first of its reads of an app's sender;
+    /// null where it was not recorded (a sender of another program). A row's cursor answers its name from the graph's state
+    /// at the read, so keys in one input judge an earlier (F)'s words only where its name was read before the next (F) came
+    /// (<see cref="ColdHearing.NameReadBeforeTheNext"/>).
+    /// </summary>
+    public TimeSpan? NameReadAt { get; init; }
 
     /// <summary>
     /// The sender's own help text, read by the listener's reader as it reads the name, for a focus event from the app
@@ -136,6 +144,21 @@ public sealed record ColdEvent
     public string? IsSelected { get; init; }
 }
 
+/// <summary>
+/// How a fact's verdict words its parts (<see cref="ColdHearing.Verdict"/>): <see cref="Cold"/>, cold steps and a
+/// one-channel control that hears the element; <see cref="ColdWithSilentControl"/>, cold steps and a control that expects no
+/// event (the notice's second try), which does not show that the listener hears the element; <see cref="WarmStepsWithControl"/>,
+/// steps not cold by design (the rows found through UI Automation) and a one-channel control; <see cref="WarmWithoutControl"/>,
+/// warm by design with no control of its own (the fallback's), the held line saying why.
+/// </summary>
+public enum ColdVerdictKind
+{
+    Cold,
+    ColdWithSilentControl,
+    WarmStepsWithControl,
+    WarmWithoutControl,
+}
+
 /// <summary>One move of part U's Narrator walk-through: its step (3 to 8), its key, and the display row it lands on; null when it moves nothing.</summary>
 public sealed record ColdMove(int Step, string Key, int? Row);
 
@@ -174,6 +197,13 @@ public static partial class ColdHearing
     public const string SpeechLinePrefix = "speech: ";
 
     /// <summary>
+    /// The start of 15.1.8's Info line that a window's backend was made (<c>WindowsSpeech.TryMake</c>: "speech: notifications
+    /// for the window 0x… (…)."): a fact with the backend requires it among the speech lines, so that its log rule is not
+    /// passed on a log that holds no speech line at all.
+    /// </summary>
+    public const string BackendLine = "speech: notifications for the window 0x";
+
+    /// <summary>
     /// Why the class cannot run before Windows 10 1709 (design 15.4.3): it fails, not skips, with these words and the
     /// version found (<see cref="WindowsProblem"/>).
     /// </summary>
@@ -186,11 +216,17 @@ public static partial class ColdHearing
     /// The processes whose running voids a cold listen: a UI Automation client on the desktop that may read below the
     /// graph, or test a point over it, which would make the row's node before the listener counts a single event
     /// (Narrator, Magnifier, Inspect, AccEvent, Accessibility Insights, NVDA, JAWS, Voice Access, FlaUInspect, Dragon,
-    /// ZoomText, Windows Speech Recognition). Compared without case. A screen reader beside the pass would also speak
-    /// through the speakers and can take keys (design 15.4.3), so the class refuses to run beside one.
+    /// ZoomText and its older <c>zt</c>, Windows Speech Recognition). Compared without case; the names of
+    /// <see cref="WarmClientPrefixes"/> also as the start of a process's name (NVDA's installed copy runs as
+    /// <c>nvda_uiAccess</c> or <c>nvda_noUIAccess</c>, inferred). The list cannot be complete: a client it does not name is
+    /// not refused, and the run's notes name what was looked for. A screen reader beside the pass would also speak through
+    /// the speakers and can take keys (design 15.4.3), so the class refuses to run beside one.
     /// </summary>
     public static IReadOnlyList<string> WarmClientNames { get; } =
-        ["Narrator", "Magnify", "inspect", "accevent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "sapisvr"];
+        ["Narrator", "Magnify", "inspect", "accevent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "zt", "sapisvr"];
+
+    /// <summary>The names of <see cref="WarmClientNames"/> that a process's name may also start with: NVDA's.</summary>
+    public static IReadOnlyList<string> WarmClientPrefixes { get; } = ["nvda"];
 
     /// <summary>
     /// The listener's nine facts in their order (design 15.4.4's table; D477): what <c>Phase8aColdOrder</c> runs them by,
@@ -226,12 +262,16 @@ public static partial class ColdHearing
     /// <summary>The live setting a focus event onto the row must read on <paramref name="route"/>: Off with the backend, Polite without it.</summary>
     public static string RowLiveSetting(ColdRoute route) => route == ColdRoute.Backend ? "Off" : "Polite";
 
-    /// <summary>The names of <paramref name="processNames"/> that are warm clients (<see cref="WarmClientNames"/>), each once, without case, in the list's order.</summary>
+    /// <summary>
+    /// The warm clients (<see cref="WarmClientNames"/>) among <paramref name="processNames"/>, each once, without case, in the
+    /// list's order: a process named so, or, for <see cref="WarmClientPrefixes"/>, one whose name starts so.
+    /// </summary>
     public static IReadOnlyList<string> WarmClientsAmong(IEnumerable<string> processNames)
     {
         ArgumentNullException.ThrowIfNull(processNames);
         var running = new HashSet<string>(processNames, StringComparer.OrdinalIgnoreCase);
-        return [.. WarmClientNames.Where(running.Contains)];
+        return [.. WarmClientNames.Where(client => running.Contains(client)
+            || (WarmClientPrefixes.Contains(client, StringComparer.OrdinalIgnoreCase) && running.Any(name => name.StartsWith(client, StringComparison.OrdinalIgnoreCase))))];
     }
 
     /// <summary>
@@ -279,20 +319,6 @@ public static partial class ColdHearing
     /// <summary>Whether <paramref name="heard"/> speaks <paramref name="words"/>: (F), (N) or (L) with those words exactly.</summary>
     public static bool Counts(ColdEvent heard, string words) => Speaks(heard) != ColdHeard.None && WordsEqual(SpokenWords(heard), words);
 
-    /// <summary>
-    /// As <see cref="Counts"/>, for a move made while the keyboard focus is in the graph: an (F) counts only while UI
-    /// Automation's focused element after the move, <paramref name="focusedIdAfter"/>, is the graph's (<c>GraphRows</c>) or
-    /// its row's (<c>GraphSelectedRow</c>); (N) and (L) count wherever the focus is.
-    /// </summary>
-    public static bool CountsInGraph(ColdEvent heard, string words, string? focusedIdAfter) =>
-        Counts(heard, words) && (Speaks(heard) != ColdHeard.Focus || focusedIdAfter is U.GraphRowsId or U.SelectedRowId);
-
-    /// <summary>
-    /// As <see cref="Counts"/>, but a focus event onto the row is never counted: for a move made while the keyboard
-    /// focus is elsewhere (the search box, the status bar), where only (N) and (L) are heard.
-    /// </summary>
-    public static bool CountsAwayFromFocus(ColdEvent heard, string words) => Speaks(heard) is ColdHeard.Notification or ColdHeard.LiveRegion && WordsEqual(SpokenWords(heard), words);
-
     /// <summary>The words compared: exactly, ordinal, case and spaces included, as a screen reader would speak them.</summary>
     public static bool WordsEqual(string? heard, string expected)
     {
@@ -317,7 +343,7 @@ public static partial class ColdHearing
     /// <list type="number">
     /// <item>The expected channel, when <see cref="ColdExpectation.Words"/> is given: exactly one event of the expected kind
     /// with the words (none is "an event missing", two or more "an event too many"). On <see cref="ColdRoute.Backend"/>:
-    /// an (F) from the app, a ListItem <c>GraphSelectedRow</c> named with the words, IsSelected <c>true</c> (<c>false</c>
+    /// an (F) from the app, a ListItem <c>GraphSelectedRow</c> of class <c>CommitGraphRow</c> named with the words, IsSelected <c>true</c> (<c>false</c>
     /// where <see cref="ColdExpectation.Selected"/> is false, the entry row), its raw live setting <c>Off</c>; an (N) from
     /// the app with the words as its display string, sent by <c>VisualCommitSpeech</c> (Text, class
     /// <c>VisualCommitSpeech</c>), with the activity and the processing given, and no focus event from the app within
@@ -327,11 +353,17 @@ public static partial class ColdHearing
     /// setting <c>Polite</c>.</item>
     /// <item>No other event a screen reader speaks (<see cref="Speaks"/>) with the words or any of
     /// <paramref name="otherWords"/>, of any kind: a second channel.</item>
-    /// <item>On <see cref="ColdRoute.Backend"/>, for an (N) step: no (F) onto the row of any words, since a text that takes
-    /// no focus leaves the focus where it was.</item>
+    /// <item>No focus event from the app onto <c>GraphSelectedRow</c> (by its id, whatever its words or its control type as
+    /// read) but the channel's: in an (F) step none other, an event too many; in an (N) or (L) step none at all, since a
+    /// text that takes no focus leaves the focus where it was; in a step that must give nothing, none at all.</item>
     /// <item>On <see cref="ColdRoute.Backend"/>: no LiveRegionChanged from the app at all, whatever its live setting; on
     /// <see cref="ColdRoute.LiveRegions"/>: no notification from the app at all.</item>
+    /// <item>No focus event, notification or live region's event whose sender's process could not be read and that carries
+    /// <c>GraphSelectedRow</c>'s or the speech window's id, or the step's words (<see cref="Unattributable"/>): a screen
+    /// reader would hear it, and the listener cannot tell whose it is.</item>
     /// </list>
+    /// A notification from the app with words none of the step's is <see cref="UnexpectedNotificationProblems"/>'s, called
+    /// once per step.
     /// An expectation the route cannot have throws (an (L) with the backend, an (N) without it, an (N) without its activity
     /// or processing, an (L) without its sender, a field of another kind given).
     /// </summary>
@@ -385,19 +417,23 @@ public static partial class ColdHearing
             problems.AddRange(ChannelProblems(label, events, channel, expected, route, named));
         }
 
-        // 3. and 4. What the route forbids.
+        // 3. The row's focus where the step does not give it, whatever its words or its control type as read: in an (F)
+        // step none but the channel's; in a step whose text takes no focus, or that must give nothing, none at all.
+        var ontoRow = IndicesOf(events, (heard, index) => !named[index] && IsFocusOnto(heard, U.SelectedRowId));
+        Name(named, ontoRow);
+        if (ontoRow.Count > 0)
+        {
+            var onto = BriefAll(ontoRow.Select(index => events[index]));
+            problems.Add(expected.Words is null
+                ? string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: {ontoRow.Count} focus event(s) onto {U.SelectedRowId} in a step that must give none: a screen reader speaks each: {onto}.")
+                : expected.Kind == ColdHeard.Focus
+                    ? string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: an event too many: {ontoRow.Count} focus event(s) onto {U.SelectedRowId} other than the expected (F) with \"{expected.Words}\", each of which a screen reader speaks: {onto}.")
+                    : string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: {ontoRow.Count} focus event(s) onto {U.SelectedRowId} in a step whose text takes no focus: the focus must stay where it was, and the text is announced instead: {onto}."));
+        }
+
+        // 4. What the route forbids.
         if (route == ColdRoute.Backend)
         {
-            if (expected.Words is not null && expected.Kind == ColdHeard.Notification)
-            {
-                var ontoRow = IndicesOf(events, (heard, index) => !named[index] && Speaks(heard) == ColdHeard.Focus);
-                Name(named, ontoRow);
-                if (ontoRow.Count > 0)
-                {
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: {ontoRow.Count} focus event(s) onto {U.SelectedRowId} in a step whose text takes no focus: the focus must stay where it was, and the text is announced instead: {BriefAll(ontoRow.Select(index => events[index]))}."));
-                }
-            }
-
             var live = IndicesOf(events, (heard, index) => !named[index] && heard.Kind == ColdEventKind.LiveRegion && heard.FromApp);
             Name(named, live);
             if (live.Count > 0)
@@ -415,7 +451,40 @@ public static partial class ColdHearing
             }
         }
 
+        // 5. A counted kind whose sender's process could not be read, carrying the app's ids or the step's words: a screen
+        // reader would hear it, and the listener cannot tell whose it is.
+        var unknown = IndicesOf(events, (heard, index) => !named[index] && Unattributable(heard, stepWords));
+        Name(named, unknown);
+        if (unknown.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: {unknown.Count} event(s) whose sender's process could not be read carry the app's ids or the step's words: a screen reader would hear them, and the listener cannot tell whose they are: {BriefAll(unknown.Select(index => events[index]))}."));
+        }
+
         return problems;
+    }
+
+    /// <summary>
+    /// The rest of the one-channel rule with the backend (D477: what takes no focus by (N) alone, the (N)s a step expects and
+    /// no other; the report's U4: "nothing else of the status bar"): the notifications from the app among a step's
+    /// <paramref name="events"/> whose display string is none of <paramref name="expectedWords"/> (the step's (N)s, each
+    /// judged by <see cref="OneChannelProblems"/>) and none of <paramref name="otherWords"/> (the words that rule already
+    /// names as a second channel), in one problem: another activity's text, a stage of an operation, an entry of the palette
+    /// the step does not highlight. Called once per step beside <see cref="OneChannelProblems"/>; without the backend that
+    /// rule's mode names every notification already. None when there is no such notification.
+    /// </summary>
+    public static IReadOnlyList<string> UnexpectedNotificationProblems(string label, IReadOnlyList<ColdEvent> events,
+        IReadOnlyCollection<string> expectedWords, IReadOnlyCollection<string> otherWords)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(expectedWords);
+        ArgumentNullException.ThrowIfNull(otherWords);
+        var known = new HashSet<string>(expectedWords.Concat(otherWords), StringComparer.Ordinal);
+        var others = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Notification
+            && !string.IsNullOrEmpty(heard.DisplayString) && !known.Contains(heard.DisplayString)).ToList();
+        return others.Count == 0
+            ? []
+            : [string.Create(CultureInfo.InvariantCulture, $"{label}: one channel: {others.Count} notification(s) from the app that the step does not expect, with none of its words: {BriefAll(others)}.")];
     }
 
     /// <summary>
@@ -435,8 +504,10 @@ public static partial class ColdHearing
     /// The turns rule (D474 (1), D477): an (F) that follows another (F) with no other focus event between them comes from
     /// the other runtime id, the other of the row's two cursors. Any focus event that is not an (F) starts the turns again,
     /// whoever sent it (D477: "when no other focus event came between"). An (F) whose runtime id could not be read is a
-    /// problem of its own, since its turn cannot be told. The events are judged in the order given. Each (F) that breaks
-    /// the rule is one problem.
+    /// problem of its own, since its turn cannot be told. A focus event from the app onto <c>GraphSelectedRow</c> whose
+    /// control type did not read ListItem is a problem of its own too (whether a screen reader hears it as the row cannot be
+    /// told), and it takes its turn as an (F), not starting the turns again. The events are judged in the order given. Each
+    /// (F) that breaks the rule is one problem.
     /// </summary>
     public static IReadOnlyList<string> TurnsProblems(string label, IReadOnlyList<ColdEvent> events)
     {
@@ -448,8 +519,13 @@ public static partial class ColdHearing
         {
             if (Speaks(heard) != ColdHeard.Focus)
             {
-                before = null;
-                continue;
+                if (!IsFocusOnto(heard, U.SelectedRowId))
+                {
+                    before = null;
+                    continue;
+                }
+
+                problems.Add($"{label}: turns: a focus event onto {U.SelectedRowId} \"{heard.Name}\" whose control type reads {heard.ControlType ?? "null"}, not ListItem: whether a screen reader hears it as the row cannot be told.");
             }
 
             if (string.IsNullOrEmpty(heard.RuntimeId) || heard.RuntimeId == RealApp.NotReadable)
@@ -475,11 +551,23 @@ public static partial class ColdHearing
     /// <summary>
     /// Keys pressed in one input (D478, R3; design 15.4.4 fact 1, "two Downs in one input" and "five"): the (F)s of
     /// <paramref name="events"/>, in their order, each carry the words of one of <paramref name="rowsInOrder"/> (the rows
-    /// the keys pass, in row order), in that order and none twice; when <paramref name="everyRow"/>, each of the rows
-    /// once (two keys: exactly two (F)s); the last (F) carries the last row's words, the row the selection rests on, and
-    /// with five keys that is all their count is judged by; each (F) is selected with its raw live setting Off; and no
-    /// notification and no live region's event comes from the app. Each broken rule is one problem.
+    /// the keys pass, in row order); those whose words can be told (<see cref="NameReadBeforeTheNext"/>: the last, and an
+    /// earlier one whose name the listener read before the next (F) came) come in that order and none twice; when
+    /// <paramref name="everyRow"/>, exactly one (F) for each of the rows (two keys: exactly two); the last (F) carries the
+    /// last row's words, the row the selection rests on, and with five keys that is all their count is judged by; the last
+    /// (F) is selected; every (F) has its raw live setting Off; and no notification and no live region's event comes from
+    /// the app. Each broken rule is one problem.
     /// </summary>
+    /// <remarks>
+    /// The listener reads a sender's properties on its own thread after the event came, and the row's two cursors answer
+    /// from the graph's state at the read (<c>GraphRowCursor</c>'s peer: the active cursor the exposed row's words and its
+    /// selection; the other its keyed words, not selected). With keys in one input the app handles the next key while the
+    /// earlier (F)'s reads are under way, so an earlier (F) can read not selected, or a later row's words, though a screen
+    /// reader told of it then would hear it selected with its own row's words. So the earlier (F)s' IsSelected is not judged
+    /// (the last one's cursor stays active, so its reads are final), and an earlier (F)'s words only where its name was read
+    /// before the next (F) came; an earlier (F) whose name was read later is judged by its count, its turn and its live
+    /// setting alone, and run.txt says so (<c>Phase8aColdListener</c>).
+    /// </remarks>
     public static IReadOnlyList<string> KeysInOneInputProblems(string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<string> rowsInOrder, bool everyRow)
     {
         ArgumentException.ThrowIfNullOrEmpty(label);
@@ -488,23 +576,27 @@ public static partial class ColdHearing
         ArgumentOutOfRangeException.ThrowIfLessThan(rowsInOrder.Count, 1);
         List<string> problems = [];
         var focuses = events.Where(heard => Speaks(heard) == ColdHeard.Focus).ToList();
+        var told = NameReadBeforeTheNext(focuses);
         var heardWords = string.Join(" | ", focuses.Select(heard => $"\"{heard.Name}\""));
+        var toldWords = string.Join(" | ", focuses.Where((_, index) => told[index]).Select(heard => $"\"{heard.Name}\""));
         var rows = string.Join(" | ", rowsInOrder.Select(row => $"\"{row}\""));
         var places = focuses.Select(heard => rowsInOrder.ToList().FindIndex(row => WordsEqual(heard.Name, row))).ToList();
 
+        // A name read late is still a row the keys pass (the active cursor's exposed row, or a cursor's keyed words).
         var strangers = focuses.Where((_, index) => places[index] < 0).ToList();
         if (strangers.Count > 0)
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: keys in one input: {strangers.Count} focus event(s) onto {U.SelectedRowId} carried no row the keys pass ({rows}): {BriefAll(strangers)}."));
         }
 
-        var known = places.Where(place => place >= 0).ToList();
+        var known = places.Where((place, index) => told[index] && place >= 0).ToList();
         if (known.Zip(known.Skip(1)).Any(pair => pair.Second <= pair.First))
         {
-            problems.Add($"{label}: keys in one input: the focus events came onto {heardWords}, not in the rows' order with none twice ({rows}).");
+            var late = told.Count(item => !item);
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: keys in one input: the focus events whose names were read before the next one came carried {toldWords}, not in the rows' order with none twice ({rows}){(late == 0 ? string.Empty : $"; {late} more, whose names were read after the next focus event came, are not judged by their words")}."));
         }
 
-        if (everyRow && (focuses.Count != rowsInOrder.Count || known.Distinct().Count() != rowsInOrder.Count))
+        if (everyRow && focuses.Count != rowsInOrder.Count)
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: keys in one input: expected exactly {rowsInOrder.Count} focus events onto {U.SelectedRowId}, one for each row a key landed on ({rows}), each before the next key is handled; {focuses.Count} came: {(focuses.Count == 0 ? "none" : heardWords)}."));
         }
@@ -516,15 +608,23 @@ public static partial class ColdHearing
                 problems.Add($"{label}: keys in one input: no focus event onto {U.SelectedRowId} came; the last must carry \"{rowsInOrder[^1]}\", the row the selection rests on.");
             }
         }
-        else if (!WordsEqual(focuses[^1].Name, rowsInOrder[^1]))
+        else
         {
-            problems.Add($"{label}: keys in one input: the last focus event onto {U.SelectedRowId} carried \"{focuses[^1].Name}\", not \"{rowsInOrder[^1]}\", the row the selection rests on.");
+            if (!WordsEqual(focuses[^1].Name, rowsInOrder[^1]))
+            {
+                problems.Add($"{label}: keys in one input: the last focus event onto {U.SelectedRowId} carried \"{focuses[^1].Name}\", not \"{rowsInOrder[^1]}\", the row the selection rests on.");
+            }
+
+            if (focuses[^1].IsSelected != "true")
+            {
+                problems.Add($"{label}: keys in one input: the last focus event onto {U.SelectedRowId} \"{focuses[^1].Name}\" reads IsSelected {focuses[^1].IsSelected ?? "null"}, not true: the row the selection rests on must be heard as selected.");
+            }
         }
 
-        var unlike = focuses.Where(heard => heard.IsSelected != "true" || heard.LiveSetting != RowLiveSetting(ColdRoute.Backend)).ToList();
+        var unlike = focuses.Where(heard => heard.LiveSetting != RowLiveSetting(ColdRoute.Backend)).ToList();
         if (unlike.Count > 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: keys in one input: {unlike.Count} focus event(s) onto a row the keys selected were not selected with the live setting Off: {BriefAll(unlike)}."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: keys in one input: {unlike.Count} focus event(s) onto a row the keys selected had a live setting other than Off: {BriefAll(unlike)}."));
         }
 
         var otherChannels = events.Where(heard => heard.FromApp && heard.Kind is ColdEventKind.Notification or ColdEventKind.LiveRegion).ToList();
@@ -534,6 +634,22 @@ public static partial class ColdHearing
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// For each of <paramref name="focuses"/> (the (F)s of keys in one input, in their order), whether its words can be told
+    /// (<see cref="KeysInOneInputProblems"/>): true for the last, whose cursor stays the active one; for an earlier one, true
+    /// when the listener had read its name (<see cref="ColdEvent.NameReadAt"/>, or <see cref="ColdEvent.ReadAt"/> where that
+    /// was not recorded) before the next (F) came. Such a name is its own row's: the cursor was still the active one (the
+    /// next key's selection posts the row's update in the same call, <c>CommitGraphControl.OnPropertyChanged</c>, so a read
+    /// falls between the two only if it was queued in that instant), or it had given the focus to the other cursor and
+    /// answers the words it was keyed with, its own. A name read after the next (F) came may be a later row's: the cursor is
+    /// the active one again after a third key (inferred from <c>GraphRowCursor</c>'s peer).
+    /// </summary>
+    public static IReadOnlyList<bool> NameReadBeforeTheNext(IReadOnlyList<ColdEvent> focuses)
+    {
+        ArgumentNullException.ThrowIfNull(focuses);
+        return [.. focuses.Select((heard, index) => index == focuses.Count - 1 || (heard.NameReadAt ?? heard.ReadAt) < focuses[index + 1].At)];
     }
 
     /// <summary>
@@ -728,9 +844,10 @@ public static partial class ColdHearing
 
         var help = heard.HelpText is { } helpText ? $", help text \"{helpText}\"" : string.Empty;
         var typed = heard.LiveSettingTyped is { } flaUi ? $" (FlaUI's typed read {flaUi})" : string.Empty;
+        var nameRead = heard.NameReadAt is { } nameAt ? string.Create(CultureInfo.InvariantCulture, $" (its name at +{(nameAt - mark).TotalMilliseconds:0} ms)") : string.Empty;
         var sender = string.Create(
             CultureInfo.InvariantCulture,
-            $"{heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\"{help}, live setting {heard.LiveSetting}{typed}, runtime id {heard.RuntimeId}, read at +{(heard.ReadAt - mark).TotalMilliseconds:0} ms");
+            $"{heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\"{help}, live setting {heard.LiveSetting}{typed}, runtime id {heard.RuntimeId}, read at +{(heard.ReadAt - mark).TotalMilliseconds:0} ms{nameRead}");
         var text = heard.FromApp
             ? $"{at} {heard.Kind} from {sender}"
             : $"{at} {heard.Kind} from a sender whose process could not be read (process unreadable): {sender}";
@@ -809,29 +926,48 @@ public static partial class ColdHearing
     /// A fact's verdict: empty when its cold part and its control both held; otherwise the cold part's problems and what
     /// the control showed. The control is a one-channel control (design 15.4.5): the element read on purpose, its live
     /// setting Off, the same move once more, exactly one event of the expected kind and no live region. A cold part that
-    /// failed beside a control that held is the app's failure, which the verdict says; a control that failed says that a
-    /// client that has read the element hears it twice, or not at all. A control that could not be run
-    /// (<paramref name="warmNotRun"/>, its reason) fails the verdict too, whatever the cold part did: without it the cold
-    /// part's result cannot be weighed.
+    /// failed beside a control that held is the app's failure, which the verdict says where the control is one that hears
+    /// the element (<paramref name="kind"/>); a control that failed says that a client that has read the element hears it
+    /// twice, or not at all. A control that could not be run (<paramref name="warmNotRun"/>, its reason), or that gave no
+    /// held line and no problem (an empty <paramref name="warmHeard"/>), fails the verdict too, whatever the cold part did:
+    /// without it the cold part's result cannot be weighed. <paramref name="kind"/> words the parts for a fact that is not
+    /// cold by design, or whose control expects no event, or that has no control of its own (then
+    /// <paramref name="warmHeard"/> says why).
     /// </summary>
-    public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard, string? warmNotRun = null)
+    public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard, string? warmNotRun = null, ColdVerdictKind kind = ColdVerdictKind.Cold)
     {
         ArgumentException.ThrowIfNullOrEmpty(what);
         ArgumentNullException.ThrowIfNull(cold);
         ArgumentNullException.ThrowIfNull(warm);
+        var noControl = kind == ColdVerdictKind.WarmWithoutControl;
+        if (!noControl && warmNotRun is null && warm.Count == 0 && string.IsNullOrWhiteSpace(warmHeard))
+        {
+            warmNotRun = "the control gave no held line and no problem";
+        }
+
         if (cold.Count == 0 && warm.Count == 0 && warmNotRun is null)
         {
             return string.Empty;
         }
 
+        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl;
         var lines = new List<string>
         {
-            cold.Count == 0
-                ? $"COLD PART ({what}): held, every step heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it."
-                : string.Create(CultureInfo.InvariantCulture, $"COLD PART ({what}): FAILED, {cold.Count} problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:"),
+            (coldSteps, cold.Count == 0) switch
+            {
+                (true, true) => $"COLD PART ({what}): held, every step heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it.",
+                (true, false) => string.Create(CultureInfo.InvariantCulture, $"COLD PART ({what}): FAILED, {cold.Count} problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:"),
+                (false, true) => $"STEPS ({what}, not cold by design): held, every step heard on exactly one channel.",
+                (false, false) => string.Create(CultureInfo.InvariantCulture, $"STEPS ({what}, not cold by design): FAILED, {cold.Count} problem(s); not heard there on exactly one channel:"),
+            },
         };
         lines.AddRange(cold.Select(problem => "  - " + problem));
-        if (warmNotRun is not null)
+        if (noControl)
+        {
+            lines.Add($"CONTROL: none: {warmHeard}");
+            lines.AddRange(warm.Select(problem => "  - " + problem));
+        }
+        else if (warmNotRun is not null)
         {
             lines.Add($"CONTROL (one channel): NOT RUN: {warmNotRun}. Without it the cold part's result cannot be told from a deaf listener's.");
             lines.AddRange(warm.Select(problem => "  - " + problem));
@@ -839,7 +975,7 @@ public static partial class ColdHearing
         else if (warm.Count == 0)
         {
             lines.Add($"CONTROL (one channel): held: {warmHeard}"
-                + (cold.Count == 0 ? string.Empty : " The listener hears the element on one channel once it has been read, so the failure above is the app's, not the listener's."));
+                + (cold.Count == 0 || kind == ColdVerdictKind.ColdWithSilentControl ? string.Empty : " The listener hears the element on one channel once it has been read, so the failure above is the app's, not the listener's."));
         }
         else
         {
@@ -871,6 +1007,11 @@ public static partial class ColdHearing
         switch (expected.Kind)
         {
             case ColdHeard.Focus:
+                if (heard.ClassName != U.SelectedRowClass)
+                {
+                    problems.Add($"{label}: one channel: the focus event onto {U.SelectedRowId} \"{heard.Name}\" comes from class {heard.ClassName ?? "none"}, not {U.SelectedRowClass}, the row's cursor's.");
+                }
+
                 var selected = expected.Selected ? "true" : "false";
                 if (heard.IsSelected != selected)
                 {
@@ -931,6 +1072,23 @@ public static partial class ColdHearing
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="heard"/> is a focus event, a notification or a live region's event whose sender's process could
+    /// not be read (<see cref="ColdEvent.ProcessId"/> null; its own properties were read as an app's are) and that carries
+    /// <c>GraphSelectedRow</c>'s or the speech window's id, or one of <paramref name="stepWords"/> as its name or display
+    /// string: never counted by <see cref="Speaks"/>, yet what a screen reader would hear of the app.
+    /// </summary>
+    public static bool Unattributable(ColdEvent heard, IReadOnlySet<string> stepWords)
+    {
+        ArgumentNullException.ThrowIfNull(heard);
+        ArgumentNullException.ThrowIfNull(stepWords);
+        return !heard.FromApp && heard.ProcessId is null
+            && heard.Kind is ColdEventKind.Focus or ColdEventKind.Notification or ColdEventKind.LiveRegion
+            && (heard.AutomationId is U.SelectedRowId or U.SpeechSenderId
+                || (heard.Name is { Length: > 0 } name && stepWords.Contains(name))
+                || (heard.DisplayString is { Length: > 0 } display && stepWords.Contains(display)));
     }
 
     /// <summary>Whether <paramref name="heard"/> carries <paramref name="expected"/>'s channel with its words, before its properties are judged.</summary>
