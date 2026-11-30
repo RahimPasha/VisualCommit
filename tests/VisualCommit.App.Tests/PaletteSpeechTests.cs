@@ -1,0 +1,574 @@
+using System.Diagnostics;
+using System.Reflection;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using VisualCommit.App.Accessibility;
+using VisualCommit.App.ViewModels.Commands;
+using VisualCommit.App.Views.Commands;
+using VisualCommit.Testing;
+using VisualCommit.Testing.Headless;
+using Xunit;
+
+namespace VisualCommit.App.Tests;
+
+/// <summary>
+/// The command palette where the window announces (D474 (2), D482; docs/phase-8a-design.md 15.1.4's
+/// P1 to P4, 15.3.2, 15.3.3; the facts of 15.3.6, numbered as there): its highlighted entry as it
+/// opens, at each move by key at once, after the typing has paused, "No matches", and a disabled
+/// entry's reason after its label and key; nothing for the pointer, the items built again or Enter.
+/// Headless, on phase 3's "ops", as <c>CommandPaletteViewTests</c> drives it, with the window's
+/// backend a <see cref="RecordingSpeech"/>. A wait for "the pause" waits real time, which the
+/// palette's timer needs: the dispatcher runs a due timer only while the test awaits.
+/// </summary>
+public sealed class PaletteSpeechTests
+{
+    // The words of phase 6's K10 list (Phase6Expectations.K.OpsCommands) and its reasons, as the
+    // palette's rows show them: the label, then the key, then a disabled entry's reason.
+    private const string FetchAll = "Fetch all remotes, Ctrl+Shift+F";
+    private const string Pull = "Pull, Ctrl+Shift+L";
+    private const string Push = "Push, Ctrl+Shift+K";
+    private const string CreateBranch = "Create branch…, Ctrl+B";
+    private const string StashChanges = "Stash changes…, Ctrl+Shift+S, There are no changes to stash";
+    private const string PopStash = "Pop the newest stash, Ctrl+Shift+O";
+    private const string Undo = "Undo, Ctrl+Z, Nothing to undo";
+    private const string ShowBackups = "Show backups";
+    private const string Refresh = "Refresh, F5";
+    private const string PreviousTab = "Previous tab, Ctrl+Shift+Tab, There is only one tab";
+    private const string OpenRepository = "Open repository…, Ctrl+O";
+    private const string AboutVisualCommit = "About VisualCommit…";
+    private const string OpenTheUserGuide = "Open the user guide, F1";
+    private const string FetchOrigin = "Fetch origin";
+    private const string DeleteMainOnOrigin = "Delete main on origin…";
+    private const string DeleteMain = "Delete main…, You cannot delete the branch you are on";
+    private const string NewWorkspace = "New workspace…";
+    private const string NoMatches = "No matches";
+
+    /// <summary>The point in "Main work"'s Message column (OPS0's row 3), as <c>CommandPaletteViewTests</c> clicks it first.</summary>
+    private static readonly Point MainWorkRow = new(484, 207);
+
+    /// <summary>Long enough for the palette's pause to have ended and its timer to have run: the pause and a second.</summary>
+    private static readonly TimeSpan AfterThePause = CommandPaletteView.TypingPause + TimeSpan.FromSeconds(1);
+
+    /// <summary>Fact 1 (15.3.6; P1): Down and Up announce the highlighted entry at once, ImportantMostRecent: its label and key, or its label alone; the wraps too.</summary>
+    [AvaloniaFact]
+    public async Task Down_and_Up_announce_the_highlighted_entrys_label_and_key_and_interrupt()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        app.PressPalette();
+        var palette = app.Palette;
+        Assert.Equal(35, palette.Shown.Count);
+        Assert.Equal(["About VisualCommit…", "Open the user guide"], palette.Shown.TakeLast(2).Select(entry => entry.Label));
+        var mark = recorder.Count;
+
+        app.PressKey(Key.Down);
+        Assert.Equal([Moved(Pull)], recorder.Since(mark));
+        app.PressKey(Key.Up);
+        Assert.Equal([Moved(Pull), Moved(FetchAll)], recorder.Since(mark));
+
+        // From the first entry to the last, and on up: a key, then none.
+        app.PressKey(Key.Up);
+        app.PressKey(Key.Up);
+        Assert.Equal([Moved(Pull), Moved(FetchAll), Moved(OpenTheUserGuide), Moved(AboutVisualCommit)], recorder.Since(mark));
+
+        // From the last entry to the first.
+        app.PressKey(Key.Down);
+        app.PressKey(Key.Down);
+        Assert.Equal(0, palette.HighlightedIndex);
+        Assert.Equal(
+            [Moved(Pull), Moved(FetchAll), Moved(OpenTheUserGuide), Moved(AboutVisualCommit), Moved(OpenTheUserGuide), Moved(FetchAll)],
+            recorder.Since(mark));
+    }
+
+    /// <summary>
+    /// Fact 2 (15.3.6; P1): each PageDown and PageUp that moves the highlight announces its entry, as
+    /// Down and Up do; PageDown on the last entry and PageUp on the first, once that entry was said,
+    /// ask nothing.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task PageDown_and_PageUp_announce_as_Down_and_Up_and_a_press_that_moves_nothing_from_the_entry_last_said_asks_nothing()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        app.PressPalette();
+        var palette = app.Palette;
+        Assert.Equal(
+            ["Show backups", "Previous tab", "About VisualCommit…", "Open the user guide", "Open repository…", "Refresh", "Pull", "Fetch all remotes"],
+            new[] { 11, 22, 33, 34, 23, 12, 1, 0 }.Select(index => palette.Shown[index].Label));
+        var mark = recorder.Count;
+
+        foreach (var _ in Enumerable.Range(0, 4))
+        {
+            app.PressKey(Key.PageDown);
+        }
+
+        Assert.Equal([Moved(ShowBackups), Moved(PreviousTab), Moved(AboutVisualCommit), Moved(OpenTheUserGuide)], recorder.Since(mark));
+        app.PressKey(Key.PageDown);
+        Assert.Equal(34, palette.HighlightedIndex);
+        Assert.Equal(4, recorder.Since(mark).Count);
+
+        foreach (var _ in Enumerable.Range(0, 4))
+        {
+            app.PressKey(Key.PageUp);
+        }
+
+        Assert.Equal(
+            [Moved(ShowBackups), Moved(PreviousTab), Moved(AboutVisualCommit), Moved(OpenTheUserGuide), Moved(OpenRepository), Moved(Refresh), Moved(Pull), Moved(FetchAll)],
+            recorder.Since(mark));
+        app.PressKey(Key.PageUp);
+        Assert.Equal(0, palette.HighlightedIndex);
+        Assert.Equal(8, recorder.Since(mark).Count);
+    }
+
+    /// <summary>
+    /// Fact 3 (15.3.6; P2, P1): typing announces the highlighted entry once, MostRecent, after the
+    /// typing has paused, when it is not the entry last asked for; letters typed faster than the pause
+    /// are one announcement; a letter that keeps the entry, none; a Down within the pause is heard at
+    /// once and ends the pause, also with a text that lists one entry.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Typing_announces_the_new_highlighted_entry_once_after_the_typing_pauses()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+
+        // A fresh opening, then "fet", which keeps highlighted the entry the opening said.
+        var mark = recorder.Count;
+        app.PressPalette();
+        Assert.Equal([Opening(FetchAll)], recorder.Since(mark));
+        mark = recorder.Count;
+        app.Type("fet");
+        Assert.Equal("Fetch all remotes", app.Palette.Highlighted?.Label);
+        await AfterThePauseAsync(app);
+        Assert.Empty(recorder.Since(mark));
+
+        // A new opening and Down ("Pull" said), then "fet" in one turn: one request, after the pause.
+        app.PressKey(Key.Escape);
+        Assert.False(app.IsPaletteOpen);
+        mark = recorder.Count;
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+        mark = recorder.Count;
+        app.Type("fet");
+        Assert.Equal(["Fetch all remotes", "Fetch origin"], app.Palette.Shown.Select(entry => entry.Label));
+        Assert.Null(app.Palette.Shown[1].KeyText);
+        Assert.Empty(recorder.Since(mark));
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "the typed text's entry after the pause");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(FetchAll)], recorder.Since(mark));
+
+        // A new opening and Down again, then "fet" a turn apart between letters: one request after
+        // the last letter's pause, none in between.
+        app.PressKey(Key.Escape);
+        mark = recorder.Count;
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+        mark = recorder.Count;
+        foreach (var letter in new[] { "f", "e", "t" })
+        {
+            app.Type(letter);
+            Assert.Empty(recorder.Since(mark));
+        }
+
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "the last letter's entry after the pause");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(FetchAll)], recorder.Since(mark));
+
+        // A letter that keeps the entry: nothing after the pause.
+        mark = recorder.Count;
+        app.Type("c");
+        Assert.Equal("Fetch all remotes", app.Palette.Highlighted?.Label);
+        await AfterThePauseAsync(app);
+        Assert.Empty(recorder.Since(mark));
+
+        // Another such letter, and Down within its pause: the Down's request alone.
+        app.Type("h");
+        Assert.Equal("Fetch all remotes", app.Palette.Highlighted?.Label);
+        app.PressKey(Key.Down);
+        Assert.Equal("Fetch origin", app.Palette.Highlighted?.Label);
+        Assert.Equal([Moved(FetchOrigin)], recorder.Since(mark));
+        await AfterThePauseAsync(app);
+        Assert.Equal([Moved(FetchOrigin)], recorder.Since(mark));
+
+        // A palette opened again, a text that lists one entry, and Down within the pause: the Down's
+        // request alone, though the Down moved nothing.
+        app.PressKey(Key.Escape);
+        mark = recorder.Count;
+        app.PressPalette();
+        Assert.Equal([Opening(FetchAll)], recorder.Since(mark));
+        mark = recorder.Count;
+        app.Type("fetch or");
+        Assert.Equal(["Fetch origin"], app.Palette.Shown.Select(entry => entry.Label));
+        app.PressKey(Key.Down);
+        Assert.Equal(0, app.Palette.HighlightedIndex);
+        Assert.Equal([Moved(FetchOrigin)], recorder.Since(mark));
+        await AfterThePauseAsync(app);
+        Assert.Equal([Moved(FetchOrigin)], recorder.Since(mark));
+    }
+
+    /// <summary>
+    /// Fact 4 (15.3.6; P4): a typed text that leaves no entry announces "No matches" once after the
+    /// pause, MostRecent, never between the letters and not at a Down with nothing highlighted; the
+    /// next entry highlighted after it is announced.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Typing_to_no_match_announces_No_matches_once_and_the_next_match_is_announced()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        var mark = recorder.Count;
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+        mark = recorder.Count;
+        app.Type("fet");
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "the typed text's entry after the pause");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(FetchAll)], recorder.Since(mark));
+
+        // "zz" a turn apart, then Down within the pause: nothing until the pause has ended.
+        mark = recorder.Count;
+        app.Type("z");
+        Assert.Empty(recorder.Since(mark));
+        app.Type("z");
+        Assert.Equal(("fetzz", true), (app.PaletteBox.Text, app.Palette.ShowsNothing));
+        app.PressKey(Key.Down);
+        Assert.Empty(recorder.Since(mark));
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "\"No matches\" after the pause");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(NoMatches)], recorder.Since(mark));
+
+        // A third "z": nothing; Down after the pause: nothing.
+        mark = recorder.Count;
+        app.Type("z");
+        await AfterThePauseAsync(app);
+        app.PressKey(Key.Down);
+        Assert.Empty(recorder.Since(mark));
+
+        // Back to "fet": its entry, after the pause.
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            app.PressKey(Key.Back);
+        }
+
+        Assert.Equal("fet", app.PaletteBox.Text);
+        Assert.Empty(recorder.Since(mark));
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "the entry after \"No matches\"");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(FetchAll)], recorder.Since(mark));
+    }
+
+    /// <summary>
+    /// Fact 5 (15.3.6; P3, P1): the palette's opening announces its highlighted entry, MostRecent,
+    /// while the box has the focus and after the focus event onto it; the first Down its entry; a
+    /// second Mod+Shift+P, and the window deactivated and activated again, nothing; the palette
+    /// opened at <c>workspace</c>, its highlighted entry.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Opening_the_palette_announces_its_highlighted_entry_once_the_box_has_the_focus()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path]);
+        await app.WaitForRepositoryAsync();
+        app.Click(MainWorkRow);
+        using var focusEvents = app.RecordFocusEvents();
+        var speech = new FocusNotingSpeech(app.Window, focusEvents);
+        Speech.UseBackend(app.Window, speech);
+        var mark = speech.Count;
+        var focusMark = focusEvents.Count;
+
+        app.PressPalette();
+        var opening = Assert.Single(speech.NotesSince(mark));
+        Assert.Equal(Opening(FetchAll), opening.Request);
+        Assert.Same(app.PaletteBox, opening.Focused);
+        Assert.True(opening.FocusEvents > focusMark, "No focus event came before the opening's request.");
+        Assert.Equal("CommandPaletteBox", focusEvents.Events[opening.FocusEvents - 1].AutomationId);
+
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], speech.Since(mark));
+
+        // Mod+Shift+P with the palette open selects the box's text (KD20): nothing.
+        mark = speech.Count;
+        app.PressPalette();
+        Assert.True(app.IsPaletteOpen);
+        Assert.Empty(speech.Since(mark));
+
+        // The window deactivated and activated again: the box has the focus back, and nothing is said.
+        CallPlatformCallback(app.Window, "Deactivated");
+        app.Settle();
+        CallPlatformCallback(app.Window, "Activated");
+        app.Settle();
+        Assert.Same(app.PaletteBox, app.FocusedElement);
+        Assert.Empty(speech.Since(mark));
+
+        // Opened at "workspace", as the next dashboard's key opens it with no dashboard open.
+        app.PressKey(Key.Escape);
+        Assert.False(app.IsPaletteOpen);
+        mark = speech.Count;
+        _ = app.Session.Shell.OpenPaletteAsync("workspace");
+        app.Settle();
+        Assert.Equal("New workspace…", app.Palette.Highlighted?.Label);
+        Assert.Equal([Opening(NewWorkspace)], speech.Since(mark));
+    }
+
+    /// <summary>
+    /// Fact 6 (15.3.6; 15.3.2): the items built again after the worktrees' read (staged as
+    /// <c>CommandPaletteViewTests.The_items_are_built_again_…</c>, its read held until the opening and
+    /// a Down were said) and the pointer's highlight announce nothing; the next Down announces its
+    /// entry.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_pointer_and_the_items_built_again_announce_nothing_and_the_next_Down_announces_its_entry()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        await repo.GitAsync("branch", "-f", "feature/alpha", "feature/alpha~1");
+        using var worktree = new TempDirectory("wt");
+        await repo.GitAsync("worktree", "add", Path.Combine(worktree.Path, "alpha"), "feature/alpha");
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        var held = new HeldGitRunner();
+        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path], gitProbe: held.Probe, speech: recorder);
+        await app.WaitForRepositoryAsync();
+        await app.WaitForWatchersQuietAsync();
+        var shell = app.Session.Shell;
+        var mark = recorder.Count;
+
+        held.HoldNext("worktree");
+        _ = shell.OpenPaletteAsync();
+        var palette = app.Palette;
+        var replaced = 0;
+        palette.Shown.CollectionChanged += (_, _) => replaced++;
+        app.Settle();
+        Assert.Equal(["Fetch all remotes", "Pull", "Push", "Create branch…"], palette.Shown.Take(4).Select(entry => entry.Label));
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+
+        // The read ends: the items are built again, the highlight kept on its entry; nothing is said.
+        await app.WaitForAsync(() => held.Started.IsCompleted, "the worktrees' read to be held");
+        held.Release();
+        await shell.PaletteWorktreeRead;
+        app.Settle();
+        Assert.True(replaced > 0, "The read's items did not replace the rows.");
+        Assert.Equal("Pull", palette.Highlighted?.Label);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+
+        // The pointer highlights "Push": nothing.
+        app.MoveMouse(Row(app, "Push"));
+        app.Settle();
+        Assert.Equal("Push", palette.Highlighted?.Label);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+
+        // The next Down: its entry.
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull), Moved(CreateBranch)], recorder.Since(mark));
+    }
+
+    /// <summary>Fact 7 (15.3.6; 15.3.3): Enter runs the highlighted entry and closes the palette; what its typed text would have said after the pause is not said.</summary>
+    [AvaloniaFact]
+    public async Task Enter_closes_the_palette_and_nothing_it_asked_is_said_after()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        var mark = recorder.Count;
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], recorder.Since(mark));
+
+        mark = recorder.Count;
+        app.Type("show backups");
+        Assert.Equal("Show backups", app.Palette.Highlighted?.Label);
+        app.PressKey(Key.Enter);
+        Assert.False(app.IsPaletteOpen);
+        await app.WaitForAsync(() => app.Session.Shell.ActiveTab.Repository!.Page is not null, "the backups page");
+        await AfterThePauseAsync(app);
+        Assert.DoesNotContain(recorder.Since(mark), request => request.ActivityId == SpeechActivities.Palette);
+    }
+
+    /// <summary>
+    /// Fact 8 (15.3.6; P1, P2, D482): a disabled entry is announced with its reason after its label
+    /// and key, an item without a key with its reason after its label; Enter on it asks nothing; no
+    /// request holds the word "disabled"; <see cref="CommandPaletteView.SpokenWords"/> of a disabled
+    /// entry without a reason, or with an empty one, is its label and key alone.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_disabled_entry_is_announced_with_its_reason_after_its_label_and_key()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        var mark = recorder.Count;
+        app.PressPalette();
+        var palette = app.Palette;
+        Assert.Equal(
+            [("Stash changes…", false, "There are no changes to stash"), ("Undo", false, "Nothing to undo")],
+            new[] { 4, 6 }.Select(index => (palette.Shown[index].Label, palette.Shown[index].IsEnabled, palette.Shown[index].DisabledReason)));
+        Assert.Equal([Opening(FetchAll)], recorder.Since(mark));
+
+        mark = recorder.Count;
+        foreach (var _ in Enumerable.Range(0, 4))
+        {
+            app.PressKey(Key.Down);
+        }
+
+        Assert.Equal([Moved(Pull), Moved(Push), Moved(CreateBranch), Moved(StashChanges)], recorder.Since(mark));
+        app.PressKey(Key.Down);
+        app.PressKey(Key.Down);
+        Assert.Equal([Moved(Pull), Moved(Push), Moved(CreateBranch), Moved(StashChanges), Moved(PopStash), Moved(Undo)], recorder.Since(mark));
+
+        // "delete main": the enabled one after the pause, then the disabled item by Down.
+        mark = recorder.Count;
+        app.Type("delete main");
+        Assert.Equal(["Delete main on origin…", "Delete main…"], palette.Shown.Select(entry => entry.Label));
+        Assert.Equal(((string?)null, (string?)null), (palette.Shown[0].KeyText, palette.Shown[1].KeyText));
+        await app.WaitForSpeechAsync(recorder, mark, request => request.ActivityId == SpeechActivities.Palette, "the typed text's entry after the pause");
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(DeleteMainOnOrigin)], recorder.Since(mark));
+        app.PressKey(Key.Down);
+        Assert.Equal([Typed(DeleteMainOnOrigin), Moved(DeleteMain)], recorder.Since(mark));
+
+        // Enter on the disabled entry: the palette stays, nothing is asked.
+        app.PressKey(Key.Enter);
+        Assert.True(app.IsPaletteOpen);
+        await AfterThePauseAsync(app);
+        Assert.Equal([Typed(DeleteMainOnOrigin), Moved(DeleteMain)], recorder.Since(mark));
+        Assert.DoesNotContain(recorder.Requests, request => request.Text.Contains("disabled", StringComparison.OrdinalIgnoreCase));
+
+        // A disabled entry without a reason, or with an empty one: its label and key alone.
+        var noReason = new PaletteEntry("Undo", null, "Ctrl+Z", false, null, false, PaletteEntryKind.Command, 6, () => { });
+        Assert.Equal("Undo, Ctrl+Z", CommandPaletteView.SpokenWords(noReason));
+        Assert.Equal("Undo, Ctrl+Z", CommandPaletteView.SpokenWords(noReason with { DisabledReason = string.Empty }));
+    }
+
+    /// <summary>
+    /// Fact 9 (15.3.6; P1, the lead's ruling of 2026-11-30): after Down and Down ("Pull", "Push"
+    /// said), "pu" typed highlights "Pull", and a Down within the pause moves the highlight onto
+    /// "Push", the entry last asked for: it is heard at once, and nothing at the pause's end.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_move_by_key_onto_the_entry_last_said_is_announced_after_typing()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        var recorder = new RecordingSpeech();
+        using var app = await OpenOpsAsync(repo, data, recorder);
+        var mark = recorder.Count;
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull), Moved(Push)], recorder.Since(mark));
+
+        mark = recorder.Count;
+        app.Type("pu");
+        Assert.Equal(["Pull", "Push"], app.Palette.Shown.Take(2).Select(entry => entry.Label));
+        Assert.Equal("Pull", app.Palette.Highlighted?.Label);
+        app.PressKey(Key.Down);
+        Assert.Equal("Push", app.Palette.Highlighted?.Label);
+        Assert.Equal([Moved(Push)], recorder.Since(mark));
+        await AfterThePauseAsync(app);
+        Assert.Equal([Moved(Push)], recorder.Since(mark));
+    }
+
+    /// <summary>A move by key's request (P1): <c>Palette</c>, ImportantMostRecent, not held.</summary>
+    private static SpeechRequest Moved(string words) => new(words, SpeechActivities.Palette, SpeechProcessing.ImportantMostRecent);
+
+    /// <summary>A typed text's request after the pause (P2, P4): <c>Palette</c>, MostRecent, not held.</summary>
+    private static SpeechRequest Typed(string words) => new(words, SpeechActivities.Palette, SpeechProcessing.MostRecent);
+
+    /// <summary>The opening's request (P3): <c>Palette</c>, MostRecent, not held.</summary>
+    private static SpeechRequest Opening(string words) => new(words, SpeechActivities.Palette, SpeechProcessing.MostRecent);
+
+    /// <summary>"ops" in one tab with <paramref name="recorder"/> as the window's backend from its start, "Main work" clicked, as <c>CommandPaletteViewTests</c> starts.</summary>
+    private static async Task<ShellDriver> OpenOpsAsync(TempRepo repo, TempDirectory data, RecordingSpeech recorder)
+    {
+        var app = ShellDriver.StartWithTabs(data.Path, [repo.Path], speech: recorder);
+        try
+        {
+            await app.WaitForRepositoryAsync();
+            app.Click(MainWorkRow);
+            return app;
+        }
+        catch
+        {
+            app.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Waits real time, the dispatcher running, until the palette's pause has ended and its timer has run (<see cref="AfterThePause"/>).</summary>
+    private static async Task AfterThePauseAsync(ShellDriver app)
+    {
+        var clock = Stopwatch.StartNew();
+        await app.WaitForAsync(() => clock.Elapsed >= AfterThePause, "the typing pause to have passed");
+        app.Settle();
+    }
+
+    private static ListBoxItem Row(ShellDriver app, string label) =>
+        ((ListBox)app.FindByAutomationId(app.PaletteView, "CommandPaletteList")).GetRealizedContainers().OfType<ListBoxItem>().First(item => (item.DataContext as PaletteEntry)?.Label == label);
+
+    /// <summary>
+    /// Calls the window's platform's <paramref name="name"/> callback (<c>Activated</c> or
+    /// <c>Deactivated</c>), as a platform reports the window activated or another taking the
+    /// foreground; read by reflection, as <c>MainWindowBringForwardTests.Deactivate</c> reads it:
+    /// Avalonia does not let code outside it reach the callback.
+    /// </summary>
+    private static void CallPlatformCallback(Window window, string name)
+    {
+        var impl = window.PlatformImpl ?? throw new InvalidOperationException("The window has no platform implementation.");
+        var callback = impl.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
+        if (impl.GetType().FullName != "Avalonia.Headless.HeadlessWindowImpl" || callback?.GetValue(impl) is not Action call)
+        {
+            throw new InvalidOperationException(
+                $"The window's {impl.GetType().FullName} has no public {name} callback: not a headless window, or Avalonia.Headless changed, and the test needs another way to call it.");
+        }
+
+        call();
+    }
+
+    /// <summary>A backend of the test's that records each request with the window's focused element and the count of focus events a client was told of at that moment.</summary>
+    private sealed class FocusNotingSpeech(TopLevel window, FocusEventRecorder focusEvents) : ISpeechBackend
+    {
+        private readonly List<Note> _notes = [];
+
+        public int Count => _notes.Count;
+
+        public bool ClientsAreListening => true;
+
+        public bool IsBroken => false;
+
+        public IReadOnlyList<SpeechRequest> Since(int mark) => [.. _notes.Skip(mark).Select(note => note.Request)];
+
+        public IReadOnlyList<Note> NotesSince(int mark) => [.. _notes.Skip(mark)];
+
+        public SpeechOutcome Announce(SpeechRequest request)
+        {
+            _notes.Add(new Note(request, window.FocusManager?.GetFocusedElement(), focusEvents.Count));
+            return SpeechOutcome.Raised;
+        }
+
+        public void CameToFront()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public sealed record Note(SpeechRequest Request, IInputElement? Focused, int FocusEvents);
+    }
+}

@@ -63,4 +63,24 @@ public interface IStatusBarOperation : INotifyPropertyChanged
 
     /// <summary>What the offer's button runs.</summary>
     ICommand OfferCommand { get; }
+
+    /// <summary>
+    /// Raised on the UI thread, after <see cref="SpokenText"/>, when its new value is news for the
+    /// user (D474 (2), docs/phase-8a-design.md 15.1.4): the start, ssh's notice and the result of what
+    /// the user started, and the wait behind auto-fetch; never git's progress, a background
+    /// operation's text, a stage-panel operation's "Ready" or the same text again. The argument is the
+    /// new spoken text.
+    /// </summary>
+    event EventHandler<string>? AnnouncementRequested;
+
+    /// <summary>
+    /// The text of the last <see cref="AnnouncementRequested"/> other than ssh's notice, while no
+    /// status bar has said it was told (<see cref="MarkTold"/>) and while it is
+    /// <see cref="SpokenText"/>; null otherwise, so null while ssh's notice shows over it and the
+    /// same text again once the notice has ended: the notices are the window's, told once for it.
+    /// </summary>
+    string? UntoldNews { get; }
+
+    /// <summary>The status bar's request for the news was passed on: <see cref="UntoldNews"/> is null until the next.</summary>
+    void MarkTold();
 }

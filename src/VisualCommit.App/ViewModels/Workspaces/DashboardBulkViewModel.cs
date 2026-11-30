@@ -96,6 +96,24 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
     /// <summary>The offer's command of every dashboard: it never runs.</summary>
     private static readonly ICommand NoOffer = new RelayCommand(() => { }, () => false);
 
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: declared, never raised (docs/phase-8a-design.md 15.3.6).</remarks>
+    public event EventHandler<string>? AnnouncementRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: always null.</remarks>
+    public string? UntoldNews => null;
+
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: does nothing.</remarks>
+    public void MarkTold()
+    {
+    }
+
     // The header's run part (2.5).
 
     /// <summary>The header's <c>DashboardBulkText</c>: the run's text (4.9), null before the first run.</summary>

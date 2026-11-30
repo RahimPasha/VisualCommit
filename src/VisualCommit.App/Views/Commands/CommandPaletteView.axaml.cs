@@ -5,7 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using VisualCommit.App.ViewModels.Commands;
+using VisualCommit.App.ViewModels.Graph;
 using VisualCommit.App.Views.Dialogs;
+using VisualCommit.Core.Git;
 
 namespace VisualCommit.App.Views.Commands;
 
@@ -20,6 +22,13 @@ namespace VisualCommit.App.Views.Commands;
 /// </summary>
 public partial class CommandPaletteView : DialogView
 {
+    /// <summary>
+    /// The pause after the last typed letter before the palette says its highlighted entry, or
+    /// "No matches" (D476, D482; docs/phase-8a-design.md 15.1.4, P2 and P4): the search box's own
+    /// delay for commits.
+    /// </summary>
+    public static readonly TimeSpan TypingPause = SearchViewModel.DelayOf(SearchMode.Commits);
+
     private CommandPaletteViewModel? _viewModel;
     private ListBoxItem? _pressed;
 
@@ -35,6 +44,18 @@ public partial class CommandPaletteView : DialogView
     }
 
     protected override TextBox? InitialTextBox => CommandPaletteBox;
+
+    /// <summary>
+    /// What a screen reader is told of an entry (docs/phase-8a-design.md 15.1.4): its label, then its
+    /// key where it has one, then a disabled entry's reason where it has one, joined by
+    /// <c>GraphRowSpeech.Separator</c>; no word for "disabled". The speech package's tests-first
+    /// commit: the label alone.
+    /// </summary>
+    public static string SpokenWords(PaletteEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return entry.Label;
+    }
 
     private void Follow(CommandPaletteViewModel? viewModel)
     {

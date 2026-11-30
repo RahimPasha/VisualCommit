@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using VisualCommit.App.ViewModels.Operations;
 
 namespace VisualCommit.App.Controls;
 
@@ -25,6 +26,21 @@ public sealed class StatusText : TextBlock
     {
         get => GetValue(SpokenTextProperty);
         set => SetValue(SpokenTextProperty, value);
+    }
+
+    /// <summary>Defines the <see cref="Operation"/> property.</summary>
+    public static readonly StyledProperty<IStatusBarOperation?> OperationProperty =
+        AvaloniaProperty.Register<StatusText, IStatusBarOperation?>(nameof(Operation));
+
+    /// <summary>
+    /// The active tab's operation (D474 (2), docs/phase-8a-design.md 15.3.3), whose
+    /// <see cref="IStatusBarOperation.AnnouncementRequested"/> the text says where its window
+    /// announces. The speech package's tests-first commit: declared and unused.
+    /// </summary>
+    public IStatusBarOperation? Operation
+    {
+        get => GetValue(OperationProperty);
+        set => SetValue(OperationProperty, value);
     }
 
     protected override Type StyleKeyOverride => typeof(TextBlock);

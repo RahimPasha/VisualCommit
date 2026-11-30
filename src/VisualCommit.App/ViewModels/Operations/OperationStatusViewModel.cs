@@ -223,6 +223,24 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
 
     System.Windows.Input.ICommand IStatusBarOperation.OfferCommand => OfferCommand;
 
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: declared, never raised (docs/phase-8a-design.md 15.3.6).</remarks>
+    public event EventHandler<string>? AnnouncementRequested
+    {
+        add { }
+        remove { }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: always null.</remarks>
+    public string? UntoldNews => null;
+
+    /// <inheritdoc/>
+    /// <remarks>The speech package's tests-first commit: does nothing.</remarks>
+    public void MarkTold()
+    {
+    }
+
     private void OnQueueChanged(object? sender, EventArgs e) => OnUiThread(Update);
 
     private void OnNoticesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
