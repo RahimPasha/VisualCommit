@@ -16,16 +16,20 @@ internal static class WindowsSpeech
 
     /// <summary>
     /// A backend for <paramref name="topLevel"/> on Windows 10 1709 and later
-    /// (<c>OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)</c>) when its platform handle is a
-    /// non-zero "HWND"; null otherwise. It makes no window and calls no UI Automation function: the
-    /// raiser makes its window at its first raise. Never throws: a failure is logged, with its
-    /// exception, and gives no backend.
+    /// (<c>OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)</c>) when it is a
+    /// <see cref="Window"/> whose platform handle is a non-zero "HWND"; null otherwise. A popup's root
+    /// (a flyout's, a menu's, a tooltip's) gets none: it is never the foreground window's root, so its
+    /// backend would answer every request "not in front" while its live elements were Off, and an
+    /// element is never Off without a backend that speaks for it (15.1.3); its live elements stay
+    /// polite. It makes no window and calls no UI Automation function: the raiser makes its window at
+    /// its first raise. Never throws: a failure is logged, with its exception, and gives no backend.
     /// </summary>
     internal static ISpeechBackend? TryMake(TopLevel topLevel, IAppLog log)
     {
         try
         {
             if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)
+                || topLevel is not Window
                 || topLevel.TryGetPlatformHandle() is not { Handle: not 0 } handle
                 || !string.Equals(handle.HandleDescriptor, HandleDescriptor, StringComparison.Ordinal))
             {
