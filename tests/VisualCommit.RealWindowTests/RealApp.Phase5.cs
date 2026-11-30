@@ -83,8 +83,8 @@ public sealed partial class RealApp
             ? BoundsOf(rows)
             : throw new InvalidOperationException($"{ShownElements("GraphRows").Count} graphs are on screen, not one.");
 
-    /// <summary>Whether the graph's rows (<c>GraphRows</c>) have the keyboard focus.</summary>
-    public bool GraphHasKeyboardFocus() => ShownElements("GraphRows") is [var rows] && HasKeyboardFocus(rows);
+    /// <summary>Whether the keyboard focus is in the graph in D474 (1)'s shape: <see cref="GraphFocusNow"/> is Graph (<c>GraphRows</c>, no row) or Row (<c>GraphSelectedRow</c>, its one child; RealApp.GraphFocus.cs).</summary>
+    public bool GraphHasKeyboardFocus() => GraphFocusNow() is VisualCommit.Testing.Headless.GraphFocus.Graph or VisualCommit.Testing.Headless.GraphFocus.Row;
 
     // ---- The activity log (design 2.1, 2.2) ----
 

@@ -212,7 +212,7 @@ public partial class Phase6RealWindowPass
         Assert.Equal(4, app.CountLogLinesSince(AppLogFile.Containing("] " + PartK.PaletteOpened(PartK.Ops)), start));
         Assert.Equal(2, RanLines(app, start));
 
-        // Then, in the same launch: real Ctrl+T, Ctrl+Tab back to ops, Ctrl+Shift+E into FilterBox, F6 to GraphRows (KD22).
+        // Then, in the same launch: real Ctrl+T, Ctrl+Tab back to ops, Ctrl+Shift+E into FilterBox, F6 into the graph (KD22), onto its row (D474 (1)).
         app.PressKeys(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_T);
         app.WaitForStripTabs(StepTimeout, PartK.Ops, PartK.NewTabTitle);
         app.WaitFor(() => app.ShownElements("NewWorkspaceButton").Count == 1, "the new tab's welcome page", StepTimeout);
@@ -221,7 +221,7 @@ public partial class Phase6RealWindowPass
         app.PressKeys(VirtualKeyShort.CONTROL, VirtualKeyShort.SHIFT, VirtualKeyShort.KEY_E);
         app.WaitForFocusedElement("FilterBox", StepTimeout);
         app.PressKey(VirtualKeyShort.F6);
-        app.WaitForFocusedElement("GraphRows", StepTimeout);
+        app.WaitForGraphFocus("F6 into the graph area (KD22)", StepTimeout);
 
         // Fetch's key and help text, as UI Automation gives them.
         var fetch = app.Find("FetchButton");
