@@ -32,7 +32,8 @@ public enum OperationStatusTone
 /// the waiting count go on as before. It follows the queue's events on the synchronization
 /// context it was created on.
 /// A new spoken text that is news (the start, the wait behind auto-fetch and the result of what
-/// the user started, and ssh's notice) raises <see cref="AnnouncementRequested"/>, which the status
+/// the user started, the stage-panel operation's "Ready" that takes the place of a wait that was
+/// spoken (D483), and ssh's notice) raises <see cref="AnnouncementRequested"/>, which the status
 /// bar says where its window announces (D474 (2), docs/phase-8a-design.md 15.3.3).
 /// </summary>
 public sealed partial class OperationStatusViewModel : ObservableObject, IStatusBarOperation, IDisposable
@@ -73,6 +74,21 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
 
     /// <summary>The text of its last <see cref="AnnouncementRequested"/> other than ssh's notice, until it is told (<see cref="MarkTold"/>).</summary>
     private string? _untold;
+
+    /// <summary>
+    /// The wait behind auto-fetch has been the spoken text (S2), and no "Ready" has been spoken in its
+    /// place since: the stage-panel operation's "Ready" that takes its place is news, once (the lead's
+    /// ruling of 2026-11-30, D483). False again once that "Ready" is the spoken text, or once the bar
+    /// shows a text of another kind, which is news or not by its own rule.
+    /// </summary>
+    private bool _waitSpoken;
+
+    /// <summary>
+    /// The "Ready" that took the place of a spoken wait has been raised (D483): it is untold news like
+    /// any other, so the stage-panel operations whose "Ready" it is leave <see cref="_untold"/> as it is,
+    /// until the bar shows a text of another kind.
+    /// </summary>
+    private bool _untoldClosesWait;
 
     /// <param name="queue">The repository's queue; null for a tab without a repository, which shows "Ready" (or a notice) for good.</param>
     /// <param name="notices">ssh's notices of the window (<c>DialogHostViewModel.Notices</c>), shown in place of the text while there is one; null for none.</param>
@@ -242,7 +258,8 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
     /// <remarks>
     /// Raised from <see cref="Show"/>, after every property it sets (docs/phase-8a-design.md 15.1.4's
     /// S1 to S4, 15.3.3): for a new spoken text that is a running operation of the user's, the wait
-    /// behind auto-fetch, a user's result not yet the spoken text, or ssh's notice. The notices are the
+    /// behind auto-fetch, the stage-panel operation's "Ready" that takes the place of a wait that was
+    /// spoken (D483), a user's result not yet the spoken text, or ssh's notice. The notices are the
     /// window's, so every tab's view model raises it for a notice; the status bar asks only for its
     /// own tab's.
     /// </remarks>
@@ -309,11 +326,16 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
         if (operation.Errors == ErrorDisplay.StagePanel)
         {
             // The stage panel shows its own errors; the status bar says nothing of them (1.4, 1.9),
-            // and a screen reader is told nothing (15.3.2): the "Ready" it leaves is no news.
+            // and a screen reader is told nothing (15.3.2): the "Ready" it leaves is no news. A "Ready"
+            // that took the place of a spoken wait stays untold news until it is told (D483).
             (_resultText, _resultTone, _resultToolTip) = (ReadyText, OperationStatusTone.Secondary, null);
             _resultOffer = null;
             _resultIsNews = false;
-            _untold = null;
+            if (!_untoldClosesWait)
+            {
+                _untold = null;
+            }
+
             return;
         }
 
@@ -359,12 +381,24 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
             if (current.Errors == ErrorDisplay.StagePanel)
             {
                 // A stage-panel operation's "Ready" is no news, and the result it clears is no longer
-                // there to be told (docs/phase-8a-design.md 15.3.2).
-                _untold = null;
-                Show(ReadyText, OperationStatusTone.Secondary, null, running: false, percent: null, news: false);
+                // there to be told (docs/phase-8a-design.md 15.3.2). But the "Ready" that takes the place
+                // of a spoken wait behind auto-fetch is news, once (D483): until it has been the spoken
+                // text (ssh's notice may cover it first), and then untold news until it is told.
+                if (!_untoldClosesWait)
+                {
+                    _untold = null;
+                }
+
+                if (Show(ReadyText, OperationStatusTone.Secondary, null, running: false, percent: null, news: _waitSpoken) && _waitSpoken)
+                {
+                    (_waitSpoken, _untoldClosesWait) = (false, true);
+                }
+
                 return;
             }
 
+            // A text of another kind takes the place of the wait: news by its own rule (D483).
+            (_waitSpoken, _untoldClosesWait) = (false, false);
             var text = current.RunningText;
             var compact = current.RunningText;
             if (current.Progress is { } progress)
@@ -386,10 +420,19 @@ public sealed partial class OperationStatusViewModel : ObservableObject, IStatus
 
         if (current is { IsBackground: true } && Waiting > 0 && IsAutoFetch(current.Title))
         {
-            // The user's operation waits: its state, not auto-fetch's (S2).
-            Show(WaitingForAutoFetchText, OperationStatusTone.Secondary, null, running: false, percent: null, news: true);
+            // The user's operation waits: its state, not auto-fetch's (S2). Once it has been the spoken
+            // text, the stage-panel operation's "Ready" that ends it is news (D483).
+            _untoldClosesWait = false;
+            if (Show(WaitingForAutoFetchText, OperationStatusTone.Secondary, null, running: false, percent: null, news: true))
+            {
+                _waitSpoken = true;
+            }
+
             return;
         }
+
+        // A text of another kind takes the place of the wait: news by its own rule (D483).
+        (_waitSpoken, _untoldClosesWait) = (false, false);
 
         // The result (S4) is news until it has been the spoken text: one that came while ssh's notice
         // covered it is news at the notice's end, one already spoken is not.

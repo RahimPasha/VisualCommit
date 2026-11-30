@@ -475,6 +475,93 @@ public sealed class StatusSpeechViewModelTests
         heard.AssertEachWasTheSpokenText();
     });
 
+    /// <summary>
+    /// Beyond 15.3.6's list (S2, 15.3.2, 15.3.3; the final check's F-2, the fixer's G-2): a wait that
+    /// was announced is closed. The "Ready" that takes the place of an announced "Waiting for
+    /// auto-fetch…" is news, once, so that a reader who heard the wait hears it end: the lead ruled so
+    /// on 2026-11-30 (D483). (i) A stage-panel operation queued behind a running auto-fetch asks for the
+    /// wait and then "Ready", the second as the wait ends; the "Ready" is untold news like any other,
+    /// through the operation's end, until it is told. (ii) A stage-panel operation run with nothing
+    /// before it asks for nothing. (iii) A fetch of the user's queued behind auto-fetch asks for the
+    /// wait, its start and its result, and no "Ready" between.
+    /// </summary>
+    [Fact]
+    public Task A_wait_behind_auto_fetch_that_was_announced_is_closed_by_the_stage_panel_operations_Ready() => WithoutContext(async () =>
+    {
+        // (i) A stage-panel operation queued behind a running auto-fetch.
+        using var queue = NewQueue();
+        using var status = new OperationStatusViewModel(queue);
+        using var heard = new Heard(status);
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.True(queue.TryStartInBackground(AutoFetch(async () =>
+        {
+            await held.Task;
+            return OperationReport.Done(string.Empty);
+        })));
+        var stageGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var staging = queue.RunAsync(new GitOperation("Stage", "Staging…", OperationKind.Local, RefreshScope.None, async _ =>
+        {
+            await stageGate.Task;
+            return OperationReport.Done(string.Empty);
+        })
+        {
+            Errors = ErrorDisplay.StagePanel,
+        });
+        await WaitForAsync(() => status.Text == OperationStatusViewModel.WaitingForAutoFetchText);
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText], heard.Texts);
+
+        held.SetResult();
+        await WaitForAsync(() => status.RunningTitle == "Stage");
+        Assert.Equal(OperationStatusViewModel.ReadyText, status.SpokenText);
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText, OperationStatusViewModel.ReadyText], heard.Texts);
+        Assert.Equal(OperationStatusViewModel.ReadyText, status.UntoldNews);
+
+        stageGate.SetResult();
+        await staging.WaitAsync(Patience, TestCancelled);
+        await queue.WhenIdleAsync().WaitAsync(Patience, TestCancelled);
+        await WaitForAsync(() => status.RunningTitle is null);
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText, OperationStatusViewModel.ReadyText], heard.Texts);
+        Assert.Equal(OperationStatusViewModel.ReadyText, status.UntoldNews);
+        status.MarkTold();
+        Assert.Null(status.UntoldNews);
+        heard.AssertEachWasTheSpokenText();
+
+        // (ii) A stage-panel operation run with nothing before it.
+        using var quietQueue = NewQueue();
+        using var quiet = new OperationStatusViewModel(quietQueue);
+        using var heardQuiet = new Heard(quiet);
+        await quietQueue.RunAsync(StagePanelOperation()).WaitAsync(Patience, TestCancelled);
+        await WaitForAsync(() => !quiet.IsRunning && quiet.RunningTitle is null && quiet.Text == OperationStatusViewModel.ReadyText);
+        Assert.Empty(heardQuiet.Texts);
+        Assert.Null(quiet.UntoldNews);
+
+        // (iii) A fetch of the user's queued behind auto-fetch.
+        using var fetchQueue = NewQueue();
+        using var fetchStatus = new OperationStatusViewModel(fetchQueue);
+        using var heardFetch = new Heard(fetchStatus);
+        var fetchHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Assert.True(fetchQueue.TryStartInBackground(AutoFetch(async () =>
+        {
+            await fetchHeld.Task;
+            return OperationReport.Done(string.Empty);
+        })));
+        var fetchGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fetching = fetchQueue.RunAsync(Held("Fetching from origin…", "Fetched from origin", fetchGate));
+        await WaitForAsync(() => fetchStatus.Text == OperationStatusViewModel.WaitingForAutoFetchText);
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText], heardFetch.Texts);
+
+        fetchHeld.SetResult();
+        await WaitForAsync(() => fetchStatus.IsRunning);
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText, "Fetching from origin…"], heardFetch.Texts);
+
+        fetchGate.SetResult();
+        await fetching.WaitAsync(Patience, TestCancelled);
+        await fetchQueue.WhenIdleAsync().WaitAsync(Patience, TestCancelled);
+        await WaitForAsync(() => fetchStatus.Text == "Fetched from origin");
+        Assert.Equal([OperationStatusViewModel.WaitingForAutoFetchText, "Fetching from origin…", "Fetched from origin"], heardFetch.Texts);
+        heardFetch.AssertEachWasTheSpokenText();
+    });
+
     /// <summary>A background auto-fetch (<c>AutoFetchScheduler.Title</c>, ssh's prompts denied) running <paramref name="run"/>.</summary>
     private static GitOperation AutoFetch(Func<Task<OperationReport>> run) =>
         new("Auto-fetch", string.Empty, OperationKind.Network, RefreshScope.None, _ => run())
