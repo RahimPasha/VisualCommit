@@ -202,6 +202,19 @@ public sealed class RuledSpeechBackendTests
         saidRaiser.InFront = true;
         Assert.Equal(SpeechOutcome.Raised, said.Announce(TooOld));
         Assert.Equal([Checking, TooOld], saidRaiser.Raised);
+
+        // One asked while no client listens is dropped before rule 5 (rule 4 comes first): its
+        // activity's held requests stay, and are raised at the next front with a client.
+        var (unheard, unheardRaiser, _) = Make();
+        unheardRaiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Body));
+        unheardRaiser.Listening = false;
+        Assert.Equal(SpeechOutcome.NoClient, unheard.Announce(TooOld with { WaitsForFront = false }));
+        unheardRaiser.Listening = true;
+        unheardRaiser.InFront = true;
+        unheard.CameToFront();
+        Assert.Equal([Title, Body], unheardRaiser.Raised);
     }
 
     /// <summary>Fact 6 (15.3.6; 15.3.4, rule 6, <c>CameToFront</c> and <c>Dispose</c>): the hold keeps the newest <see cref="RuledSpeechBackend.HeldLimit"/>, eight; it is dropped at the close and at a front with no client listening.</summary>
@@ -272,6 +285,7 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Fetching], refusingRaiser.Raised);
         var refusal = Assert.Single(Warnings(refusingLog));
         Assert.Equal($"speech: {SpeechActivities.OperationStatus}: refused, hr=0x80004005{LiveRegionsSpeak}", refusal.Message);
+        AssertAsksNothingMore(refusing, refusingRaiser, SpeechOutcome.Refused);
 
         // A raise that throws: Failed, its Warning carrying the exception; then Failed, nothing raised.
         var thrown = new COMException("The raiser's own message.", unchecked((int)0x80040201));
@@ -286,6 +300,7 @@ public sealed class RuledSpeechBackendTests
         var failure = Assert.Single(Warnings(failingLog));
         Assert.Equal($"speech: {SpeechActivities.Palette}: failed (COMException){LiveRegionsSpeak}", failure.Message);
         Assert.Same(thrown, failure.Exception);
+        AssertAsksNothingMore(failing, failingRaiser, SpeechOutcome.Failed);
 
         // A raiser whose ClientsAreListening throws, met first by Announce and first by the backend's
         // own ClientsAreListening, which then answers false.
@@ -311,7 +326,7 @@ public sealed class RuledSpeechBackendTests
             var warning = Assert.Single(Warnings(log));
             Assert.Equal($"speech: the raiser's ClientsAreListening failed (InvalidOperationException){LiveRegionsSpeak}", warning.Message);
             Assert.Same(unreadable, warning.Exception);
-            backend.CameToFront();
+            AssertAsksNothingMore(backend, raiser, SpeechOutcome.Failed);
             backend.Dispose();
         }
 
@@ -327,6 +342,7 @@ public sealed class RuledSpeechBackendTests
         var blindWarning = Assert.Single(Warnings(blindLog));
         Assert.Equal($"speech: the raiser's IsInFront failed (InvalidOperationException){LiveRegionsSpeak}", blindWarning.Message);
         Assert.Same(noFront, blindWarning.Exception);
+        AssertAsksNothingMore(blind, blindRaiser, SpeechOutcome.Failed);
 
         // And met by CameToFront, with a request held: nothing thrown, nothing raised, latched.
         var (holding, holdingRaiser, holdingLog) = Make();
@@ -337,6 +353,7 @@ public sealed class RuledSpeechBackendTests
         Assert.True(holding.IsBroken);
         Assert.Empty(holdingRaiser.Raised);
         Assert.Equal($"speech: the raiser's IsInFront failed (InvalidOperationException){LiveRegionsSpeak}", Assert.Single(Warnings(holdingLog)).Message);
+        AssertAsksNothingMore(holding, holdingRaiser, SpeechOutcome.Failed);
 
         // Every latched backend closes without a throw, and writes no second Warning.
         foreach (var (backend, log) in new[] { (refusing, refusingLog), (failing, failingLog), (blind, blindLog), (holding, holdingLog) })
@@ -531,6 +548,7 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Title));
         backend.CameToFront();
         Assert.False(backend.ClientsAreListening);
+        AssertAsksNothingMore(backend, raiser, SpeechOutcome.NoBackend);
         backend.Dispose();
 
         Assert.Equal([Fetching], raiser.Raised);
@@ -602,7 +620,8 @@ public sealed class RuledSpeechBackendTests
     /// Beyond 15.3.6's list (15.3.4, rule 3 and "Threading and re-entrancy"; the backend's builder): a
     /// <c>CameToFront</c> that comes during a raise (a posted activation's job run in a nested message
     /// loop) raises nothing inside it; the outer call releases what is held after its own raise and its
-    /// queue; and a <c>Dispose</c> made during a raise never disposes the raiser beneath its own raise.
+    /// queue; a <c>Dispose</c> made during a raise never disposes the raiser beneath its own raise; and
+    /// a raise that fails after a <c>Dispose</c> made during it latches nothing and writes no Warning.
     /// </summary>
     [Fact]
     public void A_front_or_a_close_that_comes_during_a_raise_is_done_after_it()
@@ -613,16 +632,21 @@ public sealed class RuledSpeechBackendTests
         // raises it.
         var (backend, raiser, log) = Make();
         var inside = new List<SpeechOutcome>();
+        List<SpeechRequest>? raisedInside = null;
         raiser.DuringNextRaise = () =>
         {
             raiser.InFrontAnswers.Enqueue(false);
             inside.Add(backend.Announce(Checking));
             backend.CameToFront();
-            Assert.Equal([Fetching], raiser.Raised);
+
+            // Kept, not asserted here: an assertion thrown inside the raise would be caught by the
+            // backend as the raise's failure and latch it.
+            raisedInside = raiser.Raised.ToList();
         };
 
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
 
+        Assert.Equal([Fetching], raisedInside);
         Assert.Equal([SpeechOutcome.Held], inside);
         Assert.Equal([Fetching, Checking], raiser.Raised);
         Assert.Equal(0, raiser.NestedRaises);
@@ -652,6 +676,33 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(0, raiser.DisposesDuringRaise);
         Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Fetching));
         Assert.False(backend.IsBroken);
+
+        // A Dispose made during a raise that is then refused, or that then throws (the window closed by
+        // a nested job, its speech window destroyed with it by Windows): the raise was made moot by the
+        // close, no failure of the route; nothing latches, no Warning is written, the call answers
+        // NoBackend, and the raiser is disposed once, after its raise.
+        foreach (var fails in new[] { "refused", "thrown" })
+        {
+            var (closed, closedRaiser, closedLog) = Make();
+            closedRaiser.DuringNextRaise = closed.Dispose;
+            if (fails == "refused")
+            {
+                closedRaiser.Answers.Enqueue(EFail);
+            }
+            else
+            {
+                closedRaiser.ThrowOnRaise = new COMException("The element is not available.", unchecked((int)0x80040201));
+            }
+
+            Assert.Equal(SpeechOutcome.NoBackend, closed.Announce(Pull));
+            Assert.False(closed.IsBroken);
+            Assert.Empty(Warnings(closedLog));
+            Assert.Equal([Pull], closedRaiser.Raised);
+            Assert.Equal((1, 0), (closedRaiser.Disposes, closedRaiser.DisposesDuringRaise));
+            Assert.Equal(SpeechOutcome.NoBackend, closed.Announce(Fetching));
+            Assert.Contains(closedLog.Entries, entry => entry.Level == LogLevel.Debug
+                && entry.Message.StartsWith($"speech: {SpeechActivities.Palette}: the window closed during the raise", StringComparison.Ordinal));
+        }
     }
 
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
@@ -659,6 +710,28 @@ public sealed class RuledSpeechBackendTests
         log ??= new RecordingLog();
         var raiser = new FakeSpeechRaiser();
         return (new RuledSpeechBackend(raiser, log), raiser, log);
+    }
+
+    /// <summary>
+    /// Rule 1 (15.3.4) behind another window as in front: a latched or closed backend answers
+    /// <paramref name="outcome"/>, also for a request that would wait for the front, keeps nothing for
+    /// a later front, raises nothing, and asks its raiser nothing more.
+    /// </summary>
+    private static void AssertAsksNothingMore(RuledSpeechBackend backend, FakeSpeechRaiser raiser, SpeechOutcome outcome)
+    {
+        var raised = raiser.Raised.ToList();
+        var reads = raiser.Reads;
+
+        raiser.InFront = false;
+        Assert.Equal(outcome, backend.Announce(Title));
+        Assert.Equal(outcome, backend.Announce(Fetching));
+        Assert.False(backend.ClientsAreListening);
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal(outcome, backend.Announce(Body));
+
+        Assert.Equal(raised, raiser.Raised);
+        Assert.Equal(reads, raiser.Reads);
     }
 
     private static List<(LogLevel Level, string Message, Exception? Exception)> Warnings(RecordingLog log) =>
@@ -716,11 +789,34 @@ public sealed class RuledSpeechBackendTests
         /// <summary>The <see cref="Dispose"/> calls made while a <see cref="Raise"/> was on the stack.</summary>
         public int DisposesDuringRaise { get; private set; }
 
-        public bool ClientsAreListening => ThrowOnListening is { } exception ? throw exception : Listening;
+        /// <summary>How many times <see cref="ClientsAreListening"/> was read, a read that threw included.</summary>
+        public int ListeningReads { get; private set; }
 
-        public bool IsInFront => ThrowOnInFront is { } exception
-            ? throw exception
-            : InFrontAnswers.Count > 0 ? InFrontAnswers.Dequeue() : InFront;
+        /// <summary>How many times <see cref="IsInFront"/> was read, a read that threw included.</summary>
+        public int InFrontReads { get; private set; }
+
+        /// <summary>Both counts of reads, to compare before and after the calls that must ask the raiser nothing.</summary>
+        public (int Listening, int InFront) Reads => (ListeningReads, InFrontReads);
+
+        public bool ClientsAreListening
+        {
+            get
+            {
+                ListeningReads++;
+                return ThrowOnListening is { } exception ? throw exception : Listening;
+            }
+        }
+
+        public bool IsInFront
+        {
+            get
+            {
+                InFrontReads++;
+                return ThrowOnInFront is { } exception
+                    ? throw exception
+                    : InFrontAnswers.Count > 0 ? InFrontAnswers.Dequeue() : InFront;
+            }
+        }
 
         public int Raise(SpeechRequest request)
         {

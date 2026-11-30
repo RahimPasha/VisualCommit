@@ -29,8 +29,12 @@ namespace VisualCommit.App.Accessibility;
 /// <see cref="ISpeechRaiser.Raise"/>. A call made there never raises: <see cref="Announce"/> queues
 /// (rule 3), <see cref="CameToFront"/> is done by the outer call once its own raises and its queue are
 /// done, and <see cref="Dispose"/> takes effect at once (nothing more is raised) while the raiser
-/// itself is disposed when the raise under way has returned, so that the speech window is never
-/// destroyed beneath its own raise. Before each raise the outer call reads its own state again.
+/// itself is disposed when the raise under way has returned, so that the backend never destroys the
+/// speech window beneath its own raise. Windows may still destroy it there: a nested job that closed
+/// the window destroys the child with its parent, whose procedure cleans up, and the raiser's later
+/// disposal finds no live window. A raise that fails after such a close was made moot by it and is no
+/// failure of the route: it answers <see cref="SpeechOutcome.NoBackend"/>, with a Debug line, and
+/// latches nothing. Before each raise the outer call reads its own state again.
 /// </para>
 /// <para>
 /// No announced word reaches the log (15.1.8): its lines hold the activity, the text's length, the
@@ -158,7 +162,11 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
     }
 
-    /// <summary>Drops what is held and queued and disposes the raiser once (after the raise under way, if any); never throws.</summary>
+    /// <summary>
+    /// Drops what is held and queued and disposes the raiser once, after the raise under way if any
+    /// (the backend never destroys the speech window beneath its own raise; Windows may, with a
+    /// parent that a nested job closed); never throws.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed)
@@ -310,7 +318,12 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
     }
 
-    /// <summary>One raise (rule 7): <see cref="SpeechOutcome.Raised"/> for a non-negative HRESULT; else the latch, or <see cref="SpeechOutcome.NoBackend"/> once disposed.</summary>
+    /// <summary>
+    /// One raise (rule 7): <see cref="SpeechOutcome.Raised"/> for a non-negative HRESULT; else the
+    /// latch, or <see cref="SpeechOutcome.NoBackend"/> once disposed, also when the backend was
+    /// disposed during this raise and the raise then failed: the close made it moot, and nothing
+    /// latches or warns for a window that has gone.
+    /// </summary>
     private SpeechOutcome Raise(SpeechRequest request)
     {
         if (_disposed)
@@ -329,6 +342,11 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         {
             hr = _raiser.Raise(request);
         }
+        catch (Exception exception) when (_disposed)
+        {
+            _log.Debug($"speech: {request.ActivityId}: the window closed during the raise ({exception.GetType().Name}).");
+            return SpeechOutcome.NoBackend;
+        }
         catch (Exception exception)
         {
             return Latch(
@@ -339,6 +357,12 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         finally
         {
             _raising = false;
+        }
+
+        if (hr < 0 && _disposed)
+        {
+            _log.Debug($"speech: {request.ActivityId}: the window closed during the raise, hr=0x{hr:X8}.");
+            return SpeechOutcome.NoBackend;
         }
 
         if (hr < 0)
