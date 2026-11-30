@@ -7,9 +7,12 @@ namespace VisualCommit.RealWindowTests;
 /// <summary>
 /// The cold listener's rules (<see cref="ColdHearing"/>; Phase8aColdListener), with made-up events and no app and no
 /// window: what counts as heard ((F), (N), (L)) and what never does, the words compared, the warm clients that void a
-/// cold listen, the walk of part U's steps 3 to 8, the labels a commit's words are built from, an event in run.txt's words
-/// and the verdict's. As <see cref="WaitForRuleTests"/>, the class constructs no fixture of a pass and touches nothing of
-/// the desktop; it runs in the whole pass and alone with <c>--filter-class "*ColdListenerRuleTests"</c>.
+/// cold listen, the switch that turns the listener on, step 2's focus event, the walk of part U's steps 3 to 8, the
+/// report's words of the two rows part U does not name, the labels a commit's words are built from, the property ids read
+/// raw, an event in run.txt's words (a sender of another process, or of a process that could not be read, among them) and
+/// the verdict's. As <see cref="WaitForRuleTests"/>, the class constructs no fixture of a pass, makes no UI Automation call
+/// and touches nothing of the desktop; it runs in the whole pass, whatever the switch, and alone with
+/// <c>--filter-class "*ColdListenerRuleTests"</c>.
 /// </summary>
 public class ColdListenerRuleTests
 {
@@ -154,10 +157,61 @@ public class ColdListenerRuleTests
     [Fact]
     public void The_warm_clients_are_found_by_their_process_names_without_case()
     {
-        Assert.Empty(ColdHearing.WarmClientsAmong(["explorer", "dotnet", "VisualCommit", "NarratorHelper", "Inspector"]));
+        Assert.Empty(ColdHearing.WarmClientsAmong(["explorer", "dotnet", "VisualCommit", "NarratorHelper", "Inspector", "FlaUInspector", "sapi"]));
         Assert.Equal(["Narrator", "inspect"], ColdHearing.WarmClientsAmong(["explorer", "narrator", "INSPECT", "Narrator"]));
-        Assert.Equal(ColdHearing.WarmClientNames, ColdHearing.WarmClientsAmong(["Narrator", "Magnify", "inspect", "AccEvent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess"]));
-        Assert.Equal(8, ColdHearing.WarmClientNames.Count);
+        Assert.Equal(["FlaUInspect", "natspeak", "ZoomText", "sapisvr"], ColdHearing.WarmClientsAmong(["SAPISVR", "zoomtext", "Natspeak", "flauinspect"]));
+        Assert.Equal(
+            ColdHearing.WarmClientNames,
+            ColdHearing.WarmClientsAmong(["Narrator", "Magnify", "inspect", "AccEvent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "sapisvr"]));
+        Assert.Equal(12, ColdHearing.WarmClientNames.Count);
+    }
+
+    [Fact]
+    public void Only_the_value_1_turns_the_listener_on()
+    {
+        Assert.Equal("VISUALCOMMIT_COLD_LISTENER", ColdHearing.ListenerVariable);
+        Assert.True(ColdHearing.IsTurnedOn("1"));
+        Assert.False(ColdHearing.IsTurnedOn(null));
+        Assert.False(ColdHearing.IsTurnedOn(string.Empty));
+        Assert.False(ColdHearing.IsTurnedOn("0"));
+        Assert.False(ColdHearing.IsTurnedOn("true"));
+        Assert.False(ColdHearing.IsTurnedOn(" 1"));
+        Assert.StartsWith("VISUALCOMMIT_COLD_LISTENER=1 turns on the cold listener", ColdHearing.SkipReason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Step_2_takes_only_a_focus_event_from_a_List_named_Commit_graph()
+    {
+        var graph = FocusOntoRow with { AutomationId = U.GraphRowsId, ControlType = "List", ClassName = "CommitGraphControl", Name = U.GraphName };
+        Assert.True(ColdHearing.IsStep2GraphFocus(graph));
+        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { ControlType = "Pane" }));
+        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Name = "Commit graph, list" }));
+        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Name = RealApp.NotReadable }));
+        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Kind = ColdEventKind.LiveRegion }));
+        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { FromApp = false, ProcessId = 804 }));
+        Assert.False(ColdHearing.IsStep2GraphFocus(FocusOntoRow));
+    }
+
+    [Fact]
+    public void The_two_rows_part_U_does_not_name_have_the_reports_words_in_part_Us_form()
+    {
+        // The report's step 7 and step 5 (docs/test-reports/phase-8a.md), with the dates of its "Scenarios and
+        // sessions": the form of part U's rows, as Alpha one (no label) and Main work (a tag last) have it.
+        Assert.Equal("Add core, Test Author, 2026-01-01 12:01, tag v1.0", ColdHearing.AddCoreWords);
+        Assert.Equal("Initial commit, Test Author, 2026-01-01 12:00", ColdHearing.InitialCommitWords);
+        Assert.StartsWith("Alpha one, Test Author, 2026-01-01 ", U.AlphaOne.Name, StringComparison.Ordinal);
+        Assert.EndsWith(", tag v1.1", U.MainWork.Name, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_property_ids_read_raw_are_the_SDKs_and_none_is_SelectionContainer()
+    {
+        // UIAutomationClient.h: UIA_SelectionItemSelectionContainerPropertyId 30080, UIA_PositionInSetPropertyId 30152,
+        // UIA_SizeOfSetPropertyId 30153, by their names in the Interop assembly FlaUI ships (no UI Automation call).
+        Assert.Equal(30152, RealApp.ColdListener.PositionInSetPropertyId);
+        Assert.Equal(30153, RealApp.ColdListener.SizeOfSetPropertyId);
+        Assert.Equal(30080, RealApp.ColdListener.SelectionContainerPropertyId);
+        Assert.DoesNotContain(RealApp.ColdListener.SelectionContainerPropertyId, new[] { RealApp.ColdListener.PositionInSetPropertyId, RealApp.ColdListener.SizeOfSetPropertyId });
     }
 
     [Fact]
@@ -202,9 +256,13 @@ public class ColdListenerRuleTests
     {
         var mark = TimeSpan.FromSeconds(1);
         var focus = ColdHearing.Describe(FocusOntoRow, mark, counted: true);
-        Assert.StartsWith("+40 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"Working changes\", live setting Off, runtime id 3.1234", focus, StringComparison.Ordinal);
+        Assert.StartsWith("+40 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"Working changes\", live setting Off, runtime id 3.1234, read at +50 ms", focus, StringComparison.Ordinal);
         Assert.Contains("PositionInSet not supported, SizeOfSet not supported, SelectionItem.IsSelected true", focus, StringComparison.Ordinal);
         Assert.EndsWith("(F) speaks \"Working changes\" [COUNTED]", focus, StringComparison.Ordinal);
+
+        // The typed read stands beside the raw one, for the record.
+        var live = ColdHearing.Describe(PoliteRow with { LiveSettingTyped = "Polite" }, mark, counted: false);
+        Assert.Contains("\"Working changes\", live setting Polite (FlaUI's typed read Polite), runtime id 3.1234", live, StringComparison.Ordinal);
 
         var notification = ColdHearing.Describe(Notification, mark, counted: false);
         Assert.Contains("notification kind ActionCompleted, processing MostRecent, display string \"Working changes\", activity id \"VisualCommit.GraphRow\"", notification, StringComparison.Ordinal);
@@ -218,6 +276,33 @@ public class ColdListenerRuleTests
             "LiveRegion from GraphSelectedRow \"Working changes\" (live setting Polite); Structure ChildrenInvalidated from GraphRows; 1 from other processes",
             ColdHearing.Briefly([PoliteRow, PoliteRow with { Kind = ColdEventKind.Structure, AutomationId = U.GraphRowsId, Detail = "ChildrenInvalidated" }, FocusOntoRow with { FromApp = false }]));
         Assert.Equal("none", ColdHearing.Briefly([]));
+    }
+
+    [Fact]
+    public void A_notification_from_another_process_keeps_its_own_arguments_in_words()
+    {
+        var other = ColdHearing.Describe(Notification with { FromApp = false, ProcessId = 804 }, TimeSpan.FromSeconds(1), counted: false);
+        Assert.Equal(
+            "+40 ms Notification from another process (804), not the app's; notification kind ActionCompleted, processing MostRecent, display string \"Working changes\", activity id \"VisualCommit.GraphRow\"",
+            other);
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(Notification with { FromApp = false, ProcessId = 804 }));
+    }
+
+    [Fact]
+    public void A_sender_whose_process_could_not_be_read_is_described_by_its_own_properties_and_never_counted()
+    {
+        var lost = Notification with { FromApp = false, ProcessId = null, AutomationId = "Announcer", ControlType = "Pane", ReadAt = TimeSpan.FromMilliseconds(1046) };
+        var words = ColdHearing.Describe(lost, TimeSpan.FromSeconds(1), counted: false);
+        Assert.StartsWith("+40 ms Notification from a sender whose process could not be read (process unreadable): Announcer (Pane, class none) \"\", live setting Off, runtime id , read at +46 ms", words, StringComparison.Ordinal);
+        Assert.Contains("display string \"Working changes\", activity id \"VisualCommit.GraphRow\"", words, StringComparison.Ordinal);
+        Assert.EndsWith("; never counted: its process is not known to be the app's", words, StringComparison.Ordinal);
+
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(lost));
+        Assert.False(ColdHearing.Counts(lost, Words));
+        Assert.False(ColdHearing.CountsAwayFromFocus(PoliteRow with { FromApp = false, ProcessId = null }, Words));
+        Assert.Equal(
+            "Notification \"Working changes\" from Announcer (process unreadable); 1 from other processes",
+            ColdHearing.Briefly([lost, Notification with { FromApp = false, ProcessId = 804 }]));
     }
 
     [Fact]
@@ -250,5 +335,33 @@ public class ColdListenerRuleTests
 
         var warmOnly = ColdHearing.Verdict("the rows", [], ["warm control, Down: silent"], string.Empty);
         Assert.StartsWith("COLD PART (the rows): held", warmOnly, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_warm_control_that_was_not_run_fails_the_verdict_and_says_why_even_after_a_cold_part_that_held()
+    {
+        var stopped = ColdHearing.Verdict("the rows", ["step 2: 6 F6 presses gave no focus event from the app onto GraphRows"], [], string.Empty, "the focus never reached GraphRows");
+        Assert.Contains("COLD PART (the rows): FAILED, 1 problem(s)", stopped, StringComparison.Ordinal);
+        Assert.Contains("WARM CONTROL: NOT RUN: the focus never reached GraphRows. Without it the cold part's result cannot be told from a deaf listener's.", stopped, StringComparison.Ordinal);
+        Assert.DoesNotContain("WARM CONTROL: held", stopped, StringComparison.Ordinal);
+        Assert.DoesNotContain("may be deaf", stopped, StringComparison.Ordinal);
+
+        var heldAlone = ColdHearing.Verdict("the rows", [], [], string.Empty, "the app's window is not the foreground window, so no key is sent");
+        Assert.NotEqual(string.Empty, heldAlone);
+        Assert.StartsWith("COLD PART (the rows): held", heldAlone, StringComparison.Ordinal);
+        Assert.Contains("WARM CONTROL: NOT RUN: the app's window is not the foreground window", heldAlone, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_live_setting_read_raw_is_put_into_words_by_the_rules_mapping()
+    {
+        // The listener reads LiveSetting raw (GetCurrentPropertyValueEx gives the VT_I4 as a boxed int) and judges (L) by
+        // these words; a value no setting has is kept as it came and never reads as Polite.
+        Assert.Equal(ColdHeard.LiveRegion, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(1) }));
+        Assert.Equal(ColdHeard.LiveRegion, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(2) }));
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(0) }));
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(3) }));
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = "not supported" }));
+        Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(null) }));
     }
 }

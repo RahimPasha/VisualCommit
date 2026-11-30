@@ -1,8 +1,9 @@
 // The cold listener's rules (Phase8aColdListener; the step before D474, 2026-11-29): what a screen reader that
 // never reads below what UI Automation hands it is told by one event, which processes on the desktop would make
 // such a listen warm, the walk of part U's Narrator steps 3 to 8 as display rows, the labels a commit's words are
-// built from, and the words of run.txt and of the method's verdict. Pure: no window, no app, no UI Automation call;
-// ColdListenerRuleTests holds every rule with made-up events.
+// built from, the report's words of the two rows part U does not name, the switch that turns the listener on, and the
+// words of run.txt and of the method's verdict. Pure: no window, no app, no UI Automation call; ColdListenerRuleTests
+// holds every rule with made-up events.
 using System.Globalization;
 using VisualCommit.App.ViewModels.Graph;
 using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
@@ -58,10 +59,10 @@ public sealed record ColdEvent
     /// <summary>When the event came, from the listener's start.</summary>
     public required TimeSpan At { get; init; }
 
-    /// <summary>When its sender's properties were read, from the listener's start.</summary>
+    /// <summary>When its sender's properties were read, from the listener's start: by the listener's reader, as the event arrived.</summary>
     public TimeSpan ReadAt { get; init; }
 
-    /// <summary>The sender's process id; null when it could not be read.</summary>
+    /// <summary>The sender's process id; null when it could not be read (the sender's own properties are then read as an app's are, and the event is never counted).</summary>
     public int? ProcessId { get; init; }
 
     /// <summary>Whether the sender is the app's (its process id the app's process's).</summary>
@@ -74,11 +75,18 @@ public sealed record ColdEvent
 
     public string? ClassName { get; init; }
 
-    /// <summary>The sender's name, read after the event.</summary>
+    /// <summary>The sender's name, read by the listener's reader as the event arrived (<see cref="ReadAt"/>).</summary>
     public string? Name { get; init; }
 
-    /// <summary><c>Off</c>, <c>Polite</c>, <c>Assertive</c>, a number UI Automation gave that names none of them, or <see cref="RealApp.NotReadable"/>.</summary>
+    /// <summary>
+    /// The live setting as UI Automation reported it, read raw (<c>GetCurrentPropertyValueEx</c>) and put into words by
+    /// <see cref="ColdHearing.LiveSettingName"/>: <c>Off</c>, <c>Polite</c>, <c>Assertive</c>, a number that names none of
+    /// them, <c>not supported</c>, or <see cref="RealApp.NotReadable"/>. What (L) is judged by.
+    /// </summary>
     public string? LiveSetting { get; init; }
+
+    /// <summary>The live setting through FlaUI's typed property, for run.txt beside <see cref="LiveSetting"/> alone; never judged (it reads <c>Off</c> for a property not supported).</summary>
+    public string? LiveSettingTyped { get; init; }
 
     /// <summary>The runtime id, its parts joined by dots.</summary>
     public string? RuntimeId { get; init; }
@@ -115,12 +123,40 @@ public sealed record ColdMove(int Step, string Key, int? Row);
 public static class ColdHearing
 {
     /// <summary>
+    /// The variable that turns the cold listener's three facts on: <c>VISUALCOMMIT_COLD_LISTENER=1</c>, which only the lead
+    /// sets. Without it they skip and do no work, so that a whole real-window pass (the gate's) neither fails in them by
+    /// design nor empties the folder that holds a run.txt kept as proof.
+    /// </summary>
+    public const string ListenerVariable = "VISUALCOMMIT_COLD_LISTENER";
+
+    /// <summary>Why the facts skip without <see cref="ListenerVariable"/>.</summary>
+    public const string SkipReason = "VISUALCOMMIT_COLD_LISTENER=1 turns on the cold listener; only the lead sets it, with the owner told: it takes the keyboard and starts the app three times.";
+
+    /// <summary>
+    /// "Add core"'s words, display row 7 of "ops" with a working change, as docs/test-reports/phase-8a.md writes them: the
+    /// Narrator walk-through's step 7 ("Add core, Test Author, {date}, tag v1.0") with the date of its "Scenarios and
+    /// sessions" ("Add core" <c>v1.0</c>, 12:01 on 2026-01-01), in UTC.
+    /// </summary>
+    public const string AddCoreWords = "Add core, Test Author, 2026-01-01 12:01, tag v1.0";
+
+    /// <summary>
+    /// "Initial commit"'s words, display row 8, End's row: the walk-through's step 5 ("Initial commit, Test Author,
+    /// {date}") with the date of its "Scenarios and sessions" (12:00 on 2026-01-01), in UTC.
+    /// </summary>
+    public const string InitialCommitWords = "Initial commit, Test Author, 2026-01-01 12:00";
+
+    /// <summary>
     /// The processes whose running voids a cold listen: a UI Automation client on the desktop that may read below the
-    /// graph, which would make the row's node before the listener counts a single event (Narrator, Magnifier,
-    /// Inspect, AccEvent, Accessibility Insights, NVDA, JAWS, Voice Access). Compared without case.
+    /// graph, or test a point over it, which would make the row's node before the listener counts a single event
+    /// (Narrator, Magnifier, Inspect, AccEvent, Accessibility Insights, NVDA, JAWS, Voice Access, FlaUInspect, Dragon,
+    /// ZoomText, Windows Speech Recognition). Compared without case. A client not named here is not found: a cold pass
+    /// counts only beside a cold failure of the base build in the same desktop session (Phase8aColdListener's head).
     /// </summary>
     public static IReadOnlyList<string> WarmClientNames { get; } =
-        ["Narrator", "Magnify", "inspect", "accevent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess"];
+        ["Narrator", "Magnify", "inspect", "accevent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "sapisvr"];
+
+    /// <summary>Whether <see cref="ListenerVariable"/>'s value, <paramref name="value"/>, turns the listener on: exactly <c>1</c>.</summary>
+    public static bool IsTurnedOn(string? value) => value == "1";
 
     /// <summary>The keys of the walk: what <see cref="Steps3To8"/> names and the method sends.</summary>
     public const string Down = "Down";
@@ -145,9 +181,10 @@ public static class ColdHearing
 
     /// <summary>
     /// What a screen reader that never reads below what it is handed speaks of <paramref name="heard"/> (the cold
-    /// listener's (F), (N) and (L)); <see cref="ColdHeard.None"/> for everything else: a sender of another process, a
-    /// focus event onto anything but the row (the graph itself among them), a live region whose setting is Off or could
-    /// not be read, a Name, HelpText, ItemStatus or Selection change, a StructureChanged.
+    /// listener's (F), (N) and (L)); <see cref="ColdHeard.None"/> for everything else: a sender of another process or of a
+    /// process that could not be read, a focus event onto anything but the row (the graph itself among them), a live
+    /// region whose setting is Off, not supported or could not be read, a Name, HelpText, ItemStatus or Selection change,
+    /// a StructureChanged.
     /// </summary>
     public static ColdHeard Speaks(ColdEvent heard)
     {
@@ -203,6 +240,19 @@ public static class ColdHearing
     {
         ArgumentNullException.ThrowIfNull(heard);
         return heard.Kind == ColdEventKind.Focus && heard.FromApp && heard.AutomationId == automationId;
+    }
+
+    /// <summary>
+    /// Whether a focus event onto <c>GraphRows</c> is the one step 2 expects, "Commit graph, list"
+    /// (D:/Projects/Personal/phase8-work/gate/narrator/found-prove.md section 1: "a FocusChanged onto GraphRows (List,
+    /// \"Commit graph\")"): its sender a <c>List</c> named exactly <c>U.GraphName</c>.
+    /// </summary>
+    public static bool IsStep2GraphFocus(ColdEvent heard)
+    {
+        ArgumentNullException.ThrowIfNull(heard);
+        return IsFocusOnto(heard, U.GraphRowsId)
+            && heard.ControlType == nameof(FlaUI.Core.Definitions.ControlType.List)
+            && WordsEqual(heard.Name, U.GraphName);
     }
 
     /// <summary>The short letter of a counted kind, as run.txt and found-prove.md write it: F, N, L.</summary>
@@ -321,29 +371,34 @@ public static class ColdHearing
     }
 
     /// <summary>
-    /// One event in words for run.txt, its time after <paramref name="mark"/>: from another process, its kind and process
-    /// alone; from the app, its kind, sender (id, control type, class, name, live setting, runtime id), a notification's
-    /// kind, processing, display string and activity id, a change's detail, an (F)'s PositionInSet, SizeOfSet and
-    /// IsSelected, and what it speaks by the rules, with <c>COUNTED</c> when <paramref name="counted"/>.
+    /// One event in words for run.txt, its time after <paramref name="mark"/>: from another process, its kind, process and,
+    /// for a notification, the arguments the event itself handed over (nothing of that program is read); from the app, or
+    /// from a sender whose process could not be read, its kind, sender (id, control type, class, name, live setting as read
+    /// raw and through FlaUI's typed property, runtime id), when it was read, a notification's kind, processing, display
+    /// string and activity id, a change's detail, an (F)'s PositionInSet, SizeOfSet and IsSelected, and what it speaks by
+    /// the rules (a sender whose process could not be read is never counted), with <c>COUNTED</c> when
+    /// <paramref name="counted"/>.
     /// </summary>
     public static string Describe(ColdEvent heard, TimeSpan mark, bool counted)
     {
         ArgumentNullException.ThrowIfNull(heard);
         var at = string.Create(CultureInfo.InvariantCulture, $"+{(heard.At - mark).TotalMilliseconds:0} ms");
-        if (!heard.FromApp)
+        var notification = heard.Kind == ColdEventKind.Notification
+            ? $"; notification kind {heard.NotificationKind}, processing {heard.NotificationProcessing}, display string \"{heard.DisplayString}\", activity id \"{heard.ActivityId}\""
+            : string.Empty;
+        if (!heard.FromApp && heard.ProcessId is { } other)
         {
-            var process = heard.ProcessId is { } id ? id.ToString(CultureInfo.InvariantCulture) : "unknown";
-            return $"{at} {heard.Kind} from another process ({process}), not the app's";
+            return string.Create(CultureInfo.InvariantCulture, $"{at} {heard.Kind} from another process ({other}), not the app's{notification}");
         }
 
-        var text = string.Create(
+        var typed = heard.LiveSettingTyped is { } flaUi ? $" (FlaUI's typed read {flaUi})" : string.Empty;
+        var sender = string.Create(
             CultureInfo.InvariantCulture,
-            $"{at} {heard.Kind} from {heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\", live setting {heard.LiveSetting}, runtime id {heard.RuntimeId}, read at +{(heard.ReadAt - mark).TotalMilliseconds:0} ms");
-        if (heard.Kind == ColdEventKind.Notification)
-        {
-            text += $"; notification kind {heard.NotificationKind}, processing {heard.NotificationProcessing}, display string \"{heard.DisplayString}\", activity id \"{heard.ActivityId}\"";
-        }
-
+            $"{heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\", live setting {heard.LiveSetting}{typed}, runtime id {heard.RuntimeId}, read at +{(heard.ReadAt - mark).TotalMilliseconds:0} ms");
+        var text = heard.FromApp
+            ? $"{at} {heard.Kind} from {sender}"
+            : $"{at} {heard.Kind} from a sender whose process could not be read (process unreadable): {sender}";
+        text += notification;
         if (heard.Detail is { } detail)
         {
             text += $"; {detail}";
@@ -355,22 +410,27 @@ public static class ColdHearing
         }
 
         var speaks = Speaks(heard);
-        text += speaks == ColdHeard.None ? "; speaks nothing by the rules" : $"; ({Letter(speaks)}) speaks \"{SpokenWords(heard)}\"";
+        text += !heard.FromApp
+            ? "; never counted: its process is not known to be the app's"
+            : speaks == ColdHeard.None ? "; speaks nothing by the rules" : $"; ({Letter(speaks)}) speaks \"{SpokenWords(heard)}\"";
         return counted ? text + " [COUNTED]" : text;
     }
 
-    /// <summary>The events in one line for a failure's message: kind and sender's id each, the other processes' counted together; <c>none</c> when empty.</summary>
+    /// <summary>
+    /// The events in one line for a failure's message: kind and sender's id each, the app's and those whose process could
+    /// not be read (marked so), the other processes' counted together; <c>none</c> when empty.
+    /// </summary>
     public static string Briefly(IReadOnlyCollection<ColdEvent> events)
     {
         ArgumentNullException.ThrowIfNull(events);
-        var ours = events.Where(heard => heard.FromApp).ToList();
-        var others = events.Count - ours.Count;
-        var parts = ours.Select(heard => heard.Kind switch
+        var named = events.Where(heard => heard.FromApp || heard.ProcessId is null).ToList();
+        var others = events.Count - named.Count;
+        var parts = named.Select(heard => (heard.Kind switch
         {
             ColdEventKind.Structure or ColdEventKind.Property => $"{heard.Kind} {heard.Detail} from {heard.AutomationId ?? "(no id)"}",
             ColdEventKind.Notification => $"Notification \"{heard.DisplayString}\" from {heard.AutomationId ?? "(no id)"}",
             _ => $"{heard.Kind} from {heard.AutomationId ?? "(no id)"} \"{heard.Name}\" (live setting {heard.LiveSetting})",
-        }).ToList();
+        }) + (heard.FromApp ? string.Empty : " (process unreadable)")).ToList();
         if (others > 0)
         {
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"{others} from other processes"));
@@ -383,14 +443,16 @@ public static class ColdHearing
     /// The method's verdict: empty when the cold part and the warm control both held; otherwise the cold part's problems
     /// and what the control showed, so that a failure says whether the listener heard when the app's element was warmed on
     /// purpose. A cold part that failed beside a control that heard is the silence the owner met, the app's; a control
-    /// that heard nothing too says the listener itself may be deaf, and the cold result proves nothing.
+    /// that heard nothing too says the listener itself may be deaf, and the cold result proves nothing. A control that
+    /// could not be run (<paramref name="warmNotRun"/>, its reason) fails the verdict too, whatever the cold part did:
+    /// without it the cold part's result cannot be weighed.
     /// </summary>
-    public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard)
+    public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard, string? warmNotRun = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(what);
         ArgumentNullException.ThrowIfNull(cold);
         ArgumentNullException.ThrowIfNull(warm);
-        if (cold.Count == 0 && warm.Count == 0)
+        if (cold.Count == 0 && warm.Count == 0 && warmNotRun is null)
         {
             return string.Empty;
         }
@@ -400,7 +462,12 @@ public static class ColdHearing
             ? $"COLD PART ({what}): held, every step heard as a screen reader that never reads below what it is handed would hear it."
             : string.Create(CultureInfo.InvariantCulture, $"COLD PART ({what}): FAILED, {cold.Count} problem(s); a screen reader that never reads below what it is handed hears nothing there:"));
         lines.AddRange(cold.Select(problem => "  - " + problem));
-        if (warm.Count == 0)
+        if (warmNotRun is not null)
+        {
+            lines.Add($"WARM CONTROL: NOT RUN: {warmNotRun}. Without it the cold part's result cannot be told from a deaf listener's.");
+            lines.AddRange(warm.Select(problem => "  - " + problem));
+        }
+        else if (warm.Count == 0)
         {
             lines.Add($"WARM CONTROL: held: {warmHeard} The listener hears what a warm element raises, so the silence above is the app's, not the listener's.");
         }
