@@ -8170,7 +8170,7 @@ where the code differs from the design's words.
   and 15.5.4's shorter lists are read with ruling 116's. u1a, u1b, u1c and k12a, the frame's proof,
   are the same files.
 - *The one seam between the two.* The lead ran both packages' classes on the merged code, each
-  alone: 21 classes, 391 tests. One fact failed, `StatusBarSpeechTests` 5 (a result that ends while
+  alone: 21 classes, 404 tests. One fact failed, `StatusBarSpeechTests` 5 (a result that ends while
   its tab is not shown is announced once at the switch back): speech wrote it against the contract,
   where the focus the switch gives the graph area rests on the graph, and asserted the graph to be
   the focused element at the request; with rows merged that focus rests on the row's cursor. The

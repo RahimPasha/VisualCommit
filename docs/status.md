@@ -1279,44 +1279,59 @@ is "In progress" again since 2026-11-29.
   graph yet. CI's run of its push, 46419800504, is green in all six jobs, its 23 new tests passing
   on every platform (the CI section), which closes the contract's "Done when"; `rows` and `speech`
   had branched from it at once (ruling 119).
-- *Under way: `rows` and `speech`, side by side* (two workflows, Opus agents; no agent runs the
-  real-window project or starts the app). `rows`, the row's keyboard focus (design 15.2, 15.5.3), in
-  `C:/vc-wt/p8a-rows` on `wip/p8a-rows`; `speech`, the announcements and the Windows backend (design
-  15.3, 15.5.4), in `C:/vc-wt/p8a-speech` on `wip/p8a-speech`; both from `7db9a00`. Each writes its
-  tests first and commits them failing, builds the product code, is read by four adversaries, mended
-  by a fixer and checked by a fresh reader, up to three rounds. The agents commit on their branch
-  and push nothing: the lead reads each result and each diff, runs the package's classes, merges
-  with `--no-ff`, changes the guide's page as ruling 118 says, runs the lagged list once for both
-  merges (ruling 119), pushes and reads CI. If the session ends first: each worktree's branch holds
-  the work as far as it was committed, and the workflows' results are in the session's task outputs.
+- *`rows` and `speech` are merged* (2026-11-30; design 15.5.3's and 15.5.4's "As built" and ruling
+  120 have the detail). Each was built by four agents in turn, tests first and failing on the
+  contract, read by four readers (rows 11 findings, speech 19, one major among them, two tests of
+  the palette that could not fail), mended by a fixer and found ready by a fresh reader after one
+  round. The lead read the row focus's file and the Windows sender's files and ruled on what the
+  final checks left: a stale row element that a client kept acts on nothing (rows); the `Ready` that
+  follows an announced "Waiting for auto-fetch…" is announced (D483); nothing is held while no
+  client listens (D484). Those were built by two more agents, each with a fact that fails without
+  it. speech is merged as `36af018` (fifteen commits), rows as `bcea692` (fourteen), both `--no-ff`,
+  with no conflict. On the merged code the lead ran 21 classes, each alone, 404 tests: one fact
+  failed, `StatusBarSpeechTests` 5, which speech had written against the graph itself holding the
+  focus where it now rests on the row's cursor; rewritten through the contract's helper, nothing
+  loosened (`22fd23d`, with D483, D484, ruling 120 and the guide's page on screen readers), and the
+  class passed twice. The log is outside the repository
+  (`…/gate/narrator/merge-rows-speech-classes.log`). The worktrees `C:/vc-wt/p8a-rows` and
+  `C:/vc-wt/p8a-speech` and their branches are removed.
+- *Under way: CI's run of the merges' push, and the lagged list* (the lead's). The push starts CI's
+  six jobs, where `SpeechProviderTests` meets macOS and Linux for the first time (design 15.7.2,
+  item 16) and rows' classes run off Windows, and the guide's workflow, since the page on screen
+  readers changed. The lagged list (design 0.4, with 15.6's four classes on its App.Tests line) runs
+  once for both merges (ruling 119), through `scripts/heavy-run.sh`, one command at a time, with no
+  builder at work. Then `proof` is built (design 15.4, 15.5.5) in `C:/vc-wt/p8a-proof` on
+  `wip/p8a-proof`: the cold listener in every real-window pass with its nine facts, launch 13, the
+  real window's "the focus is in the graph", part U's U4. If the session ends first: the phase
+  branch holds everything up to here, and "Then, in order" says what follows.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
-  done: the contract commit (`7db9a00`). (4) Under way (the bullet above): `rows` (the row's
-  keyboard focus; `wip/p8a-rows` in `C:/vc-wt/p8a-rows`) and `speech` (the announcements and the
-  Windows backend; `wip/p8a-speech` in `C:/vc-wt/p8a-speech`), built side by side, since they share
-  no file: each writes its tests first, failing on the contract commit, then a builder, readers, a
-  fixer and a final check; the lead reads and merges each with `--no-ff` after its classes and 0.4's
-  lagged list with 15.6's additions, changes the guide's page at each merge (ruling 118, N-9),
-  pushes and reads CI. (5) `proof` (`wip/p8a-proof` in `C:/vc-wt/p8a-proof`) after both merges: the
-  cold listener in every pass with its nine facts, launch 13, the real window's "the focus is in the
-  graph", part U's U4. Then the lead's runs on the merged build, the owner told just before each:
-  `Phase8aColdListener` whole (all nine facts must hold; its run.txt kept beside the base run's),
-  `--filter-class "*Phase8aRealWindowPass"`, `"*Phase5RealWindowPass"` and
-  `"*Phase6RealWindowPass"`. No agent runs the real-window project or starts the app. The merges
-  untick steps 22 to 26 for what the fix changes in the docs they wrote, and the prototypes'
-  worktrees and branches are removed. (6) The gate again on the fix's commit, alone on the laptop
-  (ruling 115): the whole default run, a rest, the second run of `Phase8aColdListener` and launch 13
-  on their own (D477), the real-window pass (the owner told), the list of pictures (none may change
-  beyond ruling 116's kinds), the live command (the owner told; it needs GitHub's new token), every
-  changed picture inspected, the guide's site, CI's run read and recorded. (7) The report,
-  architecture.md, plan.md (the limits ruling 118 accepts among its risks), the handoff, CLAUDE.md's
-  Commands and "What to know" (the cold listener, `VISUALCOMMIT_SPEECH`, the pass's count and time),
-  both start files (`set "VISUALCOMMIT_SPEECH="`) and the owner's page
-  (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new route. (8) The owner
-  makes the three checks by hand, the walk-through with Narrator's speech recap pasted after steps
-  8, 15 and 21a; their results go into the rows marked `[LEAD: the owner's results]`, the other
-  `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21 is ticked, and step
-  27 sets "Awaiting acceptance" with the new Gate commit.
+  done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
+  said of them: `rows` (the row's keyboard focus; `wip/p8a-rows` in `C:/vc-wt/p8a-rows`) and
+  `speech` (the announcements and the Windows backend; `wip/p8a-speech` in `C:/vc-wt/p8a-speech`),
+  built side by side, since they share no file: each writes its tests first, failing on the contract
+  commit, then a builder, readers, a fixer and a final check; the lead reads and merges each with
+  `--no-ff` after its classes and 0.4's lagged list with 15.6's additions, changes the guide's page
+  at each merge (ruling 118, N-9), pushes and reads CI. (5) `proof` (`wip/p8a-proof` in
+  `C:/vc-wt/p8a-proof`) after both merges: the cold listener in every pass with its nine facts,
+  launch 13, the real window's "the focus is in the graph", part U's U4. Then the lead's runs on the
+  merged build, the owner told just before each: `Phase8aColdListener` whole (all nine facts must
+  hold; its run.txt kept beside the base run's), `--filter-class "*Phase8aRealWindowPass"`,
+  `"*Phase5RealWindowPass"` and `"*Phase6RealWindowPass"`. No agent runs the real-window project or
+  starts the app. The merges untick steps 22 to 26 for what the fix changes in the docs they wrote,
+  and the prototypes' worktrees and branches are removed. (6) The gate again on the fix's commit,
+  alone on the laptop (ruling 115): the whole default run, a rest, the second run of
+  `Phase8aColdListener` and launch 13 on their own (D477), the real-window pass (the owner told),
+  the list of pictures (none may change beyond ruling 116's kinds), the live command (the owner
+  told; it needs GitHub's new token), every changed picture inspected, the guide's site, CI's run
+  read and recorded. (7) The report, architecture.md, plan.md (the limits ruling 118 accepts among
+  its risks), the handoff, CLAUDE.md's Commands and "What to know" (the cold listener,
+  `VISUALCOMMIT_SPEECH`, the pass's count and time), both start files (`set "VISUALCOMMIT_SPEECH="`)
+  and the owner's page (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new
+  route. (8) The owner makes the three checks by hand, the walk-through with Narrator's speech recap
+  pasted after steps 8, 15 and 21a; their results go into the rows marked `[LEAD: the owner's
+  results]`, the other `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21
+  is ticked, and step 27 sets "Awaiting acceptance" with the new Gate commit.
 - *What the new round needs from the owner* ("Waiting on the owner", first bullet): GitHub's live
   token expired on 2026-11-29, before the new round can run, so the live command of the new counted
   round needs it made again (Azure DevOps' and GitLab's serve until 2026-12-04, and a round after
