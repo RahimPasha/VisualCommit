@@ -511,6 +511,28 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46487247403](https://github.com/RahimPasha/VisualCommit/actions/runs/46487247403), for `39dd36a`
+  (rows merged at `bcea692`, speech at `36af018`, the seam's fact and the records at `22fd23d`):
+  **failure in four of the six jobs, by one test**,
+  `SpeechProviderTests.Its_answers_are_the_same_from_a_thread_without_a_dispatcher`; every other
+  test passed in every job. `windows-latest`: 9,090 tests, 1 failed, 9,082 passed, 7 skipped, Test
+  step 41 min 56 s of 70. `macos-latest`: 9,087 tests, 1 failed, 9,083 passed, 3 skipped, Test step
+  40 min 46 s. The floor's job (git 2.34.1) and the container with Ubuntu's packages: 9,087 tests, 1
+  failed, 9,079 passed, 7 skipped, Test steps 7 min 13 s and 8 min 7 s. **Success** in
+  `ubuntu-latest` (9,087 tests, 9,083 passed, 4 skipped, Test step 8 min 41 s) and in the container
+  with Microsoft's installer (9,087 tests, 9,080 passed, 7 skipped, Test step 8 min 22 s). The fact
+  asked a thread-pool task to call the provider and asserted that the task ran on another thread
+  than the fact's own; a fact's own thread is the pool's, and once it waits the pool may run the
+  task on that very thread, which four jobs met ("Expected: Not 297, Actual: 297"). It is the test's
+  fault, on Windows as elsewhere, and no platform's: the provider's five other facts passed in every
+  job, so the generated COM object, its vtable and the BSTR helpers work on macOS and Linux and no
+  fact is conditioned on Windows (design 15.7.2, item 16). The fact now calls the provider from a
+  thread of its own, started and joined, and passed six times in a row on the laptop; the next entry
+  is its push's run. 131 tests more than the contract's run in every job: rows' and speech's. **The
+  guide's workflow** on the same push, whose page on screen readers changed,
+  [46487247509](https://github.com/RahimPasha/VisualCommit/actions/runs/46487247509): **success**;
+  its site is read with the Gate commit's. The failed jobs' logs are in
+  `D:/Projects/Personal/phase8-work/gate/narrator/ci-46487247403/`.
 - [46419800504](https://github.com/RahimPasha/VisualCommit/actions/runs/46419800504), for `20c9b1e`
   (the narrator package's contract, merged at `7db9a00`: the announcement seam, the row cursor's
   class and the tests' helpers, with no change of behaviour): **success in all six jobs**, at its
@@ -1295,15 +1317,26 @@ is "In progress" again since 2026-11-29.
   class passed twice. The log is outside the repository
   (`…/gate/narrator/merge-rows-speech-classes.log`). The worktrees `C:/vc-wt/p8a-rows` and
   `C:/vc-wt/p8a-speech` and their branches are removed.
-- *Under way: CI's run of the merges' push, and the lagged list* (the lead's). The push starts CI's
-  six jobs, where `SpeechProviderTests` meets macOS and Linux for the first time (design 15.7.2,
-  item 16) and rows' classes run off Windows, and the guide's workflow, since the page on screen
-  readers changed. The lagged list (design 0.4, with 15.6's four classes on its App.Tests line) runs
-  once for both merges (ruling 119), through `scripts/heavy-run.sh`, one command at a time, with no
-  builder at work. Then `proof` is built (design 15.4, 15.5.5) in `C:/vc-wt/p8a-proof` on
-  `wip/p8a-proof`: the cold listener in every real-window pass with its nine facts, launch 13, the
-  real window's "the focus is in the graph", part U's U4. If the session ends first: the phase
-  branch holds everything up to here, and "Then, in order" says what follows.
+- *The lagged list passed, and CI found one flaky fact* (2026-11-30). The lagged list (design 0.4,
+  with 15.6's four classes on its App.Tests line) ran once for both merges (ruling 119), through
+  `scripts/heavy-run.sh` with `VISUALCOMMIT_WATCHER_LAG_MS=1500`, 11:42 to 12:29, on `39dd36a`:
+  phase 2's checks 25 tests, the App.Tests classes 253, phase 6's methods 21, phase 7a's
+  walk-through 206, phase 7b's 178, the Hosting.Tests classes 126 and phase 8a's project 356,
+  **1,165 tests, none failed** (its log outside the repository,
+  `…/gate/narrator/lagged-rows-speech.log`). CI's run of the push, 46487247403, failed in four jobs
+  by one test of speech's, which asserted that a thread-pool task runs on another thread than its
+  own; the fact is rewritten to call from a thread of its own (the CI section). Nothing of the app
+  changed.
+- *Under way: `proof`* (design 15.4, 15.5.5), in `C:/vc-wt/p8a-proof` on `wip/p8a-proof`: the cold
+  listener in every real-window pass with its nine facts and its one-channel rule, launch 13
+  rewritten, the real window's "the focus is in the graph", part U's U4. Its agents build the
+  real-window project and never run it. The lead then runs, each announced to the owner in the chat
+  just before it starts: the three classes of that project that open no window
+  (`ColdListenerRuleTests`, `Phase8aOrderTests`, `WaitForRuleTests`), `Phase8aColdListener` whole,
+  and phase 8a's, phase 5's and phase 6's real-window parts. Beside it, a docs pass with no build
+  brings `docs/architecture.md`, `docs/plan.md`, the handoff and CLAUDE.md up to what rows and
+  speech built (`C:/vc-wt/p8a-narrator-docs` on `wip/p8a-narrator-docs`; the lead merges it). CI's
+  run of the flaky fact's push is read and recorded when it ends.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
