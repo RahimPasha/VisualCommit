@@ -511,6 +511,18 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46496206533](https://github.com/RahimPasha/VisualCommit/actions/runs/46496206533), for `fd01896`
+  (the flaky fact's rewrite, `ef2492a`, on rows' and speech's merges): **success in all six jobs**,
+  at its first attempt. `windows-latest`: 9,090 tests, 9,083 passed, 7 skipped, Test step 44 min 16
+  s of 70. `macos-latest`: 9,087 tests, 9,084 passed, 3 skipped, Test step 45 min 38 s.
+  `ubuntu-latest`: 9,087 tests, 9,083 passed, 4 skipped, Test step 5 min 57 s. The floor's job (git
+  2.34.1): 9,087 tests, 9,080 passed, 7 skipped, Test step 8 min 34 s; the two containers 9,087
+  tests with 7 skipped each, Test steps 6 min 12 s with Microsoft's installer and 6 min 26 s with
+  Ubuntu's packages; the keychain steps passed. So rows' and speech's classes pass on every platform
+  (design 15.5.3's and 15.5.4's "Done when"), `SpeechProviderTests`' six facts among them off
+  Windows, none conditioned (15.7.2, item 16). The Windows and macOS Test steps stay under the 56
+  minutes at which a limit is raised (D377). The push changed nothing the guide's workflow watches
+  beyond the run before it.
 - [46487247403](https://github.com/RahimPasha/VisualCommit/actions/runs/46487247403), for `39dd36a`
   (rows merged at `bcea692`, speech at `36af018`, the seam's fact and the records at `22fd23d`):
   **failure in four of the six jobs, by one test**,
@@ -1335,8 +1347,13 @@ is "In progress" again since 2026-11-29.
   (`ColdListenerRuleTests`, `Phase8aOrderTests`, `WaitForRuleTests`), `Phase8aColdListener` whole,
   and phase 8a's, phase 5's and phase 6's real-window parts. Beside it, a docs pass with no build
   brings `docs/architecture.md`, `docs/plan.md`, the handoff and CLAUDE.md up to what rows and
-  speech built (`C:/vc-wt/p8a-narrator-docs` on `wip/p8a-narrator-docs`; the lead merges it). CI's
-  run of the flaky fact's push is read and recorded when it ends.
+  speech built (built in `C:/vc-wt/p8a-narrator-docs`, each statement checked against the code by a
+  second reader, merged as `44d39c3`; the places that wait for proof, the gate and the owner's
+  second listen say so, and the handoff and plan.md hold more `[LEAD: …]` marks than before, each
+  naming what goes there). CI's run of the flaky fact's push, 46496206533, is green in all six jobs
+  (the CI section). The two prototypes' branches, `wip/p8a-spike-focus` and
+  `wip/p8a-spike-announce`, stay local with their measurements (D396; the handoff's Known issues);
+  their worktrees are removed after proof, which reads them.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
