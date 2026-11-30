@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 using VisualCommit.App.Accessibility;
@@ -94,25 +95,44 @@ public sealed class SpeechProviderTests
         AssertNoHost(provider);
     }
 
-    /// <summary>Fact 5 (15.3.6; 15.3.4, "Threading and re-entrancy"): facts 2 to 4 again, the calls made from a thread-pool thread, as UI Automation calls a provider from its own threads.</summary>
+    /// <summary>
+    /// Fact 5 (15.3.6; 15.3.4, "Threading and re-entrancy"): facts 2 to 4 again, the calls made from
+    /// another thread than the one that made the provider, as UI Automation calls a provider from its
+    /// own threads. The other thread is one of the fact's own, started and joined here: a thread-pool
+    /// task may run on the very thread that asked for it once that thread is free (a fact's own thread
+    /// is the pool's), which CI's run 46487247403 met in four of its six jobs.
+    /// </summary>
     [Fact]
-    public async Task Its_answers_are_the_same_from_a_thread_without_a_dispatcher()
+    public void Its_answers_are_the_same_from_a_thread_without_a_dispatcher()
     {
         // Made on the test's thread, called from another, as UI Automation calls a provider the UI
-        // thread made.
+        // thread made. The test's thread waits in Join, so the two are never the same thread.
         using var provider = ProviderObject.Make(new SpeechProvider(0));
         var testThread = Environment.CurrentManagedThreadId;
-
-        await Task.Run(
-            () =>
+        var otherThread = testThread;
+        ExceptionDispatchInfo? failure = null;
+        var other = new Thread(() =>
+        {
+            try
             {
-                Assert.True(Thread.CurrentThread.IsThreadPoolThread);
-                Assert.NotEqual(testThread, Environment.CurrentManagedThreadId);
+                otherThread = Environment.CurrentManagedThreadId;
                 AssertServerSideWithNoPattern(provider);
                 AssertProperties(provider);
                 AssertNoHost(provider);
-            },
-            TestContext.Current.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "SpeechProviderTests: a caller's thread",
+        };
+        other.Start();
+        Assert.True(other.Join(TimeSpan.FromSeconds(30)), "The other thread did not end within 30 s.");
+        failure?.Throw();
+        Assert.NotEqual(testThread, otherThread);
     }
 
     /// <summary>Fact 6 (15.3.6; 15.1.3), a guard: <see cref="SpeechProcessing"/>'s values are UI Automation's <c>NotificationProcessing</c>, so that the raiser's cast is the mapping.</summary>
