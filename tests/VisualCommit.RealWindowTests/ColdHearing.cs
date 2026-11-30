@@ -3,8 +3,9 @@
 // make such a listen warm; the one-channel rule a step meets on Windows with the app's backend (a row moved with the
 // focus in the graph by one focus event onto the row's list item, a text that takes no focus by one notification from
 // the app's speech window, no live region's event anywhere) and its mode without the backend (ColdRoute.LiveRegions,
-// the fallback fact's); the turns rule of the row's two cursors; keys pressed in one input; the log rule; the Windows the
-// notifications need; the class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a
+// the fallback fact's); what is judged after a fact's last step; Windows' Open dialog's own events left out of Choose's
+// step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the Windows the notifications
+// need; the class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a
 // commit's words are built from; the report's words of the two rows part U does not name; and the words of run.txt and
 // of a fact's verdict. Pure: no window, no app, no UI Automation call, no clock; ColdListenerRuleTests holds every rule
 // with made-up events.
@@ -163,6 +164,13 @@ public enum ColdVerdictKind
 public sealed record ColdMove(int Step, string Key, int? Row);
 
 /// <summary>
+/// A step's events split by <see cref="ColdHearing.SplitTheDialog"/>: those kept and judged, in their order; those left out
+/// as Windows' Open dialog's, told by a runtime id that was read and is neither the app's window's nor below it; and those
+/// left out whose runtime id could not be read, which run.txt counts apart.
+/// </summary>
+public sealed record DialogSplit(IReadOnlyList<ColdEvent> Kept, IReadOnlyList<ColdEvent> ByRuntimeId, IReadOnlyList<ColdEvent> RuntimeIdNotRead);
+
+/// <summary>
 /// What one step must give (design 15.4.2), for <see cref="ColdHearing.OneChannelProblems"/>: the words, the one kind that
 /// carries them, for (N) its activity and processing (design 15.1.4), for (F) whether the row is selected (false for the
 /// graph's entry row, D481), and for (L), in <see cref="ColdRoute.LiveRegions"/> alone, its sender's automation id.
@@ -174,8 +182,8 @@ public sealed record ColdExpectation(string? Words, ColdHeard Kind, string? Acti
 /// <summary>
 /// The cold listener's rules (docs/test-reports/phase-8a.md, "The real window (part U)" and "The Narrator walk-through by
 /// hand (part U)"; docs/phase-8a-design.md 15.4.2 to 15.4.4; D477): what counts as heard, the words compared, the warm
-/// clients that void a cold listen, the one-channel rule and its mode without the backend, the turns rule, keys in one
-/// input, the log rule, the Windows needed, the facts' order, the walk, the labels of a commit's words and the texts of
+/// clients that void a cold listen, the one-channel rule and its mode without the backend, what is judged after a fact's
+/// last step, the Open dialog's own events in Choose, the turns rule, keys in one input, the log rule, the Windows needed, the facts' order, the walk, the labels of a commit's words and the texts of
 /// run.txt and of the verdict.
 /// </summary>
 public static partial class ColdHearing
@@ -488,6 +496,76 @@ public static partial class ColdHearing
     }
 
     /// <summary>
+    /// What a fact judges among the events that came after its last step (<c>Phase8aColdListener</c>'s end; nothing follows
+    /// that step, so nothing else judges them), in their order: each focus event from the app onto <c>GraphSelectedRow</c>
+    /// (<see cref="IsFocusOnto"/>: by its id, whatever its words or its control type as read), each notification from the
+    /// app with a display string, and on <see cref="ColdRoute.Backend"/> each live region's event from the app. Nothing else:
+    /// another program's events and those whose process could not be read, the app's focus events onto other elements, the
+    /// record-only events, and without the backend a live region's event, which other polite live regions of the app may
+    /// raise there (run.txt notes it, not judged).
+    /// </summary>
+    public static IReadOnlyList<ColdEvent> HeardAfterTheLastStep(IReadOnlyList<ColdEvent> events, ColdRoute route)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        return [.. events.Where(heard => heard.FromApp
+            && ((heard.Kind == ColdEventKind.LiveRegion && route == ColdRoute.Backend)
+                || (heard.Kind == ColdEventKind.Notification && !string.IsNullOrEmpty(heard.DisplayString))
+                || IsFocusOnto(heard, U.SelectedRowId)))];
+    }
+
+    /// <summary>
+    /// The start of the runtime ids of the app's main window and of every element below it: UI Automation's 42, then the
+    /// window's handle in decimal (as run.txt of 2026-11-29 read: <c>GraphSelectedRow</c> 42.4329208.… under the handle
+    /// 0x420EF8). What <see cref="SplitTheDialog"/> tells the app's window by.
+    /// </summary>
+    public static string WindowRuntimeId(long handle) => string.Create(CultureInfo.InvariantCulture, $"42.{handle}");
+
+    /// <summary>
+    /// Cold_first_run's Choose (design 15.4.4 fact 7): Windows' Open dialog runs in the app's process, so its own live
+    /// regions' events and notifications come from the app's process too. Of <paramref name="events"/>, a live region's event
+    /// or a notification from the app that came from <paramref name="from"/> (the Enter) to <paramref name="to"/> (the dialog
+    /// call's return), both included, whose sender is not the speech window (<c>VisualCommitSpeech</c>, by its automation id)
+    /// and whose runtime id is neither <paramref name="windowRuntimeId"/> (<see cref="WindowRuntimeId"/>) nor starts with it
+    /// and a dot, is left out as the dialog's: in <see cref="DialogSplit.ByRuntimeId"/> when its runtime id was read, in
+    /// <see cref="DialogSplit.RuntimeIdNotRead"/> when it could not be (null, empty, <see cref="RealApp.NotReadable"/>, or
+    /// <c>null</c>, no value). The lead's ruling keeps the second left out: Avalonia's own nodes answer their runtime id from
+    /// any thread, so an unreadable one in that span is far more likely an element of the dialog that has gone. Every other
+    /// event is kept: a focus event, anything outside the span, anything of another process or of one that could not be read.
+    /// </summary>
+    public static DialogSplit SplitTheDialog(IReadOnlyList<ColdEvent> events, TimeSpan from, TimeSpan to, string windowRuntimeId)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        ArgumentException.ThrowIfNullOrEmpty(windowRuntimeId);
+        List<ColdEvent> kept = [];
+        List<ColdEvent> byRuntimeId = [];
+        List<ColdEvent> notRead = [];
+        foreach (var heard in events)
+        {
+            var maybeTheDialogs = heard.FromApp && heard.At >= from && heard.At <= to
+                && heard.Kind is ColdEventKind.LiveRegion or ColdEventKind.Notification
+                && heard.AutomationId != U.SpeechSenderId;
+            if (!maybeTheDialogs)
+            {
+                kept.Add(heard);
+            }
+            else if (heard.RuntimeId is not { Length: > 0 } runtime || runtime is RealApp.NotReadable or "null")
+            {
+                notRead.Add(heard);
+            }
+            else if (runtime == windowRuntimeId || runtime.StartsWith(windowRuntimeId + ".", StringComparison.Ordinal))
+            {
+                kept.Add(heard);
+            }
+            else
+            {
+                byRuntimeId.Add(heard);
+            }
+        }
+
+        return new DialogSplit(kept, byRuntimeId, notRead);
+    }
+
+    /// <summary>
     /// The events of <paramref name="events"/> that carry <paramref name="expected"/>'s channel with its words (rule 1 of
     /// <see cref="OneChannelProblems"/>, before its properties are judged): for a fact that reads the one (F)'s runtime id or
     /// help text, or the one (N)'s time. Empty when the expectation has no words.
@@ -566,7 +644,11 @@ public static partial class ColdHearing
     /// reader told of it then would hear it selected with its own row's words. So the earlier (F)s' IsSelected is not judged
     /// (the last one's cursor stays active, so its reads are final), and an earlier (F)'s words only where its name was read
     /// before the next (F) came; an earlier (F) whose name was read later is judged by its count, its turn and its live
-    /// setting alone, and run.txt says so (<c>Phase8aColdListener</c>).
+    /// setting alone, and run.txt says so (<c>Phase8aColdListener</c>). The last (F)'s words and IsSelected are read after
+    /// the burst from the cursor that stays active, which answers the row the selection rests on whenever it is read: so a
+    /// five-key burst whose last key raised no focus event of its own (the last (F) an earlier key's) is not told apart by
+    /// them, and its count is not judged. Only values taken at the raise (a cache request, the lead's decision after the
+    /// first run) would tell it. With two keys the exact count of two does.
     /// </remarks>
     public static IReadOnlyList<string> KeysInOneInputProblems(string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<string> rowsInOrder, bool everyRow)
     {
@@ -640,11 +722,18 @@ public static partial class ColdHearing
     /// For each of <paramref name="focuses"/> (the (F)s of keys in one input, in their order), whether its words can be told
     /// (<see cref="KeysInOneInputProblems"/>): true for the last, whose cursor stays the active one; for an earlier one, true
     /// when the listener had read its name (<see cref="ColdEvent.NameReadAt"/>, or <see cref="ColdEvent.ReadAt"/> where that
-    /// was not recorded) before the next (F) came. Such a name is its own row's: the cursor was still the active one (the
-    /// next key's selection posts the row's update in the same call, <c>CommitGraphControl.OnPropertyChanged</c>, so a read
-    /// falls between the two only if it was queued in that instant), or it had given the focus to the other cursor and
-    /// answers the words it was keyed with, its own. A name read after the next (F) came may be a later row's: the cursor is
-    /// the active one again after a third key (inferred from <c>GraphRowCursor</c>'s peer).
+    /// was not recorded) before the next (F) came. Such a name is mostly its own row's: the cursor was still the active one
+    /// and the selection had not moved on, or it had given the focus to the other cursor and answers the words it was keyed
+    /// with, its own. Not always, and the window is not an instant: the bridge runs each read the listener makes as a post to
+    /// the UI thread at Default (<c>InvokeSync</c>'s <c>InvokeAsync</c>, Avalonia 12.1.6's <c>AutomationNode</c>, read), and
+    /// the row's update that raises the next (F) is a Default post too (<c>CommitGraphControl.ScheduleRowUpdate</c>, read).
+    /// So a name read posted at any moment while the UI thread handles the next key's input, up to that key's selection
+    /// change (<c>OnKeyDown</c>'s <c>SelectDisplayRow</c>), runs after the selection has changed and before the update: the
+    /// still-active cursor answers the next row's words (<c>GraphRowCursor</c>'s peer), the name was still read before the
+    /// next (F) came, and its words are judged, wrongly, as out of the rows' order. Inferred rare: the reader is usually still
+    /// reading the structure events raised before that focus event (focus-run.txt shows 1 to 3 per move). Only values taken
+    /// at the raise (a cache request, the lead's decision) would close it. A name read after the next (F) came may be a later
+    /// row's: the cursor is the active one again after a third key (inferred from <c>GraphRowCursor</c>'s peer).
     /// </summary>
     public static IReadOnlyList<bool> NameReadBeforeTheNext(IReadOnlyList<ColdEvent> focuses)
     {

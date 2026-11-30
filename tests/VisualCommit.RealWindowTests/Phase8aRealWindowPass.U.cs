@@ -295,10 +295,12 @@ public partial class Phase8aRealWindowPass
     /// step before, so that no event falls between two steps), at most <c>U.EventWait</c> from <paramref name="limitFrom"/>
     /// (the key's time, <paramref name="key"/>, when not given), then listens on for <see cref="RowQuiet"/>, or until
     /// <paramref name="listenUntil"/> when that is later (a step no other step follows, so that its whole <c>U.EventWait</c>
-    /// is listened to); the step's events are those from <paramref name="from"/> to then. Notes in run.txt when the awaited
-    /// event was read, every event in <see cref="ColdHearing.Describe"/>'s words (its time after the key, <c>[COUNTED]</c>
-    /// when it speaks the words), their counts, and what came before the step's end and the reader could not read yet. Fails
-    /// the method when the app exits meanwhile.
+    /// is listened to); the step's events are those from <paramref name="from"/> to then. Notes in run.txt when launch 13's
+    /// look first saw the awaited event (each event's own times are on its line), every event in
+    /// <see cref="ColdHearing.Describe"/>'s words (its time after the key, <c>[COUNTED]</c> when it speaks the words), their
+    /// counts, and what came before the step's end and the reader could not read within its catch-up
+    /// (<see cref="RealApp.ColdListener.CatchUpBefore"/>), which fails the step (<see cref="RowFocusProblems"/>,
+    /// <see cref="FocusBackProblems"/>). Fails the method when the app exits meanwhile.
     /// </summary>
     private RowHeard Heard(RealApp app, RealApp.ColdListener ears, string label, TimeSpan from, TimeSpan key, string words, TimeSpan? limitFrom = null, TimeSpan? listenUntil = null)
     {
@@ -340,12 +342,15 @@ public partial class Phase8aRealWindowPass
         }
 
         // Only what came before the step's end and is not read yet is missing from it; what comes later is the next step's.
+        // The reader caught up to the end first, and the count after the taking kept only when larger, so that an event read
+        // between the taking and the count is in one of the two (RealApp.ColdListener.CatchUpBefore).
         var end = ears.Now;
+        var caughtUp = ears.CatchUpBefore(end);
         List<ColdEvent> events = [.. ears.Since(from).Where(heard => heard.At < end)];
-        var unread = ears.UnreadBefore(end);
+        var unread = Math.Max(caughtUp, ears.UnreadBefore(end));
         Note(readAfter is { } after
-            ? string.Create(CultureInfo.InvariantCulture, $"{label}: a focus event onto {U.SelectedRowId} with \"{words}\" read {after.TotalMilliseconds:0} ms after the key; {events.Count} event(s) in the step")
-            : string.Create(CultureInfo.InvariantCulture, $"{label}: no focus event onto {U.SelectedRowId} with \"{words}\" read within {U.EventWait.TotalSeconds:0} s; {events.Count} event(s) in the step"));
+            ? string.Create(CultureInfo.InvariantCulture, $"{label}: a focus event onto {U.SelectedRowId} with \"{words}\" seen by launch 13 {after.TotalMilliseconds:0} ms after the key (the event's own times are on its line); {events.Count} event(s) in the step")
+            : string.Create(CultureInfo.InvariantCulture, $"{label}: no focus event onto {U.SelectedRowId} with \"{words}\" seen by launch 13 within {U.EventWait.TotalSeconds:0} s; {events.Count} event(s) in the step"));
         foreach (var heard in events)
         {
             Note($"{label}: {ColdHearing.Describe(heard, key, ColdHearing.Counts(heard, words))}");
@@ -354,7 +359,7 @@ public partial class Phase8aRealWindowPass
         NoteCounts(label, events);
         if (unread > 0)
         {
-            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: {unread} event(s) arrived that the listener's reader had not read when the step ended (a sender that does not answer); they are not judged here"));
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: {unread} event(s) that came before the step's end were not read when the step ended, after the listener's catch-up of a second (a sender that does not answer, or the reader's backlog; see the event lines' read-at times); the step fails"));
         }
 
         return new RowHeard(events, key, end, unread);
@@ -414,17 +419,18 @@ public partial class Phase8aRealWindowPass
 
         if (heard.Unread > 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) arrived that the listener's reader had not read when the step ended, so the step's events cannot be vouched for."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) came before the step's end that the listener's reader had not read within its catch-up when the step ended (a sender that does not answer, or the reader's backlog), so the step's events cannot be vouched for."));
         }
 
         return (problems, focus);
     }
 
     /// <summary>
-    /// The focus given back after the resolver's close (the walk-through's step 19; design 15.4.6): exactly one focus event
-    /// from the app onto <c>GraphSelectedRow</c>, with <paramref name="words"/>, at most <c>U.EventWait</c> after the
-    /// resolver was seen closed (<paramref name="closed"/>), and none onto <c>GraphRows</c>: the focus given back to the
-    /// graph area lands on the row (A4).
+    /// The focus given back after the resolver's close (the walk-through's step 19; design 15.4.6), beside the one-channel
+    /// rule over the same events (<see cref="ColdHearing.OneChannelProblems"/>, which judges that exactly one focus event from
+    /// the app onto <c>GraphSelectedRow</c> carries <paramref name="words"/> and none other comes onto it): that one at most
+    /// <c>U.EventWait</c> after the resolver was seen closed (<paramref name="closed"/>), and none onto <c>GraphRows</c>: the
+    /// focus given back to the graph area lands on the row (A4).
     /// </summary>
     private static List<string> FocusBackProblems(string label, RowHeard heard, TimeSpan closed, string words)
     {
@@ -432,11 +438,9 @@ public partial class Phase8aRealWindowPass
         var fromApp = heard.Events.Where(item => item.Kind == ColdEventKind.Focus && item.FromApp).ToList();
         var ontoRow = fromApp.Where(item => item.AutomationId == U.SelectedRowId).ToList();
         var ontoList = fromApp.Where(item => item.AutomationId == U.GraphRowsId).ToList();
-        if (ontoRow is not [var row] || !ColdHearing.WordsEqual(row.Name, words))
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: expected exactly one focus event from the app onto {U.SelectedRowId} with \"{words}\" within {U.EventWait.TotalSeconds:0} s of the resolver's close; {ontoRow.Count} came onto it: {Briefs(ontoRow)}. The app's focus events since the click on its close button: {Briefs(fromApp)}."));
-        }
-        else if (row.At - closed > U.EventWait)
+
+        // A missing or a second focus event onto the row is the one-channel rule's (its rules 1 and 3), called after this.
+        if (ontoRow is [var row] && ColdHearing.WordsEqual(row.Name, words) && row.At - closed > U.EventWait)
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the focus event onto {U.SelectedRowId} \"{row.Name}\" came {(row.At - closed).TotalMilliseconds:0} ms after the resolver was seen closed, later than {U.EventWait.TotalSeconds:0} s."));
         }
@@ -448,7 +452,7 @@ public partial class Phase8aRealWindowPass
 
         if (heard.Unread > 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) arrived that the listener's reader had not read when the step ended, so the step's events cannot be vouched for."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) came before the step's end that the listener's reader had not read within its catch-up when the step ended (a sender that does not answer, or the reader's backlog), so the step's events cannot be vouched for."));
         }
 
         return problems;

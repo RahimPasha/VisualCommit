@@ -10,8 +10,8 @@ namespace VisualCommit.RealWindowTests;
 /// The cold listener's rules (<see cref="ColdHearing"/>; Phase8aColdListener; D477; docs/phase-8a-design.md 15.4.2, 15.4.9),
 /// with made-up events and no app and no window: what counts as heard ((F), (N), (L)) and what never does, the words
 /// compared, the warm clients that void a cold listen, the one-channel rule on each kind with what it accepts and each
-/// thing it rejects, its mode without the backend (<see cref="ColdRoute.LiveRegions"/>), the turns rule, keys pressed in
-/// one input, the log rule, the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
+/// thing it rejects, its mode without the backend (<see cref="ColdRoute.LiveRegions"/>), what is judged after a fact's last
+/// step, Windows' Open dialog's own events left out of Choose's step, the turns rule, keys pressed in one input, the log rule, the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
 /// the walk of part U's steps 3 to 8, the report's words of the two rows part U does not name, the labels a commit's words
 /// are built from, the property ids read raw, an event in run.txt's words (a sender of another process, or of a process
 /// that could not be read, and a focus sender's help text among them), the verdict's words and the facts' order. As
@@ -518,6 +518,88 @@ public class ColdListenerRuleTests
 
         // Another program's, or one with no words, is not the app's text.
         Assert.Empty(ColdHearing.UnexpectedNotificationProblems("step 4, Down", [Said("Elsewhere", 1100) with { FromApp = false, ProcessId = 804 }, Said(string.Empty, 1200)], [], RowsWords));
+    }
+
+    // ---- After a fact's last step (Phase8aColdListener's end) ----
+
+    [Fact]
+    public void After_the_last_step_a_row_focus_a_notification_and_with_the_backend_a_live_region_from_the_app_are_judged()
+    {
+        var row = Onto(U.MainWork.Name, 1040);
+        var oddRow = Onto(U.Stash.Name, 1060) with { ControlType = "Custom" };
+        var said = Said("Ready", 1100, U.Activities.OperationStatus);
+        var live = Live(U.FetchRunning, 1200, U.OperationStatusId);
+        ColdEvent[] after =
+        [
+            Structure(1000),
+            row,
+            FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1050),
+            oddRow,
+            said,
+            Said(string.Empty, 1150),
+            Said("Elsewhere", 1160) with { FromApp = false, ProcessId = 804 },
+            Onto(U.AlphaOne.Name, 1170) with { FromApp = false, ProcessId = null },
+            live,
+        ];
+
+        // With the backend: a focus event onto the row by its id (whatever its type as read), a notification with words, any
+        // live region's event of the app's; not the record-only event, a focus elsewhere, a notification with no words,
+        // another program's, or one whose process could not be read.
+        Assert.Equal([row, oddRow, said, live], ColdHearing.HeardAfterTheLastStep(after, ColdRoute.Backend));
+
+        // Without the backend a live region's event there is noted, not judged: other polite live regions of the app may speak.
+        Assert.Equal([row, oddRow, said], ColdHearing.HeardAfterTheLastStep(after, ColdRoute.LiveRegions));
+        Assert.Empty(ColdHearing.HeardAfterTheLastStep([Structure(1000), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1050)], ColdRoute.Backend));
+    }
+
+    // ---- Windows' Open dialog in Cold_first_run's Choose ----
+
+    [Fact]
+    public void Windows_Open_dialogs_own_events_while_it_is_open_are_left_out_and_those_whose_runtime_id_was_not_read_counted_apart()
+    {
+        // The app's window by its handle in decimal after 42, as run.txt read it: GraphSelectedRow 42.4329208.… under 0x420EF8.
+        var window = ColdHearing.WindowRuntimeId(0x420EF8);
+        Assert.Equal("42.4329208", window);
+        const string dialog = "42.1311762.4";
+
+        var beforeTheSpan = Live("Open", 999, "DialogStatus") with { RuntimeId = dialog + ".7" };
+        var atTheEnter = Live("Look in", 1000, "DialogStatus") with { RuntimeId = dialog + ".8" };
+        var mainWindows = Live(U.FetchRunning, 1100, U.OperationStatusId) with { RuntimeId = window + ".4.111" };
+        var windowItself = Said("Ready", 1150, U.Activities.OperationStatus) with { AutomationId = "MainWindow", RuntimeId = window };
+        var speech = Said("Checking…", 1200, U.Activities.GitSetupError);
+        var dialogs = Said("3 items", 1300) with { AutomationId = string.Empty, ClassName = "DirectUIHWND", RuntimeId = dialog + ".9" };
+        var windowsDigitsNoDot = Live("Searching", 1400, "SearchBox") with { RuntimeId = window + "1.4.5" };
+        var notReadable = Live("Gone", 1500, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        var noRuntimeId = Said("Gone too", 1600) with { AutomationId = string.Empty, RuntimeId = null };
+        var noValue = Live("No value", 1650, "DialogStatus") with { RuntimeId = "null" };
+        var dialogsFocus = FocusOn("FileNameControlHost", "ComboBox", "ComboBox", "File name:", 1700) with { RuntimeId = dialog + ".10" };
+        var othersProcess = Said("Elsewhere", 1800) with { FromApp = false, ProcessId = 804, AutomationId = string.Empty, RuntimeId = "42.77.1" };
+        var atTheReturn = Live("Done", 2000, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        var afterTheSpan = Live("Later", 2001, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        ColdEvent[] all =
+        [
+            beforeTheSpan, atTheEnter, mainWindows, windowItself, speech, dialogs, windowsDigitsNoDot, notReadable, noRuntimeId,
+            noValue, dialogsFocus, othersProcess, atTheReturn, afterTheSpan,
+        ];
+
+        var split = ColdHearing.SplitTheDialog(all, Ms(1000), Ms(2000), window);
+
+        // Kept, in order: outside the span; inside it the app's window's (the window itself or below it), the speech window's
+        // by its id whatever its runtime id, a focus event, another program's.
+        Assert.Equal([beforeTheSpan, mainWindows, windowItself, speech, dialogsFocus, othersProcess, afterTheSpan], split.Kept);
+
+        // Left out by a runtime id that was read and is not the window's: the span's ends included, and the window's digits
+        // with no dot after them are another element's.
+        Assert.Equal([atTheEnter, dialogs, windowsDigitsNoDot], split.ByRuntimeId);
+
+        // Left out, by the lead's ruling, and counted apart: a runtime id that could not be read, none, or no value.
+        Assert.Equal([notReadable, noRuntimeId, noValue, atTheReturn], split.RuntimeIdNotRead);
+
+        // Outside the span nothing is left out.
+        var outside = ColdHearing.SplitTheDialog(all, Ms(3000), Ms(4000), window);
+        Assert.Equal(all, outside.Kept);
+        Assert.Empty(outside.ByRuntimeId);
+        Assert.Empty(outside.RuntimeIdNotRead);
     }
 
     [Fact]

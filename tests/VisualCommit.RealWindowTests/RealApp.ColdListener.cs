@@ -312,6 +312,30 @@ public sealed partial class RealApp
             }
         }
 
+        /// <summary>
+        /// Waits until the reader has kept every event that came before <paramref name="mark"/> (<see cref="UnreadBefore"/> is
+        /// 0), at most <see cref="CatchUpLimit"/>, and returns <see cref="UnreadBefore"/> as the wait ended: 0 when the reader
+        /// caught up. Taken before a step's events are (<see cref="Drain"/>, <see cref="Since"/>), so that no event that came
+        /// before the mark is in neither those events nor the count: when it returns 0 every such event is kept before they
+        /// are taken; when it gave up, a caller keeps the larger of what it returned and <see cref="UnreadBefore"/> after the
+        /// events were taken, since an event kept between the taking and that later count was not kept when this one was
+        /// taken. That larger count may then hold an event the taking caught; it is not 0 only when the reader was held up for
+        /// the whole of the limit. Left aside: an event whose handler had read the clock before the mark and had not queued it
+        /// yet when the count was taken (<see cref="Arrive"/>'s two statements; inferred negligible).
+        /// </summary>
+        public int CatchUpBefore(TimeSpan mark)
+        {
+            var waited = Stopwatch.StartNew();
+            var unread = UnreadBefore(mark);
+            while (unread > 0 && waited.Elapsed < CatchUpLimit)
+            {
+                Thread.Sleep(5);
+                unread = UnreadBefore(mark);
+            }
+
+            return unread;
+        }
+
         /// <summary>What removing a handler threw at <see cref="Dispose"/>, in words, for run.txt; empty when every removal went through.</summary>
         public IReadOnlyList<string> RemovalFailures
         {
