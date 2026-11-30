@@ -8138,6 +8138,49 @@ differs from section 15's words.
   still being built, the list runs at that merge only while its builder runs no process (0.4), and
   again at the second.
 
+**The packages rows and speech as built and merged (the lead, 2026-11-30).** 120. rows and speech
+were built side by side from the contract's merge, each by four agents in turn (two wrote the tests
+first and committed them failing, the others the product code; in rows the last rewrote the old
+shape's tests), read by four readers, mended by a fixer and checked by a fresh reader, who found
+each ready after one round. The lead read the row focus's file and the Windows sender's files, ruled
+on what the final checks left, had those rulings built, merged speech as `36af018` and rows as
+`bcea692`, and ran both packages' classes on the merged code. 15.5.3's and 15.5.4's "As built" say
+where the code differs from the design's words.
+
+- *The lead's rulings at the final checks.* (a) A stale element acts on nothing: the peer of the
+  cursor that is not shown as the exposed row selects nothing, scrolls nothing and asks for no menu
+  (rows; F41). D480 already has it claim no selection; an element named for one row must not act on
+  another. (b) A wait that was announced is closed (D483). (c) Nothing is held while no client
+  listens (D484). (d) Confirmed as the builders and fixers made them, each with its fact: speech's
+  backend for a `Window` alone; a raise that fails after the window closed during it is no failure
+  of the route; a turn's job that waits behind a nested one; the status bar's untold news told at
+  the end of a notice that covered it, and the three readings of 15.3.3 beside it; rows' keying at
+  every focus, its update posted for a cursor that becomes active by itself, and the active cursor
+  keyed to no row while the graph holds the focus with none.
+- *Recorded as limits,* for plan.md's risks and the handoff. A click whose selection hides the right
+  panel that holds the focus gives an event on no element before the row's; that a client hears
+  nothing of it on Windows is inferred, and proof's listener counts the events onto elements. A
+  stage-panel operation that ends before the window has processed auto-fetch's end, one covered by
+  ssh's notice from start to end, and one cancelled while it waits leave an announced wait unclosed
+  (D483). A tab whose history arrives after a switch to it, with a selection restored and the focus
+  outside the graph, would have its row announced as rows after none (inferred; a fresh open selects
+  nothing).
+- *The pictures.* Every picture the packages' runs wrote is the gate's file or differs by a kind
+  ruling 116 names, the few pixels one level apart among them (k3a, u3b, c11f to c11i); 15.2.13's
+  and 15.5.4's shorter lists are read with ruling 116's. u1a, u1b, u1c and k12a, the frame's proof,
+  are the same files.
+- *The one seam between the two.* The lead ran both packages' classes on the merged code, each
+  alone: 21 classes, 391 tests. One fact failed, `StatusBarSpeechTests` 5 (a result that ends while
+  its tab is not shown is announced once at the switch back): speech wrote it against the contract,
+  where the focus the switch gives the graph area rests on the graph, and asserted the graph to be
+  the focused element at the request; with rows merged that focus rests on the row's cursor. The
+  lead rewrote the assertion through the contract's helper (the shape Row, the active cursor
+  focused, the switch's last focus event onto its peer), nothing loosened, and the class passed
+  twice. No other class of either package named the other's shape.
+- *What waits.* CI's six jobs on the merges' push, where `SpeechProviderTests` runs off Windows for
+  the first time (15.7.2, item 16) and rows' classes on macOS and Linux; the lagged list, once for
+  both merges (ruling 119); then proof, whose builder is given both "As built" paragraphs.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -13153,6 +13196,53 @@ only if the contract commit has gone in without 15.1.6's static forms. Not rows'
   changes at rows' merge its statement 1 and statement 2's sentence on the focus in the graph, and
   statement 2's Windows sentence too when speech is merged first (15.6).
 
+**As built (the lead, 2026-11-30; 13.1's ruling 120).** Built in `C:/vc-wt/p8a-rows` on
+`wip/p8a-rows`, fourteen commits, `58a8a04` to `155a2fa`, merged as `bcea692` (`--no-ff`). Tests
+first: on the contract `GraphRowFocusTests`' 43 facts failed but F25, F33, F34 and F35, and
+`GraphRowFocusShellTests`' fifteen and K1 and K2 all failed, each by an assertion or the helpers'
+time-out. Where the code differs from 15.2's words: (1) a cursor is keyed afresh at every focus it
+takes, not only when its key or generation differs (15.2.3, step 1): a cursor that took the focus
+back onto the row it was last keyed to under another count kept its old hint, and the update then
+raised a help text change right after the focus event, which a move does not give. (2) A cursor that
+becomes the active one outside a row update (a client's `SetFocus` on an element it kept) posts the
+update, for which 15.2.4's list had no entry; the update raises the graph's Selection change after
+the focus event. (3) While the graph itself holds the focus with no row, the update keys the active
+cursor to no row in the current generation (15.2.4, step 2), so that rows that come once the focus
+has left are rows after none. (4) A click or right-click from outside whose selection hides the
+right panel that holds the focus (a commit row from the stage panel's summary, the working-changes
+row from a commit's details) first clears the focus to nothing, as a dialog's removal does: an event
+on no element, then the row's one event, and none onto the list (S16). 15.2.2's "one focus event"
+counts the events onto elements, and D479's order stays: a focus given before the selection would
+carry the wrong words. (5) The help text change of "same row, new hint" is raised on the active
+cursor's peer whenever a client made that peer, whether or not the graph's peer exists (15.2.4, step
+4): the window's peer makes the cursor's at a focus event without making the graph's. (6) The
+cursor's words are built at each keying; `Speech.IsListening` guards the announcement alone
+(15.2.7). (7) "An element of the window outside the graph" (R8) is the window's focused element read
+past its menus (`MenuLayer.FocusOutsideMenus`): a visual that is not the window, the graph or a
+cursor, and whose window, a popup's being the one it opened from, is the graph's. (8) A stale
+element acts on nothing (the lead's ruling at the final check): on the peer of the cursor that is
+not shown as the exposed row, `Select`, `AddToSelection`, `RemoveFromSelection`, `BringIntoView` and
+`ShowContextMenu` do nothing, where 15.2.6's table had them act on the row exposed now (F41); with
+no row at all the active cursor's peer answers so too, the graph's own peer having the empty area's
+menu. (9) In the tests: F27 puts a plain focusable element above the graph, since a text box draws
+its own bottom corners differently after it loses the focus by Tab (14 bytes, outside the graph);
+the shell facts' "no request" reads the graph's own activity, `VisualCommit.GraphRow`, so that
+speech's announcements through the same recorder do not fail them; S3, S4, S7 and S11 count the
+events onto elements, where the focused element is hidden or removed first; S13 changes the row on
+the view model. Beyond 15.2.10's list: F29b for (3), F41 for (8) and S16 for (4); F4, F10, F20, F28,
+F29, F39 and S8 assert more than its words (the silences of a move, the place of the Selection
+change, both recorders shown to hear). `GraphRowFocusTests` has 45 facts and
+`GraphRowFocusShellTests` 16. The two runs with a part put back: with `Views/KeyRegions.cs` at the
+contract's version S1 and S2 fail, F6 going on to the left panel; with `Views/FocusReturn.cs` and
+`Views/FocusReturn.Presses.cs` at the contract's version K1, K2 and F36 fail. The pictures of the
+classes run are the gate's files or differ by the kinds 13.1's ruling 116 names (a caret, a fake's
+port, a temporary folder's name, the progress bar's segment, a few pixels one level apart: k3a, u3b,
+c11f to c11i, a2h), with which 15.2.13's shorter list is read; u1a, u1b, u1c and k12a are the same
+files. For proof: UI Automation's focused element is `GraphSelectedRow` whenever the graph has a
+row, the entry row among them, and `GraphRows` only with none; the graph's one child is read again
+after each move; `Phase8aExpectations.U.FirstOldName` is removed, and no member the real-window
+project reads changed.
+
 #### 15.5.4 speech
 
 | File (`src/VisualCommit.App/`) | New or changed | What |
@@ -13207,6 +13297,49 @@ statement 2's Windows sentence there too when rows is merged first (15.6).
   `IEmbeddedRootProvider`, no `VISUALCOMMIT_SPEECH_SENDER`, and no `LiveSetting="Polite"`.
 - What only the real window shows of speech's work (the notifications' delivery from
   `VisualCommitSpeech`) is proof's done-when (15.5.5), since speech is merged before proof starts.
+
+**As built (the lead, 2026-11-30; 13.1's ruling 120; D483, D484).** Built in `C:/vc-wt/p8a-speech`
+on `wip/p8a-speech`, fifteen commits, `aa28490` to `4b9e781`, merged as `36af018` (`--no-ff`). Tests
+first in two commits: the backend's three classes failed on `aa28490` but `SpeechProviderTests` 1, 4
+and 6, and the triggers' five on `5d94e2b`. Where the code differs from 15.1's and 15.3's words: (1)
+`WindowsSpeech.TryMake` gives a backend only to a `Window`: a popup's root has a handle too, would
+never be in front, and its live elements would be Off with nothing speaking for them. (2) Nothing is
+held while no client listens (D484): the backend drops what it holds whenever it reads that no
+client listens. (3) A raise that fails after a `Dispose` made during it (a nested job that closed
+the window) answers `NoBackend`, latches nothing and writes a Debug line, "speech: {activity}: the
+window closed during the raise, …", which 15.1.8's table lacks; a `Dispose` during a raise disposes
+the raiser once that raise has returned, and a `CameToFront` during a raise is done after it
+(`RuledSpeechBackendTests` 13). (4) When raising a held request fails before a new one, the new one
+is not raised and `Announce` answers the latch's outcome. (5) The backend starts with the listening
+answer unknown, so its first read writes "a client listens" or "no client listens" once; "{n} held
+raised" counts what was raised. (6) `SpeechTurn`: a job that a nested message loop runs while
+another job of the same turn is saying waits, and is posted again after that job's last slot; a
+request it does not pass on, because its source has left its window or is hidden, never calls its
+`said`, on which the status bar's untold news rests. (7) The status bar: `said` marks told only
+while the text asked for is still the operation's `UntoldNews`; when the spoken text becomes the
+untold news without an event (the end of ssh's notice over a result that the notice had taken the
+place of in the same turn), the bar asks for it, which narrows 15.3.2's "nor does the end of ssh's
+notice over a result that was already raised" to a result already told; `_resultIsNews` is cleared
+whenever the result shows uncovered; untold news is cleared at a stage-panel operation. (8) The
+`Ready` that takes the place of an announced "Waiting for auto-fetch…" is news, once, and stays
+untold through the operation it closes (D483). (9) The palette's `Follow` drops the turn's slot,
+also for null. (10) In the tests: `InstanceNoticeHost.Show` takes an `ISpeechBackend?`;
+`ShellDriver.WaitForSpeechAsync` returns the request and takes a timeout; the dashboard facts write
+the session and call `ShellDriver.Start` with a held probe and a backend. (11) `UiaInterop.cs` also
+holds `UiaIds`, platform-neutral; the raiser answers `UIA_E_ELEMENTNOTAVAILABLE` after its disposal;
+a last error of 0 is `E_FAIL`. (12) `SpeechWindow` answers `WM_GETOBJECT` for UI Automation's root
+object alone, as Avalonia's own window does. Facts beyond 15.3.6's list: `RuledSpeechBackendTests`
+has 13 (12 listed), `SpeechTurnTests` 6 (5), `StatusSpeechViewModelTests` 12 (9),
+`StatusBarSpeechTests` 9 (8) and `PaletteSpeechTests` 10 (9); `StatusBarSpeechTests` 3 asserts
+Polite and the Name changes after `UseBackend(window, null)` and not "the next fetch asks for
+nothing", which nothing could observe. Held by no test: `TryMake`'s rules (internal, and no headless
+window has a handle) and the real delivery, which is proof's. The pictures of 8a's parts F and I are
+the gate's files; phase 6's K and phase 3's D differ by ruling 116's kinds. `StatusBarTests` saves
+pictures only when `VISUALCOMMIT_TEST_PICTURES` names a folder, so "`StatusBarTests`' pictures"
+above have no reference, and phase 3's part D is the status bar's proof. For proof: the sender is a
+child window of the class `VisualCommitSpeech`, made at the first raise (a client listening, the
+window in front), its provider's AutomationId `VisualCommitSpeech` and its control type Text; every
+request is of the kind Other; the log's lines are 15.1.8's with those of (3) and (5).
 
 #### 15.5.5 proof
 

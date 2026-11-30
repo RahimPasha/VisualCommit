@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App.Accessibility;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Operations;
 using VisualCommit.App.Views.Shell;
@@ -229,7 +230,8 @@ public sealed class StatusBarSpeechTests
     /// Fact 5 (15.3.6; S4's untold news, 15.3.2): a fetch started in tab A is announced at its start;
     /// its result, which comes while tab B is shown, is announced once at the switch back to A, after
     /// the switch's focus moves (the focus in B's search bar, which the switch hides, given to the
-    /// graph area first, as the walk-through's step 18 has it); later switches say nothing.
+    /// graph area first, where it rests on the row's cursor since the rows package, as the
+    /// walk-through's step 18 has it); later switches say nothing.
     /// </summary>
     [AvaloniaFact]
     public async Task A_result_that_ends_while_its_tab_is_not_shown_is_announced_once_at_the_switch_back()
@@ -278,10 +280,14 @@ public sealed class StatusBarSpeechTests
         Assert.True(told.FocusEvents > atPress, "No focus event came between the switch's press and the result's request.");
         Assert.Equal(focusEvents.Count, told.FocusEvents);
         Assert.Same(app.FocusedElement, told.Focused);
-        var graphArea = app.Window.GetVisualDescendants().OfType<CommitGraphView>().First(view => view.IsEffectivelyVisible).GraphAreaFocusTarget();
-        Assert.NotNull(graphArea);
-        Assert.Same(graphArea, told.Focused);
-        Assert.Same(ControlAutomationPeer.CreatePeerForElement((Control)graphArea), focusEvents.Events[told.FocusEvents - 1].Peer);
+        // The graph area's target is the graph, and a focus given to the graph rests on its row's
+        // cursor (D474 (1), docs/phase-8a-design.md 15.1.2, R2): the cursor is the focused element
+        // at the request, and the switch's last focus event is onto the cursor's peer.
+        var graph = Assert.IsType<CommitGraphControl>(
+            app.Window.GetVisualDescendants().OfType<CommitGraphView>().First(view => view.IsEffectivelyVisible).GraphAreaFocusTarget());
+        Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(graph));
+        Assert.Same(graph.ActiveRowCursor, told.Focused);
+        Assert.Same(ControlAutomationPeer.CreatePeerForElement(graph.ActiveRowCursor), focusEvents.Events[told.FocusEvents - 1].Peer);
 
         // To B and back to A: nothing.
         app.PressCtrlTab();

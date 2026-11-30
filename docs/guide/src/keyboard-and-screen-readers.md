@@ -55,10 +55,21 @@ menu is open, or while you drag a branch.
 ## Screen readers
 
 Every control has a name that a screen reader speaks, the icon buttons too. In the graph, the
-selected row is read: its commit's summary, author, date and labels, such as
-`current branch main`, and as its description the commit's short SHA. When you move the selection,
-the new row is read. The status bar's messages, such as an operation's result, are read as they
-change.
+keyboard focus rests on the selected row, which a screen reader reads as an item of the commit list:
+its commit's summary, author, date and labels, such as `current branch main`, and as its description
+the commit's short SHA, with the number of commits selected when there are several. When no row is
+selected, the focus rests on the top row, which is not selected, and the first Down selects it. When
+you move the selection with the keys, the focus moves to the new row and it is read. On Windows the
+new row is also read when the selection moves while the focus is elsewhere, such as after a click on
+a branch in the left panel or the search's Enter.
+
+On Windows (Windows 10 version 1709 and later), VisualCommit also announces what takes no focus: the
+start and the result of an operation you start, such as a fetch, from the status bar, but not its
+progress or a fetch in the background; the command highlighted in the command palette, with its key
+and, when it cannot run, why, and "No matches" when nothing matches what you typed; and the
+first-run screen's message when it shows, and its error when a chosen Git is refused. On other
+systems the status bar's message and the first-run screen's are marked for screen readers as texts
+that change.
 
 Narrator on Windows is the one screen reader VisualCommit is tested with. Others may work, but have
 not been tried.
