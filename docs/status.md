@@ -1208,38 +1208,72 @@ is "In progress" again since 2026-11-29.
   entry with its reason. (c) A backend that fails is dropped on every path, so that no text is left
   without a way to be spoken. (d) The other open points and the final reader's smaller findings,
   each as that file says.
-- *Under way: the design's second round* (the workflow `phase8a-narrator-design-2`, run
-  `wf_70d0f614-094`, started on 2026-11-30 at 01:20; Opus agents; no product or test code). In the
-  same worktree three writers put the rulings into section 15 and the report's part U, one after the
-  other (the entry row; the announcements; the decisions as taken, the open points as settled, the
-  wrap), four adversaries read the result (the entry row against the graph's code and Avalonia's;
-  the announcements against the app's code; what the owner will hear, step by step; whether each
-  builder can start), a fixer judges every finding and a fresh reader checks. It also drafts D475 to
-  D482's rows and ruling 118 outside the repository
-  (`…/gate/narrator/design/decisions-D475-D482.md`, `ruling-118.md`). The agents commit nothing: the
-  lead reads the result, inserts the rows and the ruling, commits the design and the report's
-  rewritten expected results on `wip/p8a-narrator`, merges that branch into the phase branch
-  (`--no-ff`; it brings the cold listener's four test files, so CI runs), and then makes the
-  contract commit (section 15.1.9). If the session ends first: the workflow's result is in the
-  session's task output, and the worktree's uncommitted diff is the design as far as it got.
-- *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) The package's design is
-  written as the design's section 15 from the prototypes and the runs, read by adversaries and
-  fixed, and the lead reads it; with it the expected results that the route changes are rewritten in
-  the report's part U before the code, each with its reason under "Changes to expected results". (3)
-  The package on a `wip/p8a-…` branch in a worktree: the cold listener and the other tests first,
-  failing; the builder; readers; a fixer; a final check; the lead reads and merges with `--no-ff`.
-  No agent runs the real-window project or starts the app. The merge's commit unticks steps 22 to 26
-  for what the fix changes in the docs they wrote. (4) CI's run of the merge read and recorded. (5)
-  The gate again on that commit, alone on the laptop (ruling 115): the whole default run, a rest,
-  the real-window pass (the owner told), the list of pictures, the live command (the owner told),
-  every changed picture inspected, the guide's site if its pages change. (6) The report,
-  architecture.md, plan.md, the handoff, the guide's page on screen readers and the owner's page
-  (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new route. (7) The owner
-  makes the three checks by hand; their results go into the rows marked `[LEAD: the owner's
-  results]`, the other `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21
-  is ticked, and step 27 sets "Awaiting acceptance" with the new Gate commit.
+- *The design's second round and the closing pass* (2026-11-30, 01:20 to 03:55; the workflows
+  `phase8a-narrator-design-2`, run `wf_70d0f614-094`, nine Opus agents, and
+  `phase8a-narrator-design-close`, run `wf_857a1406-249`, two; no product or test code). Three
+  writers put the rulings into section 15 and the report's part U; four adversaries found 41 points,
+  of which a fixer mended 37 and left four to the lead; a fresh reader found five small points of
+  wording and said every builder can start. The lead's closing rulings settled what was left
+  (outside the repository in `…/gate/narrator/design/lead-rulings-2026-11-30-closing.md`, and in the
+  design's 15.7.2, items 35 to 39, and ruling 118): a move by key in the command palette is always
+  spoken, also onto the entry said last before the typing; three limits are accepted (with nothing
+  selected the menu key on the entry row opens the empty graph area's menu, as before; a disabled
+  palette entry that has no reason is announced by its label and key alone; a multi-selection whose
+  focus commit is not loaded counts as none selected while pages load); each statement of the
+  guide's page on screen readers changes at the merge that makes it true; U1's two results of
+  `750eb33` are marked "Before D474". An editor wrote them in and a checker confirmed all twelve
+  against the text.
+- *The design is in the repository* (2026-11-30). `b205c64` on `wip/p8a-narrator`: the design's
+  section 15 (about 4,500 lines), D475 to D482 in `docs/decisions.md`, ruling 118 in the design's
+  13.1, and the report's part U with its expected results rewritten before the code (U1, the new
+  check U4, the walk-through's words, the cold listener's table, the Checks rows, each change with
+  its reason). The lead merged that branch into the phase branch as `e4cfdfa` (`--no-ff`); with it
+  came the cold listener's two commits, four new files in `tests/VisualCommit.RealWindowTests` whose
+  facts skip unless `VISUALCOMMIT_COLD_LISTENER=1` is set. No product code and no default test
+  changed. CI's run of that push is read and recorded in the CI section when it ends.
+- *Under way: the contract commit* (design 15.1.9 and 15.5.2; the lead's). The shared types and
+  seams that `rows` and `speech` both build on, with no change of behaviour and no changed picture:
+  the announcement seam (`Speech`, `ISpeechBackend`, `SpeechRequest`, a Windows backend that still
+  returns none), the row cursor's class and the graph's five members for the row's focus as they are
+  today, `AppSession`'s and the notice's `Speech.Configure`, the tests' helpers
+  (`ShellDriver.Phase8a.RowFocus.cs`, `FocusEventRecorder`, `RecordingSpeech`),
+  `VISUALCOMMIT_SPEECH` removed from every test process, `SpeechSeamTests` and `AvaloniaPinTests`.
+  It is built in a worktree, `C:/vc-wt/p8a-contract` on `wip/p8a-contract`, and not in the main
+  checkout as 15.1.9 says: D: has 3.6 GB free, and the main checkout's Release build is the one the
+  owner's start files point to until the new round. A builder, two readers, a fixer and a final
+  check (Opus); the lead then runs 15.1.9's classes, builds the real-window and the guide's projects
+  in Release there, merges with `--no-ff`, pushes and reads CI's six jobs, and only then branches
+  `rows` and `speech`.
+- *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
+  design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3) The
+  contract commit, under way (the bullet above). (4) `rows` (the row's keyboard focus;
+  `wip/p8a-rows` in `C:/vc-wt/p8a-rows`) and `speech` (the announcements and the Windows backend;
+  `wip/p8a-speech` in `C:/vc-wt/p8a-speech`), built side by side, since they share no file: each
+  writes its tests first, failing on the contract commit, then a builder, readers, a fixer and a
+  final check; the lead reads and merges each with `--no-ff` after its classes and 0.4's lagged list
+  with 15.6's additions, changes the guide's page at each merge (ruling 118, N-9), pushes and reads
+  CI. (5) `proof` (`wip/p8a-proof` in `C:/vc-wt/p8a-proof`) after both merges: the cold listener in
+  every pass with its nine facts, launch 13, the real window's "the focus is in the graph", part U's
+  U4. Then the lead's runs on the merged build, the owner told just before each:
+  `Phase8aColdListener` whole (all nine facts must hold; its run.txt kept beside the base run's),
+  `--filter-class "*Phase8aRealWindowPass"`, `"*Phase5RealWindowPass"` and
+  `"*Phase6RealWindowPass"`. No agent runs the real-window project or starts the app. The merges
+  untick steps 22 to 26 for what the fix changes in the docs they wrote, and the prototypes'
+  worktrees and branches are removed. (6) The gate again on the fix's commit, alone on the laptop
+  (ruling 115): the whole default run, a rest, the second run of `Phase8aColdListener` and launch 13
+  on their own (D477), the real-window pass (the owner told), the list of pictures (none may change
+  beyond ruling 116's kinds), the live command (the owner told; it needs GitHub's new token), every
+  changed picture inspected, the guide's site, CI's run read and recorded. (7) The report,
+  architecture.md, plan.md (the limits ruling 118 accepts among its risks), the handoff, CLAUDE.md's
+  Commands and "What to know" (the cold listener, `VISUALCOMMIT_SPEECH`, the pass's count and time),
+  both start files (`set "VISUALCOMMIT_SPEECH="`) and the owner's page
+  (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new route. (8) The owner
+  makes the three checks by hand, the walk-through with Narrator's speech recap pasted after steps
+  8, 15 and 21a; their results go into the rows marked `[LEAD: the owner's results]`, the other
+  `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21 is ticked, and step
+  27 sets "Awaiting acceptance" with the new Gate commit.
 - *What the new round needs from the owner* ("Waiting on the owner", first bullet): GitHub's live
-  token expires on 2026-11-29, before the new round can run, so the live command of the new counted
+  token expired on 2026-11-29, before the new round can run, so the live command of the new counted
   round needs it made again (Azure DevOps' and GitLab's serve until 2026-12-04, and a round after
   that day needs those too); and the owner at the machine for the real-window pass, told before it
   starts.
@@ -2712,10 +2746,21 @@ risks to watch.
   with what to expect at each step on the owner's page, brought up to the new route. Then all three
   checks are made on the new build: the walk-through from step 1, the second start and phase 6's
   System step, which have no answer yet. **For the new round, from the owner:** GitHub's live token
-  expires on 2026-11-29, before the new round can run; the live command of the new counted round
+  expired on 2026-11-29, before the new round can run; the live command of the new counted round
   needs a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through
   the Environment Variables dialog or the lead's script that reads it from the clipboard, never
   typed in a shell and never pasted into a chat (Azure DevOps' and GitLab's serve until 2026-12-04).
+  **Asked and not answered yet** (in the chat on 2026-11-29 and 2026-11-30): whether the lead may
+  start Narrator itself for about ten minutes on the fixed build before handing back. Without the
+  owner's yes the lead does not start it, and the owner's next listen is the first time Narrator is
+  heard on the fix; the hand-off then names five things as unproven (a position such as "1 of 9" on
+  a row, a row said twice as the focus enters the list, whether Narrator speaks a notification from
+  the hidden sender, a notification's order against Narrator's own focus speech, and its word for a
+  row that is not selected). **To look over:** D474 to D482 and rulings 117 and 118. D481 changes
+  what D474 (1) meant by "no row exposed": with rows and none selected the focus rests on the row
+  the first Down selects, read as not selected, which mends step 2's "No item in view"; D476 and
+  D482 add announcements beyond D463's (the command palette's entry as it opens and as it moves, "No
+  matches", a disabled entry's reason).
   What the bullet said when the checks were first asked, still the way to make them, but for the
   build, which will be the new round's: They are all that is left of step 21, and the phase is
   "Blocked" on them: it cannot be set to "Awaiting acceptance" before them. (1) The Narrator
