@@ -26,7 +26,8 @@
 //
 // In every real-window pass: the class runs whenever tests/VisualCommit.RealWindowTests runs whole, as a class of its own
 // outside Phase8aOrder; no variable turns it on or off (D477: a gate check that skips unless a variable is set can pass a
-// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app nine times, about 4 minutes):
+// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app nine times, about 5 to 6
+// minutes by the builders' estimate, not yet measured; the first run's time is to be written here):
 //   bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"
 // one fact alone with --filter-method "*Phase8aColdListener.Cold_rows". Its run.txt lands in
 // artifacts/visual/phase-8a-cold/real-window/run.txt, a folder of its own that only this class empties. No picture is taken.
@@ -101,6 +102,12 @@ public sealed class Phase8aColdRun : IDisposable
     /// <summary>Whether the display has been noted in run.txt yet (once, with the first launch).</summary>
     internal bool DisplayNoted { get; set; }
 
+    /// <summary>
+    /// Whether run.txt says how many of <c>RealApp.Problems</c> (the test process's, never drained) were queued when the
+    /// class's first fact began: the run's <c>PROBLEM:</c> lines at its end hold those of the classes that ran before it.
+    /// </summary>
+    internal bool QueuedProblemsNoted { get; set; }
+
     public void Dispose() => _run?.Dispose();
 }
 
@@ -162,6 +169,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>The line the stand-in <c>none</c> makes the app log at each search for git (part F's launch 7's).</summary>
     private const string NotLookedForLine = "Git was not looked for on this computer: " + GitLocator.StandInVariable + " names no git program (" + F.MissingLaunchStandIn + ").";
+
+    /// <summary>The label of Cold_first_run's Choose, which is not cold by design: its problems say so where the verdict lists them.</summary>
+    private const string ChooseLabel = "Choose (not cold by design: Windows' Open dialog found through UI Automation)";
 
     /// <summary>run.txt's line and the failure when the window cannot be brought in front before the first key.</summary>
     private const string NotForeground = "The app's window is not the foreground window, even after a click on its title bar: a real key would reach another window, so none is sent.";
@@ -414,7 +424,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                         ? ColdHearing.ControlHeld($"{U.GraphRowsId}' first child", $"a click on {U.Main}", ColdHeard.Notification)
                         : string.Empty;
                 });
-            EndFact(app, ears, "a branch clicked in the left panel, step 10", cold, control, outcome);
+            EndFact(app, ears, "a branch clicked in the left panel, step 10", cold, control, outcome, ColdVerdictKind.WarmStepsWithControl);
         }
         catch (Exception ex) when (!_verdictNoted)
         {
@@ -606,11 +616,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             ProblemsOf(cold, WarmClientsNow("at the end of the cold part"));
 
             // Choose: Windows' Open dialog is found through UI Automation (a tree outside Avalonia's), so this part is not
-            // cold by design (design 15.4.4, 15.4.12); its (N)s do not depend on nodes.
+            // cold by design (design 15.4.4, 15.4.12); its (N)s do not depend on nodes. Its problems say so in their label.
             string? refusal = null;
             if (atChoose)
             {
-                TryPart(cold, "Choose", () => refusal = Choose(app, ears, cold, whoami, "Choose"));
+                TryPart(cold, ChooseLabel, () => refusal = Choose(app, ears, cold, whoami, ChooseLabel));
             }
 
             List<string> control = [];
@@ -636,7 +646,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
                     var again = Choose(app, ears, control, whoami, "the control's Choose");
                     return control.Count == before && again is not null
-                        ? ColdHearing.ControlHeld($"{F.TitleId} and {F.ErrorId}", "Choose with whoami.exe again", ColdHeard.Notification)
+                        ? $"after {F.TitleId} and {F.ErrorId} were read on purpose, their live settings read Off and the error line's name the refusal, and Choose with whoami.exe again gave the refusal on one channel (its notification (N), a \"{F.Checking}\" allowed before the focus event onto {F.ChooseId}) and no live region."
                         : string.Empty;
                 });
             EndFact(app, ears, "the first-run screen, steps 20 to 21a", cold, control, outcome);
@@ -693,6 +703,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             {
                 var before = TakeHeard(ears);
                 NoteEvents("from the start to the first key", before, TimeSpan.Zero, []);
+                NoteHeardFromTheStart("from the start to the first key", before);
                 foreach (var early in before.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Notification))
                 {
                     Problem(cold, $"from the start to the first key: a notification from the app before any try, while the status line is empty: {ColdHearing.Brief(early)}.");
@@ -722,8 +733,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                         : string.Empty;
                 });
 
-            // Its end is its own: the verdict, then Close by the real mouse, exit code 2.
-            EndFact(app, ears, "the notice's status after an unanswered try", cold, control, outcome, I.ClosedExitCode, () =>
+            // Its end is its own: the verdict, then Close by the real mouse, exit code 2. Its control expects no event, so a
+            // held control does not vouch for the listener's hearing (ColdVerdictKind.ColdWithSilentControl).
+            EndFact(app, ears, "the notice's status after an unanswered try", cold, control, outcome, ColdVerdictKind.ColdWithSilentControl, I.ClosedExitCode, () =>
             {
                 var clock = Stopwatch.StartNew();
                 try
@@ -792,7 +804,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 "the polite live regions without the backend",
                 cold,
                 [],
-                new ControlOutcome($"none of its own: the fact is warm by design ({U.OperationStatusId} and {U.GraphRowsId}' first child read on purpose before their steps, their live settings read Polite), and it is the listener's hearing of (L) in every pass.", null));
+                new ControlOutcome($"the fact is warm by design ({U.OperationStatusId} and {U.GraphRowsId}' first child read on purpose before their steps, their live settings read Polite), and it is the listener's hearing of (L) in every pass.", null),
+                ColdVerdictKind.WarmWithoutControl,
+                route: ColdRoute.LiveRegions);
         }
         catch (Exception ex) when (!_verdictNoted)
         {
@@ -809,6 +823,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         // Step 1: from the start to the first key, nothing announced and no live region (D480: the entry row comes in silence).
         var start = TakeHeard(ears);
         NoteEvents("step 1, from the start to the first key", start, TimeSpan.Zero, rows);
+        NoteHeardFromTheStart("step 1", start);
         foreach (var heard in start.Where(heard => heard.FromApp && heard.Kind is ColdEventKind.Notification or ColdEventKind.LiveRegion))
         {
             Problem(problems, $"step 1: before the first key the app raised {ColdHearing.Brief(heard)}: nothing is announced at a start with git, no row selected and no operation run, and no live region's event may come.");
@@ -829,6 +844,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             var label = string.Create(CultureInfo.InvariantCulture, $"step {move.Step}, move {index + 1} of {moves.Count}, {move.Key}");
             var expected = move.Row is { } row ? Row(rows[row]) : Nothing;
             var heard = Step(app, ears, problems, label, () => Keys(app, KeysOf(move.Key)), [expected], rows, U.EventWait);
+            NoFocusOntoTheList(problems, label, heard.Events);
             if (move.Row is null)
             {
                 continue;
@@ -870,6 +886,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         // Step 12: Down to the stash's row, F6 to the right panel, Ctrl+Shift+M, Shift+F6 back into the graph.
         var stash = Step(app, ears, problems, "step 12, Down", () => Keys(app, VirtualKeyShort.DOWN), [Row(U.Stash.Name)], rows, U.EventWait);
         FocusIsTheRow(app, problems, "step 12, Down", stash, Row(U.Stash.Name));
+        NoFocusOntoTheList(problems, "step 12, Down", stash.Events);
         Step(
             app,
             ears,
@@ -944,15 +961,20 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             var key = ears.Now;
             Keys(app, keys);
             var heard = Listen(app, ears, key, events => events.Any(item => item.Kind == ColdEventKind.Focus && item.FromApp), U.EventWait);
-            NoteStep(label, heard, [expected], rows);
+            var reached = heard.Events.Any(item => ColdHearing.Speaks(item) == ColdHeard.Focus);
+
+            // Noted with what the press is judged by: a press that gave no (F) (the first stop, Local branches) by nothing.
+            NoteStep(problems, label, heard, [reached ? expected : Nothing], rows);
             NoFocusOntoTheList(problems, label, heard.Events);
-            if (!heard.Events.Any(item => ColdHearing.Speaks(item) == ColdHeard.Focus))
+            if (!reached)
             {
                 Judge(problems, label, heard.Events, Nothing, rows);
+                OthersSaid(problems, label, heard.Events, [Nothing], rows);
                 continue;
             }
 
             Judge(problems, label, heard.Events, expected, rows);
+            OthersSaid(problems, label, heard.Events, [expected], rows);
             var focus = FocusIsTheRow(app, problems, label, heard, expected);
             if (checkEmptyHelp && focus is not null && !string.IsNullOrEmpty(focus.HelpText))
             {
@@ -968,20 +990,37 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>
     /// <paramref name="times"/> Downs in one input (<see cref="RealApp.PressInOneInput"/>; R3, D478), listened to for the whole
-    /// of <c>U.EventWait</c>: <see cref="ColdHearing.KeysInOneInputProblems"/> over <paramref name="rowsInOrder"/>, the turns
-    /// rule over the (F)s, the count noted, and UI Automation's focus on the row of the last (F) by its runtime id.
+    /// of <c>U.EventWait</c>: <see cref="ColdHearing.KeysInOneInputProblems"/> over <paramref name="rowsInOrder"/>, no focus event
+    /// onto <c>GraphRows</c>, the count noted, each (F) noted with when its name was read against the next (F)'s arrival (a name
+    /// read after the next came is not judged by its words: the listener reads after the event, and the app was handling the
+    /// next key), and UI Automation's focus on the row of the last (F) by its runtime id. The turns over the (F)s are the walk's
+    /// (<see cref="RowsCold"/>), which runs over these events too, so that a broken turn is named once.
     /// </summary>
     private void KeysInOneInput(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, int times, IReadOnlyList<string> rowsInOrder, bool everyRow)
     {
         var key = ears.Now;
         app.PressInOneInput(VirtualKeyShort.DOWN, times);
         var heard = Listen(app, ears, key, _ => false, U.EventWait);
-        NoteStep(label, heard, [], rowsInOrder);
+        NoteStep(problems, label, heard, [], rowsInOrder);
         Remember(rowsInOrder);
         var focuses = heard.Events.Where(item => ColdHearing.Speaks(item) == ColdHeard.Focus).ToList();
         Note(string.Create(CultureInfo.InvariantCulture, $"{label}: {focuses.Count} focus event(s) onto {U.SelectedRowId}, onto {string.Join(" | ", focuses.Select(item => $"\"{item.Name}\""))}; {(everyRow ? "exactly one per row a key landed on is required" : "their count is recorded, and judged only by the rule that the last carries the row the selection rests on")}"));
+        var told = ColdHearing.NameReadBeforeTheNext(focuses);
+        for (var index = 0; index < focuses.Count; index++)
+        {
+            var focus = focuses[index];
+            var nameAt = focus.NameReadAt ?? focus.ReadAt;
+            var next = index + 1 < focuses.Count ? string.Create(CultureInfo.InvariantCulture, $"the next focus event came at +{(focuses[index + 1].At - key).TotalMilliseconds:0} ms") : "the last";
+            var judged = index == focuses.Count - 1
+                ? "its words and its IsSelected judged (its cursor stays the active one)"
+                : told[index]
+                    ? "its words judged; its IsSelected noted, not judged (read after the app may have moved on)"
+                    : "read after the next focus event came: its words and its IsSelected noted, not judged; its count, turn and live setting judged";
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: focus event {index + 1} of {focuses.Count}, \"{focus.Name}\" from runtime id {focus.RuntimeId}, came at +{(focus.At - key).TotalMilliseconds:0} ms, its name read at +{(nameAt - key).TotalMilliseconds:0} ms, IsSelected {focus.IsSelected ?? "null"}; {next}: {judged}"));
+        }
+
         ProblemsOf(problems, ColdHearing.KeysInOneInputProblems(label, heard.Events, rowsInOrder, everyRow));
-        ProblemsOf(problems, ColdHearing.TurnsProblems(label, heard.Events));
+        NoFocusOntoTheList(problems, label, heard.Events);
         if (focuses.Count > 0)
         {
             FocusIsOn(app, problems, label, focuses[^1]);
@@ -1068,16 +1107,15 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var key = ears.Now;
         Keys(app, VirtualKeyShort.CONTROL, VirtualKeyShort.TAB);
         var switched = Listen(app, ears, key, _ => false, U.EventWait);
-        NoteStep("5, Ctrl+Tab to A with the focus in the left panel", switched, [Nothing], rows);
+        NoteStep(problems, "5, Ctrl+Tab to A with the focus in the left panel", switched, [Nothing], rows);
         Judge(problems, "5, Ctrl+Tab to A with the focus in the left panel", switched.Events, Nothing, rows);
+
+        // No notification at all (D476: nothing at a switch of tabs but what was never heard, and neither tab ran an
+        // operation): one of a row's words is the one-channel rule's, any other, an OperationStatus text among them, this.
+        OthersSaid(problems, "5, Ctrl+Tab to A with the focus in the left panel", switched.Events, [Nothing], rows);
         if (!switched.Events.Any(IsLocalBranches))
         {
             Problem(problems, $"5, Ctrl+Tab to A with the focus in the left panel: no focus event from the app onto A's first section, {U.SectionId} \"{U.LocalBranches}\".");
-        }
-
-        foreach (var status in switched.Events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId == U.Activities.OperationStatus))
-        {
-            Problem(problems, $"5, Ctrl+Tab to A with the focus in the left panel: a notification of {U.Activities.OperationStatus} at a switch of tabs where neither tab ran an operation (D476): {ColdHearing.Brief(status)}.");
         }
 
         walk.Done = true;
@@ -1200,7 +1238,16 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var row = app.RefRow(path);
         Note($"{label}: the row found through UI Automation: {Describe(row)}");
         var expected = words is null ? Nothing : Said(words, U.Activities.GraphRow, U.Processings.MostRecent);
-        var heard = Step(app, ears, problems, label, () => app.ClickWithMouse(row), [expected], rows, U.EventWait);
+
+        // The step's events from before the pointer moves; its wait counted from the click's end (FlaUI moves the pointer
+        // to the row before it clicks, and the app is let idle after), so that the folder's "nothing" is listened to for the
+        // whole of U.EventWait after the click.
+        var clicked = TimeSpan.Zero;
+        var heard = Step(app, ears, problems, label, () =>
+        {
+            app.ClickWithMouse(row);
+            clicked = ears.Now;
+        }, [expected], rows, U.EventWait, limitFrom: () => clicked);
         NoFocusOntoTheRow(problems, label, heard.Events);
         bool OntoTheRef(ColdEvent item) => ColdHearing.IsFocusOnto(item, U.RefItemId) && string.Equals(item.Name, name, StringComparison.Ordinal);
         if (words is not null)
@@ -1241,15 +1288,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
 
         var heard = Listen(app, ears, key, AllHeard(ColdRoute.Backend, start, result), U.EventWait, endSeen, PastNotifications(start, result));
-        NoteStep(what, heard, [start, result], []);
+        NoteStep(problems, what, heard, [start, result], []);
         Judge(problems, $"{what}, the start", heard.Events, start, []);
         Judge(problems, $"{what}, the result", heard.Events, result, []);
         Order(problems, what, heard.Events, start, result);
-        foreach (var other in heard.Events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId != U.Activities.OperationStatus))
-        {
-            Problem(problems, $"{what}: a notification of another activity than {U.Activities.OperationStatus}: {ColdHearing.Brief(other)}.");
-        }
 
+        // Nothing else of the status bar, and no other activity (the report's U4): every other notification of the app's.
+        OthersSaid(problems, what, heard.Events, [start, result], []);
         return problems.Count == before;
     }
 
@@ -1292,6 +1337,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     private void OpenPalette(RealApp app, RealApp.ColdListener ears, List<string> problems, string label)
     {
         var opening = Said(U.PaletteOpening.Words, U.Activities.Palette, U.Processings.MostRecent);
+        Note($"{label}: before it, UI Automation's focused element {app.FocusedInWords()} (where Esc gives the focus back)");
         var heard = Step(
             app,
             ears,
@@ -1353,13 +1399,19 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         PaletteKeepsTheFocus(app, problems, label, heard.Events);
     }
 
-    /// <summary>Esc in the palette, waited for until UI Automation's focused element is no longer the box: no counted event with the palette's words and no (L).</summary>
-    private void ClosePalette(RealApp app, RealApp.ColdListener ears, List<string> problems, string label) =>
+    /// <summary>
+    /// Esc in the palette, waited for until UI Automation's focused element is no longer the box: no counted event with the
+    /// palette's words, no notification of the app's at all (<see cref="Step"/>) and no (L); where the focus went noted.
+    /// </summary>
+    private void ClosePalette(RealApp app, RealApp.ColdListener ears, List<string> problems, string label)
+    {
         Step(app, ears, problems, label, () =>
         {
             Keys(app, VirtualKeyShort.ESCAPE);
             app.WaitFor(() => app.FocusedId() != U.PaletteBoxId, "the palette to close (UI Automation's focused element no longer its box)", StepTimeout);
         }, [Nothing], PaletteWordsHeard(), TimeSpan.Zero);
+        Note($"{label}: after it, UI Automation's focused element {app.FocusedInWords()}");
+    }
 
     /// <summary>The palette keeps the focus in its box: UI Automation's focused element is the box, and no focus event from the app went onto anything else.</summary>
     private void PaletteKeepsTheFocus(RealApp app, List<string> problems, string label, IReadOnlyList<ColdEvent> events)
@@ -1394,14 +1446,26 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.All);
         var body = Said(F.MissingBodyWindows, U.Activities.GitSetup, U.Processings.All);
         var heard = Listen(app, ears, started, AllHeard(ColdRoute.Backend, title, body), LoadTimeout, holdUntil: PastNotifications(title, body));
-        NoteStep(label, heard, [title, body], []);
+        NoteStep(problems, label, heard, [title, body], []);
+        NoteHeardFromTheStart(label, heard.Events);
         Remember(title);
         Remember(body);
         Judge(problems, $"{label}, the title", heard.Events, title, []);
         Judge(problems, $"{label}, the body", heard.Events, body, []);
         Order(problems, label, heard.Events, title, body);
+        OthersSaid(problems, label, heard.Events, [title, body], []);
         var held = HeldLines(app, U.Activities.GitSetup);
         Note($"{label}: the window came to the front {(front.Clicked ? "only by the click on its title bar" : "by itself")}; the app's log's \"held until the window is in front\" lines of {U.Activities.GitSetup}: {held}");
+        if (front.Clicked && held == 0)
+        {
+            // Raised with no line that says they were held: their times against the click, for the reader of run.txt (a
+            // text raised while the window was not in front would be the foreground rule's fault, D475).
+            foreach (var said in ColdHearing.ChannelEvents(heard.Events, title).Concat(ColdHearing.ChannelEvents(heard.Events, body)))
+            {
+                Note(string.Create(CultureInfo.InvariantCulture, $"{label}: \"{said.DisplayString}\" came {(said.At - front.ClickAt).TotalMilliseconds:0} ms after the click on the title bar ({(said.At < front.ClickAt ? "before it: raised while the window was not in front, with no line saying it was held" : "after it")})"));
+            }
+        }
+
         if (!front.Clicked || held == 0)
         {
             // In front by itself, or raised before the click (no line says they were held): no order against the click.
@@ -1550,7 +1614,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var guard = app.ChooseFileInDialogGuarded(F.NativePickerTitle, program, F.NativePickerWithin);
         var closed = ears.Now;
         Note($"{label}: Windows' Open dialog \"{F.NativePickerTitle}\" was given {program} and confirmed: {guard}");
-        Note($"{label}: confirming Windows' Open dialog records {Path.GetFileName(program)} and its folder in the current user's recent lists of the common file dialog (ComDlg32's OpenSavePidlMRU and LastVisitedPidlMRU), as part F's F4 records git: a per-user record outside the launch's data folder, left after the run");
+        Note($"{label}: confirming Windows' Open dialog records {Path.GetFileName(program)} and its folder in the current user's lists of recent files, as part F's F4 records git: ComDlg32's OpenSavePidlMRU and LastVisitedPidlMRU, and possibly the shell's Recent Items (inferred, not read); per-user records outside the launch's data folder, left after the run");
         var heard = Listen(
             app,
             ears,
@@ -1559,15 +1623,32 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             U.EventWait,
             closed,
             events => events.Where(IsRefusal).Select(item => (TimeSpan?)item.At).Max() + U.EventWait);
-        var errors = heard.Events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId == U.Activities.GitSetupError).ToList();
+
+        // Windows' Open dialog runs in the app's process, so its own live regions' events and notifications come from the
+        // app's process too: those that came while it was open (from the Enter to the call's return), from neither the
+        // app's window (whose elements' runtime ids start with 42 and its handle, as run.txt's of 2026-11-29 read) nor the
+        // speech window, are the dialog's, noted and not judged. Everything else of the step is judged.
+        var appWindow = string.Create(CultureInfo.InvariantCulture, $"42.{app.Handle.ToInt64()}");
+        bool OfTheDialog(ColdEvent item) => item.FromApp && item.At >= key && item.At <= closed
+            && item.Kind is ColdEventKind.LiveRegion or ColdEventKind.Notification
+            && item.AutomationId != U.SpeechSenderId
+            && !(item.RuntimeId is { } runtime && (runtime == appWindow || runtime.StartsWith(appWindow + ".", StringComparison.Ordinal)));
+        var dialog = heard.Events.Where(OfTheDialog).ToList();
+        IReadOnlyList<ColdEvent> events = [.. heard.Events.Where(item => !OfTheDialog(item))];
+        var errors = events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId == U.Activities.GitSetupError).ToList();
         var refusal = errors.LastOrDefault(IsRefusal)?.DisplayString;
         var expected = refusal is null ? null : Said(refusal, U.Activities.GitSetupError, U.Processings.MostRecent);
         List<ColdExpectation> noted = [];
         noted.Add(expected ?? Nothing);
-        NoteStep(label, heard, noted, [F.Checking]);
+        NoteStep(problems, label, heard, noted, [F.Checking]);
+        if (dialog.Count > 0)
+        {
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: {dialog.Count} live region's event(s) or notification(s) from the app's process while the Open dialog was open, from neither the app's window ({appWindow}) nor its speech window: the dialog's own, not judged: {ColdHearing.Briefly(dialog)}"));
+        }
+
         Note($"{label}: the dialog's call returned at +{(closed - key).TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture)} ms after the Enter; {errors.Count} notification(s) of {U.Activities.GitSetupError}; the app's log's \"held until the window is in front\" lines of {U.Activities.GitSetupError}: {heldBefore}, then {HeldLines(app, U.Activities.GitSetupError)}");
 
-        var chooseFocus = heard.Events.LastOrDefault(item => ColdHearing.IsFocusOnto(item, F.ChooseId));
+        var chooseFocus = events.LastOrDefault(item => ColdHearing.IsFocusOnto(item, F.ChooseId));
         if (chooseFocus is null)
         {
             Problem(problems, $"{label}: no focus event onto {F.ChooseId} after the dialog, within {Seconds(U.EventWait)} s of its close: the focus is not given back to the button.");
@@ -1579,7 +1660,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             return null;
         }
 
-        Judge(problems, label, heard.Events, expected, []);
+        Judge(problems, label, events, expected, []);
+        OthersSaid(problems, label, events, [expected], [F.Checking]);
         if (errors.Count is < 1 or > 2)
         {
             Problem(problems, string.Create(CultureInfo.InvariantCulture, $"{label}: {errors.Count} notifications of {U.Activities.GitSetupError}, not one or two: {ColdHearing.Briefly(errors)}."));
@@ -1605,7 +1687,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 Problem(problems, $"{label}: the focus event onto {F.ChooseId} has the help text \"{chooseFocus.HelpText}\", not the refusal \"{refusal}\" (D463 (3)).");
             }
 
-            FocusedBefore(problems, label, heard.Events, item => ReferenceEquals(item, chooseFocus), F.ChooseId, expected);
+            FocusedBefore(problems, label, events, item => ReferenceEquals(item, chooseFocus), F.ChooseId, expected);
         }
 
         return refusal;
@@ -1694,7 +1776,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var endSeen = ears.Now;
         Note($"the fetch: its end in the log: {line}");
         var fetch = Listen(app, ears, key, AllHeard(route, start, result), U.EventWait, endSeen);
-        NoteStep("the fetch", fetch, [start, result], []);
+        NoteStep(problems, "the fetch", fetch, [start, result], [], route);
         Judge(problems, "the fetch, the start", fetch.Events, start, [], route);
         Judge(problems, "the fetch, the result", fetch.Events, result, [], route);
         Order(problems, "the fetch", fetch.Events, start, result, route);
@@ -1707,7 +1789,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }, [Nothing], rows, TimeSpan.Zero, route: route);
         var typedKey = ears.Now;
         TypeKeys(app, U.Alpha);
-        NoteStep($"\"{U.Alpha}\" typed", Listen(app, ears, typedKey, _ => false, TimeSpan.Zero), [Nothing], rows);
+        NoteStep(problems, $"\"{U.Alpha}\" typed", Listen(app, ears, typedKey, _ => false, TimeSpan.Zero), [Nothing], rows, route);
         var enterKey = ears.Now;
         KeysOn(app, U.SearchBoxId, VirtualKeyShort.RETURN);
         AutomationElement? child = null;
@@ -1717,7 +1799,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             () => app.Find(U.GraphRowsId).FindFirstChild() is { } first && (child = first).Name == U.AlphaTwo.Name,
             $"{U.GraphRowsId}' first child to be \"{U.AlphaTwo.Subject}\" after Enter",
             SearchWait);
-        NoteStep("Enter (noted, not judged: the row's cursor is read only after it)", Listen(app, ears, enterKey, _ => false, TimeSpan.Zero), [Nothing], rows);
+        NoteStep(problems, "Enter (noted, not judged: the row's cursor is read only after it)", Listen(app, ears, enterKey, _ => false, TimeSpan.Zero), [Nothing], rows, route);
         Note($"{U.GraphRowsId}' first child read on purpose: {Describe(child!)}");
         ReadLiveSetting(app, child!, $"{U.GraphRowsId}' first child", "Polite", problems);
 
@@ -1742,7 +1824,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <paramref name="limit"/> from the key (or from <paramref name="limitFrom"/>'s time), then <c>U.EventWait</c> past each
     /// notification expected, at least a quiet half second; noted; and judged one channel per expectation
     /// (<see cref="ColdHearing.OneChannelProblems"/>), each with <paramref name="otherWords"/> but the other expectations'
-    /// words.
+    /// words, and, with the backend, no notification of the app's but the expected ones (<see cref="OthersSaid"/>).
     /// </summary>
     private Heard Step(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, Action send, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords, TimeSpan limit, ColdRoute route = ColdRoute.Backend, Func<IReadOnlyList<ColdEvent>, bool>? done = null, Func<TimeSpan>? limitFrom = null)
     {
@@ -1757,15 +1839,28 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             limit,
             limitFrom?.Invoke(),
             PastNotifications(withWords));
-        NoteStep(label, heard, expected, otherWords);
+        NoteStep(problems, label, heard, expected, otherWords, route);
         foreach (var expectation in expected)
         {
             var others = otherWords.Where(words => !withWords.Any(item => !ReferenceEquals(item, expectation) && string.Equals(item.Words, words, StringComparison.Ordinal))).ToList();
             Judge(problems, label, heard.Events, expectation, others, route);
         }
 
+        if (route == ColdRoute.Backend)
+        {
+            OthersSaid(problems, label, heard.Events, expected, otherWords);
+        }
+
         return heard;
     }
+
+    /// <summary>
+    /// With the backend, once per step: no notification from the app with words none of the step's expectations' and none of
+    /// <paramref name="otherWords"/> (<see cref="ColdHearing.UnexpectedNotificationProblems"/>; those words are the
+    /// one-channel rule's), each problem written to run.txt.
+    /// </summary>
+    private void OthersSaid(List<string> problems, string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords) =>
+        ProblemsOf(problems, ColdHearing.UnexpectedNotificationProblems(label, events, [.. expected.Select(item => item.Words).OfType<string>()], otherWords));
 
     /// <summary>
     /// Looks at what the listener's reader has read every <see cref="DrainInterval"/> until <paramref name="done"/> holds for
@@ -1814,7 +1909,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             Thread.Sleep(DrainInterval);
         }
 
-        return new Heard(TakeHeard(ears), key, metAfter, ears.Unread);
+        // What came before the step's end and is not read yet is missing from the step; what came after is the next step's.
+        var end = ears.Now;
+        var taken = TakeHeard(ears);
+        return new Heard(taken, key, metAfter, ears.UnreadBefore(end));
     }
 
     /// <summary>The events the listener read after the last step's: <see cref="_ledger"/> onwards, without taking them.</summary>
@@ -1881,10 +1979,21 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         return channel[0];
     }
 
-    /// <summary>UI Automation's focused element, read cold, is <c>GraphSelectedRow</c> of <paramref name="focus"/>'s runtime id.</summary>
+    /// <summary>
+    /// UI Automation's focused element, read cold, is <c>GraphSelectedRow</c> of <paramref name="focus"/>'s runtime id. A look
+    /// whose read failed in UI Automation (<see cref="RealApp.NotReadable"/>) is taken as "not yet" and made again, at most
+    /// for a second (D473's rule for a look); a look that read is judged at once, and the last look is judged.
+    /// </summary>
     private void FocusIsOn(RealApp app, List<string> problems, string label, ColdEvent focus)
     {
         var (id, runtime) = app.FocusedIdAndRuntimeId();
+        var looked = Stopwatch.StartNew();
+        while ((id == RealApp.NotReadable || runtime == RealApp.NotReadable) && looked.Elapsed < TimeSpan.FromSeconds(1))
+        {
+            Thread.Sleep(DrainInterval);
+            (id, runtime) = app.FocusedIdAndRuntimeId();
+        }
+
         Note($"{label}: UI Automation's focused element {id ?? "none"} of runtime id {runtime ?? "none"}; the (F) \"{focus.Name}\" from runtime id {focus.RuntimeId}");
         if (id != U.SelectedRowId || runtime != focus.RuntimeId)
         {
@@ -2018,6 +2127,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var notes = NoteLaunch(method);
         try
         {
+            if (!fixture.QueuedProblemsNoted)
+            {
+                fixture.QueuedProblemsNoted = true;
+                var queued = RealApp.Problems.ToArray();
+                Note(string.Create(CultureInfo.InvariantCulture, $"when the class began, {queued.Length} problem(s) of the classes that ran before it in this test process were queued (RealApp.Problems, never drained): the run's PROBLEM lines at its end hold them first{(queued.Length == 0 ? string.Empty : $"; the last of them: {queued[^1]}")}"));
+            }
+
             var version = Environment.OSVersion.Version;
             var problem = ColdHearing.WindowsProblem(version);
             Note($"Windows {version}: {problem ?? "raises UI Automation's notifications (10.0.16299 or later)"}");
@@ -2057,14 +2173,25 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// window (or by <paramref name="close"/>), after the verdict, so that a close that fails cannot lose it; then the verdict
     /// asserted, then the exit code.
     /// </summary>
-    private void EndFact(RealApp app, RealApp.ColdListener ears, string what, List<string> cold, List<string> control, ControlOutcome outcome, int expectedExit = 0, Func<int?>? close = null)
+    private void EndFact(RealApp app, RealApp.ColdListener ears, string what, List<string> cold, List<string> control, ControlOutcome outcome, ColdVerdictKind kind = ColdVerdictKind.Cold, int expectedExit = 0, Func<int?>? close = null, ColdRoute route = ColdRoute.Backend)
     {
-        LogRule(app, cold);
-        var verdict = ColdHearing.Verdict(what, cold, control, outcome.Held, outcome.NotRun);
+        AfterTheLastStep(ears, kind != ColdVerdictKind.WarmWithoutControl && outcome.NotRun is null ? control : cold, route);
+        LogRule(app, cold, route);
+        var verdict = ColdHearing.Verdict(what, cold, control, outcome.Held, outcome.NotRun, kind);
         ears.Dispose();
+        foreach (var failure in ears.RemovalFailures)
+        {
+            Note($"the listener's handler could not be removed: {failure}");
+        }
+
         _verdictNoted = true;
         Note(verdict.Length == 0
-            ? $"verdict: PASS ({what}): every step was heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it, and the control held: {outcome.Held}"
+            ? kind switch
+            {
+                ColdVerdictKind.WarmWithoutControl => $"verdict: PASS ({what}): every step was heard on exactly one channel, its steps warm by design; no control of its own: {outcome.Held}",
+                ColdVerdictKind.WarmStepsWithControl => $"verdict: PASS ({what}): every step was heard on exactly one channel, its steps not cold by design, and the control held: {outcome.Held}",
+                _ => $"verdict: PASS ({what}): every step was heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it, and the control held: {outcome.Held}",
+            }
             : "verdict: FAIL\n" + verdict);
         var code = close is null ? CloseNoted(app) : close();
         Assert.True(verdict.Length == 0, verdict);
@@ -2072,13 +2199,43 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     }
 
     /// <summary>
+    /// The events that came after the last step was taken, read before the listener stops (its catch-up, at most a second):
+    /// noted, and judged, since nothing follows the last step: each focus event from the app onto <c>GraphSelectedRow</c>, each
+    /// notification from the app, and with the backend each live region's event from the app, is a problem of the part that
+    /// ran last (<paramref name="problems"/>); so is an event that came before and that the reader could not read by then, for
+    /// the last step's events cannot be vouched for. Without the backend a late (L) is noted, not judged: other polite live
+    /// regions of the app may speak there.
+    /// </summary>
+    private void AfterTheLastStep(RealApp.ColdListener ears, List<string> problems, ColdRoute route)
+    {
+        var end = ears.Now;
+        var after = TakeHeard(ears);
+        NoteEvents("after the last step, until the listener stops (times from the listener's start)", after, TimeSpan.Zero, []);
+        var unread = ears.UnreadBefore(end);
+        if (unread > 0)
+        {
+            Problem(problems, string.Create(CultureInfo.InvariantCulture, $"after the last step: {unread} event(s) had come that the listener's reader had not read when the fact ended: the last step's events cannot be vouched for."));
+        }
+
+        var late = after.Where(item => item.FromApp
+            && ((item.Kind == ColdEventKind.LiveRegion && route == ColdRoute.Backend)
+                || (item.Kind == ColdEventKind.Notification && !string.IsNullOrEmpty(item.DisplayString))
+                || ColdHearing.IsFocusOnto(item, U.SelectedRowId))).ToList();
+        if (late.Count > 0)
+        {
+            Problem(problems, string.Create(CultureInfo.InvariantCulture, $"after the last step: {late.Count} event(s) from the app that a screen reader would hear came after every step had been listened to its end: {string.Join("; ", late.Select(ColdHearing.Brief))}."));
+        }
+    }
+
+    /// <summary>
     /// The log rule (D475, D477; design 15.1.8, 15.4.3): the app's lines that start <c>speech: </c> copied into run.txt; for
     /// each activity the fact expected a notification of, how many requests the log says were raised, not raised for the
     /// front, or held for it (an (N) missing beside a "raised" line was raised and not delivered; one missing beside a "not
     /// raised" or "held" line met the foreground rule); and a problem for each speech line that holds a word the fact
-    /// expected.
+    /// expected. With the backend the speech lines must hold 15.1.8's line that the window's backend was made
+    /// (<see cref="ColdHearing.BackendLine"/>), so that the rule is not passed on a log that holds no speech line.
     /// </summary>
-    private void LogRule(RealApp app, List<string> problems)
+    private void LogRule(RealApp app, List<string> problems, ColdRoute route)
     {
         IReadOnlyList<string> lines;
         try
@@ -2096,6 +2253,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         foreach (var line in speech)
         {
             Note("  " + line);
+        }
+
+        if (route == ColdRoute.Backend && !speech.Any(line => line.Contains(ColdHearing.BackendLine, StringComparison.Ordinal)))
+        {
+            Problem(problems, $"the log rule: the app's speech lines hold no \"{ColdHearing.BackendLine}…\" line (design 15.1.8): no window's backend was logged, so the rule below could pass on a log that is not the speech's.");
         }
 
         foreach (var activity in _expectedActivities)
@@ -2188,9 +2350,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>
     /// run.txt's lines of one step: what it expected, every event it took in words (<see cref="ColdHearing.Describe"/>, the
     /// time after its key), each marked COUNTED when a screen reader speaks it with the step's words or its other words, the
-    /// count of the counted ones by kind, and the events the reader had not read yet, when there are any.
+    /// count of the counted ones by kind, and, as a problem, the events that came before the step's end and that the reader had
+    /// not read when the step was taken: they are missing from the step, which cannot be vouched for (they are judged in the
+    /// next step, or after the last one).
     /// </summary>
-    private void NoteStep(string label, Heard heard, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords)
+    private void NoteStep(List<string> problems, string label, Heard heard, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords, ColdRoute route = ColdRoute.Backend)
     {
         var met = heard.MetAfter is { } after
             ? string.Create(CultureInfo.InvariantCulture, $"; the wait saw what it waited for {after.TotalMilliseconds:0} ms after the key (each event's own time is its +N ms)")
@@ -2206,12 +2370,16 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
         var wanted = expected.Count == 0
             ? "what the rules of keys in one input below require"
-            : string.Join("; ", expected.Select(expectation => expectation.Words is null ? "no event a screen reader speaks with the step's words, and no live region's event" : $"exactly one {ColdHearing.ExpectedInWords(expectation)}"));
+            : string.Join("; ", expected.Select(expectation => expectation.Words is null
+                ? route == ColdRoute.Backend
+                    ? "no event a screen reader speaks with the step's words, no focus event onto the row, and no live region's event"
+                    : "no event a screen reader speaks with the step's words, no focus event onto the row, and no notification"
+                : $"exactly one {ColdHearing.ExpectedInWords(expectation, route)}"));
         Note(string.Create(CultureInfo.InvariantCulture, $"{label}: expected {wanted}; {heard.Events.Count} event(s){met}"));
         NoteEvents(label, heard.Events, heard.Key, words);
         if (heard.Unread > 0)
         {
-            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) had arrived and were not read yet when the step was taken in: the listener's reader is held up (a sender that does not answer), and they are missing above"));
+            Problem(problems, string.Create(CultureInfo.InvariantCulture, $"{label}: {heard.Unread} event(s) had come before the step's end and were not read yet when it was taken in: the listener's reader is held up (a sender that does not answer), they are missing from the step, and its events cannot be vouched for."));
         }
     }
 
@@ -2228,6 +2396,21 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         Note(string.Create(
             CultureInfo.InvariantCulture,
             $"{label}: counted {counted.Count}{(counted.Count == 0 ? string.Empty : $" ({string.Join(", ", counted.Select(item => ColdHearing.Letter(ColdHearing.Speaks(item))))})")}"));
+    }
+
+    /// <summary>
+    /// For a listener registered before the start (<see cref="RealApp.ColdListener.BeforeLaunch"/>): run.txt says whether its
+    /// registrations, focus system-wide and live regions and notifications on the desktop's subtree, heard any event of the
+    /// app's process in <paramref name="events"/>. That a registration made before a process exists hears it is inferred, not
+    /// read (design 15.4.12): when it heard nothing, a failure of the steps below may be the listener's, not the app's, and the
+    /// note says so. Noted, not judged: the app need not raise any such event before the first key.
+    /// </summary>
+    private void NoteHeardFromTheStart(string when, IReadOnlyList<ColdEvent> events)
+    {
+        var heard = events.Count(item => item.FromApp && item.Kind is ColdEventKind.Focus or ColdEventKind.LiveRegion or ColdEventKind.Notification);
+        Note(heard > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{when}: the listener registered before the start heard {heard} focus, live region's or notification event(s) of the app's process: it hears a process started after it")
+            : $"{when}: the listener registered before the start heard no focus, live region's or notification event of the app's process (the window's own record-only events do not count: they were registered after the start). That such a registration hears a process started after it is inferred, not read: if the steps below miss events, suspect the registration made before the start before the app.");
     }
 
     /// <summary>The events from the listener's start, or the step before, to the first key, noted and taken, not judged.</summary>

@@ -70,9 +70,11 @@ public partial class Phase8aRealWindowPass
     /// Each step's events in run.txt in the cold listener's words.</item>
     /// <item>The names (1.12), each read through UI Automation, noted with its <c>AcceleratorKey</c> and compared with U3's
     /// table: the resolver's five (a real click on display row 0, a real double-click on <c>notes.txt</c>, then a real
-    /// click on <c>ResolverCloseButton</c> and a wait until the resolver has closed, after which, within
-    /// <c>U.EventWait</c>, exactly one focus event from the app onto <c>GraphSelectedRow</c> with "Working changes, 1
-    /// conflict" and none onto <c>GraphRows</c>: the focus given back to the graph area lands on the row); a real Ctrl+J,
+    /// click on <c>ResolverCloseButton</c> and a wait until the resolver has closed, after which, listened to for the
+    /// whole of <c>U.EventWait</c>, exactly one focus event from the app onto <c>GraphSelectedRow</c> with "Working changes,
+    /// 1 conflict", one channel (selected, its live setting Off, nothing else spoken with a row's words), none onto
+    /// <c>GraphRows</c>, and UI Automation's focused element that row after it: the focus given back to the graph area
+    /// lands on the row and rests there); a real Ctrl+J,
     /// the activity log's two and the three splitters; a real Ctrl+F, the search bar's three, a real Esc; the real pointer
     /// onto <c>u-untracked.txt</c>'s row, its Stage and Discard (each the one on that row, D425), a real click on its Stage,
     /// the real pointer onto its staged row, its Unstage.</item>
@@ -128,14 +130,18 @@ public partial class Phase8aRealWindowPass
             AddNoted(problems, ExposedRowProblems(app, "the click on Ours edits", U.OursEdits, U.OursEdits.Hint, clicked));
 
             var from = click.End;
-            foreach (var move in U.MergeMoves)
+            foreach (var (move, index) in U.MergeMoves.Select((move, index) => (move, index)))
             {
+                // Labelled by its place, so that the two Downs are told apart in run.txt and in a failure's message. The last
+                // move, which no step follows, is listened to for the whole of U.EventWait after its key.
+                var label = string.Create(CultureInfo.InvariantCulture, $"move {index + 1} of {U.MergeMoves.Count}, {move.Key}");
+                var last = index == U.MergeMoves.Count - 1;
                 var key = ears.Now;
                 Keys(app, KeyOf(move.Key));
-                var heard = Heard(app, ears, move.Key, from, key, move.Row.Name);
+                var heard = Heard(app, ears, label, from, key, move.Row.Name, listenUntil: last ? key + U.EventWait : null);
                 from = heard.End;
-                var focus = AddNoted(problems, RowFocusProblems(move.Key, heard, move.Row.Name, isClick: false));
-                AddNoted(problems, ExposedRowProblems(app, move.Key, move.Row, move.Hint, focus));
+                var focus = AddNoted(problems, RowFocusProblems(label, heard, move.Row.Name, isClick: false));
+                AddNoted(problems, ExposedRowProblems(app, label, move.Row, move.Hint, focus));
             }
 
             List<ColdEvent> walk = [.. ears.Since(start).Where(heard => heard.At < from)];
@@ -166,8 +172,23 @@ public partial class Phase8aRealWindowPass
             app.WaitForResolverClosed(StepTimeout);
             var closed = ears.Now;
             Note(string.Create(CultureInfo.InvariantCulture, $"the resolver closed by a real click on ResolverCloseButton, seen {(closed - start).TotalMilliseconds:0} ms after the click"));
-            var back = Heard(app, ears, "the resolver's close", start, start, U.ConflictWorkingRow.Name, limitFrom: closed);
+            var back = Heard(app, ears, "the resolver's close", start, start, U.ConflictWorkingRow.Name, limitFrom: closed, listenUntil: closed + U.EventWait);
             AddNoted(problems, FocusBackProblems("the resolver's close", back, closed, U.ConflictWorkingRow.Name));
+
+            // The one channel of the focus given back (selected, its live setting Off, its class, nothing else spoken with a
+            // row's words, no live region), and the focus resting there: UI Automation's focused element that focus event's
+            // row (launch 13 is warm, so these reads are allowed).
+            var expected = new ColdExpectation(U.ConflictWorkingRow.Name, ColdHeard.Focus);
+            AddNoted(problems, [.. ColdHearing.OneChannelProblems("the resolver's close", back.Events, expected, MergeRowWords)]);
+            if (ColdHearing.ChannelEvents(back.Events, expected) is [var given])
+            {
+                var (focusedId, focusedRuntime) = app.FocusedIdAndRuntimeId();
+                Note($"the resolver's close: UI Automation's focused element after it {focusedId ?? "none"} of runtime id {focusedRuntime ?? "none"}; the focus event's runtime id {given.RuntimeId}");
+                if (focusedId != U.SelectedRowId || focusedRuntime != given.RuntimeId)
+                {
+                    AddNoted(problems, [$"the resolver's close: UI Automation's focused element is {focusedId ?? "nothing"} of runtime id {focusedRuntime ?? "none"} after it, not {U.SelectedRowId} of the focus event's runtime id {given.RuntimeId}: the focus did not rest on the row it was given back to."]);
+                }
+            }
         }
 
         // A real Ctrl+J: the activity log's two and the three splitters.
@@ -272,12 +293,14 @@ public partial class Phase8aRealWindowPass
     /// One step's events, as the listener's reader read them: it looks every <see cref="RowLookInterval"/> until a focus
     /// event onto the row with <paramref name="words"/> is among the events since <paramref name="from"/> (the end of the
     /// step before, so that no event falls between two steps), at most <c>U.EventWait</c> from <paramref name="limitFrom"/>
-    /// (the key's time, <paramref name="key"/>, when not given), then listens on for <see cref="RowQuiet"/>; the step's
-    /// events are those from <paramref name="from"/> to then. Notes in run.txt when the awaited event was read, every event
-    /// in <see cref="ColdHearing.Describe"/>'s words (its time after the key, <c>[COUNTED]</c> when it speaks the words),
-    /// their counts, and what the reader could not read yet. Fails the method when the app exits meanwhile.
+    /// (the key's time, <paramref name="key"/>, when not given), then listens on for <see cref="RowQuiet"/>, or until
+    /// <paramref name="listenUntil"/> when that is later (a step no other step follows, so that its whole <c>U.EventWait</c>
+    /// is listened to); the step's events are those from <paramref name="from"/> to then. Notes in run.txt when the awaited
+    /// event was read, every event in <see cref="ColdHearing.Describe"/>'s words (its time after the key, <c>[COUNTED]</c>
+    /// when it speaks the words), their counts, and what came before the step's end and the reader could not read yet. Fails
+    /// the method when the app exits meanwhile.
     /// </summary>
-    private RowHeard Heard(RealApp app, RealApp.ColdListener ears, string label, TimeSpan from, TimeSpan key, string words, TimeSpan? limitFrom = null)
+    private RowHeard Heard(RealApp app, RealApp.ColdListener ears, string label, TimeSpan from, TimeSpan key, string words, TimeSpan? limitFrom = null, TimeSpan? listenUntil = null)
     {
         var expected = new ColdExpectation(words, ColdHeard.Focus);
         var waitFrom = limitFrom ?? key;
@@ -306,14 +329,20 @@ public partial class Phase8aRealWindowPass
         }
 
         var quietUntil = ears.Now + RowQuiet;
+        if (listenUntil is { } until && until > quietUntil)
+        {
+            quietUntil = until;
+        }
+
         while (ears.Now < quietUntil)
         {
             Thread.Sleep(RowLookInterval);
         }
 
+        // Only what came before the step's end and is not read yet is missing from it; what comes later is the next step's.
         var end = ears.Now;
         List<ColdEvent> events = [.. ears.Since(from).Where(heard => heard.At < end)];
-        var unread = ears.Unread;
+        var unread = ears.UnreadBefore(end);
         Note(readAfter is { } after
             ? string.Create(CultureInfo.InvariantCulture, $"{label}: a focus event onto {U.SelectedRowId} with \"{words}\" read {after.TotalMilliseconds:0} ms after the key; {events.Count} event(s) in the step")
             : string.Create(CultureInfo.InvariantCulture, $"{label}: no focus event onto {U.SelectedRowId} with \"{words}\" read within {U.EventWait.TotalSeconds:0} s; {events.Count} event(s) in the step"));
@@ -347,13 +376,13 @@ public partial class Phase8aRealWindowPass
 
     /// <summary>
     /// The row's focus event of one step (the click's or a move's), judged: the one-channel rule
-    /// (<see cref="ColdHearing.OneChannelProblems"/>: exactly one focus event onto <c>GraphSelectedRow</c>, a ListItem
-    /// from the app, with <paramref name="words"/>, selected, its raw live setting Off; no other event a screen reader
-    /// speaks with any row's words; no live region's event from the app); that focus event's class
-    /// <c>CommitGraphRow</c>; no focus event onto <c>GraphRows</c> itself (R1, D481); for the click, exactly one focus
-    /// event from the app in all (D479: from outside the graph the row takes the focus in one change); for a move, no
-    /// other focus event onto <c>GraphSelectedRow</c>, and the one within <c>U.EventWait</c> of the key. Returns the
-    /// problems and the one focus event, null when the step had not exactly one.
+    /// (<see cref="ColdHearing.OneChannelProblems"/>: exactly one focus event onto <c>GraphSelectedRow</c>, a ListItem of
+    /// class <c>CommitGraphRow</c> from the app, with <paramref name="words"/>, selected, its raw live setting Off; no other
+    /// focus event onto <c>GraphSelectedRow</c>; no other event a screen reader speaks with any row's words; no live
+    /// region's event from the app); no focus event onto <c>GraphRows</c> itself (R1, D481); for the click, exactly one
+    /// focus event from the app in all (D479: from outside the graph the row takes the focus in one change); for a move, the
+    /// one within <c>U.EventWait</c> of the key. Returns the problems and the one focus event, null when the step had not
+    /// exactly one.
     /// </summary>
     private static (List<string> Problems, ColdEvent? Focus) RowFocusProblems(string label, RowHeard heard, string words, bool isClick)
     {
@@ -362,15 +391,12 @@ public partial class Phase8aRealWindowPass
         var channel = ColdHearing.ChannelEvents(heard.Events, expected);
         var focus = channel is [var one] ? one : null;
         var fromApp = heard.Events.Where(item => item.Kind == ColdEventKind.Focus && item.FromApp).ToList();
-        var ontoRow = fromApp.Where(item => item.AutomationId == U.SelectedRowId).ToList();
         var ontoList = fromApp.Where(item => item.AutomationId == U.GraphRowsId).ToList();
+
+        // A second focus event onto the row, and the row's class, are the one-channel rule's (ColdHearing.OneChannelProblems).
         if (isClick && fromApp.Count != 1)
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {fromApp.Count} focus events from the app since the click, not exactly one, onto {U.SelectedRowId} (a click from outside the graph gives the row the focus in one change, D479): {Briefs(fromApp)}."));
-        }
-        else if (!isClick && channel.Count == 1 && ontoRow.Count != 1)
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {ontoRow.Count} focus events onto {U.SelectedRowId}, not exactly one: {Briefs(ontoRow)}."));
         }
 
         if (ontoList.Count > 0)
@@ -380,11 +406,6 @@ public partial class Phase8aRealWindowPass
 
         if (focus is not null)
         {
-            if (focus.ClassName != U.SelectedRowClass)
-            {
-                problems.Add($"{label}: the focus event onto {U.SelectedRowId} \"{focus.Name}\" comes from class {focus.ClassName ?? "none"}, not {U.SelectedRowClass}.");
-            }
-
             if (!isClick && focus.At - heard.Key > U.EventWait)
             {
                 problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the focus event onto {U.SelectedRowId} \"{focus.Name}\" came {(focus.At - heard.Key).TotalMilliseconds:0} ms after the key, later than {U.EventWait.TotalSeconds:0} s."));
