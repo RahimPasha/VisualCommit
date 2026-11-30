@@ -22,8 +22,9 @@ namespace VisualCommit.App.Controls;
 /// <para>
 /// The geometry is fixed by the phase 1 test report: rows <see cref="RowHeight"/> high, columns
 /// as <see cref="GraphColumns"/> computes them, lanes 16 apart. UI Automation sees the control
-/// as a list whose one child is the selected row, not one element per row (D435, which amends
-/// D49; CommitGraphControl.Automation.cs).
+/// as a list whose one child is the exposed row, not one element per row (D435, which amends
+/// D49; CommitGraphControl.Automation.cs); the keyboard focus rests on that row through one of
+/// two invisible row cursors (D474 (1); CommitGraphControl.RowFocus.cs).
 /// </para>
 /// <para>
 /// <see cref="SelectedIndex"/> and <see cref="ScrollOffset"/> bind two-way by default, so that a
@@ -148,6 +149,9 @@ public sealed partial class CommitGraphControl : Control
         ResourcesChanged += (_, _) => OnThemeChanged();
         AddHandler(ContextRequestedEvent, OnContextRequestedHere);
         AddHandler(DoubleTappedEvent, OnDoubleTappedHere, handledEventsToo: true);
+
+        // The row's two cursors, where the keyboard focus rests on the exposed row (D474 (1); CommitGraphControl.RowFocus.cs).
+        AddRowCursors();
     }
 
     /// <summary>
@@ -373,6 +377,9 @@ public sealed partial class CommitGraphControl : Control
     protected override Size ArrangeOverride(Size finalSize)
     {
         UpdateExtent(finalSize);
+
+        // The row cursors lie over the whole graph (the base, which would arrange them, is not called).
+        ArrangeRowCursors(finalSize);
         return finalSize;
     }
 
@@ -444,7 +451,7 @@ public sealed partial class CommitGraphControl : Control
 
         if (AffectsExposedRow(change.Property))
         {
-            ScheduleAutomationUpdate();
+            ScheduleRowUpdate();
         }
     }
 
@@ -499,12 +506,20 @@ public sealed partial class CommitGraphControl : Control
         Point position;
         if (e.TryGetPosition(this, out var pointer))
         {
-            // A right-click selects what it is on, keeping a multi-selection it is part of (4b).
+            // A right-click selects what it is on, keeping a multi-selection it is part of (4b), and
+            // then gives the row it exposes the focus (D479). With the focus already in the graph the
+            // row update runs now, not at its posted turn, which would come after the menu has taken
+            // the focus: the focus event onto the right-clicked row comes before the menu's, and the
+            // menu gives back the cursor keyed to it (15.2.2).
             (hit, position) = (HitTest(pointer), pointer);
             if (hit.Kind != GraphHitKind.None)
             {
-                Focus(NavigationMethod.Pointer);
                 SelectForContext(hit);
+                FocusForPress();
+                if (HoldsFocus)
+                {
+                    RunRowUpdate();
+                }
             }
         }
         else
@@ -550,18 +565,24 @@ public sealed partial class CommitGraphControl : Control
             return;
         }
 
-        Focus(NavigationMethod.Pointer);
         _revealWhileLoading = -1;
         var display = DisplayRowAt(point.Position.Y);
         if (display >= 0)
         {
-            // The press selects first; a branch label pressed may then be dragged (4g).
             PressRow(display, e.KeyModifiers);
-            TryBeginDrag(point.Position, e);
         }
         else
         {
             _selectOnRelease = null;
+        }
+
+        // The press selects first, then gives the row it exposes the focus, one focus change (D479;
+        // Avalonia's own focus in the press's tunnel was cancelled, case A3); a branch label pressed may
+        // then be dragged (4g).
+        FocusForPress();
+        if (display >= 0)
+        {
+            TryBeginDrag(point.Position, e);
         }
 
         e.Handled = true;
@@ -766,8 +787,8 @@ public sealed partial class CommitGraphControl : Control
 
         UpdateHover();
 
-        // The focus row may arrive with this page.
-        ScheduleAutomationUpdate();
+        // The focus row, or the first row, may arrive with this page.
+        ScheduleRowUpdate();
     }
 
     private void OnThemeChanged()

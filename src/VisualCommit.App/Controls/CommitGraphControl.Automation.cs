@@ -4,25 +4,28 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Threading;
 using VisualCommit.App.ViewModels.Graph;
 using VisualCommit.App.ViewModels.Hosting;
 
 namespace VisualCommit.App.Controls;
 
 /// <summary>
-/// The graph in UI Automation (D435, which amends D49): a list whose one child is the row a screen
-/// reader is given, the working-changes row while it is selected, else the selected commit (the
-/// focus row while several are selected), else none. There is no peer per row, and with no
-/// automation client there is no peer at all: the control only asks whether its peer exists.
+/// The graph in UI Automation (D474 (1), which replaces D435's live region as the route; D49): a list
+/// whose one child is the active row cursor's list item (<see cref="GraphRowCursor"/>,
+/// CommitGraphControl.RowFocus.cs) while the graph has a row: the working-changes row while it is
+/// selected, else the selected commit (the focus row while several are selected), else, with nothing
+/// selected, the entry row, the row the first Down selects, not selected (D481). There is no peer per
+/// row, and with no automation client there is no peer at all: the control only asks whether its peer
+/// exists.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The row is a polite live region. Its name is raised as changed only when the exposed row becomes
-/// another (another commit, the working-changes row, a row after none), wherever the keyboard focus
-/// is, and once when the graph takes the focus: a live region speaks every name change, so a new
-/// text for the same row (a fetch's new label, another time zone) raises nothing and is read fresh
-/// when asked. A new hint for the same row (a search's mark, a count) raises its help text change.
+/// A move of the row with the focus in the graph is a move of the keyboard focus from one cursor to
+/// the other, which the window's peer tells a client as a focus event; no name change goes with it.
+/// The graph's peer renews its children before each such focus event and raises its selection's change
+/// when what it selects changed. A move with the focus elsewhere is announced (R8,
+/// CommitGraphControl.RowFocus.cs); a new hint for the same row (a search's mark, a count) raises the
+/// row's help text change.
 /// </para>
 /// <para>
 /// None of this takes part in drawing or layout: the peers read the control's state when asked.
@@ -36,26 +39,19 @@ public sealed partial class CommitGraphControl
     /// <summary>The class name UI Automation gives the exposed row.</summary>
     public const string SelectedRowClassName = "CommitGraphRow";
 
-    /// <summary>An update of the peers is posted for this dispatcher turn and has not run yet.</summary>
-    private bool _automationUpdatePosted;
-
     protected override AutomationPeer OnCreateAutomationPeer() => new CommitGraphAutomationPeer(this);
 
+    /// <summary>
+    /// The graph itself took the focus (not a cursor: <c>GotFocus</c> bubbles from them too): the row
+    /// update hands it to the row once a row is exposed (R1, R3).
+    /// </summary>
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
-        if (ControlAutomationPeer.FromElement(this) is CommitGraphAutomationPeer peer)
+        if (ReferenceEquals(e.Source, this))
         {
-            peer.FocusArrived();
+            ScheduleRowUpdate();
         }
-
-        ScheduleAutomationUpdate();
-    }
-
-    protected override void OnLostFocus(FocusChangedEventArgs e)
-    {
-        base.OnLostFocus(e);
-        ScheduleAutomationUpdate();
     }
 
     /// <summary>Whether a change of <paramref name="property"/> may change the exposed row, its words or its hint.</summary>
@@ -71,41 +67,35 @@ public sealed partial class CommitGraphControl
         || property == PullRequestsProperty;
 
     /// <summary>
-    /// Posts one update of the peers for this dispatcher turn, at background priority: a selection
-    /// sets two or three properties in a row, which must make one change. Without a peer, which
-    /// only an automation client makes, nothing is posted.
+    /// The exposed row now: which it is, and its commit row (-1 for the working-changes row and for
+    /// none). The working-changes row while it is shown and selected; else the focus row; else, while
+    /// the graph has a row and nothing is selected (the key handler's own test, D481), the entry row,
+    /// not selected: the working-changes row while it is shown, else commit row 0.
     /// </summary>
-    private void ScheduleAutomationUpdate()
-    {
-        if (_automationUpdatePosted || ControlAutomationPeer.FromElement(this) is not CommitGraphAutomationPeer)
-        {
-            return;
-        }
-
-        _automationUpdatePosted = true;
-        Dispatcher.UIThread.Post(RunAutomationUpdate, DispatcherPriority.Background);
-    }
-
-    private void RunAutomationUpdate()
-    {
-        _automationUpdatePosted = false;
-        (ControlAutomationPeer.FromElement(this) as CommitGraphAutomationPeer)?.Update();
-    }
-
-    /// <summary>The exposed row now: which it is, and its commit row (-1 for the working-changes row and for none).</summary>
-    private (ExposedRowKey Key, int Index) ExposedRow()
+    internal (ExposedRowKey Key, int Index) ExposedRow()
     {
         if (ShowsWorkingRow && IsWorkingRowSelected)
         {
-            return (ExposedRowKey.WorkingRow, -1);
+            return (ExposedRowKey.WorkingRow(selected: true), -1);
         }
 
+        var data = Data;
         var index = FocusRow;
-        return index >= 0 && Data is { } data ? (new ExposedRowKey(false, data.CommitAt(index).Sha), index) : (ExposedRowKey.None, -1);
+        if (index >= 0 && data is not null)
+        {
+            return (new ExposedRowKey(false, data.CommitAt(index).Sha, IsSelected: true), index);
+        }
+
+        if (ShowsWorkingRow)
+        {
+            return (ExposedRowKey.WorkingRow(selected: false), -1);
+        }
+
+        return data is { Count: > 0 } ? (new ExposedRowKey(false, data.CommitAt(0).Sha, IsSelected: false), 0) : (ExposedRowKey.None, -1);
     }
 
-    /// <summary>The exposed row's name, or null for none.</summary>
-    private string? ExposedRowName()
+    /// <summary>The exposed row's name (the entry row's while nothing is selected), or null for none.</summary>
+    internal string? ExposedRowName()
     {
         var (key, index) = ExposedRow();
         if (key.IsWorkingRow)
@@ -122,23 +112,26 @@ public sealed partial class CommitGraphControl
         return GraphRowSpeech.Name(data.CommitAt(index), data.LabelsAt(index), dates.Format, RequestWordsOf);
     }
 
-    /// <summary>The exposed row's hint: empty for the working-changes row and for none.</summary>
-    private string ExposedRowHint()
+    /// <summary>
+    /// The exposed row's hint: empty for the working-changes row and for none; for the entry row its
+    /// hint as it is without a selection, the count given as 1 whatever the selection holds (D481).
+    /// </summary>
+    internal string ExposedRowHint()
     {
-        var (_, index) = ExposedRow();
+        var (key, index) = ExposedRow();
         if (index < 0 || Data is not { } data)
         {
             return string.Empty;
         }
 
         var selection = CurrentSelection;
-        var count = selection.IsMultiple ? selection.Count : 1;
+        var count = key.IsSelected && selection.IsMultiple ? selection.Count : 1;
         var matches = SearchStateOf(data, index, ActiveSearch) == GraphSearchRowState.Marked;
         return GraphRowSpeech.Hint(data.CommitAt(index), count, matches);
     }
 
     /// <summary>Where the exposed row is drawn, in the control's coordinates, clipped to the control; empty when none is in view.</summary>
-    private Rect ExposedRowBoundsInControl()
+    internal Rect ExposedRowBoundsInControl()
     {
         var (key, index) = ExposedRow();
         var row = key.IsWorkingRow ? WorkingRowBounds
@@ -149,7 +142,7 @@ public sealed partial class CommitGraphControl
     }
 
     /// <summary>Scrolls the exposed row into view, as the keys do for the row they select.</summary>
-    private void BringExposedRowIntoView()
+    internal void BringExposedRowIntoView()
     {
         var (key, index) = ExposedRow();
         if (key.IsWorkingRow)
@@ -162,8 +155,8 @@ public sealed partial class CommitGraphControl
         }
     }
 
-    /// <summary>Selects the exposed row alone, as a click on it does.</summary>
-    private void SelectExposedRowAlone()
+    /// <summary>Selects the exposed row alone, as a click on it does; the entry row as the first Down selects it.</summary>
+    internal void SelectExposedRowAlone()
     {
         var (key, index) = ExposedRow();
         if (key.IsWorkingRow)
@@ -191,45 +184,49 @@ public sealed partial class CommitGraphControl
         return GraphRowSpeech.Request(pull.IsDraft, HostingTexts.Request(provider), HostingTexts.Number(provider, pull.Number), pull.Title);
     }
 
-    /// <summary>Which row is exposed: the working-changes row, a commit by its SHA, or none.</summary>
-    private readonly record struct ExposedRowKey(bool IsWorkingRow, string? Sha)
+    /// <summary>
+    /// Which row is exposed: the working-changes row, a commit by its SHA, or none; and whether it is
+    /// selected, false for the entry row (D481), so that a selection made from the entry row, which
+    /// selects that same row, and a selection that goes away are each a change of the key.
+    /// </summary>
+    internal readonly record struct ExposedRowKey(bool IsWorkingRow, string? Sha, bool IsSelected)
     {
         public static ExposedRowKey None => default;
 
-        public static ExposedRowKey WorkingRow => new(true, null);
-
         public bool Exists => IsWorkingRow || Sha is not null;
+
+        public static ExposedRowKey WorkingRow(bool selected) => new(true, null, selected);
+    }
+
+    /// <summary>What the graph's peer selects: the active cursor while the exposed row is selected, with that row and the generation.</summary>
+    private readonly record struct SelectedRow(GraphRowCursor Cursor, ExposedRowKey Key, int Generation);
+
+    /// <summary>What the graph's peer selects now (R5): null while no row is selected.</summary>
+    private SelectedRow? SelectedRowNow()
+    {
+        var key = ExposedRow().Key;
+        return key.IsSelected ? new SelectedRow(ActiveRowCursor, key, _generation) : null;
     }
 
     /// <summary>
-    /// The graph's peer: a list that may select several rows and needs none, whose children and
-    /// selection are the one exposed row. It keeps one row peer for its life and raises the changes
-    /// a client is told of when the exposed row becomes another (<see cref="Update"/>).
+    /// The graph's peer: a list that may select several rows and needs none, whose one child is the
+    /// active row cursor's peer while the graph has a row, and whose selection is that peer while the
+    /// exposed row is selected (R5, D481). It takes the state as it is when it is made, so that only a
+    /// later change is news.
     /// </summary>
     private sealed class CommitGraphAutomationPeer : ControlAutomationPeer, ISelectionProvider
     {
-        private readonly CommitGraphRowAutomationPeer _row;
+        /// <summary>The pair (a row exposed, the active cursor) the children were last listed or renewed for.</summary>
+        private (bool Exposed, GraphRowCursor Active) _childrenFor;
 
-        /// <summary>The row exposed at the last update, or when the peer was made.</summary>
-        private ExposedRowKey _lastKey;
-
-        /// <summary>The last name raised as the row's new name; null before the first.</summary>
-        private string? _lastRaisedName;
-
-        /// <summary>The row's hint at the last update, or when the peer was made.</summary>
-        private string _lastHint;
-
-        /// <summary>The graph took the keyboard focus since the last update.</summary>
-        private bool _focusArrived;
+        /// <summary>What <see cref="GetSelection"/> stood for at the last update, or when the peer was made.</summary>
+        private SelectedRow? _selected;
 
         public CommitGraphAutomationPeer(CommitGraphControl owner)
             : base(owner)
         {
-            _row = new CommitGraphRowAutomationPeer(owner, this);
-
-            // A client that makes the peer reads the row as it is: only a later change is news.
-            _lastKey = owner.ExposedRow().Key;
-            _lastHint = owner.ExposedRowHint();
+            _childrenFor = (owner.ExposesRow, owner.ActiveRowCursor);
+            _selected = owner.SelectedRowNow();
         }
 
         public bool CanSelectMultiple => true;
@@ -238,58 +235,29 @@ public sealed partial class CommitGraphControl
 
         private new CommitGraphControl Owner => (CommitGraphControl)base.Owner;
 
-        public IReadOnlyList<AutomationPeer> GetSelection() => Owner.ExposedRow().Key.Exists ? [_row] : [];
-
-        /// <summary>Called when the graph takes the keyboard focus: the next update speaks the row once.</summary>
-        public void FocusArrived() => _focusArrived = true;
+        public IReadOnlyList<AutomationPeer> GetSelection() => Owner.ExposedRowIsSelected ? [CreatePeerForElement(Owner.ActiveRowCursor)] : [];
 
         /// <summary>
-        /// Compares the exposed row with the last one and raises what a client is told: for a row
-        /// after none, the children anew, the selection and the row's name; for none after a row, the
-        /// children anew and the selection; for another row, the selection and the name; for the same
-        /// row, a new hint as a help text change, and its name once when the graph took the focus.
+        /// Renews the children when the pair (a row exposed, the active cursor) differs from the one they
+        /// were last listed or renewed for: once per change, before the focus event that goes with it.
         /// </summary>
-        public void Update()
+        public void RenewChildren(bool exposed, GraphRowCursor active)
         {
-            var owner = Owner;
-            var key = owner.ExposedRow().Key;
-            var focusArrived = _focusArrived && owner.IsFocused;
-            _focusArrived = false;
-            var hint = owner.ExposedRowHint();
-
-            if (key != _lastKey)
+            if (_childrenFor != (exposed, active))
             {
-                var hadRow = _lastKey.Exists;
-                _lastKey = key;
-                _lastHint = hint;
-                if (hadRow != key.Exists)
-                {
-                    InvalidateChildren();
-                }
+                _childrenFor = (exposed, active);
+                InvalidateChildren();
+            }
+        }
 
+        /// <summary>Raises the selection's change once in an update in which what it selects changed: its peer, or the selected row it stands for.</summary>
+        public void RaiseSelectionIfChanged()
+        {
+            var now = Owner.SelectedRowNow();
+            if (now != _selected)
+            {
+                _selected = now;
                 RaisePropertyChangedEvent(SelectionPatternIdentifiers.SelectionProperty, null, null);
-                if (key.Exists)
-                {
-                    RaiseRowName(hadRow ? _lastRaisedName : null);
-                }
-
-                return;
-            }
-
-            if (!key.Exists)
-            {
-                return;
-            }
-
-            if (hint != _lastHint)
-            {
-                _row.RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, _lastHint, hint);
-                _lastHint = hint;
-            }
-
-            if (focusArrived)
-            {
-                RaiseRowName(null);
             }
         }
 
@@ -299,94 +267,13 @@ public sealed partial class CommitGraphControl
 
         protected override bool IsControlElementCore() => true;
 
-        protected override IReadOnlyList<AutomationPeer>? GetChildrenCore() => Owner.ExposedRow().Key.Exists ? [_row] : null;
-
-        /// <summary>Raises the row's name change, which the Windows bridge turns into a live region change.</summary>
-        private void RaiseRowName(string? oldName)
+        /// <summary>Overridden without the base, whose walk of the visual children would list both cursors.</summary>
+        protected override IReadOnlyList<AutomationPeer>? GetChildrenCore()
         {
-            var name = _row.GetName();
-            _row.RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, oldName, name);
-            _lastRaisedName = name;
-        }
-    }
-
-    /// <summary>
-    /// The exposed row's peer: a list item over the graph itself, the public way to its screen
-    /// bounds, named and hinted by <see cref="GraphRowSpeech"/> when read. It has no children and
-    /// takes nothing of the graph's own automation properties but the focus.
-    /// </summary>
-    private sealed class CommitGraphRowAutomationPeer(CommitGraphControl owner, CommitGraphAutomationPeer graph)
-        : ControlAutomationPeer(owner), ISelectionItemProvider
-    {
-        public bool IsSelected => true;
-
-        public ISelectionProvider SelectionContainer => graph;
-
-        private new CommitGraphControl Owner => (CommitGraphControl)base.Owner;
-
-        public void Select() => Owner.SelectExposedRowAlone();
-
-        public void AddToSelection()
-        {
-            // The row is selected already; another row joins by its own gestures.
-        }
-
-        public void RemoveFromSelection()
-        {
-            // The exposed row is a selected row; it leaves only when another is selected.
-        }
-
-        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
-
-        protected override string GetAutomationIdCore() => SelectedRowAutomationId;
-
-        protected override string GetClassNameCore() => SelectedRowClassName;
-
-        protected override string? GetNameCore() => Owner.ExposedRowName();
-
-        /// <summary>The hint, never the base's fallback to the graph's tooltip, which names what the pointer is over.</summary>
-        protected override string GetHelpTextCore() => Owner.ExposedRowHint();
-
-        protected override AutomationLiveSetting GetLiveSettingCore() => AutomationLiveSetting.Polite;
-
-        protected override AutomationPeer? GetLabeledByCore() => null;
-
-        protected override string? GetAcceleratorKeyCore() => null;
-
-        protected override string? GetAccessKeyCore() => null;
-
-        protected override string? GetItemStatusCore() => null;
-
-        protected override IReadOnlyList<AutomationPeer>? GetChildrenCore() => null;
-
-        protected override AutomationPeer GetParentCore() => graph;
-
-        /// <summary>The row's drawn bounds, clipped to the graph, in the root's coordinates as the base gives the graph's.</summary>
-        protected override Rect GetBoundingRectangleCore()
-        {
-            var bounds = Owner.ExposedRowBoundsInControl();
-            if (bounds == default || Owner.VisualRoot is not { } root || Owner.TransformToVisual(root) is not { } transform)
-            {
-                return default;
-            }
-
-            return bounds.TransformToAABB(transform);
-        }
-
-        protected override bool IsOffscreenCore() => base.IsOffscreenCore() || Owner.ExposedRowBoundsInControl() == default;
-
-        protected override bool HasKeyboardFocusCore() => Owner.IsFocused;
-
-        protected override void SetFocusCore() => Owner.Focus();
-
-        protected override void BringIntoViewCore() => Owner.BringExposedRowIntoView();
-
-        /// <summary>The graph's keyboard menu for the row, as Shift+F10 asks for it.</summary>
-        protected override bool ShowContextMenuCore()
-        {
-            var request = new ContextRequestedEventArgs();
-            Owner.RaiseEvent(request);
-            return request.Handled;
+            var owner = Owner;
+            var exposed = owner.ExposesRow;
+            _childrenFor = (exposed, owner.ActiveRowCursor);
+            return exposed ? [CreatePeerForElement(owner.ActiveRowCursor)] : null;
         }
     }
 }
