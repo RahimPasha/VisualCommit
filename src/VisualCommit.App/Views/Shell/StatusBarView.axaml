@@ -4,6 +4,7 @@
              xmlns:c="using:VisualCommit.App.Controls"
              xmlns:vm="using:VisualCommit.App.ViewModels"
              xmlns:ops="using:VisualCommit.App.ViewModels.Operations"
+             xmlns:acc="using:VisualCommit.App.Accessibility"
              x:Class="VisualCommit.App.Views.Shell.StatusBarView"
              x:DataType="vm:MainWindowViewModel"
              AutomationProperties.AutomationId="StatusBar">
@@ -70,12 +71,15 @@
                 AutomationProperties.AutomationId="StatusWorkspaceIcon" />
         <TextBlock Name="CurrentBranch" Text="{Binding ActiveTab.BranchText}" FontSize="11.5" VerticalAlignment="Center"
                    AutomationProperties.AutomationId="CurrentBranch" />
-        <!-- A polite live region (D435) that speaks an operation's start and its result, not each
-             step of git's progress, which it shows: its Name changes follow SpokenText, bound after
-             Text. Styled and named as a plain TextBlock. -->
+        <!-- It tells a screen reader an operation's start and its result, not each step of git's
+             progress, which it shows: its Name changes follow SpokenText, bound after Text. Where
+             the window announces, it says the active tab's news (Operation) and its live setting is
+             Off (D474 (2)); without that it is a polite live region (D435). Styled and named as a
+             plain TextBlock. -->
         <c:StatusText Name="OperationStatus"
                       Text="{Binding ActiveTab.OperationStatus.Text}"
                       SpokenText="{Binding ActiveTab.OperationStatus.SpokenText}"
+                      Operation="{Binding ActiveTab.OperationStatus}"
                       Classes.warning="{Binding ActiveTab.OperationStatus.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static ops:OperationStatusTone.Warning}}"
                       Classes.danger="{Binding ActiveTab.OperationStatus.Tone, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static ops:OperationStatusTone.Danger}}"
                       ToolTip.Tip="{Binding ActiveTab.OperationStatus.ToolTip}"
@@ -84,7 +88,7 @@
                       TextTrimming="CharacterEllipsis"
                       Margin="16,0,0,0" VerticalAlignment="Center"
                       AutomationProperties.AutomationId="OperationStatus"
-                      AutomationProperties.LiveSetting="Polite" />
+                      acc:Speech.LiveText="True" />
         <!-- The offer beside a success (D317, docs/phase-7a-design.md 12.2): hidden, it takes no room. -->
         <Button Name="OperationOfferButton" Theme="{StaticResource VcFlatButton}"
                 IsVisible="{Binding ActiveTab.OperationStatus.HasOffer}"
