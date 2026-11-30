@@ -134,7 +134,8 @@ public sealed class AppSession : IDisposable
     /// disposes; the headless harness gives a fake); <paramref name="tools"/> what the machine has
     /// installed (null: <see cref="ToolCatalogues.FromEnvironment"/>, and null again the machine's;
     /// the harnesses give <see cref="ToolCatalogues.Fixed"/>); <paramref name="readEnvironment"/>
-    /// the environment reader auto-fetch's interval goes by (null: the process's);
+    /// the environment reader auto-fetch's interval goes by, and since phase 8a's narrator package
+    /// <see cref="Speech.Variable"/> (null: the process's);
     /// <paramref name="readClock"/> the clock of a dashboard's 10 s rule (null: the session's clock).
     /// </para>
     /// <para>
