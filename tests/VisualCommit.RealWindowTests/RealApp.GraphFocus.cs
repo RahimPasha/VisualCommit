@@ -31,7 +31,8 @@ public sealed partial class RealApp
     /// A read through UI Automation that fails leaves the look (a <see cref="System.Runtime.InteropServices.COMException"/>,
     /// which <see cref="Poll"/> takes as "not yet", D473); the focused element itself that cannot be read is none
     /// (<see cref="FocusedElement"/>), so <see cref="GraphFocus.Elsewhere"/>. Call it in a wait, as
-    /// <see cref="WaitForGraphFocus"/> and the callers of <see cref="GraphHasKeyboardFocus"/> do.
+    /// <see cref="WaitForGraphFocus"/> does; phases 5's and 6's waits for the focus in the graph go through it too, so
+    /// that a time-out says the focus's shape (<see cref="DescribeGraphFocus"/>).
     /// </summary>
     public GraphFocus GraphFocusNow() => ShapeOf(LookAtGraphFocus(tolerant: false), _process.Id);
 

@@ -121,7 +121,7 @@ public partial class Phase5RealWindowPass
         var line20 = app.BlameGutterPoint(20);
         app.DoubleClickAt(line20.X, line20.Y);
         app.WaitFor(() => !app.IsAnyPageShown, "the page to close", StepTimeout);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph to take the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph to take the keyboard focus", StepTimeout);
         WaitForDetails(app, AddTheParser.Subject, AddTheParser.Sha);
         Compare(app, "b6h-shown-in-graph");
 
@@ -277,7 +277,7 @@ public partial class Phase5RealWindowPass
         // Step 11: Esc: the graph with shortcut's row selected and in view, the focus on the graph.
         app.PressKey(VirtualKeyShort.ESCAPE);
         app.WaitFor(() => !app.IsAnyPageShown, "the page to close", StepTimeout);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph to take the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph to take the keyboard focus", StepTimeout);
         WaitForDetails(app, TryAShortcut.Subject, TryAShortcut.Sha);
         Compare(app, "b8j-back-to-graph");
 
