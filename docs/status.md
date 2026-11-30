@@ -1159,38 +1159,45 @@ is "In progress" again since 2026-11-29.
   the selected row takes the keyboard focus through two invisible focusable cursor controls in the
   graph, as a list box moves the focus from item to item, with public API alone and the same on all
   three platforms; and Windows notifications (`UiaRaiseNotificationEvent` from a provider of the
-  app's own) for what never takes the focus. Nothing is decided: D474 is recorded when the proving
-  step's facts are in.
-- *Under way: the proving step* (a second workflow, started on 2026-11-29; no app code of the
-  phase's branch is changed). Three worktrees on C: (D: has under 4 GB free), each on a local branch
-  that is never pushed: `C:/vc-wt/p8a-narrator` on `wip/p8a-narrator`, where a builder writes the
-  cold listener, test code alone in `tests/VisualCommit.RealWindowTests` (the class
-  `Phase8aColdListener`: it registers for focus, notification and live-region events as a screen
-  reader does, never reads below the graph, drives the walk-through's steps 2 to 8, a fetch and a
-  search, and counts only an event a screen reader speaks; on today's code it must fail at the first
-  Down while its warm control passes), audited by two readers and fixed; `C:/vc-wt/p8a-spike-focus`
-  on `wip/p8a-spike-focus`, a throwaway prototype of the focus route, built after two reads (where
-  the app relies on the graph itself holding the focus; Avalonia 12.1.3's tab, focus and adorner
-  rules), with the keyboard suites run class by class to measure what it disturbs; and
-  `C:/vc-wt/p8a-spike-announce` on `wip/p8a-spike-announce`, a throwaway prototype of the
-  notification route with a switchable sender. When it ends, the lead reads the three, builds each
-  in Release and runs the cold listener on each, the owner told before each run (it takes the
-  keyboard for a few minutes): on today's code to show the owner's silence reproduced, on the
-  prototypes to see what a cold client receives. The spikes' worktrees and branches are removed once
-  D474 is recorded; `wip/p8a-narrator` becomes the fix's package branch.
-- *Then, in order:* (1) the lead decides the route: D474 in `docs/decisions.md` and ruling 117 in
-  design 13.1 (D435 and D455 name Avalonia's `[PrivateApi]` embedded-root focus event as the
-  fallback, "or another the build finds"); if the facts do not decide, a spike of an hour first. (2)
-  The expected results that the route changes are rewritten in the report's part U before the code,
-  each with its reason under "Changes to expected results". (3) The package on a `wip/p8a-…` branch
-  in a worktree: the cold listener and the other tests first, failing; the builder; readers; a
-  fixer; a final check; the lead reads and merges with `--no-ff`. No agent runs the real-window
-  project or starts the app. The merge's commit unticks steps 22 to 26 for what the fix changes in
-  the docs they wrote. (4) CI's run of the merge read and recorded. (5) The gate again on that
-  commit, alone on the laptop (ruling 115): the whole default run, a rest, the real-window pass (the
-  owner told), the list of pictures, the live command (the owner told), every changed picture
-  inspected, the guide's site if its pages change. (6) The report, architecture.md, plan.md, the
-  handoff, the guide's page on screen readers and the owner's page
+  app's own) for what never takes the focus. D474 took that answer once the proving step's facts
+  were in (the next bullet).
+- *What the proving step showed, and the decision* (2026-11-29; D474; design 13.1's ruling 117 has
+  the detail). A cold listener was written as test code in `tests/VisualCommit.RealWindowTests`
+  (`Phase8aColdListener`: it listens as a client that never reads below what it is handed), audited
+  by two readers and fixed, and two throwaway prototypes were built, one for each mechanism. The
+  lead ran the listener five times between 21:54 and 22:04, the owner told before each: on
+  `750eb33`'s code all three cold parts fail (21 of 21 moves, the fetch's start and result, the
+  search's Enter) while every warm control holds, which is the owner's silence reproduced; on the
+  focus prototype every move is one focus event onto the row with its words; on the notification
+  prototype every text arrives as a notification, with each of its three senders. **D474: the row
+  takes the keyboard focus (two invisible cursor controls in the graph), and what never takes the
+  focus is announced by a UI Automation notification from a hidden child window's provider** (the
+  status bar's start and result, a row moved with the focus elsewhere, the command palette's
+  highlighted entry, the first-run screen's title and error, the notice's status). No Narrator has
+  spoken on either yet: the listener proves that the events arrive.
+- *Where the work is.* Three worktrees on C: (D: has under 4 GB free), each on a local branch that
+  is never pushed: `C:/vc-wt/p8a-narrator` on `wip/p8a-narrator`, the cold listener's two commits on
+  `461515f` (`8cd05f8`, `15e5efa`), which becomes the fix's package branch;
+  `C:/vc-wt/p8a-spike-focus` on `wip/p8a-spike-focus` and `C:/vc-wt/p8a-spike-announce` on
+  `wip/p8a-spike-announce`, the prototypes, each with the listener's commits picked on top. The
+  prototypes are read by the package's designer and builders and removed, worktree and branch, when
+  the package is merged. The five runs' run.txt files, the workflows' results and the readers' notes
+  are outside the repository in `D:/Projects/Personal/phase8-work/gate/narrator/` (`runs/`,
+  `spike-*.md`, `found-*.md`, `route-*.md`, `verdict.md`). The cold listener's facts skip unless
+  `VISUALCOMMIT_COLD_LISTENER=1` is set, so that a pass on the old code does not fail in them; the
+  package decides when they run in every pass.
+- *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) The package's design is
+  written as the design's section 15 from the prototypes and the runs, read by adversaries and
+  fixed, and the lead reads it; with it the expected results that the route changes are rewritten in
+  the report's part U before the code, each with its reason under "Changes to expected results". (3)
+  The package on a `wip/p8a-…` branch in a worktree: the cold listener and the other tests first,
+  failing; the builder; readers; a fixer; a final check; the lead reads and merges with `--no-ff`.
+  No agent runs the real-window project or starts the app. The merge's commit unticks steps 22 to 26
+  for what the fix changes in the docs they wrote. (4) CI's run of the merge read and recorded. (5)
+  The gate again on that commit, alone on the laptop (ruling 115): the whole default run, a rest,
+  the real-window pass (the owner told), the list of pictures, the live command (the owner told),
+  every changed picture inspected, the guide's site if its pages change. (6) The report,
+  architecture.md, plan.md, the handoff, the guide's page on screen readers and the owner's page
   (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new route. (7) The owner
   makes the three checks by hand; their results go into the rows marked `[LEAD: the owner's
   results]`, the other `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21

@@ -7934,6 +7934,75 @@ logs, pictures, batches and verdicts are in `D:/Projects/Personal/phase8-work/ga
   time-out now names the failure and how many looks met it, which says whether the tree was changing
   or the app had stopped answering.
 
+**The owner's first Narrator listen, the cause, the proving step and the route (the lead,
+2026-11-29).** 117. The owner made the walk-through's steps 1 to 6 on the Release build of `750eb33`
+and heard no row of the graph: "No item in view" on the graph (step 2), then nothing on Down, Home,
+End, PageDown and Shift+Down. D460 said what follows: the route gets a new decision, its fix is
+code, the gate's passes run again and the owner listens again. D474 is the decision; the package's
+design is section 15.
+
+- *The cause* (read in Avalonia 12.1.3's shipped code, commit `8eeda4f6`; nine Opus readers, their
+  files in `…/gate/narrator/`). The Windows bridge keeps one node for each peer and makes it only in
+  `AutomationNode.GetOrCreate`, whose callers are the window's root object, a navigation (parent,
+  children, siblings), a selection read, a hit test and the focus. Only a node listens to its peer,
+  so a Name change of a peer that no client has reached raises nothing, whatever its live setting.
+  Narrator read nothing below the focused list. Launch 13 and part U's scripted checks read the row
+  first, so they passed (9.9 item 1 named that doubt, and D460 left it to the owner's listen).
+- *The fallback that was named.* `IEmbeddedRootProvider` (D435, D455, D460) does not compile against
+  the reference assemblies: CS9044 on its four members and CS0535. It needs
+  `AvaloniaAccessUnstablePrivateApis`, which compiles the app against `lib/net8.0` and prints
+  AVA3001. The earlier note that it would compile cleanly
+  (`D:/Projects/Personal/phase8-work/research2/uia.md`) was an inference from the assemblies'
+  metadata, with no build made, and it was wrong.
+- *The proving step* (a workflow of eight Opus agents; three worktrees on C:, each on a local branch
+  that is never pushed). `wip/p8a-narrator`: the cold listener, test code alone
+  (`Phase8aColdListener`, `ColdHearing`, `RealApp.ColdListener`, `ColdListenerRuleTests`), audited
+  by two readers for one question above all, whether any call of its cold parts returns another
+  element of the app's tree; 14 findings, 13 fixed, none of them a warming call.
+  `wip/p8a-spike-focus` and `wip/p8a-spike-announce`: a throwaway prototype of each mechanism. The
+  focus prototype's builder ran the keyboard and focus classes one by one: 41 tests failed, each on
+  an assertion of the old shape (the focused element is the graph itself; `Focus()` answers true;
+  one row peer for the graph's life; a Name change for each focused move), and under a probe that
+  reads "the graph or one of its cursors" all passed but the eight that assert Name changes or the
+  one peer. One behaviour broke and was fixed there: the first F6 into the graph area with a row
+  selected went on round the regions, because `Focus()` answers false when the graph hands the focus
+  on (`KeyRegions`). The frame's pictures are byte for byte the base's.
+- *The cold listener's five runs* (the lead, 2026-11-29, 21:54 to 22:04, the owner told before each;
+  every fact a fresh process; no screen reader or inspector running, which the class checks; the
+  run.txt files in `…/gate/narrator/runs/`). (a) `750eb33`'s code: `Cold_rows` fails on 21 of the 21
+  moves that land on a row, with only StructureChanged seen; `Cold_status_bar` on the start and the
+  result; `Cold_row_elsewhere` on the search's Enter; each warm control holds with a
+  LiveRegionChanged from the element once it was read on purpose. That is the owner's silence, and
+  the proof that the listener hears. (b) The focus prototype: `Cold_rows` holds, each move one focus
+  event onto the list item `GraphSelectedRow` with the row's words, the two runtime ids by turns,
+  IsSelected true, PositionInSet and SizeOfSet not supported; the other two facts fail as on (a),
+  since the prototype leaves them alone. (c) The notification prototype with the sender `child`,
+  `child-visible` and `main`: all three facts hold each time, every text one Notification with its
+  words (the rows' `ImportantMostRecent` while the graph has the focus and `MostRecent` otherwise,
+  the status bar's `All`); with `child` the sender is the element `VisualCommitSpeech` of the hidden
+  child window. In (c)'s warm controls a move raised the live region and the notification both: the
+  real build keeps one channel.
+- *The ruling.* The row takes the keyboard focus (the two cursors), and what takes no focus is
+  announced by a notification from the hidden child window's provider; D474 has both, what was
+  rejected and the cost. The notification's place beside the focus route, and not instead of it:
+  with notifications alone the focused element stays the list, which gives a reader's item commands
+  and a braille display nothing, and the route would hold on Windows only. The package's design
+  (section 15) settles what the prototypes left open: the tab switch between two tabs whose exposed
+  rows share a key, the update's priority under key repeat, the two focus events of a click from
+  outside, FocusReturn's rule that the graph and its cursors are one owner, which of the two cursors
+  a client finds under the graph, the words and the processing of each announcement, the foreground
+  rule, and that no announced word is written to the log.
+- *Limits.* (1) No Narrator has spoken on either prototype: the listener proves the events arrive at
+  a client that reads nothing, not what Narrator says with them (its own words round a focused list
+  item, its order of a notification against its focus speech). The owner's next listen is that
+  proof, unless the owner lets the lead run Narrator first (asked on 2026-11-29). (2) macOS and
+  Linux get the focus route and keep the live regions for the rest; neither was heard with a screen
+  reader, as before. (3) The prototypes are thrown away; the package is built from the design, tests
+  first.
+- *What would reopen it.* A Narrator that says nothing on a focus change onto the row, or nothing
+  for a notification the cold listener counted: then the events are right and the reader's handling
+  is the question, and the speech recap (Narrator+Alt+X) says what it took.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
