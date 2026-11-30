@@ -75,7 +75,7 @@ public sealed class GraphRowCursor : Control
 /// The row cursor's peer (docs/phase-8a-design.md 15.1.1, 15.2.6): a list item named and hinted by
 /// <see cref="GraphRowSpeech"/>, at the drawn row's bounds, whose keyboard focus is the cursor's own.
 /// The active cursor's peer reads the exposed row fresh; the other's answers as it was keyed, with no
-/// hint, no bounds and not selected (a stale element a client kept).
+/// hint, no bounds and not selected, and acts on nothing (a stale element a client kept).
 /// </summary>
 internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISelectionItemProvider
 {
@@ -91,7 +91,12 @@ internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISel
     /// <summary>The cursor is the graph's active one.</summary>
     private bool IsActive => ReferenceEquals(Cursor, Graph.ActiveRowCursor);
 
-    /// <summary>The cursor is the one a client finds under the graph: the active one while a row is exposed.</summary>
+    /// <summary>
+    /// The cursor is the one a client finds under the graph: the active one while a row is exposed. A
+    /// peer not shown is a stale element a client kept, which acts on nothing: its Select,
+    /// AddToSelection, RemoveFromSelection, BringIntoView and ShowContextMenu change nothing (the
+    /// lead's ruling at the rows package's final check, 2026-11-30).
+    /// </summary>
     private bool IsShown => IsActive && Graph.ExposesRow;
 
     /// <summary>Selected while it is shown and the exposed row is selected; false for the entry row (D481) and for the other cursor (D480).</summary>
@@ -99,13 +104,19 @@ internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISel
 
     public ISelectionProvider SelectionContainer => (ISelectionProvider)CreatePeerForElement(Graph);
 
-    /// <summary>Selects the exposed row alone, as a click on it does; for the entry row, as the first Down does.</summary>
-    public void Select() => Graph.SelectExposedRowAlone();
+    /// <summary>Selects the exposed row alone, as a click on it does; for the entry row, as the first Down does; nothing on a cursor not shown.</summary>
+    public void Select()
+    {
+        if (IsShown)
+        {
+            Graph.SelectExposedRowAlone();
+        }
+    }
 
     /// <summary>
-    /// A row added to an empty selection is that row selected alone: on the active cursor while it
+    /// A row added to an empty selection is that row selected alone: on the cursor shown while it
     /// stands for the entry row, as <see cref="Select"/>; nothing otherwise (a selected row is selected
-    /// already, and another row joins by its own gestures).
+    /// already, another row joins by its own gestures, and a cursor not shown acts on nothing).
     /// </summary>
     public void AddToSelection()
     {
@@ -115,6 +126,7 @@ internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISel
         }
     }
 
+    /// <summary>Nothing, on the cursor shown and on a cursor not shown alike.</summary>
     public void RemoveFromSelection()
     {
         // The exposed row leaves the selection only when another is selected.
@@ -171,14 +183,27 @@ internal sealed class GraphRowCursorAutomationPeer : ControlAutomationPeer, ISel
 
     protected override bool IsOffscreenCore() => base.IsOffscreenCore() || GetBoundingRectangleCore() == default;
 
-    protected override void BringIntoViewCore() => Graph.BringExposedRowIntoView();
+    /// <summary>Scrolls the exposed row into view, as the keys do; nothing on a cursor not shown.</summary>
+    protected override void BringIntoViewCore()
+    {
+        if (IsShown)
+        {
+            Graph.BringExposedRowIntoView();
+        }
+    }
 
     /// <summary>
     /// The graph's keyboard menu: the request raised on the cursor bubbles to the graph's keyboard
     /// branch, which reads the focus row as Shift+F10 does (with nothing selected, the empty area's menu).
+    /// On a cursor not shown no request is raised, and the answer is false.
     /// </summary>
     protected override bool ShowContextMenuCore()
     {
+        if (!IsShown)
+        {
+            return false;
+        }
+
         var request = new ContextRequestedEventArgs();
         Cursor.RaiseEvent(request);
         return request.Handled;

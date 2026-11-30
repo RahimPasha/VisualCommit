@@ -57,6 +57,10 @@ namespace VisualCommit.App.Tests;
 /// order of the children, focus and Selection changes against the announcement and the Name change;
 /// the recorders behind F39's silences shown to hear).
 /// </para>
+/// <para>
+/// The lead's ruling at the package's final check (2026-11-30) added F41: a stale element a client
+/// kept acts on nothing.
+/// </para>
 /// </remarks>
 public sealed class GraphRowFocusTests
 {
@@ -1922,6 +1926,94 @@ public sealed class GraphRowFocusTests
             graph.Data = Linear(10);
             RunJobs();
         }
+    }
+
+    /// <summary>
+    /// F41 (R5; 15.2.6's other cursor, D480): the other cursor's peer, a stale element a client kept
+    /// from an earlier focus event and still naming the row it was keyed to, acts on nothing: its
+    /// Select, AddToSelection, RemoveFromSelection, BringIntoView and ShowContextMenu change no
+    /// selection, move no focus, raise no children or Selection change of the graph's peer, scroll
+    /// nothing and ask for no menu; the same calls on the active cursor's peer still scroll, ask for
+    /// the keyboard's menu and select. The lead ruled so on 2026-11-30 at the package's final check
+    /// (the readers' P-3, the final check's FC-2).
+    /// </summary>
+    [AvaloniaFact]
+    public void F41_The_other_cursors_peer_a_stale_element_acts_on_nothing_and_the_active_ones_still_acts()
+    {
+        using var scene = Scene.Show(new CommitGraphControl { Data = Linear(60), Dates = Utc, SelectedIndex = 3 });
+        var graph = scene.Graph;
+        scene.FocusAbove();
+        using var events = scene.RecordFocus();
+        scene.Tab();
+        AssertRow(Assert.Single(events.Events), Words(graph, 3), selected: true);
+
+        // The peer of the cursor that is not the active one. Down focuses its cursor on row 4: the
+        // focus event a client keeps the element from. Shift+Down moves the focus on to the other
+        // cursor, rows 4 and 5 selected, so that the kept element names row 4 while row 5 is exposed.
+        var stale = ControlAutomationPeer.CreatePeerForElement(scene.Other);
+        scene.Press(Key.Down);
+        Assert.Same(stale, events.Last.Peer);
+        scene.Press(Key.Down, RawInputModifiers.Shift);
+        var active = ControlAutomationPeer.CreatePeerForElement(graph.ActiveRowCursor);
+        Assert.Equal(3, events.Count);
+        Assert.Same(active, events.Last.Peer);
+        Assert.NotSame(stale, active);
+        Assert.Equal((Words(graph, 4), (bool?)false), (stale.GetName(), IsSelectedOf(stale)));
+        Assert.Equal((Words(graph, 5), (bool?)true), (active.GetName(), IsSelectedOf(active)));
+        Assert.Equal(2, graph.Selection.Count);
+
+        // Row 5 scrolled out of view, so that a BringIntoView that acted would move the offset.
+        graph.ScrollOffset = 20 * CommitGraphControl.RowHeight;
+        scene.Host.Capture();
+        Assert.True(active.IsOffscreen());
+
+        var graphPeer = ControlAutomationPeer.CreatePeerForElement(graph);
+        Assert.Same(active, Assert.Single(graphPeer.GetChildren()));
+        var graphEvents = new GraphPeerEvents(graphPeer);
+        var asked = new List<GraphContextRequestedEventArgs>();
+        graph.ContextRequestedAt += (_, e) =>
+        {
+            asked.Add(e);
+            e.Handled = true;
+        };
+        var item = stale.GetProvider<ISelectionItemProvider>();
+        Assert.NotNull(item);
+        var (selection, selectedIndex, offset, mark) = (graph.Selection, graph.SelectedIndex, graph.ScrollOffset, events.Count);
+        var calls = new (string Call, Action Act)[]
+        {
+            ("Select", item.Select),
+            ("AddToSelection", item.AddToSelection),
+            ("RemoveFromSelection", item.RemoveFromSelection),
+            ("BringIntoView", stale.BringIntoView),
+            ("ShowContextMenu", () => Assert.False(stale.ShowContextMenu())),
+        };
+
+        foreach (var (call, act) in calls)
+        {
+            act();
+            RunJobs();
+            scene.Host.Capture();
+
+            // The call is named in each comparison, so that a failure says which call acted.
+            Assert.Equal((call, selection, selection.Count, selectedIndex, offset), (call, graph.Selection, graph.Selection.Count, graph.SelectedIndex, graph.ScrollOffset));
+            Assert.Equal((call, 0, 0, 0, 0), (call, events.Since(mark).Count, graphEvents.ChildrenChanged, graphEvents.SelectionChanges, asked.Count));
+            Assert.Equal((call, true, true), (call, ReferenceEquals(graph.ActiveRowCursor, scene.Focused), ReferenceEquals(active, Assert.Single(graphPeer.GetChildren()))));
+        }
+
+        // The active cursor's peer still acts: row 5 brought into view, the keyboard's menu for it,
+        // and Select selects it alone.
+        active.BringIntoView();
+        scene.Host.Capture();
+        Assert.InRange(graph.RowBounds(5).Top, 0, graph.ViewportHeight - CommitGraphControl.RowHeight);
+        Assert.False(active.IsOffscreen());
+        Assert.True(active.ShowContextMenu());
+        var request = Assert.Single(asked);
+        Assert.Equal((GraphHitKind.Commit, 5), (request.Hit.Kind, request.Hit.Row));
+        var activeItem = active.GetProvider<ISelectionItemProvider>();
+        Assert.NotNull(activeItem);
+        activeItem.Select();
+        RunJobs();
+        Assert.Equal((5, 1), (graph.SelectedIndex, graph.Selection.Count));
     }
 
     private const string GraphRowsId = "GraphRows";
