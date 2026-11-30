@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.Views.Dialogs;
@@ -54,7 +55,9 @@ namespace VisualCommit.App.Views;
 /// Avalonia has given back the focus it remembered (<see cref="WhenActive"/>). While the action's run
 /// lasts, a pressed element its run disables hands the focus to what its view named to stand in its
 /// place for that time, when that shows (the clone form's Cancel clone beside its disabled Clone). The
-/// rule holds no tab or data it was pressed for: a closed tab goes.
+/// rule holds no tab or data it was pressed for: a closed tab goes. The commit graph and its two row
+/// cursors are one element to this rule (R7, D474 (1)): the graph moving its focus from one cursor to
+/// the other is neither a loss nor the user's move (<see cref="OwnerOf(IInputElement?)"/>).
 /// </summary>
 public static partial class FocusReturn
 {
@@ -151,8 +154,22 @@ public static partial class FocusReturn
         InPlaces.AddOrUpdate(pressed, new InPlace(target, method, whileRunning));
     }
 
+    /// <summary>
+    /// The element this rule follows for <paramref name="element"/> (R7, D474 (1);
+    /// docs/phase-8a-design.md 15.2.8, entry 3): the graph for one of its row cursors, which are one
+    /// element with it here, else the element itself. The graph moves its own focus from cursor to
+    /// cursor as its row changes, which is neither a loss nor the user's move, and a press of the mouse
+    /// reaches the graph, never a cursor.
+    /// </summary>
+    internal static IInputElement? OwnerOf(IInputElement? element) => element is GraphRowCursor cursor ? cursor.Graph : element;
+
+    /// <summary><see cref="OwnerOf(IInputElement?)"/> for an element that is there.</summary>
+    private static InputElement OwnerOf(InputElement element) => element is GraphRowCursor cursor ? cursor.Graph : element;
+
     private static void Follow(InputElement pressed, ICommand? command, NavigationMethod method, ConditionalWeakTable<InputElement, ActionByKeys> table)
     {
+        // A cursor's action is the graph's: one follower for the graph, whichever cursor had the focus.
+        pressed = OwnerOf(pressed);
         if (TopLevel.GetTopLevel(pressed) is not { } topLevel || InMenu(pressed))
         {
             return;
@@ -302,7 +319,7 @@ public static partial class FocusReturn
         /// <summary>The element lost the focus while its run lasts: a look, once the layout shows what stands in its place.</summary>
         private void OnLostDuringRun(object? sender, RoutedEventArgs e)
         {
-            if (ReferenceEquals(e.Source, _pressed))
+            if (ReferenceEquals(OwnerOf(e.Source as IInputElement), _pressed))
             {
                 Dispatcher.UIThread.Post(
                     () => Dispatcher.UIThread.Post(() => WhenActive(_topLevel, LookDuringRun), DispatcherPriority.Loaded),
@@ -350,7 +367,11 @@ public static partial class FocusReturn
 
         private void OnLostFocus(object? sender, RoutedEventArgs e)
         {
-            if (!ReferenceEquals(e.Source, _pressed))
+            // A loss from the element or, for the graph, from one of its cursors; but no loss while the
+            // graph keeps the focus within, as when it moves it from one cursor to the other (R7):
+            // KeyboardDevice sets IsKeyboardFocusWithin before it raises LostFocus.
+            if (!ReferenceEquals(OwnerOf(e.Source as IInputElement), _pressed)
+                || _pressed is CommitGraphControl { IsKeyboardFocusWithin: true })
             {
                 return;
             }
@@ -374,7 +395,7 @@ public static partial class FocusReturn
         /// </summary>
         private void OnFocusMoved(object? sender, FocusChangedEventArgs e)
         {
-            if (_placing || _stopped || e.Source is not InputElement source || ReferenceEquals(source, _pressed) || InMenu(source)
+            if (_placing || _stopped || e.Source is not InputElement source || ReferenceEquals(OwnerOf(source), _pressed) || InMenu(source)
                 || LostFrom(_topLevel, _pressed, static () => true)(source)
                 || (DialogsAbove() is not null && !ReferenceEquals(source.GetSelfAndVisualAncestors().OfType<DialogView>().FirstOrDefault(), _dialog)))
             {
@@ -456,7 +477,8 @@ public static partial class FocusReturn
                 return;
             }
 
-            var focused = _topLevel.FocusManager?.GetFocusedElement();
+            // A row cursor's focus is the graph's (R7).
+            var focused = OwnerOf(_topLevel.FocusManager?.GetFocusedElement());
             if (_root is not null && TabChanged())
             {
                 // A switch of tabs away from an element in a region: the window's own placement

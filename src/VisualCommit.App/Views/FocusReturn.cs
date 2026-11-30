@@ -201,16 +201,18 @@ public static partial class FocusReturn
     /// it, <paramref name="topLevel"/> (the window) has it, or the element that has it is no longer
     /// shown or enabled; or <paramref name="pressed"/> itself has it while <paramref name="stillThere"/>
     /// says it no longer stands where it was pressed. Any other focus was moved there meanwhile, by
-    /// the user, and stays.
+    /// the user, and stays. The graph and its row cursors are one element here (R7,
+    /// <see cref="OwnerOf(IInputElement?)"/>).
     /// </summary>
     public static Func<IInputElement?, bool> LostFrom(TopLevel? topLevel, InputElement pressed, Func<bool> stillThere)
     {
         ArgumentNullException.ThrowIfNull(pressed);
         ArgumentNullException.ThrowIfNull(stillThere);
+        var owner = OwnerOf(pressed);
         return focused => focused is null
             || ReferenceEquals(focused, topLevel)
             || focused is Visual { IsEffectivelyVisible: false }
             || focused is InputElement { IsEffectivelyEnabled: false }
-            || (ReferenceEquals(focused, pressed) && !stillThere());
+            || (ReferenceEquals(OwnerOf(focused), owner) && !stillThere());
     }
 }
