@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
 using VisualCommit.App.Accessibility;
 using VisualCommit.App.ViewModels.Commands;
 using VisualCommit.App.Views.Commands;
@@ -20,7 +21,8 @@ namespace VisualCommit.App.Tests;
 /// entry's reason after its label and key; nothing for the pointer, the items built again or Enter.
 /// Headless, on phase 3's "ops", as <c>CommandPaletteViewTests</c> drives it, with the window's
 /// backend a <see cref="RecordingSpeech"/>. A wait for "the pause" waits real time, which the
-/// palette's timer needs: the dispatcher runs a due timer only while the test awaits.
+/// palette's timer needs (the dispatcher runs a due timer only while the test awaits), until the
+/// timer has no tick to come.
 /// </summary>
 public sealed class PaletteSpeechTests
 {
@@ -48,8 +50,13 @@ public sealed class PaletteSpeechTests
     /// <summary>The point in "Main work"'s Message column (OPS0's row 3), as <c>CommandPaletteViewTests</c> clicks it first.</summary>
     private static readonly Point MainWorkRow = new(484, 207);
 
-    /// <summary>Long enough for the palette's pause to have ended and its timer to have run: the pause and a second.</summary>
-    private static readonly TimeSpan AfterThePause = CommandPaletteView.TypingPause + TimeSpan.FromSeconds(1);
+    /// <summary>
+    /// How much earlier than the test's clock the dispatcher's may let a timer run: its clock counts
+    /// whole milliseconds, and, were it the system's tick count, a tick of about 16 ms (from memory;
+    /// Avalonia's headless dispatcher's clock is not among the sources read).
+    /// </summary>
+    private static readonly TimeSpan ClockLeeway = TimeSpan.FromMilliseconds(20);
+
 
     /// <summary>Fact 1 (15.3.6; P1): Down and Up announce the highlighted entry at once, ImportantMostRecent: its label and key, or its label alone; the wraps too.</summary>
     [AvaloniaFact]
@@ -314,6 +321,20 @@ public sealed class PaletteSpeechTests
         Assert.Same(app.PaletteBox, app.FocusedElement);
         Assert.Empty(speech.Since(mark));
 
+        // The focus given back to the box, as a D462 return gives it: it leaves the box and comes back,
+        // a focus event onto the box (the headless activation above never moved it: the box kept it);
+        // a later focus of the box asks nothing.
+        var focusedBefore = focusEvents.Count;
+        app.Window.FocusManager!.Focus(null);
+        app.Settle();
+        Assert.Null(app.FocusedElement);
+        app.PaletteBox.Focus();
+        app.Settle();
+        Assert.Same(app.PaletteBox, app.FocusedElement);
+        Assert.True(focusEvents.Count > focusedBefore, "No focus event came as the box got the focus back.");
+        Assert.Equal("CommandPaletteBox", focusEvents.Last.AutomationId);
+        Assert.Empty(speech.Since(mark));
+
         // Opened at "workspace", as the next dashboard's key opens it with no dashboard open.
         app.PressKey(Key.Escape);
         Assert.False(app.IsPaletteOpen);
@@ -376,7 +397,17 @@ public sealed class PaletteSpeechTests
         Assert.Equal([Opening(FetchAll), Moved(Pull), Moved(CreateBranch)], recorder.Since(mark));
     }
 
-    /// <summary>Fact 7 (15.3.6; 15.3.3): Enter runs the highlighted entry and closes the palette; what its typed text would have said after the pause is not said.</summary>
+    /// <summary>
+    /// Fact 7 (15.3.6; 15.3.3): Enter runs the highlighted entry and closes the palette; what its typed
+    /// text would have said after the pause is not said; nor is what the turn still holds when the
+    /// entry runs in the turn of a move's request (the view having left its window at the job). Each
+    /// rests on more than one guard, any one of which keeps it silent, so no single change of the
+    /// palette's code makes this fact fail: the pause stopped at the detach, or no view model and no
+    /// window then; the slot dropped as the palette's view model goes, the turn's job finding the view
+    /// out of its window (<c>SpeechTurnTests</c>' fact 4 holds that alone), or <c>Speech.Announce</c>
+    /// finding no window for it (the readers' round 1, T-6: both of the first two removed at once,
+    /// this fact still passed).
+    /// </summary>
     [AvaloniaFact]
     public async Task Enter_closes_the_palette_and_nothing_it_asked_is_said_after()
     {
@@ -392,12 +423,37 @@ public sealed class PaletteSpeechTests
         mark = recorder.Count;
         app.Type("show backups");
         Assert.Equal("Show backups", app.Palette.Highlighted?.Label);
+        var pause = TypingPauseOf(app.PaletteView);
         app.PressKey(Key.Enter);
         Assert.False(app.IsPaletteOpen);
         await app.WaitForAsync(() => app.Session.Shell.ActiveTab.Repository!.Page is not null, "the backups page");
-        await AfterThePauseAsync(app);
+        await AfterThePauseAsync(app, pause);
         Assert.DoesNotContain(recorder.Since(mark), request => request.ActivityId == SpeechActivities.Palette);
+
+        // Opened again: a Down's request held in the turn (the key delivered to the box, no dispatcher
+        // turn after it), and the entry run in that same turn, before the turn's job: not said.
+        mark = recorder.Count;
+        app.PressPalette();
+        var opening = Assert.Single(PaletteRequests(recorder, mark));
+        Assert.Equal(SpeechProcessing.MostRecent, opening.Processing);
+        Assert.NotEqual(Refresh, opening.Text);
+        app.TypeInPalette("refresh");
+        var palette = app.Palette;
+        Assert.Equal(["Refresh"], palette.Shown.Select(entry => entry.Label));
+        pause = TypingPauseOf(app.PaletteView);
+        mark = recorder.Count;
+        app.PaletteBox.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Down, Source = app.PaletteBox });
+        Assert.False(pause.IsEnabled);
+        palette.RunHighlighted();
+        Assert.False(app.IsPaletteOpen);
+        app.Settle();
+        await AfterThePauseAsync(app, pause);
+        Assert.Empty(PaletteRequests(recorder, mark));
     }
+
+    /// <summary>The palette's requests since <paramref name="mark"/>, the status bar's left out.</summary>
+    private static List<SpeechRequest> PaletteRequests(RecordingSpeech recorder, int mark) =>
+        [.. recorder.Since(mark).Where(request => request.ActivityId == SpeechActivities.Palette)];
 
     /// <summary>
     /// Fact 8 (15.3.6; P1, P2, D482): a disabled entry is announced with its reason after its label
@@ -484,6 +540,55 @@ public sealed class PaletteSpeechTests
         Assert.Equal([Moved(Push)], recorder.Since(mark));
     }
 
+    /// <summary>
+    /// Beyond 15.3.6's list (P2, D476, D482; the readers' round 1, T-2): letters typed a tenth of a
+    /// second apart, slower than a turn and faster than the pause, are announced once, and a whole
+    /// <see cref="CommandPaletteView.TypingPause"/> after the last letter typed before the request:
+    /// each letter starts the pause again, and the pause is the search box's own. A request may come
+    /// between the letters only on a machine so slow that a tenth of a second overran the pause, and
+    /// then a whole pause after the letter before it, which the bound holds too.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Letters_typed_a_tenth_of_a_second_apart_are_announced_a_whole_pause_after_the_last()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("data");
+        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path]);
+        await app.WaitForRepositoryAsync();
+        app.Click(MainWorkRow);
+        var clock = Stopwatch.StartNew();
+        var speech = new StampingSpeech(clock);
+        Speech.UseBackend(app.Window, speech);
+
+        // A fresh opening and Down ("Pull" said), so that "fet" highlights another entry.
+        app.PressPalette();
+        app.PressKey(Key.Down);
+        Assert.Equal([Opening(FetchAll), Moved(Pull)], speech.Since(0).Select(stamp => stamp.Request));
+        var mark = speech.Count;
+        var pause = TypingPauseOf(app.PaletteView);
+
+        // Each letter's time is read before it is typed, so before the pause it starts.
+        var letters = new List<TimeSpan>();
+        foreach (var letter in new[] { "f", "e", "t" })
+        {
+            var gap = Stopwatch.StartNew();
+            await app.WaitForAsync(() => gap.Elapsed >= TimeSpan.FromMilliseconds(100), "a tenth of a second between the letters");
+            letters.Add(clock.Elapsed);
+            app.Type(letter);
+        }
+
+        await AfterThePauseAsync(app, pause);
+        var typed = speech.Since(mark);
+        Assert.Equal([Typed(FetchAll)], typed.Select(stamp => stamp.Request));
+        foreach (var (request, at) in typed)
+        {
+            var lastLetter = letters.Last(time => time <= at);
+            Assert.True(
+                at - lastLetter >= CommandPaletteView.TypingPause - ClockLeeway,
+                $"\"{request.Text}\" came {(at - lastLetter).TotalMilliseconds:0} ms after the last letter typed before it; the pause is {CommandPaletteView.TypingPause.TotalMilliseconds:0} ms. Letters at [{string.Join(", ", letters.Select(time => time.TotalMilliseconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture)))}] ms.");
+        }
+    }
+
     /// <summary>A move by key's request (P1): <c>Palette</c>, ImportantMostRecent, not held.</summary>
     private static SpeechRequest Moved(string words) => new(words, SpeechActivities.Palette, SpeechProcessing.ImportantMostRecent);
 
@@ -510,13 +615,28 @@ public sealed class PaletteSpeechTests
         }
     }
 
-    /// <summary>Waits real time, the dispatcher running, until the palette's pause has ended and its timer has run (<see cref="AfterThePause"/>).</summary>
-    private static async Task AfterThePauseAsync(ShellDriver app)
+    /// <summary>
+    /// Waits, the dispatcher running, until the palette's pause has no tick to come (its timer stopped:
+    /// its tick stops it, as a move by key that asks and the view's leaving its window do), then lets
+    /// the turn's job run: a check of "nothing at the pause's end" so holds only once the tick has run,
+    /// however slowly the UI thread gets to it. <paramref name="pause"/> is the open palette's timer when
+    /// not given; a palette closed since needs the one read while it was open.
+    /// </summary>
+    private static async Task AfterThePauseAsync(ShellDriver app, DispatcherTimer? pause = null)
     {
-        var clock = Stopwatch.StartNew();
-        await app.WaitForAsync(() => clock.Elapsed >= AfterThePause, "the typing pause to have passed");
+        pause ??= TypingPauseOf(app.PaletteView);
+        await app.WaitForAsync(() => !pause.IsEnabled, "the typing pause's tick");
         app.Settle();
     }
+
+    /// <summary>
+    /// The view's typing pause (<c>CommandPaletteView._typingPause</c>), read by reflection: the app has
+    /// no <c>InternalsVisibleTo</c>, and the view's public members are the design's two
+    /// (docs/phase-8a-design.md 15.3.3).
+    /// </summary>
+    private static DispatcherTimer TypingPauseOf(CommandPaletteView view) =>
+        typeof(CommandPaletteView).GetField("_typingPause", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(view) as DispatcherTimer
+        ?? throw new InvalidOperationException("CommandPaletteView has no DispatcherTimer field _typingPause: the test needs another way to see the pause's tick.");
 
     private static ListBoxItem Row(ShellDriver app, string label) =>
         ((ListBox)app.FindByAutomationId(app.PaletteView, "CommandPaletteList")).GetRealizedContainers().OfType<ListBoxItem>().First(item => (item.DataContext as PaletteEntry)?.Label == label);
@@ -538,6 +658,34 @@ public sealed class PaletteSpeechTests
         }
 
         call();
+    }
+
+    /// <summary>A backend of the test's that records each request with the time it came, on the test's clock.</summary>
+    private sealed class StampingSpeech(Stopwatch clock) : ISpeechBackend
+    {
+        private readonly List<(SpeechRequest Request, TimeSpan At)> _stamps = [];
+
+        public int Count => _stamps.Count;
+
+        public bool ClientsAreListening => true;
+
+        public bool IsBroken => false;
+
+        public IReadOnlyList<(SpeechRequest Request, TimeSpan At)> Since(int mark) => [.. _stamps.Skip(mark)];
+
+        public SpeechOutcome Announce(SpeechRequest request)
+        {
+            _stamps.Add((request, clock.Elapsed));
+            return SpeechOutcome.Raised;
+        }
+
+        public void CameToFront()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     /// <summary>A backend of the test's that records each request with the window's focused element and the count of focus events a client was told of at that moment.</summary>
