@@ -598,6 +598,62 @@ public sealed class RuledSpeechBackendTests
         Assert.Single(Warnings(queuingLog));
     }
 
+    /// <summary>
+    /// Beyond 15.3.6's list (15.3.4, rule 3 and "Threading and re-entrancy"; the backend's builder): a
+    /// <c>CameToFront</c> that comes during a raise (a posted activation's job run in a nested message
+    /// loop) raises nothing inside it; the outer call releases what is held after its own raise and its
+    /// queue; and a <c>Dispose</c> made during a raise never disposes the raiser beneath its own raise.
+    /// </summary>
+    [Fact]
+    public void A_front_or_a_close_that_comes_during_a_raise_is_done_after_it()
+    {
+        // During a raise in front: the window loses the front, the error line asks (queued), and the
+        // window's activation job runs (the front comes back). Nothing is raised inside the raise; after
+        // it the queued request meets the window not in front and is held, and the front, done then,
+        // raises it.
+        var (backend, raiser, log) = Make();
+        var inside = new List<SpeechOutcome>();
+        raiser.DuringNextRaise = () =>
+        {
+            raiser.InFrontAnswers.Enqueue(false);
+            inside.Add(backend.Announce(Checking));
+            backend.CameToFront();
+            Assert.Equal([Fetching], raiser.Raised);
+        };
+
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
+
+        Assert.Equal([SpeechOutcome.Held], inside);
+        Assert.Equal([Fetching, Checking], raiser.Raised);
+        Assert.Equal(0, raiser.NestedRaises);
+        Assert.Contains(log.Entries, entry => entry.Message == "speech: the window is in front; 1 held raised.");
+
+        // The same with the window still not in front when the outer call does the front: kept, and
+        // raised at the next front.
+        raiser.DuringNextRaise = () =>
+        {
+            raiser.InFront = false;
+            inside.Add(backend.Announce(Title));
+            backend.CameToFront();
+        };
+
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
+        Assert.Equal([SpeechOutcome.Held, SpeechOutcome.Held], inside);
+        Assert.Equal([Fetching, Checking, Fetched], raiser.Raised);
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal([Fetching, Checking, Fetched, Title], raiser.Raised);
+        Assert.Equal(0, raiser.NestedRaises);
+
+        // A Dispose made during a raise: nothing more raised, the raiser disposed once, after its raise.
+        raiser.DuringNextRaise = backend.Dispose;
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Pull));
+        Assert.Equal(1, raiser.Disposes);
+        Assert.Equal(0, raiser.DisposesDuringRaise);
+        Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Fetching));
+        Assert.False(backend.IsBroken);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
@@ -631,6 +687,9 @@ public sealed class RuledSpeechBackendTests
 
         public bool InFront { get; set; } = true;
 
+        /// <summary>The answers of the next reads of <see cref="IsInFront"/>, in order; <see cref="InFront"/> once none is left.</summary>
+        public Queue<bool> InFrontAnswers { get; } = new();
+
         /// <summary>The HRESULTs of the next raises, in order; S_OK once none is left.</summary>
         public Queue<int> Answers { get; } = new();
 
@@ -654,9 +713,14 @@ public sealed class RuledSpeechBackendTests
 
         public int Disposes { get; private set; }
 
+        /// <summary>The <see cref="Dispose"/> calls made while a <see cref="Raise"/> was on the stack.</summary>
+        public int DisposesDuringRaise { get; private set; }
+
         public bool ClientsAreListening => ThrowOnListening is { } exception ? throw exception : Listening;
 
-        public bool IsInFront => ThrowOnInFront is { } exception ? throw exception : InFront;
+        public bool IsInFront => ThrowOnInFront is { } exception
+            ? throw exception
+            : InFrontAnswers.Count > 0 ? InFrontAnswers.Dequeue() : InFront;
 
         public int Raise(SpeechRequest request)
         {
@@ -693,6 +757,11 @@ public sealed class RuledSpeechBackendTests
         public void Dispose()
         {
             Disposes++;
+            if (_raising > 0)
+            {
+                DisposesDuringRaise++;
+            }
+
             if (ThrowOnDispose is { } exception)
             {
                 throw exception;
