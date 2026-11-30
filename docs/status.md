@@ -1186,20 +1186,42 @@ is "In progress" again since 2026-11-29.
   `spike-*.md`, `found-*.md`, `route-*.md`, `verdict.md`). The cold listener's facts skip unless
   `VISUALCOMMIT_COLD_LISTENER=1` is set, so that a pass on the old code does not fail in them; the
   package decides when they run in every pass.
-- *Under way: the package's design* (the workflow `phase8a-narrator-design`, run `wf_78e067bb-061`,
-  started on 2026-11-29 at 22:40; ten Opus agents; no product or test code is written in it). In the
-  worktree `C:/vc-wt/p8a-narrator`, which now holds the phase's head merged in (`8279eba`), an
-  architect writes the shared contracts and the split into work packages, three designers write the
-  rows, the announcements, and the proof with the walk-through's rewritten expected results, an
-  integrator writes them into the design as section 15 and into the report's part U, four
-  adversaries read it (Avalonia's focus and input; UI Automation and the announcements; what the
-  owner will hear, step by step; the tests, the packages and the project's rules), a fixer judges
-  and fixes every finding, and a fresh reader says whether a builder can start. The drafts are
-  outside the repository in `…/gate/narrator/design/`. The agents commit nothing: the lead reads the
-  diff of the two files (`docs/phase-8a-design.md`, `docs/test-reports/phase-8a.md`), settles the
-  open points and the proposed decisions (D475 and up), and commits. If the session ends first: the
-  workflow's result is in the session's task output, and the worktree's uncommitted diff is the
-  design as far as it got.
+- *The package's design, first round* (the workflow `phase8a-narrator-design`, run
+  `wf_78e067bb-061`, 2026-11-29 to 2026-11-30; eleven Opus agents; no product or test code). It
+  wrote the design's section 15 (about 3,700 lines: the shared contracts, the packages `rows`,
+  `speech` and `proof` after a contract commit of the lead's, the gate's needs, the open points and
+  eight proposed decisions) and rewrote the report's part U (U1, a new check U4, the Narrator
+  walk-through's expected words, the Checks rows, "Changes to expected results"), both uncommitted
+  in the worktree `C:/vc-wt/p8a-narrator` (the phase's head merged in, `8279eba`). Four adversaries
+  read it, a fixer judged every finding, and a final reader said: the contract commit can start;
+  rows and proof wait for the lead's ruling on step 2 of the walk-through; speech waits for a ruling
+  on the palette and for one fix (a backend that fails outside a request was never dropped).
+- *The lead's rulings on its open points* (2026-11-30; outside the repository in
+  `…/gate/narrator/design/lead-rulings-2026-11-30.md` until they are written into section 15, ruling
+  118 and D475 to D482). (a) Step 2, where the owner heard "No item in view": while the graph has
+  rows and none is selected, the row's cursor stands for the row the first Down selects, not
+  selected, and takes the focus as a row does, so that a screen reader hears that row and not an
+  empty list; the first Down, which selects that same row, is heard again as selected; the keys do
+  not change; a reload that changes that row while nothing is selected speaks nothing. The graph
+  itself holds the focus only while it has no row at all. (b) The command palette also announces its
+  highlighted entry as it opens and "No matches" when the typed text leaves none, and a disabled
+  entry with its reason. (c) A backend that fails is dropped on every path, so that no text is left
+  without a way to be spoken. (d) The other open points and the final reader's smaller findings,
+  each as that file says.
+- *Under way: the design's second round* (the workflow `phase8a-narrator-design-2`, run
+  `wf_70d0f614-094`, started on 2026-11-30 at 01:20; Opus agents; no product or test code). In the
+  same worktree three writers put the rulings into section 15 and the report's part U, one after the
+  other (the entry row; the announcements; the decisions as taken, the open points as settled, the
+  wrap), four adversaries read the result (the entry row against the graph's code and Avalonia's;
+  the announcements against the app's code; what the owner will hear, step by step; whether each
+  builder can start), a fixer judges every finding and a fresh reader checks. It also drafts D475 to
+  D482's rows and ruling 118 outside the repository
+  (`…/gate/narrator/design/decisions-D475-D482.md`, `ruling-118.md`). The agents commit nothing: the
+  lead reads the result, inserts the rows and the ruling, commits the design and the report's
+  rewritten expected results on `wip/p8a-narrator`, merges that branch into the phase branch
+  (`--no-ff`; it brings the cold listener's four test files, so CI runs), and then makes the
+  contract commit (section 15.1.9). If the session ends first: the workflow's result is in the
+  session's task output, and the worktree's uncommitted diff is the design as far as it got.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) The package's design is
   written as the design's section 15 from the prototypes and the runs, read by adversaries and
   fixed, and the lead reads it; with it the expected results that the route changes are rewritten in
