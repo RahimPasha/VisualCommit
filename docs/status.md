@@ -1339,21 +1339,49 @@ is "In progress" again since 2026-11-29.
   by one test of speech's, which asserted that a thread-pool task runs on another thread than its
   own; the fact is rewritten to call from a thread of its own (the CI section). Nothing of the app
   changed.
-- *Under way: `proof`* (design 15.4, 15.5.5), in `C:/vc-wt/p8a-proof` on `wip/p8a-proof`: the cold
-  listener in every real-window pass with its nine facts and its one-channel rule, launch 13
-  rewritten, the real window's "the focus is in the graph", part U's U4. Its agents build the
-  real-window project and never run it. The lead then runs, each announced to the owner in the chat
-  just before it starts: the three classes of that project that open no window
-  (`ColdListenerRuleTests`, `Phase8aOrderTests`, `WaitForRuleTests`), `Phase8aColdListener` whole,
-  and phase 8a's, phase 5's and phase 6's real-window parts. Beside it, a docs pass with no build
-  brings `docs/architecture.md`, `docs/plan.md`, the handoff and CLAUDE.md up to what rows and
-  speech built (built in `C:/vc-wt/p8a-narrator-docs`, each statement checked against the code by a
-  second reader, merged as `44d39c3`; the places that wait for proof, the gate and the owner's
-  second listen say so, and the handoff and plan.md hold more `[LEAD: …]` marks than before, each
-  naming what goes there). CI's run of the flaky fact's push, 46496206533, is green in all six jobs
-  (the CI section). The two prototypes' branches, `wip/p8a-spike-focus` and
-  `wip/p8a-spike-announce`, stay local with their measurements (D396; the handoff's Known issues);
-  their worktrees are removed after proof, which reads them.
+- *The docs pass for rows and speech* (2026-11-30). A docs pass with no build brought
+  `docs/architecture.md`, `docs/plan.md`, the handoff and CLAUDE.md up to what rows and speech built
+  (built in `C:/vc-wt/p8a-narrator-docs`, each statement checked against the code by a second
+  reader, merged as `44d39c3`; the places that wait for proof, the gate and the owner's second
+  listen say so, and the handoff and plan.md hold more `[LEAD: …]` marks than before, each naming
+  what goes there). CI's run of the flaky fact's push, 46496206533, is green in all six jobs (the CI
+  section). The two prototypes' branches, `wip/p8a-spike-focus` and `wip/p8a-spike-announce`, stay
+  local with their measurements (D396; the handoff's Known issues); their worktrees are removed
+  after proof, which reads them.
+- *Under way: `proof`* (design 15.4, 15.5.5), in `C:/vc-wt/p8a-proof` on `wip/p8a-proof`. **Built**
+  (2026-11-30) by four agents in turn, seven commits on `fd01896`, 14 files, all under `tests/`:
+  part U's method 4 (U4, headless: the palette's opening, moves, typed word and "No matches", the
+  search's moves, the ref clicks and the fetch, each heard through `RecordingSpeech` with its
+  activity and processing, and exactly one focus event onto the row in the whole method) with the
+  announcements' expectations; the cold listener's one-channel rules (`ColdHearing.cs`) with 59 rule
+  tests; its nine facts (`Phase8aColdListener`, the opt-in removed: the class runs in every
+  real-window pass, in its own order, and writes
+  `artifacts/visual/phase-8a-cold/real-window/run.txt`, no picture) with a listener that can
+  register before the app starts; launch 13's rows by the row's focus events; and the real window's
+  "the focus is in the graph" (`RealApp.GraphFocus.cs`), through which phase 5's and 6's ten waits
+  and `Phase6RealWindowPass.K.cs`:224 now go. The agents built the real-window project (0 warnings)
+  and ran none of it; part U's four methods and the expectations' tests pass headless, and five of
+  part U's six pictures are the gate's files (u3b differs by 8 pixels one level apart, ruling 116's
+  kind, as rows' "As built" already says). **The lead ran the three classes that open no window**,
+  `ColdListenerRuleTests`, `Phase8aOrderTests` and `WaitForRuleTests`, on `639dada`: 90 tests, all
+  passed (the log outside the repository, `…/gate/narrator/proof/rule-classes-run1.log`). **Its
+  review is under way**: six readers, read only (facts 1 to 4, facts 5 to 9, the listener's driver,
+  the rules and their tests, launch 13 with the focus helper and its call sites, the headless side),
+  one fixer, two fresh final checks. The lead's rulings given to it: the turns rule follows D477's
+  words; a notification step rejects any focus event onto the row and any live region's event of the
+  app; the launch's body is made one private method of `RealApp.cs` with a hook after
+  `Process.Start`, the one change outside 15.5.5's table. **Then**, the lead: the three classes
+  again; the merge; the lagged list as 15.6 says; the push and CI's run; and, each announced to the
+  owner in the chat just before it starts, `Phase8aColdListener` whole (all nine facts must hold;
+  the builders estimate 5 to 6 minutes) and phase 8a's, phase 5's and phase 6's real-window parts.
+  What the builders could not settle by reading, each a possible failure of the first run that would
+  not be the listener's: whether the focus comes back onto Choose before the refusal's text after
+  Windows' Open dialog (`Cold_first_run`), whether the disabled Check again loses the focus during
+  the search, the order of the summary's focus and the row's at Ctrl+Shift+M from the stash's
+  details, the two Downs in one input (D478's inference), and whether the focused element and the
+  graph's one child give the same runtime id (if not, every graph-focus wait of phases 5 and 6 times
+  out at once: suspect the helper first). The owner's two start files for the walk by hand now clear
+  `VISUALCOMMIT_SPEECH`; their data folder still holds its two tabs.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
