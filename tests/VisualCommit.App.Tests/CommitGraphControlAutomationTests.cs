@@ -15,17 +15,23 @@ using VisualCommit.App.ViewModels.Graph;
 using VisualCommit.Core;
 using VisualCommit.Core.Hosting;
 using VisualCommit.Hosting;
+using VisualCommit.Testing.Headless;
 using Xunit;
 using static VisualCommit.App.Tests.CommitGraphControlTests;
 
 namespace VisualCommit.App.Tests;
 
 /// <summary>
-/// The commit graph in UI Automation (D435, amending D49): a list whose one child is the row a
-/// screen reader is given, the selected commit (the focus row while several are selected) or the
-/// working-changes row, with its name, hint, bounds and selection, and the property changes that
-/// make Windows speak it, raised only when the row becomes another or the graph takes the focus.
-/// Each test makes the graph's peer itself, as a client's first read does; nothing else does.
+/// The commit graph in UI Automation on D474's route (D474 (1), D480, D481, amending D435 and D49):
+/// a list whose one child is the row a screen reader is given, the active row cursor's list item:
+/// the selected commit (the focus row while several are selected) or the working-changes row, or
+/// with nothing selected the entry row, not selected, with its name, hint, bounds and selection.
+/// While the focus is in the graph each move of the row is one focus event onto the other cursor,
+/// with no name change; with the focus elsewhere a selected row that changes is the active cursor's
+/// name change (R8 without the backend, which the headless window lacks). Each test makes the
+/// graph's peer itself, as a client's first read does; nothing else does. <see cref="Recorder"/>
+/// stands for a client's handlers of the peers' events, <see cref="FocusEventRecorder"/> beside it
+/// for the window's focus events.
 /// </summary>
 public sealed class CommitGraphControlAutomationTests
 {
@@ -50,10 +56,11 @@ public sealed class CommitGraphControlAutomationTests
 
         Assert.Equal(99, control.SelectedIndex);
         Assert.Null(ControlAutomationPeer.FromElement(control));
+        Assert.All(control.RowCursors, cursor => Assert.Null(ControlAutomationPeer.FromElement(cursor)));
     }
 
     [AvaloniaFact]
-    public void The_graph_is_a_list_that_may_select_several_rows_and_needs_none()
+    public void The_graph_is_a_list_that_may_select_several_rows_needs_none_and_with_none_exposes_its_entry_row()
     {
         var control = new CommitGraphControl { Data = Linear(5), Dates = Utc };
         using var host = Host.Show(control, AreaWidth, RowsHeight, ThemeVariant.Dark);
@@ -68,8 +75,13 @@ public sealed class CommitGraphControlAutomationTests
         Assert.True(selection.CanSelectMultiple);
         Assert.False(selection.IsSelectionRequired);
 
-        // Nothing selected: no row is exposed.
-        Assert.Empty(graph.GetChildren());
+        // Nothing selected: the entry row, the row the first Down selects, is the one child, the
+        // active cursor's list item with row 0's words, not selected (D481); nothing is selected.
+        var entry = Assert.Single(graph.GetChildren());
+        Assert.Same(ControlAutomationPeer.CreatePeerForElement(control.ActiveRowCursor), entry);
+        Assert.Equal(("GraphSelectedRow", "CommitGraphRow", AutomationControlType.ListItem), (entry.GetAutomationId(), entry.GetClassName(), entry.GetAutomationControlType()));
+        Assert.Equal(GraphRowSpeechOf(control, 0), entry.GetName());
+        Assert.False(entry.GetProvider<ISelectionItemProvider>()!.IsSelected);
         Assert.Empty(selection.GetSelection());
     }
 
@@ -136,7 +148,7 @@ public sealed class CommitGraphControlAutomationTests
     }
 
     [AvaloniaFact]
-    public void One_row_peer_serves_end_home_and_ten_page_downs_with_one_name_change_each()
+    public void End_home_and_ten_page_downs_are_one_focus_event_each_on_the_two_cursors_by_turns()
     {
         var control = new CommitGraphControl { Data = Linear(100_000), Dates = Utc };
         using var host = Host.Show(control, AreaWidth, RowsHeight, ThemeVariant.Dark);
@@ -144,63 +156,83 @@ public sealed class CommitGraphControlAutomationTests
         host.PressKey(Key.Down);
 
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
-        var row = Assert.Single(graph.GetChildren());
-        var events = new Recorder(graph, row);
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
+        var rows = new List<int>();
 
         host.PressKey(Key.End);
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 1, Test Author, 2026-01-01 12:00") }, events.Names);
+        rows.Add(control.SelectedIndex);
+        Assert.Equal(("Commit 1, Test Author, 2026-01-01 12:00", (bool?)true), (Assert.Single(focus.Events).Name, focus.Last.IsSelected));
         host.PressKey(Key.Home);
-        Assert.Equal(2, events.Names.Count);
+        rows.Add(control.SelectedIndex);
+        Assert.Equal(2, focus.Count);
 
         // 99,999 minutes after the first commit's 12:00: 69 days, 10 hours and 39 minutes.
-        Assert.Equal(("Commit 1, Test Author, 2026-01-01 12:00", "Commit 100000, Test Author, 2026-03-11 22:39"), events.Names[^1]);
+        Assert.Equal("Commit 100000, Test Author, 2026-03-11 22:39", focus.Last.Name);
         for (var page = 0; page < 10; page++)
         {
             host.PressKey(Key.PageDown);
-            Assert.Equal(3 + page, events.Names.Count);
-            Assert.Same(row, Assert.Single(graph.GetChildren()));
+            rows.Add(control.SelectedIndex);
+            Assert.Equal(3 + page, focus.Count);
+
+            // The graph's one child is the cursor the focus is on now: read again after each move.
+            Assert.Same(focus.Last.Peer, Assert.Single(graph.GetChildren()));
         }
 
-        // 21 rows a page: the tenth Page Down lands on row 210.
+        // 21 rows a page: the tenth Page Down lands on row 210. Each event carries its row's words,
+        // selected, on the list item GraphSelectedRow, onto the two cursors by turns.
         Assert.Equal(210, control.SelectedIndex);
-        Assert.Equal(GraphRowSpeechOf(control, 210), events.Names[^1].New);
-        Assert.Equal(0, events.ChildrenChanged);
+        Assert.Equal((99_999, 0), (rows[0], rows[1]));
+        Assert.Equal(rows.Select(row => GraphRowSpeechOf(control, row)), focus.Events.Select(moved => moved.Name));
+        Assert.All(focus.Events, moved => Assert.Equal(("GraphSelectedRow", "CommitGraphRow", (bool?)true), (moved.AutomationId, moved.ClassName, moved.IsSelected)));
+        AssertByTurns(focus.Events);
+
+        // No name change; one Selection change and one StructureChanged per focus event.
+        Assert.Empty(events.Names);
         Assert.Equal(12, events.SelectionChanges);
-        Assert.Same(row, Assert.Single(graph.GetChildren()));
+        Assert.Equal(12, events.ChildrenChanged);
     }
 
     [AvaloniaFact]
-    public void None_to_a_row_renews_the_children_and_raises_the_selection_and_the_name_with_no_old_value()
+    public void The_entry_row_to_a_selected_row_with_the_focus_elsewhere_re_keys_the_cursor_and_raises_one_name_change()
     {
-        // The graph keeps one row peer for its life: followed while a row is exposed, it is the
-        // same peer that comes back after a time with none.
+        // The focus is never in the graph: the active cursor stays the graph's one child, keyed in
+        // silence to the row exposed, and a selected row that changes is its one Name change (R8
+        // without the backend), the old value the words the cursor was keyed with (15.2.7, D480).
         var control = new CommitGraphControl { Data = Linear(10), Dates = Utc, SelectedIndex = 5 };
         using var host = Host.Show(control, AreaWidth, RowsHeight, ThemeVariant.Dark);
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
         var row = Assert.Single(graph.GetChildren());
 
-        // A name raised before the time with none: the row that comes back still has no old value.
+        // A selected row that changes: the old value is the row before's words.
         var before = new Recorder(graph, row);
         control.SelectedIndex = 4;
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 6, Test Author, 2026-01-01 12:05") }, before.Names);
+        Assert.Equal(new (string?, string?)[] { ("Commit 5, Test Author, 2026-01-01 12:04", "Commit 6, Test Author, 2026-01-01 12:05") }, before.Names);
+
+        // Nothing selected: the same peer, keyed to the entry row (row 0), not selected, in silence.
         control.SelectedIndex = -1;
         Dispatcher.UIThread.RunJobs();
-        Assert.Empty(graph.GetChildren());
+        Assert.Same(row, Assert.Single(graph.GetChildren()));
+        Assert.Equal(GraphRowSpeechOf(control, 0), row.GetName());
+        Assert.False(row.GetProvider<ISelectionItemProvider>()!.IsSelected);
+        Assert.Single(before.Names);
         var events = new Recorder(graph, row);
 
         // A view model selects the commit, as a ref clicked in the left panel does.
         control.SelectedIndex = 2;
         Dispatcher.UIThread.RunJobs();
 
+        // The same child (the active cursor and the rows unchanged): no StructureChanged, one
+        // Selection change, and the Name change from the entry row's words, row 0's (R8, D480).
         Assert.Same(row, Assert.Single(graph.GetChildren()));
-        Assert.Equal(1, events.ChildrenChanged);
+        Assert.Equal(0, events.ChildrenChanged);
         Assert.Equal(1, events.SelectionChanges);
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 8, Test Author, 2026-01-01 12:07") }, events.Names);
+        Assert.Equal(new (string?, string?)[] { (GraphRowSpeechOf(control, 0), "Commit 8, Test Author, 2026-01-01 12:07") }, events.Names);
     }
 
     [AvaloniaFact]
-    public void A_row_to_none_renews_the_children_and_raises_the_selection_alone()
+    public void A_selected_row_to_none_selected_exposes_the_entry_row_not_selected_and_raises_the_selection_alone()
     {
         var control = new CommitGraphControl { Data = Linear(10), Dates = Utc, SelectedIndex = 2 };
         using var host = Host.Show(control, AreaWidth, RowsHeight, ThemeVariant.Dark);
@@ -211,15 +243,19 @@ public sealed class CommitGraphControlAutomationTests
         control.SelectedIndex = -1;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Empty(graph.GetChildren());
+        // The same child, now the entry row (row 0), not selected; nothing selected. An entry row is
+        // not announced (R8): the Selection change alone.
+        Assert.Same(row, Assert.Single(graph.GetChildren()));
+        Assert.Equal(GraphRowSpeechOf(control, 0), row.GetName());
+        Assert.False(row.GetProvider<ISelectionItemProvider>()!.IsSelected);
         Assert.Empty(graph.GetProvider<ISelectionProvider>()!.GetSelection());
-        Assert.Equal(1, events.ChildrenChanged);
+        Assert.Equal(0, events.ChildrenChanged);
         Assert.Equal(1, events.SelectionChanges);
         Assert.Empty(events.Names);
     }
 
     [AvaloniaFact]
-    public void Another_row_raises_the_selection_and_the_name_the_old_value_being_the_last_name_raised()
+    public void Another_row_with_the_focus_in_the_graph_is_a_focus_event_on_the_other_cursor_and_no_name_change()
     {
         var control = new CommitGraphControl { Data = Linear(10), Dates = Utc, SelectedIndex = 2 };
         using var host = Host.Show(control, AreaWidth, RowsHeight, ThemeVariant.Dark);
@@ -227,17 +263,25 @@ public sealed class CommitGraphControlAutomationTests
         Dispatcher.UIThread.RunJobs();
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
         var row = Assert.Single(graph.GetChildren());
-        var events = new Recorder(graph, row);
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
 
         host.PressKey(Key.Down);
         host.PressKey(Key.Down);
 
-        // The first change after the peer was made has no old value: no name had been raised.
+        // Each move is one focus event, selected, with the new row's words: the first onto the
+        // other cursor, the second back onto the one the focus was on.
         Assert.Equal(
-            new (string?, string?)[] { (null, "Commit 7, Test Author, 2026-01-01 12:06"), ("Commit 7, Test Author, 2026-01-01 12:06", "Commit 6, Test Author, 2026-01-01 12:05") },
-            events.Names);
+            new (string?, bool?)[] { ("Commit 7, Test Author, 2026-01-01 12:06", true), ("Commit 6, Test Author, 2026-01-01 12:05", true) },
+            focus.Events.Select(moved => (moved.Name, moved.IsSelected)));
+        Assert.NotSame(row, focus.Events[0].Peer);
+        Assert.Same(row, focus.Events[1].Peer);
+        Assert.Same(focus.Last.Peer, Assert.Single(graph.GetChildren()));
+
+        // No name change; one Selection change and one StructureChanged per move.
+        Assert.Empty(events.Names);
         Assert.Equal(2, events.SelectionChanges);
-        Assert.Equal(0, events.ChildrenChanged);
+        Assert.Equal(2, events.ChildrenChanged);
     }
 
     [AvaloniaFact]
@@ -268,7 +312,7 @@ public sealed class CommitGraphControlAutomationTests
     }
 
     [AvaloniaFact]
-    public void The_graph_taking_the_focus_raises_the_rows_name_once_and_the_row_follows_the_graphs_focus()
+    public void The_graph_taking_the_focus_is_one_focus_event_on_the_row_each_time_and_the_row_follows_the_cursors_focus()
     {
         var box = new TextBox();
         var control = new CommitGraphControl { Data = Linear(5), Dates = Utc, SelectedIndex = 3 };
@@ -277,30 +321,37 @@ public sealed class CommitGraphControlAutomationTests
         Dispatcher.UIThread.RunJobs();
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
         var row = Assert.Single(graph.GetChildren());
-        var events = new Recorder(graph, row);
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
         Assert.False(row.HasKeyboardFocus());
 
         control.Focus();
         Dispatcher.UIThread.RunJobs();
 
+        // The graph hands the focus to its row: one focus event onto the row's list item, selected.
         Assert.True(row.HasKeyboardFocus());
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 2, Test Author, 2026-01-01 12:01") }, events.Names);
+        var arrival = Assert.Single(focus.Events);
+        Assert.Same(row, arrival.Peer);
+        Assert.Equal(("GraphSelectedRow", "Commit 2, Test Author, 2026-01-01 12:01", (bool?)true), (arrival.AutomationId, arrival.Name, arrival.IsSelected));
 
         box.Focus();
         Dispatcher.UIThread.RunJobs();
         Assert.False(row.HasKeyboardFocus());
-        Assert.Single(events.Names);
+        Assert.Single(focus.Events, moved => moved.AutomationId == "GraphSelectedRow");
 
-        // Each arrival speaks the row anew: no old value, though its name was raised before.
+        // Each arrival is the row's focus event anew, on the same cursor: no move changed the row.
         control.Focus();
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(2, events.Names.Count);
-        Assert.Equal((null, "Commit 2, Test Author, 2026-01-01 12:01"), events.Names[1]);
-        Assert.Equal(0, events.SelectionChanges);
+        Assert.True(row.HasKeyboardFocus());
+        Assert.Equal(2, focus.Events.Count(moved => moved.AutomationId == "GraphSelectedRow"));
+        Assert.Same(row, focus.Last.Peer);
+        Assert.Equal(("Commit 2, Test Author, 2026-01-01 12:01", (bool?)true), (focus.Last.Name, focus.Last.IsSelected));
+        Assert.Empty(events.Names);
+        Assert.Equal((0, 0), (events.SelectionChanges, events.ChildrenChanged));
     }
 
     [AvaloniaFact]
-    public void A_click_that_focuses_the_graph_and_moves_the_row_raises_one_name_change()
+    public void A_click_that_focuses_the_graph_and_moves_the_row_is_one_focus_event_on_the_row()
     {
         var box = new TextBox();
         var control = new CommitGraphControl { Data = Linear(8), Dates = Utc, SelectedIndex = 1 };
@@ -308,12 +359,16 @@ public sealed class CommitGraphControlAutomationTests
         box.Focus();
         Dispatcher.UIThread.RunJobs();
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
-        var events = new Recorder(graph, Assert.Single(graph.GetChildren()));
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
 
         host.Click(control, control.RowBounds(4).Center);
 
-        Assert.True(control.IsFocused);
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 4, Test Author, 2026-01-01 12:03") }, events.Names);
+        // The press selects before it focuses (D479): one focus event, onto the clicked row.
+        Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(control));
+        var click = Assert.Single(focus.Events);
+        Assert.Equal(("GraphSelectedRow", "Commit 4, Test Author, 2026-01-01 12:03", (bool?)true), (click.AutomationId, click.Name, click.IsSelected));
+        Assert.Empty(events.Names);
     }
 
     [AvaloniaFact]
@@ -328,18 +383,19 @@ public sealed class CommitGraphControlAutomationTests
         var row = Assert.Single(graph.GetChildren());
         var events = new Recorder(graph, row);
 
-        // A view model moves the selection, as a ref clicked in the left panel or a search's Enter does.
+        // A view model moves the selection, as a ref clicked in the left panel or a search's Enter does:
+        // the old value is the words the cursor was keyed with, row 0's (15.2.7).
         control.SelectedIndex = 1;
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(new (string?, string?)[] { (null, "Commit 4, Test Author, 2026-01-01 12:03") }, events.Names);
+        Assert.Equal(new (string?, string?)[] { ("Commit 5, Test Author, 2026-01-01 12:04", "Commit 4, Test Author, 2026-01-01 12:03") }, events.Names);
         Assert.Equal(1, events.SelectionChanges);
         Assert.False(row.HasKeyboardFocus());
         Assert.True(box.IsFocused);
     }
 
     [AvaloniaFact]
-    public void With_no_row_exposed_the_graph_taking_the_focus_raises_nothing()
+    public void With_nothing_selected_the_graph_taking_the_focus_is_one_focus_event_on_the_entry_row_and_raises_nothing_else()
     {
         var box = new TextBox();
         var control = new CommitGraphControl { Data = Linear(5), Dates = Utc, SelectedIndex = 1 };
@@ -351,12 +407,19 @@ public sealed class CommitGraphControlAutomationTests
         control.SelectedIndex = -1;
         Dispatcher.UIThread.RunJobs();
         var events = new Recorder(graph, row);
+        using var focus = FocusEventRecorder.Of(host.Window);
 
         control.Focus();
         Dispatcher.UIThread.RunJobs();
 
-        Assert.True(control.IsFocused);
-        Assert.Empty(graph.GetChildren());
+        // One focus event onto the entry row (row 0), not selected (D481). The cursor was keyed to it
+        // in silence before the recorders, so its focus renews no child and changes no selection.
+        var arrival = Assert.Single(focus.Events);
+        Assert.Same(row, arrival.Peer);
+        Assert.Equal(("GraphSelectedRow", GraphRowSpeechOf(control, 0), (bool?)false), (arrival.AutomationId, arrival.Name, arrival.IsSelected));
+        Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(control));
+        Assert.False(control.ExposedRowIsSelected);
+        Assert.Same(row, Assert.Single(graph.GetChildren()));
         Assert.Equal((0, 0), (events.ChildrenChanged, events.SelectionChanges));
         Assert.Empty(events.All);
     }
@@ -369,14 +432,21 @@ public sealed class CommitGraphControlAutomationTests
         control.Focus();
         Dispatcher.UIThread.RunJobs();
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
-        var row = Assert.Single(graph.GetChildren());
-        var events = new Recorder(graph, row);
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
 
         PressShift(host, Key.Down);
         PressShift(host, Key.Down);
 
+        // Each key that moves the focus row is one focus event with its words, selected; no name change.
         Assert.Equal(3, control.Selection.Count);
-        Assert.Equal(["Commit 5, Test Author, 2026-01-01 12:04", "Commit 4, Test Author, 2026-01-01 12:03"], events.Names.Select(change => change.New));
+        Assert.Equal(["Commit 5, Test Author, 2026-01-01 12:04", "Commit 4, Test Author, 2026-01-01 12:03"], focus.Events.Select(moved => moved.Name));
+        Assert.All(focus.Events, moved => Assert.Equal(("GraphSelectedRow", (bool?)true), (moved.AutomationId, moved.IsSelected)));
+        Assert.Empty(events.Names);
+
+        // The graph's child and selection, read again after the keys: the focused cursor's peer.
+        var row = Assert.Single(graph.GetChildren());
+        Assert.Same(focus.Last.Peer, row);
         Assert.Equal("Commit 4, Test Author, 2026-01-01 12:03", row.GetName());
         Assert.Equal("Commit 0000000, 3 commits selected", row.GetHelpText());
         Assert.Same(row, Assert.Single(graph.GetProvider<ISelectionProvider>()!.GetSelection()));
@@ -390,17 +460,23 @@ public sealed class CommitGraphControlAutomationTests
         control.Focus();
         host.PressKey(Key.Down);
         var graph = ControlAutomationPeer.CreatePeerForElement(control);
-        var row = Assert.Single(graph.GetChildren());
-        var events = new Recorder(graph, row);
+        var events = FollowingBothCursors(graph, control);
+        using var focus = FocusEventRecorder.Of(host.Window);
 
         PressShift(host, Key.End);
 
+        // One focus event onto the focus row, selected, and no name change.
         Assert.Equal(100_000, control.Selection.Count);
+        var moved = Assert.Single(focus.Events);
+        Assert.Equal(("GraphSelectedRow", "Commit 1, Test Author, 2026-01-01 12:00", (bool?)true), (moved.AutomationId, moved.Name, moved.IsSelected));
+        Assert.Empty(events.Names);
+
+        // The graph's child and selection, read again after the key: one selected peer, the focused cursor's.
+        var row = Assert.Single(graph.GetChildren());
+        Assert.Same(moved.Peer, row);
         Assert.Same(row, Assert.Single(graph.GetProvider<ISelectionProvider>()!.GetSelection()));
-        Assert.Same(row, Assert.Single(graph.GetChildren()));
         Assert.Equal("Commit 1, Test Author, 2026-01-01 12:00", row.GetName());
         Assert.Equal("Commit 0000000, 100000 commits selected", row.GetHelpText());
-        Assert.Single(events.Names);
     }
 
     [AvaloniaFact]
@@ -497,7 +573,7 @@ public sealed class CommitGraphControlAutomationTests
     }
 
     [AvaloniaFact]
-    public void The_rows_set_focus_focuses_the_graph_and_its_context_menu_is_the_keyboards()
+    public void The_rows_set_focus_focuses_its_cursor_and_its_context_menu_is_the_keyboards()
     {
         var box = new TextBox();
         var control = new CommitGraphControl { Data = Linear(8), Dates = Utc, SelectedIndex = 2 };
@@ -514,7 +590,7 @@ public sealed class CommitGraphControlAutomationTests
 
         row.SetFocus();
         Dispatcher.UIThread.RunJobs();
-        Assert.True(control.IsFocused);
+        Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(control));
         Assert.True(row.HasKeyboardFocus());
 
         Assert.True(row.ShowContextMenu());
@@ -556,6 +632,31 @@ public sealed class CommitGraphControlAutomationTests
     private static string GraphRowSpeechOf(CommitGraphControl control, int index) =>
         GraphRowSpeech.Name(control.Data!.CommitAt(index), control.Data.LabelsAt(index), Utc.Format);
 
+    /// <summary>A <see cref="Recorder"/> of the graph's peer that follows both cursors' peers, made as a client's first read of each makes it.</summary>
+    private static Recorder FollowingBothCursors(AutomationPeer graph, CommitGraphControl control)
+    {
+        var events = new Recorder(graph);
+        foreach (var cursor in control.RowCursors)
+        {
+            events.Follow(ControlAutomationPeer.CreatePeerForElement(cursor));
+        }
+
+        return events;
+    }
+
+    /// <summary>The focus events came onto the two cursors by turns: each onto another peer than the one before, and onto the one two before.</summary>
+    private static void AssertByTurns(IReadOnlyList<RecordedFocus> events)
+    {
+        for (var index = 1; index < events.Count; index++)
+        {
+            Assert.NotSame(events[index - 1].Peer, events[index].Peer);
+            if (index >= 2)
+            {
+                Assert.Same(events[index - 2].Peer, events[index].Peer);
+            }
+        }
+    }
+
     private static TextBox Top(TextBox box)
     {
         DockPanel.SetDock(box, Dock.Top);
@@ -591,7 +692,8 @@ public sealed class CommitGraphControlAutomationTests
 
     /// <summary>
     /// Stands for an automation client's handlers: the graph peer's children changes and its
-    /// Selection changes, and every property change of the row peers it follows, in order.
+    /// Selection changes, and every property change of the row peers it follows (a cursor's
+    /// peer each), in order. The window's focus events are <see cref="FocusEventRecorder"/>'s.
     /// </summary>
     private sealed class Recorder
     {

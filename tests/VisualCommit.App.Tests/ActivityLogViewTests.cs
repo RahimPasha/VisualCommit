@@ -378,7 +378,7 @@ public class ActivityLogViewTests
         Assert.True(app.ActivityLogView.HasFocusWithin);
         app.PressKey(Key.Escape);
         Assert.False(app.ActivityLogView.IsEffectivelyVisible);
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
 
         // A page open (340 before 370): the first Esc closes only the log, and the page has the focus.
         var page = new FocusPage();

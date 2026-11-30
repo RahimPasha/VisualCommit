@@ -285,7 +285,7 @@ public partial class CommitGraphControlTests
         var shot = host.Capture();
 
         Assert.Equal(3, control.SelectedIndex);
-        Assert.True(control.IsFocused);
+        Assert.Equal(GraphFocus.Row, ShellDriver.GraphFocusOf(control));
         // The selection background spans the whole width: sampled in the Branch / Tag column
         // and at the far right, both free of text.
         AssertColor(Expected.Dark.Selection, shot.PixelAt(host.ToWindow(control, new Point(60, control.RowBounds(3).Center.Y))), "selected row, left");

@@ -32,7 +32,7 @@ public class WindowKeysTests
         using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path]);
         var toolbar = await OpenAsync(app, canUndo: true, canRedo: true);
         app.Click(app.GraphRowPoint(1));
-        Assert.IsType<CommitGraphControl>(app.Window.FocusManager?.GetFocusedElement());
+        Assert.Equal(GraphFocus.Row, app.GraphFocusNow());
 
         // Every gesture of the platform's redo list redoes (AD10): Ctrl+Y and Ctrl+Shift+Z on
         // Windows and in the headless platform, as Avalonia 12.1.3 gives them.

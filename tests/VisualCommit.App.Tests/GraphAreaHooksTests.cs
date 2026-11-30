@@ -55,8 +55,7 @@ public class GraphAreaHooksTests
 
         repository.Resolver.CloseResolverCommand.Execute(null);
         await app.WaitForResolverClosedAsync();
-        await app.WaitForAsync(
-            () => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl,
+        await app.WaitForGraphFocusAsync(
             "the focus on the graph (the banner's Continue is disabled while the file conflicts)",
             TimeSpan.FromSeconds(10));
 
@@ -119,8 +118,7 @@ public class GraphAreaHooksTests
 
         app.ClickRebaseCancel();
         await app.WaitForAsync(() => !repository.IsInteractiveRebaseOpen, "the list closed", TimeSpan.FromSeconds(10));
-        await app.WaitForAsync(
-            () => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl,
+        await app.WaitForGraphFocusAsync(
             "the focus on the graph",
             TimeSpan.FromSeconds(10));
         Assert.True(repository.ShowsGraph);
@@ -183,8 +181,7 @@ public class GraphAreaHooksTests
         await starting;
         Assert.True(first.IsClosed);
         Assert.False(repository.IsInteractiveRebaseOpen);
-        await app.WaitForAsync(
-            () => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl,
+        await app.WaitForGraphFocusAsync(
             "the focus on the graph",
             TimeSpan.FromSeconds(10));
         Assert.Equal("Four", (await repo.GitAsync("log", "-1", "--format=%s", "main")).StandardOutput.Trim());
@@ -257,8 +254,7 @@ public class GraphAreaHooksTests
         Assert.Null(repository.Page);
         Assert.True(repository.ShowsGraph);
         Assert.True(repository.IsWorkingRowSelected);
-        await app.WaitForAsync(
-            () => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl,
+        await app.WaitForGraphFocusAsync(
             "the focus on the graph",
             TimeSpan.FromSeconds(10));
     }

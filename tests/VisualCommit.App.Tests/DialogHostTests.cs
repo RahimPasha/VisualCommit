@@ -110,9 +110,8 @@ public class DialogHostTests
         using var data = new TempDirectory("data");
         using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path]);
         await app.WaitForRepositoryAsync();
-        var graph = app.Find<VisualCommit.App.Controls.CommitGraphControl>("GraphRows");
         app.Click(app.GraphRowPoint(4));
-        Assert.True(graph.IsFocused);
+        Assert.Equal(GraphFocus.Row, app.GraphFocusNow());
 
         app.PressKey(Key.F10, RawInputModifiers.Shift);
         app.Menu();
@@ -123,7 +122,7 @@ public class DialogHostTests
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.Session.Services.DialogHost.Current is null, "the dialog to close");
 
-        Assert.True(graph.IsFocused, $"The focus is on {app.Window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, not the graph.");
+        Assert.True(app.GraphFocusNow() == GraphFocus.Row, $"The focus is not on the graph's row: {app.DescribeGraphFocus()}");
         app.PressKey(Key.Apps);
         Assert.Equal("ce5ea6a Alpha two", app.Menu().Header);
         app.PressKey(Key.Escape);
