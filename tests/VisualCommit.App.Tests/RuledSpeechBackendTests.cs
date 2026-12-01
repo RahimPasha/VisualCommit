@@ -1826,8 +1826,9 @@ public sealed class RuledSpeechBackendTests
 
     /// <summary>
     /// The front's signal (D487; its fact (iii)): a handler that throws does not break the raiser's
-    /// raise of the signal (nothing leaves the backend), writes one Warning, which is no speech line,
-    /// and is not called again at a second signal; the backend is not latched and goes on working.
+    /// raise of the signal (nothing leaves the backend), writes one Warning, a failure that holds no
+    /// announced word and starts "speech: " as every line of the speech code (15.1.8), and is not
+    /// called again at a second signal; the backend is not latched and goes on working.
     /// </summary>
     [Fact]
     public void A_front_handler_that_throws_is_caught_warned_once_and_not_called_again()
@@ -1846,11 +1847,40 @@ public sealed class RuledSpeechBackendTests
 
         Assert.Equal(1, calls);
         var warning = Assert.Single(Warnings(log));
-        Assert.Equal("automation: the speech front's handler failed (InvalidOperationException); it is not called again.", warning.Message);
+        Assert.Equal("speech: the speech front's handler failed (InvalidOperationException); it is not called again.", warning.Message);
         Assert.Same(thrown, warning.Exception);
         Assert.False(backend.IsBroken);
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
         Assert.Equal([Fetched], raiser.Raised);
+    }
+
+    /// <summary>
+    /// The front's signal (D487; the front's review, N5): a raiser whose <c>FrontGained</c> throws at the
+    /// removal keeps the backend's handler after <c>Dispose</c>; the backend writes one Warning with the
+    /// exception, throws nothing, disposes the raiser all the same, and passes nothing on: its own check
+    /// of the close stops the signal that its handler, left on the raiser, still gets.
+    /// </summary>
+    [Fact]
+    public void A_raiser_whose_FrontGained_cannot_be_left_passes_nothing_on_after_Dispose()
+    {
+        var (backend, raiser, log, _) = Timed();
+        var signals = 0;
+        backend.FrontGained += () => signals++;
+        var refused = new InvalidOperationException("the raiser's own refusal");
+        raiser.ThrowOnFrontGainedRemove = refused;
+
+        backend.Dispose();
+
+        Assert.Equal(1, raiser.FrontGainedHandlers);
+        Assert.Equal(1, raiser.Disposes);
+        var warning = Assert.Single(Warnings(log));
+        Assert.Equal("speech: the raiser's FrontGained could not be left (InvalidOperationException).", warning.Message);
+        Assert.Same(refused, warning.Exception);
+
+        raiser.RaiseFrontGained();
+        raiser.RaiseFrontGained();
+        Assert.Equal(0, signals);
+        Assert.Single(Warnings(log));
     }
 
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
@@ -1969,7 +1999,8 @@ public sealed class RuledSpeechBackendTests
     /// A raiser of the test's: whether the window is in front and the sender's contacts, settable; the
     /// next HRESULTs (S_OK once none is queued) and the next raises' calls (<see cref="Consulting"/> once
     /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/>,
-    /// <see cref="SenderContacts"/> or <see cref="Dispose"/>; a call back into the backend from inside the
+    /// <see cref="SenderContacts"/>, <see cref="Dispose"/> or the removal of a <see cref="FrontGained"/>
+    /// handler; a call back into the backend from inside the
     /// next raise; every raise recorded, with the raises made inside another and after the
     /// <see cref="Dispose"/> counted; its <see cref="FrontGained"/> raised by the test
     /// (<see cref="RaiseFrontGained"/>), its handlers counted.
@@ -1986,11 +2017,22 @@ public sealed class RuledSpeechBackendTests
         public event Action? FrontGained
         {
             add => _frontGained += value;
-            remove => _frontGained -= value;
+            remove
+            {
+                if (ThrowOnFrontGainedRemove is { } exception)
+                {
+                    throw exception;
+                }
+
+                _frontGained -= value;
+            }
         }
 
         /// <summary>How many handlers <see cref="FrontGained"/> has now: the backend's one until its <c>Dispose</c>.</summary>
         public int FrontGainedHandlers => _frontGained?.GetInvocationList().Length ?? 0;
+
+        /// <summary>Thrown by every removal of a <see cref="FrontGained"/> handler from now on, which then removes nothing.</summary>
+        public Exception? ThrowOnFrontGainedRemove { get; set; }
 
         public bool InFront { get; set; } = true;
 

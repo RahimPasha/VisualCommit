@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using VisualCommit.Core.Logging;
 
 namespace VisualCommit.App.Accessibility.Win32;
@@ -23,9 +24,20 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// the title bar of a window that started behind another, where Avalonia raises no <c>Activated</c>
 /// (the front's spike, 2026-12-01). The hook costs one comparison for any other message, never marks a
 /// message handled, answers zero, and lets nothing it does leave for Avalonia's window procedure: a
-/// failure is logged once per raiser. A hook that cannot be added leaves Avalonia's <c>Activated</c>
-/// alone to tell the front, with one Warning; everything else works as before. <see cref="Dispose"/>
-/// removes it. The headless tests make no Win32 window, so no test reaches the hook.
+/// failure is logged once per raiser. A hook that cannot be added, or a top-level window whose
+/// platform is not Avalonia's Win32 one (where the add would do nothing), leaves Avalonia's
+/// <c>Activated</c> alone to tell the front, with one Warning; everything else works as before.
+/// <see cref="Dispose"/> removes it when the backend is disposed with the window open (a drop). At a
+/// window's close Avalonia has already cleared the top-level window's platform
+/// (<c>TopLevel.PlatformImpl</c> is null) when <see cref="Speech"/> disposes the backend at
+/// <c>Closed</c>, so <see cref="Win32Properties.RemoveWndProcHookCallback"/> does nothing there and the
+/// hook stays on the window's implementation until its handle goes; that is harmless, because
+/// <see cref="Dispose"/> sets the raiser disposed first, and a disposed raiser's hook raises nothing.
+/// Avalonia keeps every hook of a window as one combined delegate, which it calls once per message:
+/// each hook sees the message and the same <c>handled</c>, and the window gets the last hook's answer.
+/// So a later hook that handles a message must not share <c>WM_NCACTIVATE</c> with this one: where this
+/// hook comes after it in the delegate, the window gets this hook's zero in place of that hook's
+/// answer. The headless tests make no Win32 window, so no test reaches the hook.
 /// </remarks>
 [SupportedOSPlatform("windows10.0.16299")]
 internal sealed class UiaSpeechRaiser : ISpeechRaiser
@@ -152,23 +164,35 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
 
     /// <summary>
     /// Adds the front's hook to <paramref name="topLevel"/>'s window procedure, as the front's spike
-    /// added its own (D487); a failure leaves Avalonia's <c>Activated</c> alone to tell the front, with
-    /// one Warning, and the raiser works as before.
+    /// added its own (D487); a failure, or a platform that is not Avalonia's Win32 one, where
+    /// <see cref="Win32Properties.AddWndProcHookCallback"/> would add nothing and say nothing, leaves
+    /// Avalonia's <c>Activated</c> alone to tell the front, with one Warning, and the raiser works as
+    /// before. A log that cannot write is not thrown from here.
     /// </summary>
     private void AddFrontHook(TopLevel topLevel)
     {
         try
         {
+            if (topLevel.PlatformImpl is not IWin32OptionsTopLevelImpl)
+            {
+                WarnQuietly("speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", exception: null);
+                return;
+            }
+
             Win32Properties.AddWndProcHookCallback(topLevel, _frontHook);
             _hooked = topLevel;
         }
         catch (Exception exception)
         {
-            _log.Warning($"automation: the speech front's window hook could not be added ({exception.GetType().Name}); the window's Activated alone tells the front.", exception);
+            WarnQuietly($"speech: the speech front's window hook could not be added ({exception.GetType().Name}); the window's Activated alone tells the front.", exception);
         }
     }
 
-    /// <summary>Removes the front's hook, if it was added; a failure is logged, never thrown, and the hook raises nothing after <see cref="Dispose"/>.</summary>
+    /// <summary>
+    /// Removes the front's hook, if it was added; a failure is logged, never thrown, and the hook raises
+    /// nothing after <see cref="Dispose"/>. At a window's close the top-level window's platform is
+    /// already cleared and the removal does nothing (the type's remarks).
+    /// </summary>
     private void RemoveFrontHook()
     {
         if (_hooked is not { } topLevel)
@@ -183,7 +207,20 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
         }
         catch (Exception exception)
         {
-            _log.Warning($"automation: the speech front's window hook could not be removed ({exception.GetType().Name}).", exception);
+            WarnQuietly($"speech: the speech front's window hook could not be removed ({exception.GetType().Name}).", exception);
+        }
+    }
+
+    /// <summary>A Warning of the hook's add or removal, in a try of its own, as <see cref="HookFailed"/>'s: a log that cannot write never makes the constructor or <see cref="Dispose"/> throw.</summary>
+    private void WarnQuietly(string line, Exception? exception)
+    {
+        try
+        {
+            _log.Warning(line, exception);
+        }
+        catch (Exception)
+        {
+            // Nothing may leave the raiser's making or its Dispose.
         }
     }
 
@@ -227,7 +264,7 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
         _hookFailureLogged = true;
         try
         {
-            _log.Warning($"automation: the speech front's window hook failed ({exception.GetType().Name}); logged once.", exception);
+            _log.Warning($"speech: the speech front's window hook failed ({exception.GetType().Name}); logged once.", exception);
         }
         catch (Exception)
         {

@@ -963,7 +963,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// The raiser's <see cref="ISpeechRaiser.FrontGained"/> (D487), on the UI thread, from inside the
     /// window procedure on Windows: passed on while the backend is neither disposed nor latched. A
     /// handler that throws is caught here, so that nothing leaves for the raiser, and is not called
-    /// again, with one Warning, which is no speech line; the backend does not latch for it.
+    /// again, with one Warning, a failure that holds no announced word; the backend does not latch for it.
     /// </summary>
     private void OnRaiserFrontGained()
     {
@@ -979,7 +979,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         catch (Exception exception)
         {
             _frontHandlerFailed = true;
-            _log.Warning($"automation: the speech front's handler failed ({exception.GetType().Name}); it is not called again.", exception);
+            _log.Warning($"speech: the speech front's handler failed ({exception.GetType().Name}); it is not called again.", exception);
         }
     }
 
@@ -992,7 +992,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
         catch (Exception exception)
         {
-            _log.Warning($"automation: the raiser's FrontGained could not be left ({exception.GetType().Name}).", exception);
+            _log.Warning($"speech: the raiser's FrontGained could not be left ({exception.GetType().Name}).", exception);
         }
     }
 
