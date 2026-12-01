@@ -1727,18 +1727,53 @@ is "In progress" again since 2026-11-29.
   sender takes that message, through Avalonia's hook of the window procedure, as a second signal for
   the posted `CameToFront`; and the proof decides who has the front at a start (in front as soon as
   the window exists, for `Cold_first_run` and `Cold_first_run_unconsulted`; kept behind and clicked
-  after 3 s, for a new eleventh fact, `Cold_first_run_behind`). **Under way** (run
-  `wf_1b7bd45d-bf3`): two builders, tests first, the product's side in `C:/vc-wt/p8a-start-texts`
-  and the proof's in `C:/vc-wt/p8a-start-proof`. **Then**, the lead: both merged into a fresh
-  scratch worktree; the classes with no window; the three first-run facts in the real window,
-  announced; fresh readers on the front's two builds with what those runs showed, a fixer and a
-  final check; then the two merges into the phase's branch, their classes on the merged code, the
-  push and CI's run, the lagged list once, 15.8.6's runs and the cold listener whole, each
+  after 3 s, for a new eleventh fact, `Cold_first_run_behind`). **Ended since** (run
+  `wf_1b7bd45d-bf3`; the next item): two builders, tests first, the product's side in
+  `C:/vc-wt/p8a-start-texts` and the proof's in `C:/vc-wt/p8a-start-proof`. **Then**, the lead: both
+  merged into a fresh scratch worktree; the classes with no window; the three first-run facts in the
+  real window, announced; fresh readers on the front's two builds with what those runs showed, a
+  fixer and a final check; then the two merges into the phase's branch, their classes on the merged
+  code, the push and CI's run, the lagged list once, 15.8.6's runs and the cold listener whole, each
   announced; the docs pass (15.8 brought up to date with rulings 123 and 124, the route's and the
   front's sections in `docs/architecture.md`, the handoff, the report, CLAUDE.md's rows); the gate
   again on the final commit. Worktrees: `C:/vc-wt/p8a-start-texts`, `C:/vc-wt/p8a-start-proof`,
   `C:/vc-wt/p8a-start-try` (scratch, `wip/p8a-start-try`, never to be merged) and
   `C:/vc-wt/p8a-spike-start` (the spike, `wip/p8a-spike-start` at `59b4640`, never to be merged).
+- *The front in the real window, and the consulted rule found too weak* (2026-12-01, 03:40 to 05:00;
+  the records in `…/gate/narrator/start/try2/`). **Built** (run `wf_1b7bd45d-bf3`): the product's
+  side, `wip/p8a-start-texts` at `331f672` (the raiser's hook of the window procedure raises
+  `FrontGained` at `WM_NCACTIVATE` with a wParam that is not zero; the backend passes it on;
+  `Speech` posts the one front job for it as for `Activated`; nine facts written first, twelve
+  classes passing, no speech line changed), and the proof's, `wip/p8a-start-proof` at `e4b46b8`
+  (`RealApp.Front.cs`: a start in front by Win32 alone, a start kept behind; the eleventh fact
+  `Cold_first_run_behind`; eight rule tests). **Run by the lead** on a scratch merge of both
+  (`wip/p8a-start-try`; the owner told in the chat each time): the classes with no window 150 of
+  150; **`Cold_first_run_behind` passed**: behind at six reads, both texts held, one click, "the
+  window is in front; 2 held raised." 97 ms after it, each text consulted and heard once, the title
+  first, so D475's release works for the first time in a real window; **`Cold_first_run_unconsulted`
+  passed**: with no client the title's raise on the UI thread made no call, it was raised 67 times
+  in 10,136 ms in front and dropped, the body dropped unraised, the speech window asked for nothing;
+  **`Cold_first_run` alone, three times, passed**: the window clicked to the front 46 ms after its
+  first sight, the texts raised about 600 ms later, consulted at their first raise and heard once.
+  **The race itself came only when the app took the front by itself**, which it does when another
+  fact ran before it in the same test process: `Cold_rows` then `Cold_first_run`, three times. Two
+  passed (raised 659 and 703 ms after the window was in front, the six calls `OOHOOO`, heard). **One
+  failed**: the texts were raised 416 ms after the window was in front, **both consulted with four
+  calls, `OOHO`, neither followed by any request to the speech window, and neither heard**; the rule
+  counted them consulted and ended them. This is the start the package is for, and D486's rule loses
+  it: a consult of four calls marks a client that has reached the process and does not yet take the
+  event (the spike's three such raises, while a listener registered, were lost the same way). In
+  every record of the spike and of these runs a raise was heard exactly when the speech window was
+  asked for its provider after it. The designer's skeptic had asked on 2026-11-30 that a text end
+  only when such a contact follows its consulted raise (15.8.10's 10.2, option b); the lead ruled
+  against it, and the real run shows that ruling wrong. **Under way** (run `wf_10ec5c5e-3a6`, read
+  only): the rule "a start text ends when its delivery is seen" designed from the records, attacked
+  by a skeptic and a design reviewer and revised, with the bound it needs against a system whose
+  deliveries make no contact; and two fresh readers on the front's two builds. **Then**: the lead
+  rules; one more build on each worktree, tests first, with the front's findings; the same real runs
+  again, with the race met on purpose (a fact before `Cold_first_run` in the same process), each
+  announced; fresh readers, a fixer, a final check; then the merges and what follows them, as the
+  item above lists.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
