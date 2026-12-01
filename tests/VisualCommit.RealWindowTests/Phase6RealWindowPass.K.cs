@@ -51,7 +51,7 @@ public partial class Phase6RealWindowPass
             $"Main work's Message column is at {point}, not ({PartK.MainWorkPoint.X}, {PartK.MainWorkPoint.Y}).");
         app.ClickAt(point.X, point.Y);
         WaitForMainWorkDetails(app);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph's rows to have the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph's rows to have the keyboard focus", StepTimeout);
         app.MoveToNeutral();
 
         // Step 2: a real Ctrl+Shift+P (k10a): the commands at once, the first highlighted, the box focused.
@@ -151,7 +151,7 @@ public partial class Phase6RealWindowPass
         app.PressKey(VirtualKeyShort.RETURN);
         app.WaitForPaletteClosed(StepTimeout);
         app.WaitForLogLine(checkout, OperationTimeout, ended + 1);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the keyboard focus back in the graph's rows", StepTimeout);
+        app.WaitForGraphFocus("the keyboard focus back in the graph's rows", StepTimeout);
         AssertOneLogLine(app, logMark, "] " + PartK.PaletteRan(PartK.Ops, PartK.CheckOutFeatureAlphaLabel, "feature/alpha"));
         Assert.Equal(["refs/heads/feature/alpha"], await GitLinesAsync(repo, "symbolic-ref", "HEAD"));
         Assert.Equal([PartK.AlphaTwoSha], await GitLinesAsync(repo, "rev-parse", "HEAD"));
@@ -187,7 +187,7 @@ public partial class Phase6RealWindowPass
         app.WaitUntilGone("NameDialog", StepTimeout);
         AssertNoDialog(app);
         Assert.Equal(PartK.Ops0LocalBranches, await GitLinesAsync(repo, "for-each-ref", "--format=%(refname)", "refs/heads"));
-        app.WaitFor(app.GraphHasKeyboardFocus, "the keyboard focus back in the graph's rows after Esc", StepTimeout);
+        app.WaitForGraphFocus("the keyboard focus back in the graph's rows after Esc", StepTimeout);
 
         // Step 6: the empty palette lists the session's run first (5.6); Esc; then a press outside the card.
         mark = app.LogMark();
@@ -196,7 +196,7 @@ public partial class Phase6RealWindowPass
         AssertPaletteInView(app, PartK.AfterTheRuns, highlighted: 0);
         app.PressKey(VirtualKeyShort.ESCAPE);
         app.WaitForPaletteClosed(StepTimeout);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the keyboard focus back in the graph's rows after Esc", StepTimeout);
+        app.WaitForGraphFocus("the keyboard focus back in the graph's rows after Esc", StepTimeout);
         app.PressPalette();
         app.WaitForPalette(StepTimeout);
         var menuMark = app.LogMark();
@@ -205,14 +205,14 @@ public partial class Phase6RealWindowPass
         Assert.Empty(app.FindAll("ContextMenu"));
         Assert.DoesNotContain(app.LogLinesSince(menuMark), line => line.Contains("Context menu opened", StringComparison.Ordinal));
         WaitForMainWorkDetails(app);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the keyboard focus back in the graph's rows after the press outside", StepTimeout);
+        app.WaitForGraphFocus("the keyboard focus back in the graph's rows after the press outside", StepTimeout);
         Assert.Equal(0, RanLines(app, mark));
 
         // Over the method: four openings and two runs.
         Assert.Equal(4, app.CountLogLinesSince(AppLogFile.Containing("] " + PartK.PaletteOpened(PartK.Ops)), start));
         Assert.Equal(2, RanLines(app, start));
 
-        // Then, in the same launch: real Ctrl+T, Ctrl+Tab back to ops, Ctrl+Shift+E into FilterBox, F6 to GraphRows (KD22).
+        // Then, in the same launch: real Ctrl+T, Ctrl+Tab back to ops, Ctrl+Shift+E into FilterBox, F6 into the graph (KD22), onto its row (D474 (1)).
         app.PressKeys(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_T);
         app.WaitForStripTabs(StepTimeout, PartK.Ops, PartK.NewTabTitle);
         app.WaitFor(() => app.ShownElements("NewWorkspaceButton").Count == 1, "the new tab's welcome page", StepTimeout);
@@ -221,7 +221,7 @@ public partial class Phase6RealWindowPass
         app.PressKeys(VirtualKeyShort.CONTROL, VirtualKeyShort.SHIFT, VirtualKeyShort.KEY_E);
         app.WaitForFocusedElement("FilterBox", StepTimeout);
         app.PressKey(VirtualKeyShort.F6);
-        app.WaitForFocusedElement("GraphRows", StepTimeout);
+        app.WaitForGraphFocus("F6 into the graph area (KD22)", StepTimeout);
 
         // Fetch's key and help text, as UI Automation gives them.
         var fetch = app.Find("FetchButton");

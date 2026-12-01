@@ -460,7 +460,7 @@ public partial class Phase5RealWindowPass
         Compare(app, PartA.A4SearchByKey);
         app.PressKey(VirtualKeyShort.ESCAPE);
         app.WaitFor(() => !app.IsSearchBarShown, "the search bar to close", StepTimeout);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph to take the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph to take the keyboard focus", StepTimeout);
         Assert.Equal(WindowLayout.RowsTop, app.GraphRowsBounds().Top, 1.0);
         WaitForNothingSelected(app);
 
@@ -499,7 +499,7 @@ public partial class Phase5RealWindowPass
         Assert.Equal(string.Empty, BoxText(app, "CommitSummary"));
         await AssertCommitNotUndoneAsync(app, repo, undoLine);
         ClickWorkingRow(app, PartA.HistoryLanes, "Unstaged files (1)", "Staged files (0)");
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph to have the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph to have the keyboard focus", StepTimeout);
         Compare(app, PartA.A4SummaryTypingUndone);
 
         // Step 4: Ctrl+Z with the focus in the graph undoes the commit.

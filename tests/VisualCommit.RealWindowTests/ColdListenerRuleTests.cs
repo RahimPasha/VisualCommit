@@ -1,22 +1,35 @@
 using VisualCommit.App.ViewModels.Graph;
 using Xunit;
+using Xunit.v3;
 using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
+using PartK = VisualCommit.VisualTests.Phase6.Phase6Expectations.PartK;
 
 namespace VisualCommit.RealWindowTests;
 
 /// <summary>
-/// The cold listener's rules (<see cref="ColdHearing"/>; Phase8aColdListener), with made-up events and no app and no
-/// window: what counts as heard ((F), (N), (L)) and what never does, the words compared, the warm clients that void a
-/// cold listen, the switch that turns the listener on, step 2's focus event, the walk of part U's steps 3 to 8, the
-/// report's words of the two rows part U does not name, the labels a commit's words are built from, the property ids read
-/// raw, an event in run.txt's words (a sender of another process, or of a process that could not be read, among them) and
-/// the verdict's. As <see cref="WaitForRuleTests"/>, the class constructs no fixture of a pass, makes no UI Automation call
-/// and touches nothing of the desktop; it runs in the whole pass, whatever the switch, and alone with
-/// <c>--filter-class "*ColdListenerRuleTests"</c>.
+/// The cold listener's rules (<see cref="ColdHearing"/>; Phase8aColdListener; D477; docs/phase-8a-design.md 15.4.2, 15.4.9),
+/// with made-up events and no app and no window: what counts as heard ((F), (N), (L)) and what never does, the words
+/// compared, the warm clients that void a cold listen, the one-channel rule on each kind with what it accepts and each
+/// thing it rejects, its mode without the backend (<see cref="ColdRoute.LiveRegions"/>), what is judged after a fact's last
+/// step, Windows' Open dialog's own events left out of Choose's step, the turns rule, keys pressed in one input, the log rule, the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
+/// the walk of part U's steps 3 to 8, the report's words of the two rows part U does not name, the labels a commit's words
+/// are built from, the property ids read raw, an event in run.txt's words (a sender of another process, or of a process
+/// that could not be read, and a focus sender's help text among them), the verdict's words and the facts' order. As
+/// <see cref="WaitForRuleTests"/>, the class constructs no fixture of a pass, makes no UI Automation call and touches
+/// nothing of the desktop; it runs in the whole pass and alone with <c>--filter-class "*ColdListenerRuleTests"</c>.
 /// </summary>
 public class ColdListenerRuleTests
 {
     private const string Words = "Working changes";
+
+    /// <summary>Two runtime ids of the row's two cursors, as the focus prototype's run had them.</summary>
+    private const string CursorA = "42.4329208.4.58703449";
+
+    private const string CursorB = "42.4329208.4.58218604";
+
+    /// <summary>The words of the nine display rows of "ops" with README.md changed, by display row.</summary>
+    private static readonly string[] RowsWords =
+        [U.WorkingRow.Name, U.Stash.Name, U.ConflictingChange.Name, U.FastForwardMe.Name, U.MainWork.Name, U.AlphaTwo.Name, U.AlphaOne.Name, ColdHearing.AddCoreWords, ColdHearing.InitialCommitWords];
 
     /// <summary>A focus event from the app onto the row, a ListItem <c>GraphSelectedRow</c> named <see cref="Words"/>: (F).</summary>
     private static readonly ColdEvent FocusOntoRow = new()
@@ -64,6 +77,30 @@ public class ColdListenerRuleTests
         ActivityId = "VisualCommit.GraphRow",
     };
 
+    /// <summary>A notification as the fix sends it (announce-child-run.txt): from <c>VisualCommitSpeech</c>, Text, of the kind Other.</summary>
+    private static readonly ColdEvent Spoken = Notification with
+    {
+        AutomationId = U.SpeechSenderId,
+        ControlType = U.SpeechSenderControlType,
+        ClassName = U.SpeechSenderClass,
+        LiveSetting = "not supported",
+        RuntimeId = "42.9307794",
+        NotificationKind = "Other",
+        DisplayString = U.AlphaTwo.Name,
+    };
+
+    /// <summary>A row moved elsewhere, announced: "Alpha two" on the search's Enter (15.4.4 fact 3).</summary>
+    private static readonly ColdExpectation AlphaTwoSaid = new(U.AlphaTwo.Name, ColdHeard.Notification, U.Activities.GraphRow, U.Processings.MostRecent);
+
+    /// <summary>A row moved with the focus in the graph: "Main work", selected.</summary>
+    private static readonly ColdExpectation MainWorkFocused = new(U.MainWork.Name, ColdHeard.Focus);
+
+    /// <summary>Step 2: the graph's entry row, the working-changes row, not selected (D481).</summary>
+    private static readonly ColdExpectation EntryRow = new(U.WorkingRow.Name, ColdHeard.Focus, Selected: false);
+
+    /// <summary>The fallback's fetch start, by the status text's live region (15.4.4 fact 9).</summary>
+    private static readonly ColdExpectation FetchStartLive = new(U.FetchRunning, ColdHeard.LiveRegion, SenderId: U.OperationStatusId);
+
     [Fact]
     public void A_focus_event_onto_the_row_with_its_words_is_heard_as_F()
     {
@@ -80,24 +117,10 @@ public class ColdListenerRuleTests
     }
 
     [Fact]
-    public void An_F_counts_in_the_graph_only_while_the_focus_after_the_move_is_the_graphs_or_the_rows()
-    {
-        Assert.True(ColdHearing.CountsInGraph(FocusOntoRow, Words, U.SelectedRowId));
-        Assert.True(ColdHearing.CountsInGraph(FocusOntoRow, Words, U.GraphRowsId));
-        Assert.False(ColdHearing.CountsInGraph(FocusOntoRow, Words, "SearchBox"));
-        Assert.False(ColdHearing.CountsInGraph(FocusOntoRow, Words, null));
-
-        // (N) and (L) count wherever the focus is.
-        Assert.True(ColdHearing.CountsInGraph(PoliteRow, Words, "SearchBox"));
-        Assert.True(ColdHearing.CountsInGraph(Notification, Words, null));
-    }
-
-    [Fact]
     public void A_notification_from_the_app_whose_display_string_is_the_words_is_heard_as_N()
     {
         Assert.Equal(ColdHeard.Notification, ColdHearing.Speaks(Notification));
         Assert.True(ColdHearing.Counts(Notification, Words));
-        Assert.True(ColdHearing.CountsAwayFromFocus(Notification, Words));
         Assert.False(ColdHearing.Counts(Notification with { DisplayString = U.Stash.Name }, Words));
         Assert.False(ColdHearing.Counts(Notification with { FromApp = false, ProcessId = 7 }, Words));
         Assert.Equal(ColdHeard.None, ColdHearing.Speaks(Notification with { DisplayString = string.Empty }));
@@ -109,7 +132,6 @@ public class ColdListenerRuleTests
         Assert.Equal(ColdHeard.LiveRegion, ColdHearing.Speaks(PoliteRow));
         Assert.True(ColdHearing.Counts(PoliteRow, Words));
         Assert.True(ColdHearing.Counts(PoliteRow with { LiveSetting = "Assertive" }, Words));
-        Assert.True(ColdHearing.CountsAwayFromFocus(PoliteRow, Words));
 
         // Off, or a live setting that could not be read, speaks nothing; nor does another name or another process.
         Assert.False(ColdHearing.Counts(PoliteRow with { LiveSetting = "Off" }, Words));
@@ -135,11 +157,11 @@ public class ColdListenerRuleTests
     }
 
     [Fact]
-    public void Away_from_the_focus_a_focus_event_onto_the_row_never_counts()
+    public void A_focus_event_onto_an_element_is_told_by_its_id_from_the_app()
     {
         Assert.True(ColdHearing.Counts(FocusOntoRow, Words));
-        Assert.False(ColdHearing.CountsAwayFromFocus(FocusOntoRow, Words));
         Assert.True(ColdHearing.IsFocusOnto(FocusOntoRow, U.SelectedRowId));
+        Assert.True(ColdHearing.IsFocusOnto(FocusOntoRow with { ControlType = RealApp.NotReadable }, U.SelectedRowId));
         Assert.False(ColdHearing.IsFocusOnto(PoliteRow, U.SelectedRowId));
         Assert.False(ColdHearing.IsFocusOnto(FocusOntoRow with { FromApp = false }, U.SelectedRowId));
     }
@@ -157,40 +179,800 @@ public class ColdListenerRuleTests
     [Fact]
     public void The_warm_clients_are_found_by_their_process_names_without_case()
     {
-        Assert.Empty(ColdHearing.WarmClientsAmong(["explorer", "dotnet", "VisualCommit", "NarratorHelper", "Inspector", "FlaUInspector", "sapi"]));
+        Assert.Empty(ColdHearing.WarmClientsAmong(["explorer", "dotnet", "VisualCommit", "NarratorHelper", "Inspector", "FlaUInspector", "sapi", "Code", "WindowsTerminal", "bash", "mintty", "testhost", "zts", "xnvda"]));
         Assert.Equal(["Narrator", "inspect"], ColdHearing.WarmClientsAmong(["explorer", "narrator", "INSPECT", "Narrator"]));
         Assert.Equal(["FlaUInspect", "natspeak", "ZoomText", "sapisvr"], ColdHearing.WarmClientsAmong(["SAPISVR", "zoomtext", "Natspeak", "flauinspect"]));
         Assert.Equal(
             ColdHearing.WarmClientNames,
-            ColdHearing.WarmClientsAmong(["Narrator", "Magnify", "inspect", "AccEvent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "sapisvr"]));
-        Assert.Equal(12, ColdHearing.WarmClientNames.Count);
+            ColdHearing.WarmClientsAmong(["Narrator", "Magnify", "inspect", "AccEvent", "AccessibilityInsights", "nvda", "jfw", "VoiceAccess", "FlaUInspect", "natspeak", "ZoomText", "zt", "sapisvr"]));
+        Assert.Equal(13, ColdHearing.WarmClientNames.Count);
+
+        // NVDA's installed copy by the start of its name; ZoomText's older process by its own.
+        Assert.Equal(["nvda"], ColdHearing.WarmClientsAmong(["explorer", "nvda_uiAccess"]));
+        Assert.Equal(["nvda"], ColdHearing.WarmClientsAmong(["NVDA_noUIAccess", "nvda_slave"]));
+        Assert.Equal(["zt"], ColdHearing.WarmClientsAmong(["ZT"]));
+        Assert.Equal(["nvda"], ColdHearing.WarmClientPrefixes);
     }
 
     [Fact]
-    public void Only_the_value_1_turns_the_listener_on()
+    public void The_notifications_need_Windows_10_1709_or_later_and_an_older_Windows_fails_naming_its_version()
     {
-        Assert.Equal("VISUALCOMMIT_COLD_LISTENER", ColdHearing.ListenerVariable);
-        Assert.True(ColdHearing.IsTurnedOn("1"));
-        Assert.False(ColdHearing.IsTurnedOn(null));
-        Assert.False(ColdHearing.IsTurnedOn(string.Empty));
-        Assert.False(ColdHearing.IsTurnedOn("0"));
-        Assert.False(ColdHearing.IsTurnedOn("true"));
-        Assert.False(ColdHearing.IsTurnedOn(" 1"));
-        Assert.StartsWith("VISUALCOMMIT_COLD_LISTENER=1 turns on the cold listener", ColdHearing.SkipReason, StringComparison.Ordinal);
+        Assert.Equal(new Version(10, 0, 16299), ColdHearing.NotificationsSince);
+        Assert.Null(ColdHearing.WindowsProblem(new Version(10, 0, 26300, 0)));
+        Assert.Null(ColdHearing.WindowsProblem(new Version(10, 0, 16299)));
+        Assert.Null(ColdHearing.WindowsProblem(new Version(10, 0, 16299, 0)));
+        Assert.Equal(
+            "the notifications of D474 (2) need Windows 10 1709 or later; this is Windows 10.0.15063.",
+            ColdHearing.WindowsProblem(new Version(10, 0, 15063)));
+        Assert.StartsWith(ColdHearing.WindowsTooOld, ColdHearing.WindowsProblem(new Version(6, 3, 9600)), StringComparison.Ordinal);
+    }
+
+    // ---- The one-channel rule on Windows with the app's backend (D477; design 15.4.2) ----
+
+    [Fact]
+    public void One_channel_holds_one_F_onto_the_row_with_its_words_selected_and_Off()
+    {
+        ColdEvent[] events =
+        [
+            FocusOn("Section", "Button", "Button", U.LocalBranches, 900),
+            Onto(U.MainWork.Name, 1040),
+            Structure(1045),
+        ];
+
+        Assert.Empty(ColdHearing.OneChannelProblems("step 4, Down", events, MainWorkFocused, RowsWords));
+        Assert.Same(events[1], Assert.Single(ColdHearing.ChannelEvents(events, MainWorkFocused)));
     }
 
     [Fact]
-    public void Step_2_takes_only_a_focus_event_from_a_List_named_Commit_graph()
+    public void One_channel_fails_an_F_beside_a_live_regions_event_of_its_words()
     {
-        var graph = FocusOntoRow with { AutomationId = U.GraphRowsId, ControlType = "List", ClassName = "CommitGraphControl", Name = U.GraphName };
-        Assert.True(ColdHearing.IsStep2GraphFocus(graph));
-        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { ControlType = "Pane" }));
-        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Name = "Commit graph, list" }));
-        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Name = RealApp.NotReadable }));
-        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { Kind = ColdEventKind.LiveRegion }));
-        Assert.False(ColdHearing.IsStep2GraphFocus(graph with { FromApp = false, ProcessId = 804 }));
-        Assert.False(ColdHearing.IsStep2GraphFocus(FocusOntoRow));
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), Live(U.MainWork.Name, 1042)], MainWorkFocused, RowsWords));
+
+        Assert.StartsWith($"step 4, Down: one channel: a second channel: besides the (F) with \"{U.MainWork.Name}\", 1 event(s) a screen reader speaks", problem, StringComparison.Ordinal);
+        Assert.Contains($"live region's event from GraphSelectedRow (ListItem, class CommitGraphRow) \"{U.MainWork.Name}\", live setting Polite", problem, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void One_channel_fails_an_F_whose_live_setting_is_Polite()
+    {
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, live: "Polite")], MainWorkFocused, RowsWords));
+
+        Assert.Equal(
+            $"step 4, Down: one channel: the focus event onto GraphSelectedRow \"{U.MainWork.Name}\" has its live setting Polite, not Off: with the app's backend the row's live region must be Off, or a client that reached it hears the row twice.",
+            problem);
+    }
+
+    [Fact]
+    public void One_channel_fails_an_F_not_selected_where_a_selected_row_is_expected()
+    {
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, selected: false)], MainWorkFocused, RowsWords));
+
+        Assert.Equal(
+            $"step 4, Down: one channel: the focus event onto GraphSelectedRow \"{U.MainWork.Name}\" reads IsSelected false, not true: the row the key selected must be heard as selected.",
+            problem);
+    }
+
+    [Fact]
+    public void One_channel_takes_the_entry_row_not_selected_and_fails_it_heard_as_selected()
+    {
+        // Step 2 (D481): the graph with rows and none selected gives the focus to its entry row, not selected.
+        Assert.Empty(ColdHearing.OneChannelProblems("step 2, F6 2", [Onto(U.WorkingRow.Name, 1040, selected: false)], EntryRow, RowsWords));
+
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 2, F6 2", [Onto(U.WorkingRow.Name, 1040)], EntryRow, RowsWords));
+        Assert.Equal(
+            "step 2, F6 2: one channel: the focus event onto GraphSelectedRow \"Working changes\" reads IsSelected true, not false: the graph's entry row is not selected and must not be heard as selected (D481).",
+            problem);
+
+        // An IsSelected that could not be read is neither.
+        Assert.Contains("reads IsSelected (not readable), not false", Assert.Single(ColdHearing.OneChannelProblems("step 2, F6 2", [Onto(U.WorkingRow.Name, 1040) with { IsSelected = RealApp.NotReadable }], EntryRow, RowsWords)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_fails_two_Fs_with_the_words_an_event_too_many()
+    {
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, CursorA), Onto(U.MainWork.Name, 1090, CursorB)], MainWorkFocused, RowsWords));
+
+        Assert.StartsWith(
+            $"step 4, Down: one channel: an event too many: expected exactly one focus event onto GraphSelectedRow (ListItem) named \"{U.MainWork.Name}\", selected, its live setting Off; 2 came: focus event onto GraphSelectedRow (ListItem, class CommitGraphRow)",
+            problem,
+            StringComparison.Ordinal);
+        Assert.Contains($"runtime id {CursorA}; focus event onto", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_fails_an_event_missing_and_names_the_apps_focus_events_notifications_and_live_regions()
+    {
+        // On the old code step 2's focus went to the graph itself (base-run.txt): no (F), so the entry row is missing.
+        ColdEvent[] events = [FocusOn(U.GraphRowsId, "List", "CommitGraphControl", U.GraphName, 1040), Structure(1046)];
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 2, F6 2", events, EntryRow, RowsWords));
+
+        Assert.Equal(
+            "step 2, F6 2: one channel: an event missing: expected exactly one focus event onto GraphSelectedRow (ListItem) named \"Working changes\", not selected (the graph's entry row), its live setting Off; none came. The app's focus events, notifications and live region's events: focus event onto GraphRows (List, class CommitGraphControl) \"Commit graph\", live setting Off, runtime id 42.4329208.4.21147935.",
+            problem);
+        Assert.Empty(ColdHearing.ChannelEvents(events, EntryRow));
+    }
+
+    [Fact]
+    public void One_channel_fails_an_F_of_another_rows_words_beside_the_expected_one()
+    {
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, CursorA), Onto(U.AlphaTwo.Name, 1060, CursorB)], MainWorkFocused, RowsWords));
+
+        Assert.StartsWith($"step 4, Down: one channel: a second channel: besides the (F) with \"{U.MainWork.Name}\", 1 event(s)", problem, StringComparison.Ordinal);
+        Assert.Contains($"\"{U.AlphaTwo.Name}\", IsSelected true", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_holds_one_N_from_the_speech_window_with_its_activity_and_processing_after_the_focus()
+    {
+        // A focus event before the (N) is allowed (the search box's at Ctrl+F; a branch row's before a click's (N)); a Name
+        // change of the row is never counted.
+        ColdEvent[] events =
+        [
+            FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 900),
+            PoliteRow with { Kind = ColdEventKind.Property, Name = U.AlphaTwo.Name, LiveSetting = "Off", Detail = $"Name = \"{U.AlphaTwo.Name}\"", At = TimeSpan.FromMilliseconds(1041) },
+            Said(U.AlphaTwo.Name, 1040),
+        ];
+
+        Assert.Empty(ColdHearing.OneChannelProblems("the search's Enter", events, AlphaTwoSaid, RowsWords));
+        Assert.Same(events[2], Assert.Single(ColdHearing.ChannelEvents(events, AlphaTwoSaid)));
+    }
+
+    [Fact]
+    public void One_channel_fails_an_N_of_another_activity_or_processing()
+    {
+        Assert.Equal(
+            $"the search's Enter: one channel: the notification \"{U.AlphaTwo.Name}\" has the activity VisualCommit.Palette, not VisualCommit.GraphRow.",
+            Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040, activity: U.Activities.Palette)], AlphaTwoSaid, RowsWords)));
+        Assert.Equal(
+            $"the search's Enter: one channel: the notification \"{U.AlphaTwo.Name}\" has the processing All, not MostRecent.",
+            Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040, processing: U.Processings.All)], AlphaTwoSaid, RowsWords)));
+        Assert.Contains(
+            "has the processing ImportantMostRecent, not MostRecent.",
+            Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040, processing: U.Processings.ImportantMostRecent)], AlphaTwoSaid, RowsWords)),
+            StringComparison.Ordinal);
+
+        // Both wrong: one problem each.
+        var both = ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040, U.Activities.OperationStatus, U.Processings.All)], AlphaTwoSaid, RowsWords);
+        Assert.Equal(2, both.Count);
+        Assert.EndsWith("has the activity VisualCommit.OperationStatus, not VisualCommit.GraphRow.", both[0], StringComparison.Ordinal);
+        Assert.EndsWith("has the processing All, not MostRecent.", both[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_fails_an_N_from_another_sender_than_VisualCommitSpeech()
+    {
+        // The main window itself, a sender the prototype also measured (announce-main-run.txt), is not the speech window.
+        var main = Said(U.AlphaTwo.Name, 1040) with { AutomationId = string.Empty, ControlType = "Window", ClassName = "MainWindow" };
+        Assert.Equal(
+            $"the search's Enter: one channel: the notification \"{U.AlphaTwo.Name}\" came from (no id) (Window, class MainWindow), not from VisualCommitSpeech (Text, class VisualCommitSpeech), the app's speech window.",
+            Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [main], AlphaTwoSaid, RowsWords)));
+
+        // Each of the three must be the speech window's.
+        var sender = $"the search's Enter: one channel: the notification \"{U.AlphaTwo.Name}\" came from ";
+        Assert.StartsWith(sender + "VisualCommitSpeech (Text, class Static), not from", Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040) with { ClassName = "Static" }], AlphaTwoSaid, RowsWords)), StringComparison.Ordinal);
+        Assert.StartsWith(sender + "VisualCommitSpeech (Pane, class VisualCommitSpeech), not from", Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040) with { ControlType = "Pane" }], AlphaTwoSaid, RowsWords)), StringComparison.Ordinal);
+        Assert.StartsWith(sender + "OperationStatus (Text, class VisualCommitSpeech), not from", Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Said(U.AlphaTwo.Name, 1040) with { AutomationId = "OperationStatus" }], AlphaTwoSaid, RowsWords)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_fails_an_N_beside_a_focus_event_onto_the_row_where_the_focus_must_stay()
+    {
+        // With the row's words: a second channel.
+        var twice = Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Onto(U.AlphaTwo.Name, 1030), Said(U.AlphaTwo.Name, 1040)], AlphaTwoSaid, RowsWords));
+        Assert.StartsWith($"the search's Enter: one channel: a second channel: besides the (N) with \"{U.AlphaTwo.Name}\", 1 event(s)", twice, StringComparison.Ordinal);
+
+        // With words the step does not name: still a focus event onto the row, which a text that takes no focus never gives.
+        var moved = Assert.Single(ColdHearing.OneChannelProblems("the search's Enter", [Onto("Some other words", 1030), Said(U.AlphaTwo.Name, 1040)], AlphaTwoSaid, []));
+        Assert.StartsWith("the search's Enter: one channel: 1 focus event(s) onto GraphSelectedRow in a step whose text takes no focus: the focus must stay where it was", moved, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_fails_an_N_followed_within_the_wait_by_a_focus_event_of_the_apps_and_takes_one_after_it()
+    {
+        // 4.9 s after: within U.EventWait, which a screen reader lets cut the notification.
+        var cut = Assert.Single(ColdHearing.OneChannelProblems("the palette's opening", [Said(U.AlphaTwo.Name, 1040), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 5940)], AlphaTwoSaid, RowsWords));
+        Assert.Equal(
+            $"the palette's opening: one channel: 1 focus event(s) from the app came within 5 s after the notification \"{U.AlphaTwo.Name}\", and a focus change lets a screen reader cut what it says: 4900 ms after it, focus event onto SearchBox (Edit, class TextBox) \"Search\", live setting Off, runtime id 42.4329208.4.21147935.",
+            cut);
+
+        // At exactly U.EventWait: still within. 1 ms past it: not.
+        var cutStart = $"the palette's opening: one channel: 1 focus event(s) from the app came within 5 s after the notification \"{U.AlphaTwo.Name}\"";
+        Assert.StartsWith(cutStart, Assert.Single(ColdHearing.OneChannelProblems("the palette's opening", [Said(U.AlphaTwo.Name, 1040), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 6040)], AlphaTwoSaid, RowsWords)), StringComparison.Ordinal);
+        Assert.Empty(ColdHearing.OneChannelProblems("the palette's opening", [Said(U.AlphaTwo.Name, 1040), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 6041)], AlphaTwoSaid, RowsWords));
+
+        // At the same moment: after it when read after it, before it when read before it.
+        Assert.StartsWith(cutStart, Assert.Single(ColdHearing.OneChannelProblems("the palette's opening", [Said(U.AlphaTwo.Name, 1040), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1040)], AlphaTwoSaid, RowsWords)), StringComparison.Ordinal);
+        Assert.Empty(ColdHearing.OneChannelProblems("the palette's opening", [FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1040), Said(U.AlphaTwo.Name, 1040)], AlphaTwoSaid, RowsWords));
+
+        // Another program's focus event is not the app's.
+        Assert.Empty(ColdHearing.OneChannelProblems("the palette's opening", [Said(U.AlphaTwo.Name, 1040), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 2000) with { FromApp = false, ProcessId = 804 }], AlphaTwoSaid, RowsWords));
+    }
+
+    [Fact]
+    public void One_channel_fails_an_N_beside_a_live_regions_event_of_its_words()
+    {
+        // The notification prototype's warm control (announce-child-run.txt): (L) then (N), two channels.
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("control, Enter", [Live(U.AlphaTwo.Name, 1038), Said(U.AlphaTwo.Name, 1040)], AlphaTwoSaid, RowsWords));
+
+        Assert.StartsWith($"control, Enter: one channel: a second channel: besides the (N) with \"{U.AlphaTwo.Name}\", 1 event(s)", problem, StringComparison.Ordinal);
+        Assert.Contains("live region's event from GraphSelectedRow", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_channel_with_no_words_takes_no_counted_event_with_the_steps_words_and_no_live_region()
+    {
+        ColdExpectation nothing = new(null, ColdHeard.Focus);
+
+        // PageDown on the last row: nothing.
+        Assert.Empty(ColdHearing.OneChannelProblems("step 5, PageDown", [Structure(1040)], nothing, RowsWords));
+        Assert.Empty(ColdHearing.ChannelEvents([Onto(U.MainWork.Name, 1040)], nothing));
+
+        var spoken = Assert.Single(ColdHearing.OneChannelProblems("step 5, PageDown", [Onto(ColdHearing.InitialCommitWords, 1040)], nothing, RowsWords));
+        Assert.StartsWith("step 5, PageDown: one channel: expected no event a screen reader speaks with the step's words; 1 came: focus event onto GraphSelectedRow", spoken, StringComparison.Ordinal);
+
+        // With the backend no live region may come, of any words.
+        var live = Assert.Single(ColdHearing.OneChannelProblems("the folder's click", [Live(U.FetchedAll, 1040, U.OperationStatusId)], nothing, RowsWords));
+        Assert.StartsWith("the folder's click: one channel: 1 live region's event(s) from the app; with the app's backend", live, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void With_the_backend_no_live_regions_event_comes_from_the_app_whatever_its_words_or_setting()
+    {
+        ColdEvent[] events =
+        [
+            Onto(U.MainWork.Name, 1040),
+            Live(U.FetchedAll, 1100, U.OperationStatusId),
+            Live(U.FetchRunning, 1200, U.OperationStatusId, live: "Off"),
+        ];
+
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", events, MainWorkFocused, RowsWords));
+        Assert.StartsWith("step 4, Down: one channel: 2 live region's event(s) from the app; with the app's backend every announced element's live setting is Off and no live region's event may come: live region's event from OperationStatus (Text, class TextBlock)", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Events_of_other_processes_are_never_counted_and_one_whose_process_could_not_be_read_fails_with_the_apps_ids_or_words()
+    {
+        // Another program's, with the step's words: never counted, no problem.
+        ColdEvent[] others =
+        [
+            Onto(U.MainWork.Name, 1040),
+            Said(U.MainWork.Name, 1050) with { FromApp = false, ProcessId = 804 },
+            Live(U.MainWork.Name, 1060) with { FromApp = false, ProcessId = 804 },
+            Onto(U.MainWork.Name, 1070) with { FromApp = false, ProcessId = 804 },
+        ];
+        Assert.Empty(ColdHearing.OneChannelProblems("step 4, Down", others, MainWorkFocused, RowsWords));
+
+        // Whose process could not be read, onto GraphSelectedRow: a screen reader would hear it, and whose it is cannot be told.
+        var unknownRow = Onto(U.MainWork.Name, 1070) with { FromApp = false, ProcessId = null };
+        var problem = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), unknownRow], MainWorkFocused, RowsWords));
+        Assert.StartsWith(
+            $"step 4, Down: one channel: 1 event(s) whose sender's process could not be read carry the app's ids or the step's words: a screen reader would hear them, and the listener cannot tell whose they are: focus event onto GraphSelectedRow (ListItem, class CommitGraphRow) \"{U.MainWork.Name}\"",
+            problem,
+            StringComparison.Ordinal);
+        Assert.EndsWith("(process unreadable).", problem, StringComparison.Ordinal);
+
+        // From the speech window's id, or with a step's words as a display string or a name: the same.
+        var unknownSpeech = Said("Anything at all", 1080) with { FromApp = false, ProcessId = null };
+        var unknownWords = Live(U.AlphaTwo.Name, 1090, "SomethingElse") with { FromApp = false, ProcessId = null };
+        Assert.StartsWith(
+            "step 4, Down: one channel: 2 event(s) whose sender's process could not be read",
+            Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), unknownSpeech, unknownWords], MainWorkFocused, RowsWords)),
+            StringComparison.Ordinal);
+
+        // With none of the app's ids and none of the step's words: not the app's to judge.
+        var stranger = FocusOn("Edit", "Edit", "Edit", "Another program", 1100) with { FromApp = false, ProcessId = null };
+        Assert.Empty(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), stranger], MainWorkFocused, RowsWords));
+        Assert.False(ColdHearing.Unattributable(stranger, new HashSet<string>(RowsWords, StringComparer.Ordinal)));
+        Assert.True(ColdHearing.Unattributable(unknownRow, new HashSet<string>(StringComparer.Ordinal)));
+    }
+
+    [Fact]
+    public void One_channel_fails_another_focus_event_onto_the_row_whatever_its_words_and_any_in_a_step_that_must_give_none()
+    {
+        // In an (F) step: a second focus event onto GraphSelectedRow with words the step does not name, or whose type did not read.
+        var other = Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, CursorA), Onto(string.Empty, 1060, CursorB)], MainWorkFocused, RowsWords));
+        Assert.StartsWith(
+            $"step 4, Down: one channel: an event too many: 1 focus event(s) onto GraphSelectedRow other than the expected (F) with \"{U.MainWork.Name}\", each of which a screen reader speaks: focus event onto GraphSelectedRow (ListItem, class CommitGraphRow) \"\"",
+            other,
+            StringComparison.Ordinal);
+        Assert.StartsWith(
+            "step 4, Down: one channel: an event too many: 1 focus event(s) onto GraphSelectedRow other than the expected (F)",
+            Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040, CursorA), Onto(U.MainWork.Name, 1060, CursorB) with { ControlType = RealApp.NotReadable }], MainWorkFocused, RowsWords)),
+            StringComparison.Ordinal);
+
+        // In a step that must give nothing (PageDown on the last row): any focus event onto the row.
+        Assert.StartsWith(
+            "step 5, PageDown: one channel: 1 focus event(s) onto GraphSelectedRow in a step that must give none: a screen reader speaks each: focus event onto GraphSelectedRow",
+            Assert.Single(ColdHearing.OneChannelProblems("step 5, PageDown", [Onto(RealApp.NotReadable, 1040)], new ColdExpectation(null, ColdHeard.None), RowsWords)),
+            StringComparison.Ordinal);
+
+        // A focus event onto another element is no business of this rule.
+        Assert.Empty(ColdHearing.OneChannelProblems("step 9, Shift+F10", [FocusOn("MenuItem", "MenuItem", "MenuItem", U.StageAllItem, 1040)], new ColdExpectation(null, ColdHeard.None), RowsWords));
+    }
+
+    [Fact]
+    public void One_channel_fails_an_F_of_another_class_than_the_rows_cursors()
+    {
+        Assert.Equal(
+            $"step 4, Down: one channel: the focus event onto GraphSelectedRow \"{U.MainWork.Name}\" comes from class ListBoxItem, not CommitGraphRow, the row's cursor's.",
+            Assert.Single(ColdHearing.OneChannelProblems("step 4, Down", [Onto(U.MainWork.Name, 1040) with { ClassName = "ListBoxItem" }], MainWorkFocused, RowsWords)));
+        Assert.Equal(U.SelectedRowClass, FocusOntoRow.ClassName);
+    }
+
+    [Fact]
+    public void A_notification_the_step_does_not_expect_fails_and_one_it_expects_or_names_elsewhere_does_not()
+    {
+        // The fetch's two texts, both expected: nothing.
+        ColdEvent[] fetch = [Said(U.FetchRunning, 1040, U.Activities.OperationStatus), Said(U.FetchedAll, 2040, U.Activities.OperationStatus)];
+        Assert.Empty(ColdHearing.UnexpectedNotificationProblems("the cold fetch", fetch, [U.FetchRunning, U.FetchedAll], []));
+
+        // A third text of the status bar, a stage: one problem naming it.
+        var stage = Said("Fetching from origin…", 1500, U.Activities.OperationStatus);
+        Assert.Equal(
+            "the cold fetch: one channel: 1 notification(s) from the app that the step does not expect, with none of its words: (N) \"Fetching from origin…\" from VisualCommitSpeech (Text, class VisualCommitSpeech), activity VisualCommit.OperationStatus, processing MostRecent.",
+            Assert.Single(ColdHearing.UnexpectedNotificationProblems("the cold fetch", [.. fetch, stage], [U.FetchRunning, U.FetchedAll], [])));
+
+        // In a move with the focus in the graph, any notification of the app's; one with a step's words is the one-channel rule's.
+        Assert.Single(ColdHearing.UnexpectedNotificationProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), Said("Ready", 1100, U.Activities.OperationStatus)], [], RowsWords));
+        Assert.Empty(ColdHearing.UnexpectedNotificationProblems("step 4, Down", [Onto(U.MainWork.Name, 1040), Said(U.Stash.Name, 1100)], [], RowsWords));
+
+        // Another program's, or one with no words, is not the app's text.
+        Assert.Empty(ColdHearing.UnexpectedNotificationProblems("step 4, Down", [Said("Elsewhere", 1100) with { FromApp = false, ProcessId = 804 }, Said(string.Empty, 1200)], [], RowsWords));
+    }
+
+    // ---- After a fact's last step (Phase8aColdListener's end) ----
+
+    [Fact]
+    public void After_the_last_step_a_row_focus_a_notification_and_with_the_backend_a_live_region_from_the_app_are_judged()
+    {
+        var row = Onto(U.MainWork.Name, 1040);
+        var oddRow = Onto(U.Stash.Name, 1060) with { ControlType = "Custom" };
+        var said = Said("Ready", 1100, U.Activities.OperationStatus);
+        var live = Live(U.FetchRunning, 1200, U.OperationStatusId);
+        ColdEvent[] after =
+        [
+            Structure(1000),
+            row,
+            FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1050),
+            oddRow,
+            said,
+            Said(string.Empty, 1150),
+            Said("Elsewhere", 1160) with { FromApp = false, ProcessId = 804 },
+            Onto(U.AlphaOne.Name, 1170) with { FromApp = false, ProcessId = null },
+            live,
+        ];
+
+        // With the backend: a focus event onto the row by its id (whatever its type as read), a notification with words, any
+        // live region's event of the app's; not the record-only event, a focus elsewhere, a notification with no words,
+        // another program's, or one whose process could not be read.
+        Assert.Equal([row, oddRow, said, live], ColdHearing.HeardAfterTheLastStep(after, ColdRoute.Backend));
+
+        // Without the backend a live region's event there is noted, not judged: other polite live regions of the app may speak.
+        Assert.Equal([row, oddRow, said], ColdHearing.HeardAfterTheLastStep(after, ColdRoute.LiveRegions));
+        Assert.Empty(ColdHearing.HeardAfterTheLastStep([Structure(1000), FocusOn(U.SearchBoxId, "Edit", "TextBox", "Search", 1050)], ColdRoute.Backend));
+    }
+
+    // ---- Windows' Open dialog in Cold_first_run's Choose ----
+
+    [Fact]
+    public void Windows_Open_dialogs_own_events_while_it_is_open_are_left_out_and_those_whose_runtime_id_was_not_read_counted_apart()
+    {
+        // The app's window by its handle in decimal after 42, as run.txt read it: GraphSelectedRow 42.4329208.… under 0x420EF8.
+        var window = ColdHearing.WindowRuntimeId(0x420EF8);
+        Assert.Equal("42.4329208", window);
+        const string dialog = "42.1311762.4";
+
+        var beforeTheSpan = Live("Open", 999, "DialogStatus") with { RuntimeId = dialog + ".7" };
+        var atTheEnter = Live("Look in", 1000, "DialogStatus") with { RuntimeId = dialog + ".8" };
+        var mainWindows = Live(U.FetchRunning, 1100, U.OperationStatusId) with { RuntimeId = window + ".4.111" };
+        var windowItself = Said("Ready", 1150, U.Activities.OperationStatus) with { AutomationId = "MainWindow", RuntimeId = window };
+        var speech = Said("Checking…", 1200, U.Activities.GitSetupError);
+        var dialogs = Said("3 items", 1300) with { AutomationId = string.Empty, ClassName = "DirectUIHWND", RuntimeId = dialog + ".9" };
+        var windowsDigitsNoDot = Live("Searching", 1400, "SearchBox") with { RuntimeId = window + "1.4.5" };
+        var notReadable = Live("Gone", 1500, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        var noRuntimeId = Said("Gone too", 1600) with { AutomationId = string.Empty, RuntimeId = null };
+        var noValue = Live("No value", 1650, "DialogStatus") with { RuntimeId = "null" };
+        var dialogsFocus = FocusOn("FileNameControlHost", "ComboBox", "ComboBox", "File name:", 1700) with { RuntimeId = dialog + ".10" };
+        var othersProcess = Said("Elsewhere", 1800) with { FromApp = false, ProcessId = 804, AutomationId = string.Empty, RuntimeId = "42.77.1" };
+        var atTheReturn = Live("Done", 2000, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        var afterTheSpan = Live("Later", 2001, "DialogStatus") with { RuntimeId = RealApp.NotReadable };
+        ColdEvent[] all =
+        [
+            beforeTheSpan, atTheEnter, mainWindows, windowItself, speech, dialogs, windowsDigitsNoDot, notReadable, noRuntimeId,
+            noValue, dialogsFocus, othersProcess, atTheReturn, afterTheSpan,
+        ];
+
+        var split = ColdHearing.SplitTheDialog(all, Ms(1000), Ms(2000), window);
+
+        // Kept, in order: outside the span; inside it the app's window's (the window itself or below it), the speech window's
+        // by its id whatever its runtime id, a focus event, another program's.
+        Assert.Equal([beforeTheSpan, mainWindows, windowItself, speech, dialogsFocus, othersProcess, afterTheSpan], split.Kept);
+
+        // Left out by a runtime id that was read and is not the window's: the span's ends included, and the window's digits
+        // with no dot after them are another element's.
+        Assert.Equal([atTheEnter, dialogs, windowsDigitsNoDot], split.ByRuntimeId);
+
+        // Left out, by the lead's ruling, and counted apart: a runtime id that could not be read, none, or no value.
+        Assert.Equal([notReadable, noRuntimeId, noValue, atTheReturn], split.RuntimeIdNotRead);
+
+        // Outside the span nothing is left out.
+        var outside = ColdHearing.SplitTheDialog(all, Ms(3000), Ms(4000), window);
+        Assert.Equal(all, outside.Kept);
+        Assert.Empty(outside.ByRuntimeId);
+        Assert.Empty(outside.RuntimeIdNotRead);
+    }
+
+    [Fact]
+    public void An_expectation_the_route_cannot_have_throws()
+    {
+        static void Throws(ColdExpectation expected, ColdRoute route, string reason) =>
+            Assert.StartsWith(reason, Assert.Throws<ArgumentException>(() => ColdHearing.OneChannelProblems("step", [], expected, [], route)).Message, StringComparison.Ordinal);
+
+        Throws(FetchStartLive, ColdRoute.Backend, "with the app's backend no step may give a live region's event");
+        Throws(AlphaTwoSaid, ColdRoute.LiveRegions, "without the backend the app raises no notification");
+        Throws(new ColdExpectation(U.AlphaTwo.Name, ColdHeard.Notification), ColdRoute.Backend, "a notification's step names its activity and its processing");
+        Throws(new ColdExpectation(U.AlphaTwo.Name, ColdHeard.Notification, U.Activities.GraphRow), ColdRoute.Backend, "a notification's step names its activity and its processing");
+        Throws(new ColdExpectation(U.FetchRunning, ColdHeard.LiveRegion), ColdRoute.LiveRegions, "a live region's step names its sender's automation id");
+        Throws(new ColdExpectation(string.Empty, ColdHeard.Focus), ColdRoute.Backend, "the words of a step that must give one channel are not empty");
+        Throws(new ColdExpectation(U.MainWork.Name, ColdHeard.None), ColdRoute.Backend, "a step with words names the kind that carries them");
+        Throws(new ColdExpectation(U.MainWork.Name, ColdHeard.Focus, ActivityId: U.Activities.GraphRow), ColdRoute.Backend, "only a notification has an activity and a processing");
+        Throws(new ColdExpectation(U.MainWork.Name, ColdHeard.Focus, SenderId: U.SelectedRowId), ColdRoute.LiveRegions, "only a live region's step names its sender");
+        Throws(AlphaTwoSaid with { Selected = false }, ColdRoute.Backend, "only a focus event onto the row is selected or not");
+        Assert.Throws<ArgumentException>(() => ColdHearing.ChannelEvents([], FetchStartLive, ColdRoute.Backend));
+
+        // No words: no channel, nothing to contradict.
+        Assert.Empty(ColdHearing.OneChannelProblems("step", [], new ColdExpectation(null, ColdHeard.Focus), [], ColdRoute.Backend));
+        Assert.Empty(ColdHearing.OneChannelProblems("step", [], new ColdExpectation(null, ColdHeard.Focus), [], ColdRoute.LiveRegions));
+    }
+
+    // ---- The one-channel rule without the backend: ColdRoute.LiveRegions (Fallback_live_regions; design 15.4.2) ----
+
+    [Fact]
+    public void Without_the_backend_one_live_regions_event_from_its_sender_with_the_words_Polite_holds()
+    {
+        ColdEvent[] events =
+        [
+            Live(U.FetchRunning, 1040, U.OperationStatusId) with { Kind = ColdEventKind.Property, Detail = $"Name = \"{U.FetchRunning}\"" },
+            Live(U.FetchRunning, 1041, U.OperationStatusId),
+        ];
+
+        Assert.Empty(ColdHearing.OneChannelProblems("the fetch's start", events, FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions));
+        Assert.Same(events[1], Assert.Single(ColdHearing.ChannelEvents(events, FetchStartLive, ColdRoute.LiveRegions)));
+    }
+
+    [Fact]
+    public void Without_the_backend_a_live_regions_event_from_another_element_fails()
+    {
+        Assert.Equal(
+            $"the fetch's start: one channel without the backend: the live region's event \"{U.FetchRunning}\" came from StatusBar (Text, class TextBlock), not from OperationStatus.",
+            Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, "StatusBar")], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions)));
+    }
+
+    [Fact]
+    public void Without_the_backend_a_live_regions_event_whose_live_setting_is_Off_fails()
+    {
+        Assert.Equal(
+            $"the fetch's start: one channel without the backend: the live region's event \"{U.FetchRunning}\" from OperationStatus has its live setting Off, not Polite: a screen reader speaks no live region whose setting is not Polite or Assertive, and the app's are Polite.",
+            Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, U.OperationStatusId, live: "Off")], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions)));
+    }
+
+    [Fact]
+    public void Without_the_backend_two_live_regions_events_with_the_words_fail()
+    {
+        Assert.StartsWith(
+            "the fetch's start: one channel: an event too many: expected exactly one live region's event from OperationStatus named \"Fetching from all remotes…\", its live setting Polite; 2 came:",
+            Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, U.OperationStatusId), Live(U.FetchRunning, 1300, U.OperationStatusId)], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_the_backend_a_notification_from_the_app_of_any_words_fails()
+    {
+        var other = Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, U.OperationStatusId), Said("Anything at all", 1100, U.Activities.OperationStatus)], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions));
+        Assert.StartsWith("the fetch's start: one channel without the backend: 1 notification(s) from the app; with VISUALCOMMIT_SPEECH=off the app has no backend and raises none: (N) \"Anything at all\" from VisualCommitSpeech", other, StringComparison.Ordinal);
+
+        var same = Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, U.OperationStatusId), Said(U.FetchRunning, 1100, U.Activities.OperationStatus)], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions));
+        Assert.StartsWith($"the fetch's start: one channel: a second channel: besides the (L) with \"{U.FetchRunning}\", 1 event(s)", same, StringComparison.Ordinal);
+
+        // Even with no live region at all: the missing (L) and the (N) are two problems.
+        var two = ColdHearing.OneChannelProblems("the fetch's start", [Said("Anything at all", 1100, U.Activities.OperationStatus)], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions);
+        Assert.Equal(2, two.Count);
+        Assert.StartsWith("the fetch's start: one channel: an event missing: expected exactly one live region's event from OperationStatus", two[0], StringComparison.Ordinal);
+        Assert.StartsWith("the fetch's start: one channel without the backend: 1 notification(s) from the app;", two[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_the_backend_a_live_regions_event_whose_live_setting_is_Assertive_fails_as_not_Polite()
+    {
+        Assert.Equal(
+            $"the fetch's start: one channel without the backend: the live region's event \"{U.FetchRunning}\" from OperationStatus has its live setting Assertive, not Polite: a screen reader speaks no live region whose setting is not Polite or Assertive, and the app's are Polite.",
+            Assert.Single(ColdHearing.OneChannelProblems("the fetch's start", [Live(U.FetchRunning, 1040, U.OperationStatusId, live: "Assertive")], FetchStartLive, [U.FetchedAll], ColdRoute.LiveRegions)));
+    }
+
+    [Fact]
+    public void Without_the_backend_an_F_is_Polite_and_alone()
+    {
+        ColdExpectation addCore = new(ColdHearing.AddCoreWords, ColdHeard.Focus);
+
+        Assert.Empty(ColdHearing.OneChannelProblems("Down in the graph", [Onto(ColdHearing.AddCoreWords, 1040, live: "Polite")], addCore, RowsWords, ColdRoute.LiveRegions));
+
+        Assert.Equal(
+            $"Down in the graph: one channel: the focus event onto GraphSelectedRow \"{ColdHearing.AddCoreWords}\" has its live setting Off, not Polite: without the backend (VISUALCOMMIT_SPEECH=off) the row's live region speaks, Polite, as on macOS and Linux.",
+            Assert.Single(ColdHearing.OneChannelProblems("Down in the graph", [Onto(ColdHearing.AddCoreWords, 1040)], addCore, RowsWords, ColdRoute.LiveRegions)));
+
+        // A move with the focus in the graph is a focus change alone, on every platform: an (L) of its words beside it fails.
+        Assert.StartsWith(
+            $"Down in the graph: one channel: a second channel: besides the (F) with \"{ColdHearing.AddCoreWords}\"",
+            Assert.Single(ColdHearing.OneChannelProblems("Down in the graph", [Onto(ColdHearing.AddCoreWords, 1040, live: "Polite"), Live(ColdHearing.AddCoreWords, 1041)], addCore, RowsWords, ColdRoute.LiveRegions)),
+            StringComparison.Ordinal);
+    }
+
+    // ---- The turns rule (D474 (1), D477) ----
+
+    [Fact]
+    public void The_turns_rule_takes_Fs_by_turns()
+    {
+        ColdEvent[] events =
+        [
+            Onto(U.WorkingRow.Name, 100, CursorA, selected: false),
+            Structure(120),
+            Onto(U.WorkingRow.Name, 200, CursorB),
+            Onto(U.Stash.Name, 300, CursorA),
+            Onto(U.ConflictingChange.Name, 400, CursorB),
+        ];
+
+        Assert.Empty(ColdHearing.TurnsProblems("Cold_rows", events));
+        Assert.Empty(ColdHearing.TurnsProblems("Cold_rows", []));
+    }
+
+    [Fact]
+    public void The_turns_rule_fails_two_Fs_from_one_runtime_id_with_no_focus_event_between()
+    {
+        ColdEvent[] events = [Onto(U.Stash.Name, 100, CursorA), Structure(150), Onto(U.ConflictingChange.Name, 200, CursorA)];
+
+        Assert.Equal(
+            $"Cold_rows: turns: the focus event onto GraphSelectedRow \"{U.ConflictingChange.Name}\" came from the same runtime id {CursorA} as the focus event onto it before, \"{U.Stash.Name}\" (100 ms earlier), with no other focus event between: the focus did not move to the other cursor, and a screen reader may not speak a focus change onto the element it is on.",
+            Assert.Single(ColdHearing.TurnsProblems("Cold_rows", events)));
+
+        // Each such (F) is one problem.
+        Assert.Equal(2, ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), Onto(U.Stash.Name, 200, CursorA), Onto(U.Stash.Name, 300, CursorA)]).Count);
+    }
+
+    [Fact]
+    public void The_turns_rule_starts_again_after_any_other_focus_event()
+    {
+        // Onto GraphRows (the graph with no row), onto the menu's first item (step 9), from another process (D477: "no
+        // other focus event"): each starts the turns again.
+        Assert.Empty(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), FocusOn(U.GraphRowsId, "List", "CommitGraphControl", U.GraphName, 150), Onto(U.Stash.Name, 200, CursorA)]));
+        Assert.Empty(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.WorkingRow.Name, 100, CursorA), FocusOn("MenuItem", "MenuItem", "MenuItem", "Stage all", 150), Onto(U.WorkingRow.Name, 200, CursorA)]));
+        Assert.Empty(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), FocusOn("Edit", "Edit", "Edit", "Another program", 150) with { FromApp = false, ProcessId = 804 }, Onto(U.Stash.Name, 200, CursorA)]));
+
+        // A live region's event or a notification is no focus event.
+        Assert.StartsWith(
+            $"Cold_rows: turns: the focus event onto GraphSelectedRow \"{U.Stash.Name}\" came from the same runtime id {CursorA}",
+            Assert.Single(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), Said(U.Stash.Name, 150), Live(U.Stash.Name, 160), Onto(U.Stash.Name, 200, CursorA)])),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_turns_rule_fails_an_F_whose_runtime_id_could_not_be_read()
+    {
+        Assert.Equal(
+            $"Cold_rows: turns: the focus event onto GraphSelectedRow \"{U.Stash.Name}\" has no runtime id that could be read ((not readable)), so whether it came from the other cursor cannot be told.",
+            Assert.Single(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.WorkingRow.Name, 100, CursorA), Onto(U.Stash.Name, 200, RealApp.NotReadable)])));
+        Assert.Contains("could be read (null), so", Assert.Single(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 200) with { RuntimeId = null }])), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_turns_rule_fails_a_focus_event_onto_the_row_whose_type_did_not_read_and_takes_its_turn()
+    {
+        var untyped = Onto(U.ConflictingChange.Name, 200, CursorB) with { ControlType = RealApp.NotReadable };
+
+        // Its own problem; by turns with the (F)s around it, nothing more.
+        Assert.Equal(
+            $"Cold_rows: turns: a focus event onto GraphSelectedRow \"{U.ConflictingChange.Name}\" whose control type reads (not readable), not ListItem: whether a screen reader hears it as the row cannot be told.",
+            Assert.Single(ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), untyped, Onto(U.FastForwardMe.Name, 300, CursorA)])));
+
+        // It does not start the turns again: the (F) after it from its own runtime id breaks them.
+        var both = ColdHearing.TurnsProblems("Cold_rows", [Onto(U.Stash.Name, 100, CursorA), untyped, Onto(U.FastForwardMe.Name, 300, CursorB)]);
+        Assert.Equal(2, both.Count);
+        Assert.StartsWith("Cold_rows: turns: a focus event onto GraphSelectedRow", both[0], StringComparison.Ordinal);
+        Assert.StartsWith($"Cold_rows: turns: the focus event onto GraphSelectedRow \"{U.FastForwardMe.Name}\" came from the same runtime id {CursorB}", both[1], StringComparison.Ordinal);
+    }
+
+    // ---- Keys pressed in one input (R3, D478; design 15.4.4 fact 1) ----
+
+    [Fact]
+    public void Two_keys_in_one_input_give_exactly_two_Fs_in_order()
+    {
+        string[] two = [U.Stash.Name, U.ConflictingChange.Name];
+
+        Assert.Empty(ColdHearing.KeysInOneInputProblems("two Downs", [Onto(U.Stash.Name, 100, CursorA), Structure(110), Onto(U.ConflictingChange.Name, 140, CursorB)], two, everyRow: true));
+
+        // The two keys made one move: the stash's row was never heard.
+        Assert.Equal(
+            $"two Downs: keys in one input: expected exactly 2 focus events onto GraphSelectedRow, one for each row a key landed on (\"{U.Stash.Name}\" | \"{U.ConflictingChange.Name}\"), each before the next key is handled; 1 came: \"{U.ConflictingChange.Name}\".",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("two Downs", [Onto(U.ConflictingChange.Name, 140, CursorB)], two, everyRow: true)));
+
+        // Out of order, each name read before the next focus event came: not in the rows' order, and the last is not the
+        // row the selection rests on.
+        var reversed = ColdHearing.KeysInOneInputProblems("two Downs", [Onto(U.ConflictingChange.Name, 100, CursorA), Onto(U.Stash.Name, 140, CursorB)], two, everyRow: true);
+        Assert.Equal(2, reversed.Count);
+        Assert.Equal(
+            $"two Downs: keys in one input: the focus events whose names were read before the next one came carried \"{U.ConflictingChange.Name}\" | \"{U.Stash.Name}\", not in the rows' order with none twice (\"{U.Stash.Name}\" | \"{U.ConflictingChange.Name}\").",
+            reversed[0]);
+        Assert.StartsWith($"two Downs: keys in one input: the last focus event onto GraphSelectedRow carried \"{U.Stash.Name}\", not \"{U.ConflictingChange.Name}\"", reversed[1], StringComparison.Ordinal);
+
+        // The first focus event's name and IsSelected read after the second came (the app had handled the second key): the
+        // later row's words, not selected, as the cursor answered then. Its words and its IsSelected are not judged; its
+        // count, its turn and its live setting are.
+        var late = Onto(U.ConflictingChange.Name, 100, CursorA, selected: false) with { NameReadAt = Ms(150), ReadAt = Ms(160) };
+        Assert.Empty(ColdHearing.KeysInOneInputProblems("two Downs", [late, Onto(U.ConflictingChange.Name, 140, CursorB)], two, everyRow: true));
+        Assert.StartsWith(
+            "two Downs: keys in one input: 1 focus event(s) onto a row the keys selected had a live setting other than Off:",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("two Downs", [late with { LiveSetting = "Polite" }, Onto(U.ConflictingChange.Name, 140, CursorB)], two, everyRow: true)),
+            StringComparison.Ordinal);
+
+        // The same words with the name read before the second came: the rows' order is broken, and that is judged.
+        var early = late with { NameReadAt = Ms(120) };
+        Assert.StartsWith(
+            $"two Downs: keys in one input: the focus events whose names were read before the next one came carried \"{U.ConflictingChange.Name}\" | \"{U.ConflictingChange.Name}\", not in the rows' order with none twice",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("two Downs", [early, Onto(U.ConflictingChange.Name, 140, CursorB)], two, everyRow: true)),
+            StringComparison.Ordinal);
+
+        // The last focus event, whose cursor stays the active one, must read selected.
+        Assert.Equal(
+            $"two Downs: keys in one input: the last focus event onto GraphSelectedRow \"{U.ConflictingChange.Name}\" reads IsSelected false, not true: the row the selection rests on must be heard as selected.",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("two Downs", [Onto(U.Stash.Name, 100, CursorA), Onto(U.ConflictingChange.Name, 140, CursorB, selected: false)], two, everyRow: true)));
+
+        // A notification beside them: each row is heard by its focus event alone.
+        Assert.StartsWith(
+            "two Downs: keys in one input: 1 notification(s) or live region's event(s) from the app",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("two Downs", [Onto(U.Stash.Name, 100, CursorA), Onto(U.ConflictingChange.Name, 140, CursorB), Said(U.ConflictingChange.Name, 150)], two, everyRow: true)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Five_keys_in_one_input_give_Fs_in_row_order_none_twice_the_last_on_the_row_the_selection_rests_on()
+    {
+        string[] five = [U.FastForwardMe.Name, U.MainWork.Name, U.AlphaTwo.Name, U.AlphaOne.Name, ColdHearing.AddCoreWords];
+
+        Assert.Empty(ColdHearing.KeysInOneInputProblems("five Downs", [.. five.Select((row, index) => Onto(row, 100 + (40 * index), index % 2 == 0 ? CursorA : CursorB))], five, everyRow: false));
+
+        // Their count is recorded, not judged: three of the five, in order, ending on Add core, hold.
+        Assert.Empty(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(five[0], 100, CursorA), Onto(five[2], 140, CursorB), Onto(five[4], 180, CursorA)], five, everyRow: false));
+
+        Assert.Equal(
+            $"five Downs: keys in one input: the last focus event onto GraphSelectedRow carried \"{U.AlphaTwo.Name}\", not \"{ColdHearing.AddCoreWords}\", the row the selection rests on.",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(five[0], 100, CursorA), Onto(five[1], 140, CursorB), Onto(five[2], 180, CursorA)], five, everyRow: false)));
+        Assert.StartsWith(
+            $"five Downs: keys in one input: the focus events whose names were read before the next one came carried \"{five[0]}\" | \"{five[1]}\" | \"{five[1]}\" | \"{five[4]}\", not in the rows' order with none twice",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(five[0], 100, CursorA), Onto(five[1], 140, CursorB), Onto(five[1], 160, CursorA), Onto(five[4], 180, CursorB)], five, everyRow: false)),
+            StringComparison.Ordinal);
+        Assert.Equal(
+            $"five Downs: keys in one input: no focus event onto GraphSelectedRow came; the last must carry \"{ColdHearing.AddCoreWords}\", the row the selection rests on.",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("five Downs", [Structure(100)], five, everyRow: false)));
+
+        // An earlier focus event read not selected is not judged so (its cursor may have given the focus away by its read);
+        // the last one is.
+        Assert.Empty(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(five[3], 100, CursorA, selected: false), Onto(five[4], 140, CursorB)], five, everyRow: false));
+        Assert.StartsWith(
+            $"five Downs: keys in one input: the last focus event onto GraphSelectedRow \"{ColdHearing.AddCoreWords}\" reads IsSelected false, not true",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(five[3], 100, CursorA), Onto(five[4], 140, CursorB, selected: false)], five, everyRow: false)),
+            StringComparison.Ordinal);
+
+        // The first focus event's name read after its cursor was the active one again (the third key): a later row's
+        // words, not judged; the others, read in time, in order.
+        Assert.Empty(ColdHearing.KeysInOneInputProblems(
+            "five Downs",
+            [Onto(five[2], 100, CursorA) with { NameReadAt = Ms(190) }, Onto(five[1], 140, CursorB), Onto(five[2], 180, CursorA), Onto(five[3], 220, CursorB), Onto(five[4], 260, CursorA)],
+            five,
+            everyRow: false));
+
+        // A name read late is still a row the keys pass, or a problem; and a broken order among those read in time says
+        // how many were not judged by their words.
+        var lateAndBroken = ColdHearing.KeysInOneInputProblems(
+            "five Downs",
+            [Onto(five[4], 100, CursorA) with { NameReadAt = Ms(150) }, Onto(five[2], 140, CursorB), Onto(five[1], 180, CursorA), Onto(five[4], 220, CursorB)],
+            five,
+            everyRow: false);
+        Assert.Equal(
+            $"five Downs: keys in one input: the focus events whose names were read before the next one came carried \"{five[2]}\" | \"{five[1]}\" | \"{five[4]}\", not in the rows' order with none twice (\"{five[0]}\" | \"{five[1]}\" | \"{five[2]}\" | \"{five[3]}\" | \"{five[4]}\"); 1 more, whose names were read after the next focus event came, are not judged by their words.",
+            Assert.Single(lateAndBroken));
+        Assert.StartsWith(
+            "five Downs: keys in one input: 1 focus event(s) onto GraphSelectedRow carried no row the keys pass",
+            Assert.Single(ColdHearing.KeysInOneInputProblems("five Downs", [Onto(ColdHearing.InitialCommitWords, 100, CursorA), Onto(five[4], 140, CursorB)], five, everyRow: false)),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_is_told_when_it_was_read_before_the_next_focus_event_came_and_the_last_always()
+    {
+        var first = Onto(U.Stash.Name, 100, CursorA);
+        var second = Onto(U.ConflictingChange.Name, 140, CursorB);
+
+        // Read before the next came (by NameReadAt, or by ReadAt where it was not recorded): told.
+        Assert.Equal([true, true], ColdHearing.NameReadBeforeTheNext([first with { NameReadAt = Ms(120) }, second]));
+        Assert.Equal([true, true], ColdHearing.NameReadBeforeTheNext([first, second]));
+
+        // Read when the next came, or after: not told. The last is always told.
+        Assert.Equal([false, true], ColdHearing.NameReadBeforeTheNext([first with { NameReadAt = Ms(140) }, second]));
+        Assert.Equal([false, true], ColdHearing.NameReadBeforeTheNext([first with { NameReadAt = Ms(141), ReadAt = Ms(110) }, second]));
+        Assert.Equal([true], ColdHearing.NameReadBeforeTheNext([first with { NameReadAt = Ms(900) }]));
+        Assert.Empty(ColdHearing.NameReadBeforeTheNext([]));
+    }
+
+    // ---- The log rule (D475, D477; design 15.1.8) ----
+
+    [Fact]
+    public void The_speechs_log_lines_are_its_entries_with_their_exceptions_lines()
+    {
+        var lines = LogLines();
+
+        Assert.Equal([lines[0], lines[1], lines[3], lines[4], lines[5]], ColdHearing.SpeechLines(lines));
+        Assert.Equal(["speech: a client listens."], ColdHearing.SpeechLines(["speech: a client listens."]));
+        Assert.Empty(ColdHearing.SpeechLines([]));
+    }
+
+    [Fact]
+    public void The_log_rule_finds_an_expected_word_in_the_speechs_lines_alone()
+    {
+        var lines = LogLines();
+
+        // In an exception's line under a speech entry: found. In another entry ("ops: Fetch: …"): not the speech's.
+        Assert.Equal([lines[4]], ColdHearing.WordsInLog(lines, [U.FetchedAll, U.PaletteWords("Pull", "Ctrl+Shift+L"), string.Empty, U.WorkingRow.Name]));
+        Assert.Empty(ColdHearing.WordsInLog(lines, [U.AlphaTwo.Name, U.FetchRunning]));
+
+        // The message alone, not the line's time: a row's date never meets the time of an entry.
+        Assert.Empty(ColdHearing.WordsInLog(lines, ["2026-11-30 12:00"]));
+
+        // Compared exactly, as written.
+        Assert.Empty(ColdHearing.WordsInLog(lines, ["pull, ctrl+shift+l"]));
+        Assert.Equal([lines[1]], ColdHearing.WordsInLog(lines, ["98 characters"]));
+    }
+
+    // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
+
+    [Fact]
+    public void The_palettes_opening_and_moves_are_phase_6s_first_three_entries_and_their_words_the_apps_join()
+    {
+        var fetch = PartK.OpsCommands[0];
+        var pull = PartK.OpsCommands[1];
+        var push = PartK.OpsCommands[2];
+        Assert.Equal((fetch.Label, fetch.Key), (U.PaletteOpening.Label, U.PaletteOpening.KeyText));
+        Assert.Equal(
+            [("Down", pull.Label, pull.Key), ("Down", push.Label, push.Key), ("Up", pull.Label, pull.Key)],
+            U.PaletteMoves.Select(move => (move.Key, move.Label, move.KeyText)));
+        Assert.Equal(U.PaletteQueryLabels[0], fetch.Label);
+
+        Assert.Equal("Fetch all remotes, Ctrl+Shift+F", U.PaletteOpening.Words);
+        Assert.Equal(U.PaletteWords(fetch.Label, fetch.Key), U.PaletteOpening.Words);
+        Assert.Equal(["Pull, Ctrl+Shift+L", "Push, Ctrl+Shift+K", "Pull, Ctrl+Shift+L"], U.PaletteMoves.Select(move => move.Words));
+
+        // A disabled entry speaks its reason after its key: K10's seventh, Undo.
+        var undo = PartK.OpsCommands[6];
+        Assert.Equal("Undo, Ctrl+Z, Nothing to undo", U.PaletteWords(undo.Label, undo.Key, undo.Reason));
+    }
+
+    [Fact]
+    public void The_palettes_opening_is_one_N_after_the_boxs_focus_and_a_move_ImportantMostRecent()
+    {
+        ColdExpectation opening = new(U.PaletteOpening.Words, ColdHeard.Notification, U.Activities.Palette, U.Processings.MostRecent);
+        ColdEvent[] opened =
+        [
+            FocusOn(U.PaletteBoxId, "Edit", "TextBox", "Search commands", 1000),
+            Said(U.PaletteOpening.Words, 1040, U.Activities.Palette, U.Processings.MostRecent),
+        ];
+        Assert.Empty(ColdHearing.OneChannelProblems("Ctrl+Shift+P", opened, opening, [.. U.PaletteMoves.Select(move => move.Words)]));
+
+        ColdExpectation down = new(U.PaletteMoves[0].Words, ColdHeard.Notification, U.Activities.Palette, U.Processings.ImportantMostRecent);
+        Assert.Empty(ColdHearing.OneChannelProblems("Down", [Said(U.PaletteMoves[0].Words, 1040, U.Activities.Palette, U.Processings.ImportantMostRecent)], down, []));
+        Assert.Equal(
+            "Down: one channel: the notification \"Pull, Ctrl+Shift+L\" has the processing MostRecent, not ImportantMostRecent.",
+            Assert.Single(ColdHearing.OneChannelProblems("Down", [Said(U.PaletteMoves[0].Words, 1040, U.Activities.Palette, U.Processings.MostRecent)], down, [])));
+    }
+
+    // ---- The walk, the rows' words, the labels, the ids read raw ----
 
     [Fact]
     public void The_two_rows_part_U_does_not_name_have_the_reports_words_in_part_Us_form()
@@ -251,6 +1033,8 @@ public class ColdListenerRuleTests
         Assert.Empty(ColdHearing.LabelsOf([], "main"));
     }
 
+    // ---- run.txt's words ----
+
     [Fact]
     public void An_event_in_words_names_its_kind_sender_live_setting_runtime_id_and_what_it_speaks()
     {
@@ -259,6 +1043,7 @@ public class ColdListenerRuleTests
         Assert.StartsWith("+40 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"Working changes\", live setting Off, runtime id 3.1234, read at +50 ms", focus, StringComparison.Ordinal);
         Assert.Contains("PositionInSet not supported, SizeOfSet not supported, SelectionItem.IsSelected true", focus, StringComparison.Ordinal);
         Assert.EndsWith("(F) speaks \"Working changes\" [COUNTED]", focus, StringComparison.Ordinal);
+        Assert.DoesNotContain("help text", focus, StringComparison.Ordinal);
 
         // The typed read stands beside the raw one, for the record.
         var live = ColdHearing.Describe(PoliteRow with { LiveSettingTyped = "Polite" }, mark, counted: false);
@@ -276,6 +1061,23 @@ public class ColdListenerRuleTests
             "LiveRegion from GraphSelectedRow \"Working changes\" (live setting Polite); Structure ChildrenInvalidated from GraphRows; 1 from other processes",
             ColdHearing.Briefly([PoliteRow, PoliteRow with { Kind = ColdEventKind.Structure, AutomationId = U.GraphRowsId, Detail = "ChildrenInvalidated" }, FocusOntoRow with { FromApp = false }]));
         Assert.Equal("none", ColdHearing.Briefly([]));
+    }
+
+    [Fact]
+    public void A_focus_events_help_text_is_in_its_words_after_its_name()
+    {
+        var mark = TimeSpan.FromSeconds(1);
+        Assert.StartsWith(
+            $"+40 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"{U.MainWork.Name}\", help text \"{U.MainWork.Hint}\", live setting Off, runtime id 3.1234, read at +50 ms",
+            ColdHearing.Describe(FocusOntoRow with { Name = U.MainWork.Name, HelpText = U.MainWork.Hint }, mark, counted: true),
+            StringComparison.Ordinal);
+
+        // The entry row's empty hint is written as read; a button's help text (D463 (3)) the same way.
+        Assert.Contains("\"Working changes\", help text \"\", live setting Off", ColdHearing.Describe(FocusOntoRow with { HelpText = string.Empty }, mark, counted: false), StringComparison.Ordinal);
+        Assert.Contains(
+            "Focus from GitSetupCheckAgainButton (Button, class Button) \"Check again\", help text \"Git was not found\", live setting Off",
+            ColdHearing.Describe(FocusOn("GitSetupCheckAgainButton", "Button", "Button", "Check again", 1040) with { HelpText = "Git was not found" }, mark, counted: false),
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -299,7 +1101,7 @@ public class ColdListenerRuleTests
 
         Assert.Equal(ColdHeard.None, ColdHearing.Speaks(lost));
         Assert.False(ColdHearing.Counts(lost, Words));
-        Assert.False(ColdHearing.CountsAwayFromFocus(PoliteRow with { FromApp = false, ProcessId = null }, Words));
+        Assert.False(ColdHearing.Counts(PoliteRow with { FromApp = false, ProcessId = null }, Words));
         Assert.Equal(
             "Notification \"Working changes\" from Announcer (process unreadable); 1 from other processes",
             ColdHearing.Briefly([lost, Notification with { FromApp = false, ProcessId = 804 }]));
@@ -320,39 +1122,6 @@ public class ColdListenerRuleTests
     }
 
     [Fact]
-    public void The_verdict_tells_a_silent_cold_part_beside_a_control_that_heard_from_a_deaf_listener()
-    {
-        Assert.Equal(string.Empty, ColdHearing.Verdict("the rows", [], [], "Down gave (L)."));
-
-        var silent = ColdHearing.Verdict("the rows", ["step 3, move 1 of 22, Down: no event a screen reader speaks carried \"Working changes\""], [], "Down gave (L) from GraphSelectedRow.");
-        Assert.StartsWith("COLD PART (the rows): FAILED, 1 problem(s)", silent, StringComparison.Ordinal);
-        Assert.Contains("  - step 3, move 1 of 22, Down: no event", silent, StringComparison.Ordinal);
-        Assert.Contains("WARM CONTROL: held: Down gave (L) from GraphSelectedRow. The listener hears what a warm element raises, so the silence above is the app's", silent, StringComparison.Ordinal);
-
-        var deaf = ColdHearing.Verdict("the rows", ["step 3: silent"], ["warm control, Down: silent"], string.Empty);
-        Assert.Contains("WARM CONTROL: FAILED, 1 problem(s): the listener heard nothing either", deaf, StringComparison.Ordinal);
-        Assert.Contains("the cold part proves nothing", deaf, StringComparison.Ordinal);
-
-        var warmOnly = ColdHearing.Verdict("the rows", [], ["warm control, Down: silent"], string.Empty);
-        Assert.StartsWith("COLD PART (the rows): held", warmOnly, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_warm_control_that_was_not_run_fails_the_verdict_and_says_why_even_after_a_cold_part_that_held()
-    {
-        var stopped = ColdHearing.Verdict("the rows", ["step 2: 6 F6 presses gave no focus event from the app onto GraphRows"], [], string.Empty, "the focus never reached GraphRows");
-        Assert.Contains("COLD PART (the rows): FAILED, 1 problem(s)", stopped, StringComparison.Ordinal);
-        Assert.Contains("WARM CONTROL: NOT RUN: the focus never reached GraphRows. Without it the cold part's result cannot be told from a deaf listener's.", stopped, StringComparison.Ordinal);
-        Assert.DoesNotContain("WARM CONTROL: held", stopped, StringComparison.Ordinal);
-        Assert.DoesNotContain("may be deaf", stopped, StringComparison.Ordinal);
-
-        var heldAlone = ColdHearing.Verdict("the rows", [], [], string.Empty, "the app's window is not the foreground window, so no key is sent");
-        Assert.NotEqual(string.Empty, heldAlone);
-        Assert.StartsWith("COLD PART (the rows): held", heldAlone, StringComparison.Ordinal);
-        Assert.Contains("WARM CONTROL: NOT RUN: the app's window is not the foreground window", heldAlone, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void A_live_setting_read_raw_is_put_into_words_by_the_rules_mapping()
     {
         // The listener reads LiveSetting raw (GetCurrentPropertyValueEx gives the VT_I4 as a boxed int) and judges (L) by
@@ -364,4 +1133,200 @@ public class ColdListenerRuleTests
         Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = "not supported" }));
         Assert.Equal(ColdHeard.None, ColdHearing.Speaks(PoliteRow with { LiveSetting = ColdHearing.LiveSettingName(null) }));
     }
+
+    // ---- The verdict (design 15.4.2, 15.4.5) ----
+
+    [Fact]
+    public void The_control_held_says_what_was_read_what_was_done_and_the_one_kind_heard()
+    {
+        Assert.Equal(
+            "after OperationStatus was read on purpose, a second fetch gave exactly one notification (N) and no live region, and its live setting read Off.",
+            ColdHearing.ControlHeld(U.OperationStatusId, "a second fetch", ColdHeard.Notification));
+        Assert.Equal(
+            "after GraphRows' first child was read on purpose, Up gave exactly one focus event onto the row (F) and no live region, and its live setting read Off.",
+            ColdHearing.ControlHeld("GraphRows' first child", "Up", ColdHeard.Focus));
+    }
+
+    [Fact]
+    public void The_verdict_tells_a_cold_failure_beside_a_one_channel_control_that_held_as_the_apps()
+    {
+        var held = ColdHearing.ControlHeld("GraphRows' first child", "Up", ColdHeard.Focus);
+        Assert.Equal(string.Empty, ColdHearing.Verdict("the rows", [], [], held));
+
+        var failed = ColdHearing.Verdict("the rows", ["step 2, F6 2: one channel: an event missing: …"], [], held);
+        Assert.Equal(
+            "COLD PART (the rows): FAILED, 1 problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:\n"
+            + "  - step 2, F6 2: one channel: an event missing: …\n"
+            + "CONTROL (one channel): held: after GraphRows' first child was read on purpose, Up gave exactly one focus event onto the row (F) and no live region, and its live setting read Off. The listener hears the element on one channel once it has been read, so the failure above is the app's, not the listener's.",
+            failed);
+        Assert.DoesNotContain("WARM CONTROL", failed, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_verdict_of_a_control_that_failed_says_a_client_that_read_the_element_hears_it_twice_or_not_at_all()
+    {
+        var verdict = ColdHearing.Verdict("the status bar's fetch", [], ["control, a second fetch: one channel: a second channel: …"], string.Empty);
+
+        Assert.StartsWith("COLD PART (the status bar's fetch): held, every step heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it.\n", verdict, StringComparison.Ordinal);
+        Assert.EndsWith(
+            "CONTROL (one channel): FAILED, 1 problem(s): a client that has read the element hears it twice, or not at all:\n  - control, a second fetch: one channel: a second channel: …",
+            verdict,
+            StringComparison.Ordinal);
+
+        var both = ColdHearing.Verdict("the status bar's fetch", ["the cold fetch: one channel: an event missing: …"], ["control: one channel: an event missing: …"], string.Empty);
+        Assert.Contains("COLD PART (the status bar's fetch): FAILED, 1 problem(s)", both, StringComparison.Ordinal);
+        Assert.Contains("CONTROL (one channel): FAILED, 1 problem(s)", both, StringComparison.Ordinal);
+        Assert.DoesNotContain("the failure above is the app's", both, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_control_that_was_not_run_fails_the_verdict_and_says_why_even_after_a_cold_part_that_held()
+    {
+        var stopped = ColdHearing.Verdict("the rows", ["step 2: 6 F6 presses gave no focus event from the app onto GraphSelectedRow"], [], string.Empty, "the focus never reached the row");
+        Assert.Contains("COLD PART (the rows): FAILED, 1 problem(s)", stopped, StringComparison.Ordinal);
+        Assert.Contains("CONTROL (one channel): NOT RUN: the focus never reached the row. Without it the cold part's result cannot be told from a deaf listener's.", stopped, StringComparison.Ordinal);
+        Assert.DoesNotContain("CONTROL (one channel): held", stopped, StringComparison.Ordinal);
+        Assert.DoesNotContain("twice, or not at all", stopped, StringComparison.Ordinal);
+
+        var heldAlone = ColdHearing.Verdict("the rows", [], [], string.Empty, "the app's window is not the foreground window, so no key is sent");
+        Assert.NotEqual(string.Empty, heldAlone);
+        Assert.StartsWith("COLD PART (the rows): held", heldAlone, StringComparison.Ordinal);
+        Assert.Contains("CONTROL (one channel): NOT RUN: the app's window is not the foreground window", heldAlone, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_control_that_gave_no_held_line_and_no_problem_fails_the_verdict_as_not_run()
+    {
+        var verdict = ColdHearing.Verdict("the rows", [], [], string.Empty);
+        Assert.Equal(
+            "COLD PART (the rows): held, every step heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it.\n"
+            + "CONTROL (one channel): NOT RUN: the control gave no held line and no problem. Without it the cold part's result cannot be told from a deaf listener's.",
+            verdict);
+        Assert.Contains("NOT RUN: the control gave no held line", ColdHearing.Verdict("the rows", [], [], "  "), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_verdict_words_a_fact_not_cold_by_design_a_silent_control_and_a_fact_with_no_control()
+    {
+        // The rows found through UI Automation (Cold_ref_click): its steps are not called cold.
+        var refs = ColdHearing.Verdict("a branch clicked", ["a click on main: one channel: an event missing: …"], [], "after … a click on main gave exactly one notification (N) …", kind: ColdVerdictKind.WarmStepsWithControl);
+        Assert.StartsWith("STEPS (a branch clicked, not cold by design): FAILED, 1 problem(s); not heard there on exactly one channel:\n", refs, StringComparison.Ordinal);
+        Assert.DoesNotContain("never reads below", refs, StringComparison.Ordinal);
+        Assert.EndsWith("so the failure above is the app's, not the listener's.", refs, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, ColdHearing.Verdict("a branch clicked", [], [], "held", kind: ColdVerdictKind.WarmStepsWithControl));
+
+        // A control that expects no event (the notice's second try) does not vouch for the listener's hearing.
+        var notice = ColdHearing.Verdict("the notice's status", ["Enter on Try again: one channel: an event missing: …"], [], "after InstanceNoticeStatus was read on purpose, … gave no notification …", kind: ColdVerdictKind.ColdWithSilentControl);
+        Assert.Contains("COLD PART (the notice's status): FAILED, 1 problem(s)", notice, StringComparison.Ordinal);
+        Assert.EndsWith("CONTROL (one channel): held: after InstanceNoticeStatus was read on purpose, … gave no notification …", notice, StringComparison.Ordinal);
+        Assert.DoesNotContain("the failure above is the app's", notice, StringComparison.Ordinal);
+
+        // No control of its own (the fallback's): its steps not called cold, the reason given, nothing vouched for.
+        const string why = "the fact is warm by design, and it is the listener's hearing of (L) in every pass.";
+        Assert.Equal(string.Empty, ColdHearing.Verdict("the polite live regions", [], [], why, kind: ColdVerdictKind.WarmWithoutControl));
+        Assert.Equal(
+            "STEPS (the polite live regions, not cold by design): FAILED, 1 problem(s); not heard there on exactly one channel:\n"
+            + "  - F3: one channel: an event missing: …\n"
+            + "CONTROL: none: " + why,
+            ColdHearing.Verdict("the polite live regions", ["F3: one channel: an event missing: …"], [], why, kind: ColdVerdictKind.WarmWithoutControl));
+    }
+
+    [Fact]
+    public void A_fact_with_the_backend_finds_the_backends_line_among_the_speech_lines()
+    {
+        Assert.Equal("speech: notifications for the window 0x", ColdHearing.BackendLine);
+        Assert.Contains(ColdHearing.SpeechLines(LogLines()), line => line.Contains(ColdHearing.BackendLine, StringComparison.Ordinal));
+        Assert.DoesNotContain(ColdHearing.SpeechLines(LogLines().Skip(1)), line => line.Contains(ColdHearing.BackendLine, StringComparison.Ordinal));
+    }
+
+    // ---- The facts' order (Phase8aColdOrder; design 15.4.3) ----
+
+    [Fact]
+    public void The_order_names_the_nine_facts_of_the_designs_table_each_once()
+    {
+        Assert.Equal(
+            ["Cold_rows", "Cold_tab_switch", "Cold_row_elsewhere", "Cold_ref_click", "Cold_status_bar", "Cold_palette", "Cold_first_run", "Cold_notice_status", "Fallback_live_regions"],
+            ColdHearing.FactOrder);
+        Assert.Equal(ColdHearing.FactOrder.Count, ColdHearing.FactOrder.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    /// <summary>
+    /// The order names exactly the <c>[Fact]</c>s of <see cref="Phase8aColdListener"/>, each once, and the class runs them
+    /// by <c>Phase8aColdOrder</c> (design 15.4.3), as <see cref="Phase8aOrderTests"/> holds <see cref="Phase8aOrder"/>: no
+    /// fact runs outside the order, and the order names no method that is not a fact.
+    /// </summary>
+    [Fact]
+    public void The_order_names_exactly_the_listeners_facts_and_orders_its_class()
+    {
+        var facts = typeof(Phase8aColdListener).GetMethods()
+            .Where(method => method.GetCustomAttributes(inherit: true).OfType<IFactAttribute>().Any())
+            .Select(method => method.Name)
+            .ToList();
+        Assert.Equal(ColdHearing.FactOrder.Order(StringComparer.Ordinal), facts.Order(StringComparer.Ordinal));
+
+        var orderer = Assert.Single(typeof(Phase8aColdListener).GetCustomAttributes(inherit: false).OfType<TestCaseOrdererAttribute>());
+        Assert.Equal("Phase8aColdOrder", orderer.OrdererType.Name);
+        Assert.True(typeof(ITestCaseOrderer).IsAssignableFrom(orderer.OrdererType), $"{orderer.OrdererType} is no ITestCaseOrderer.");
+    }
+
+    // ---- Made-up events ----
+
+    private static TimeSpan Ms(double milliseconds) => TimeSpan.FromMilliseconds(milliseconds);
+
+    /// <summary>An (F) from the app onto the row with <paramref name="words"/>, at <paramref name="at"/> ms, from the cursor <paramref name="runtimeId"/>.</summary>
+    private static ColdEvent Onto(string words, double at, string runtimeId = CursorA, bool selected = true, string live = "Off") =>
+        FocusOntoRow with { Name = words, At = Ms(at), ReadAt = Ms(at + 3), RuntimeId = runtimeId, IsSelected = selected ? "true" : "false", LiveSetting = live };
+
+    /// <summary>An (N) from the speech window with <paramref name="words"/>, at <paramref name="at"/> ms.</summary>
+    private static ColdEvent Said(string words, double at, string activity = U.Activities.GraphRow, string processing = U.Processings.MostRecent) =>
+        Spoken with { DisplayString = words, At = Ms(at), ReadAt = Ms(at + 2), ActivityId = activity, NotificationProcessing = processing };
+
+    /// <summary>A LiveRegionChanged from the app's element <paramref name="id"/> named <paramref name="words"/>, at <paramref name="at"/> ms: the row's, or a text's.</summary>
+    private static ColdEvent Live(string words, double at, string id = U.SelectedRowId, string live = "Polite") =>
+        PoliteRow with
+        {
+            Name = words,
+            At = Ms(at),
+            ReadAt = Ms(at + 4),
+            AutomationId = id,
+            ControlType = id == U.SelectedRowId ? "ListItem" : "Text",
+            ClassName = id == U.SelectedRowId ? U.SelectedRowClass : "TextBlock",
+            LiveSetting = live,
+        };
+
+    /// <summary>A focus event from the app onto an element that is not the row, at <paramref name="at"/> ms.</summary>
+    private static ColdEvent FocusOn(string id, string controlType, string className, string name, double at) => new()
+    {
+        Kind = ColdEventKind.Focus,
+        At = Ms(at),
+        ReadAt = Ms(at + 3),
+        ProcessId = 4242,
+        FromApp = true,
+        AutomationId = id,
+        ControlType = controlType,
+        ClassName = className,
+        Name = name,
+        LiveSetting = "Off",
+        RuntimeId = "42.4329208.4.21147935",
+    };
+
+    /// <summary>A StructureChanged from the graph at <paramref name="at"/> ms: recorded, never counted.</summary>
+    private static ColdEvent Structure(double at) =>
+        PoliteRow with { Kind = ColdEventKind.Structure, AutomationId = U.GraphRowsId, ControlType = "List", ClassName = "CommitGraphControl", Name = U.GraphName, LiveSetting = "Off", Detail = "ChildrenInvalidated", At = Ms(at) };
+
+    /// <summary>
+    /// Log lines as FileAppLog writes them: two speech entries, another entry, a speech Warning with its exception's two
+    /// lines (one holding an expected word, made up), and another entry with a line of its own after it.
+    /// </summary>
+    private static string[] LogLines() =>
+    [
+        "2026-11-30 12:00:01.123 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
+        "2026-11-30 12:00:02.000 -07:00 [DBG] speech: VisualCommit.GraphRow: raised, 98 characters, MostRecent, hr=0x00000000.",
+        "2026-11-30 12:00:03.000 -07:00 [INF] ops: Fetch: Succeeded after 1007 ms: Fetched from all remotes",
+        "2026-11-30 12:00:04.000 -07:00 [WRN] speech: VisualCommit.Palette: failed (COMException); the window's live regions speak from now on.",
+        "System.Runtime.InteropServices.COMException (0x80040201): Pull, Ctrl+Shift+L",
+        "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.Raise(SpeechRequest request)",
+        "2026-11-30 12:00:05.000 -07:00 [DBG] ops: loaded 9 rows",
+        "   at Something.Else()",
+    ];
 }
