@@ -21,8 +21,10 @@ internal static class WindowsSpeech
     /// (a flyout's, a menu's, a tooltip's) gets none: it is never the foreground window's root, so its
     /// backend would answer every request "not in front" while its live elements were Off, and an
     /// element is never Off without a backend that speaks for it (15.1.3); its live elements stay
-    /// polite. It makes no window and calls no UI Automation function: the raiser makes its window at
-    /// its first raise. Never throws: a failure is logged, with its exception, and gives no backend.
+    /// polite. It makes the speech window, a hidden child of no size, with the raiser (D486;
+    /// docs/phase-8a-design.md 15.8.3's 3.7), and calls no UI Automation function but the one ask of
+    /// that window's host provider that the window's Debug line reports. Never throws: a failure is
+    /// logged, with its exception, and gives no backend.
     /// </summary>
     internal static ISpeechBackend? TryMake(TopLevel topLevel, IAppLog log)
     {
