@@ -2571,6 +2571,48 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(dropped, keptLines[^1]);
         Assert.StartsWith($"speech: {SpeechActivities.GitSetup}: dropped, {Title.Text.Length} characters: no raise consulted in ", dropped, StringComparison.Ordinal);
         Assert.EndsWith($" ms in front, {keptRaiser.Raised.Count} tries.", dropped, StringComparison.Ordinal);
+
+        // The builder's two readings of points 15.10.2 leaves open (reported to the lead). (c) A partial
+        // consult made by the last try's own raise ends its text at that raise, as built, since no look
+        // follows it: its consulted line, the body behind it raised in the same walk, nothing dropped.
+        var (last, lastRaiser, lastLog, lastClock) = Timed();
+        NotConsulted(lastRaiser, 1 + raisesBefore);
+        lastRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, last.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, last.Announce(Body));
+        TryEveryPeriodUntil(last, lastClock, beforeLast);
+        Assert.True(last.IsWaitingForClient);
+        TryEveryPeriodUntil(last, lastClock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.False(last.IsWaitingForClient);
+        var lastTitleRaises = lastRaiser.Raised.Count(request => request == Title);
+        Assert.Equal(2 + raisesBefore, lastTitleRaises);
+        Assert.Equal(
+            [ConsultedAtTryLine(Title, lastTitleRaises, (int)RuledSpeechBackend.ClientWaitLimit.TotalMilliseconds, PartialConsult),
+                ConsultedAtTryLine(Body, 1, (int)RuledSpeechBackend.ClientWaitLimit.TotalMilliseconds)],
+            LinesOf(lastLog, SpeechActivities.GitSetup).Skip(1));
+
+        // (d) A wait begun at a look counts time in front from the look, as every read does: twenty
+        // seconds behind another window before the look add nothing to its budget, though its lines
+        // count their milliseconds from the end of the undelivered raise.
+        var (behind, behindRaiser, behindLog, behindClock) = Timed();
+        behindRaiser.Calls.Enqueue(PartialConsult);
+        NotConsulted(behindRaiser, 200);
+        Assert.Equal(SpeechOutcome.Held, behind.Announce(Title));
+        behindRaiser.InFront = false;
+        behindClock.Advance(Speech.RetryPeriod);
+        behind.TryAgain();
+        behindClock.Advance(TimeSpan.FromSeconds(20));
+        behindRaiser.InFront = true;
+        behind.CameToFront();
+        behind.TryAgain();
+        Assert.Equal([HeldLine(Title), NotDeliveredLine(Title, 1, PartialConsult)], LinesOf(behindLog, SpeechActivities.GitSetup));
+        var lookedAt = behindClock.Elapsed;
+        TryEveryPeriodUntil(behind, behindClock, lookedAt + RuledSpeechBackend.ClientWaitLimit - Speech.RetryPeriod);
+        Assert.True(behind.IsWaitingForClient);
+        Assert.DoesNotContain(LinesOf(behindLog, SpeechActivities.GitSetup), line => line.Contains(": dropped, ", StringComparison.Ordinal));
+        TryEveryPeriodUntil(behind, behindClock, lookedAt + RuledSpeechBackend.ClientWaitLimit + Speech.RetryPeriod);
+        Assert.False(behind.IsWaitingForClient);
+        Assert.Contains(LinesOf(behindLog, SpeechActivities.GitSetup), line => line.Contains(": dropped, ", StringComparison.Ordinal));
     }
 
     /// <summary>
