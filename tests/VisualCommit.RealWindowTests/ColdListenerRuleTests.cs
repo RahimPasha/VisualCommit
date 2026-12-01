@@ -11,7 +11,7 @@ namespace VisualCommit.RealWindowTests;
 /// with made-up events and no app and no window: what counts as heard ((F), (N), (L)) and what never does, the words
 /// compared, the warm clients that void a cold listen, the one-channel rule on each kind with what it accepts and each
 /// thing it rejects, its mode without the backend (<see cref="ColdRoute.LiveRegions"/>), what is judged after a fact's last
-/// step, Windows' Open dialog's own events left out of Choose's step, the turns rule, keys pressed in one input, the log rule, the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
+/// step, Windows' Open dialog's own events left out of Choose's step, the turns rule, keys pressed in one input, the log rule, the app's speech lines of D486 read by their fixed words, the start texts they tell and what Cold_first_run and Cold_first_run_unconsulted hold of them (design 15.8.6), the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
 /// the walk of part U's steps 3 to 8, the report's words of the two rows part U does not name, the labels a commit's words
 /// are built from, the property ids read raw, an event in run.txt's words (a sender of another process, or of a process
 /// that could not be read, and a focus sender's help text among them), the verdict's words and the facts' order. As
@@ -910,7 +910,7 @@ public class ColdListenerRuleTests
         var lines = LogLines();
 
         Assert.Equal([lines[0], lines[1], lines[3], lines[4], lines[5]], ColdHearing.SpeechLines(lines));
-        Assert.Equal(["speech: a client listens."], ColdHearing.SpeechLines(["speech: a client listens."]));
+        Assert.Equal(["speech: the window is in front; 2 held raised."], ColdHearing.SpeechLines(["speech: the window is in front; 2 held raised."]));
         Assert.Empty(ColdHearing.SpeechLines([]));
     }
 
@@ -929,6 +929,1253 @@ public class ColdListenerRuleTests
         // Compared exactly, as written.
         Assert.Empty(ColdHearing.WordsInLog(lines, ["pull, ctrl+shift+l"]));
         Assert.Equal([lines[1]], ColdHearing.WordsInLog(lines, ["98 characters"]));
+    }
+
+    // ---- The app's speech lines of D486 and the start texts (design 15.8.2's table, 15.8.6) ----
+    // Every line below is built by hand from design 15.8.2's table, "The log", character for character, behind the start
+    // FileAppLog gives an entry (yyyy-MM-dd HH:mm:ss.fff zzz [LVL] ). The first-run screen's title is 22 characters and its
+    // body 145 (Phase8aExpectations.F's MissingTitle and MissingBodyWindows).
+
+    /// <summary>
+    /// A start text consulted at its first raise (a reader running before the app: the line with no "at try") and one
+    /// consulted at a later try (the race met: the title kept at try 1, consulted at try 3; the body behind it raised for the
+    /// first time in that try and consulted, "at try 1"); an "asked for" line within 500 ms after a consulted raise, the
+    /// bound itself included, and none 501 ms after; another activity's lines are not the activity's texts.
+    /// </summary>
+    [Fact]
+    public void StartTexts_reads_a_text_consulted_at_its_first_raise_and_one_consulted_at_a_later_try()
+    {
+        string[] beforeTheApp =
+        [
+            "2026-11-30 21:46:01.950 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
+            "2026-11-30 21:46:02.801 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:46:02.809 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:46:02.832 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (1).",
+            "2026-11-30 21:46:02.834 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (2).",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 1, null, "OOHOOO", true) { EndedAt = Stamp(46, 2, 801) },
+                new ColdStartText(145, "consulted", 1, null, "OOHOOO", true) { EndedAt = Stamp(46, 2, 809) },
+            ],
+            ColdHearing.StartTexts(beforeTheApp, "VisualCommit.GitSetup"));
+        Assert.Empty(ColdHearing.StartTextProblems(beforeTheApp, "VisualCommit.GitSetup", 2));
+
+        string[] raceMet =
+        [
+            "2026-11-30 21:46:02.401 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:46:02.402 -07:00 [DBG] speech: VisualCommit.OperationStatus: raised, 30 characters, MostRecent, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:46:02.713 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 312 ms after the wait began.",
+            "2026-11-30 21:46:02.714 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHO) at try 1, 313 ms after the wait began.",
+            "2026-11-30 21:46:03.214 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (1).",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 3, 312, "OOHOOO", false) { EndedAt = Stamp(46, 2, 713) },
+                new ColdStartText(145, "consulted", 1, 313, "OOHO", true) { EndedAt = Stamp(46, 2, 714) },
+            ],
+            ColdHearing.StartTexts(raceMet, "VisualCommit.GitSetup"));
+        Assert.Empty(ColdHearing.StartTextProblems(raceMet, "VisualCommit.GitSetup", 2));
+        Assert.Equal(
+            [new ColdStartText(30, "consulted", 1, null, "OOHOOO", false) { EndedAt = Stamp(46, 2, 402) }],
+            ColdHearing.StartTexts(raceMet, "VisualCommit.OperationStatus"));
+
+        // In run.txt's words.
+        Assert.Equal(
+            "22 characters, consulted at try 3, 312 ms after the wait began (OOHOOO), no \"asked for\" line within 500 ms after it",
+            ColdHearing.StartTextInWords(ColdHearing.StartTexts(raceMet, "VisualCommit.GitSetup")[0]));
+    }
+
+    /// <summary>
+    /// A text dropped at the wait's limit is paired, in order, with its "not consulted at try 1" line, and the body that
+    /// waited behind it, never raised, is dropped with 0 tries and paired with nothing, although both have the same length:
+    /// the pairing goes by order alone (R14). A "not consulted at try 1" line that nothing ends is left unpaired, a text "not
+    /// consulted" at try 1; and a pair whose lengths differ is a problem.
+    /// </summary>
+    [Fact]
+    public void StartTexts_reads_a_dropped_text_and_one_that_waited_behind()
+    {
+        string[] lines =
+        [
+            "2026-11-30 21:50:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 40 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:50:10.260 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 40 characters: no raise consulted in 10032 ms in front, 68 tries.",
+            "2026-11-30 21:50:10.260 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 40 characters: no raise consulted in 10032 ms in front, 0 tries.",
+            "2026-11-30 21:50:12.000 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 40 characters, All, hr=0x00000000 (OO); said again until a raise is consulted, for at most 10 s in front.",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(40, "dropped", 68, null, "no call", false) { EndedAt = Stamp(50, 10, 260) },
+                new ColdStartText(40, "dropped", 0, null, string.Empty, false) { EndedAt = Stamp(50, 10, 260) },
+                new ColdStartText(40, "not consulted", 1, null, "OO", false) { EndedAt = Stamp(50, 12, 0) },
+            ],
+            ColdHearing.StartTexts(lines, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 40 characters, dropped after 68 tries (no call); 40 characters, dropped after 0 tries (never raised); 40 characters, not consulted at try 1 (OO).",
+                "VisualCommit.GitSetup: a text of 40 characters was dropped after 68 tries, no raise of it consulted in 10032 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a text of 40 characters was dropped after 0 tries, no raise of it consulted in 10032 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 40 characters (OO) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).",
+            ],
+            ColdHearing.StartTextProblems(lines, "VisualCommit.GitSetup", 2));
+
+        // A kept text whose window left the front after its first raise: the "held" line after it (not the one before it,
+        // the hold before the first raise) names that, which stops the wait's budget (design 15.8.2, "The front lost").
+        string[] leftTheFront =
+        [
+            "2026-11-30 21:54:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 21:54:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:54:02.500 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+        ];
+        Assert.Equal(
+            [new ColdStartText(22, "not consulted", 1, null, "no call", false) { EndedAt = Stamp(54, 0, 300) }],
+            ColdHearing.StartTexts(leftTheFront, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, not consulted at try 1 (no call).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters (no call) is left unpaired: the text was still kept when the lines were read, and 1 \"held until the window is in front\" line(s) of its length after it, the first logged at 2026-11-30 21:54:02.500 -07:00, say that the window left the front after its first raise, which stops the wait's budget and its tries until the window is in front again (design 15.8.2, \"The front lost\").",
+            ],
+            ColdHearing.StartTextProblems(leftTheFront, "VisualCommit.GitSetup", 2));
+
+        // Ending lines with no "not consulted at try 1" line before them: a consulted raise at try 3 and a drop after 5 tries,
+        // each named and each a text of its own, the drop's letters unknown, not "never raised"; a withdrawal with 0 tries, a
+        // text of its own that was never raised.
+        string[] unpairedEnds =
+        [
+            "2026-11-30 21:53:00.400 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 300 ms after the wait began.",
+            "2026-11-30 21:53:01.000 -07:00 [DBG] speech: VisualCommit.GitSetup: withdrawn, 145 characters, 0 tries.",
+            "2026-11-30 21:53:02.000 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 5 tries.",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 3, 300, "OOHOOO", false) { EndedAt = Stamp(53, 0, 400) },
+                new ColdStartText(145, "withdrawn", 0, null, string.Empty, false) { EndedAt = Stamp(53, 1, 0) },
+                new ColdStartText(145, "dropped", 5, null, string.Empty, false) { EndedAt = Stamp(53, 2, 0) },
+            ],
+            ColdHearing.StartTexts(unpairedEnds, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 1 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, consulted at try 3, 300 ms after the wait began (OOHOOO), no \"asked for\" line within 500 ms after it; 145 characters, withdrawn after 0 tries (never raised); 145 characters, dropped after 5 tries (no \"not consulted at try 1\" or \"not delivered at try 1\" line found).",
+                "VisualCommit.GitSetup: a \"consulted\" line of 22 characters at try 3 has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to pair with (design 15.8.6, 15.10.6).",
+                "VisualCommit.GitSetup: a text of 145 characters was withdrawn after 0 tries: the screen hid before a raise of it was consulted with a delivery's calls or seen delivered (design 15.8.2, 15.10.2).",
+                "VisualCommit.GitSetup: a text of 145 characters was dropped after 5 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a \"dropped\" line of 145 characters after 5 tries has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to pair with (design 15.8.6, 15.10.6).",
+            ],
+            ColdHearing.StartTextProblems(unpairedEnds, "VisualCommit.GitSetup", 2));
+
+        // A withdrawal after one try is paired as a drop is; a consulted raise at try 2 whose first line has another
+        // length is paired all the same, in order, and named.
+        string[] mismatched =
+        [
+            "2026-11-30 21:52:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:52:00.400 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 300 ms after the wait began.",
+            "2026-11-30 21:52:01.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:52:01.200 -07:00 [DBG] speech: VisualCommit.GitSetup: withdrawn, 22 characters, 1 tries.",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(145, "consulted", 2, 300, "OOHOOO", false) { EndedAt = Stamp(52, 0, 400) },
+                new ColdStartText(22, "withdrawn", 1, null, "no call", false) { EndedAt = Stamp(52, 1, 200) },
+            ],
+            ColdHearing.StartTexts(mismatched, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 1 text(s) ended by a consulted raise, not 2 (design 15.8.6): 145 characters, consulted at try 2, 300 ms after the wait began (OOHOOO), no \"asked for\" line within 500 ms after it; 22 characters, withdrawn after 1 tries (no call).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters is paired, in order, with a \"consulted\" line of 145 characters at try 2: the lengths differ, so the texts' lines are not in the order asked (design 15.8.6).",
+                "VisualCommit.GitSetup: a text of 22 characters was withdrawn after 1 tries: the screen hid before a raise of it was consulted with a delivery's calls or seen delivered (design 15.8.2, 15.10.2).",
+            ],
+            ColdHearing.StartTextProblems(mismatched, "VisualCommit.GitSetup", 2));
+    }
+
+    /// <summary>
+    /// What <c>Cold_first_run</c> holds of its start texts (design 15.8.6): a text missing (fewer than two ended by a
+    /// consulted raise), a raise not consulted, the guard's Warning and a kept line left unpaired are each named, the count
+    /// first, then the lines' problems in their order, the unpaired line last; a clean start has none.
+    /// </summary>
+    [Fact]
+    public void StartTextProblems_names_a_missing_text_a_raise_not_consulted_and_the_guards_warning()
+    {
+        string[] guarded =
+        [
+            "2026-11-30 21:55:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:55:00.260 -07:00 [WRN] speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, 1 kept dropped.",
+            "2026-11-30 21:55:00.261 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, not consulted (no call).",
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, not consulted at try 1 (no call); 145 characters, not consulted at try 1 (no call).",
+                "the guard's Warning: the speech window was contacted after a raise that was not consulted, 1 kept text(s) dropped, and each text is raised once from then on (design 15.8.2).",
+                "VisualCommit.GitSetup: a text of 145 characters was raised once and not consulted (no call): a start text is said again until a raise of it is consulted, unless the guard has turned the tries off (design 15.8.2).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters (no call) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).",
+            ],
+            ColdHearing.StartTextProblems(guarded, "VisualCommit.GitSetup", 2));
+
+        // The body missing: one text ended by a consulted raise, not two.
+        string[] titleAlone = ["2026-11-30 21:56:00.801 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."];
+        Assert.Equal(
+            "VisualCommit.GitSetup: 1 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, consulted at try 1 (OOHOOO), no \"asked for\" line within 500 ms after it.",
+            Assert.Single(ColdHearing.StartTextProblems(titleAlone, "VisualCommit.GitSetup", 2)));
+        Assert.Equal(
+            "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): no start text in the app's speech lines.",
+            Assert.Single(ColdHearing.StartTextProblems([], "VisualCommit.GitSetup", 2)));
+
+        // Another activity's raise not consulted is not this activity's problem; the expected count is the caller's.
+        string[] clean =
+        [
+            "2026-11-30 21:57:00.801 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:57:00.809 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:57:05.000 -07:00 [DBG] speech: VisualCommit.GitSetupError: raised, 60 characters, MostRecent, hr=0x00000000, not consulted (OO).",
+        ];
+        Assert.Empty(ColdHearing.StartTextProblems(clean, "VisualCommit.GitSetup", 2));
+        Assert.Single(ColdHearing.StartTextProblems(clean, "VisualCommit.GitSetup", 1));
+    }
+
+    /// <summary>
+    /// The reading every rule above rests on (design 15.8.2's table, "The log"; not one of design 15.8.6's four tests, the
+    /// builder's addition): each line of the table, the speech window's "is destroyed" line as SpeechWindow writes it, D488's
+    /// two lines (design 15.10.3) and a failure of the speech front, read by its fixed words with what its placeholders held,
+    /// a line with no entry's start among them; and a line that differs from the table by one character, the raise's line as
+    /// it was before D486, the line D486 removed, letters that are none of O, P, V and H, the new lines cut short, the
+    /// front's Warning with its prefix before D488, and another entry, read as none.
+    /// </summary>
+    [Fact]
+    public void The_apps_speech_lines_are_read_by_their_fixed_words_and_no_other_line_is()
+    {
+        const string activity = "VisualCommit.GitSetup";
+        var at = Stamp(46, 2, 801);
+        string Entry(string message, string level = "DBG") => $"2026-11-30 21:46:02.801 -07:00 [{level}] {message}";
+
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.RaisedConsulted, at, activity, 22, "All", "OOHOOO", 1),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO).")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.RaisedConsultedAfterWait, at, activity, 22, "All", "OOHO", 3, 312),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 3, 312 ms after the wait began.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.RaisedNotConsulted, at, "VisualCommit.OperationStatus", 30, "MostRecent", "no call", 1),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.OperationStatus: raised, 30 characters, MostRecent, hr=0x00000000, not consulted (no call).")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.KeptAtTry1, at, activity, 145, "All", "OOOOOOOOOOOOOOOO+2", 1),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: not consulted at try 1, 145 characters, All, hr=0x00000000 (OOOOOOOOOOOOOOOO+2); said again until a raise is consulted, for at most 10 s in front.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Dropped, at, activity, 22, Tries: 68, Ms: 10032),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10032 ms in front, 68 tries.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Withdrawn, at, activity, 145, Tries: 0),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: withdrawn, 145 characters, 0 tries.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Guard, at, Count: 2),
+            ColdHearing.ReadSpeechLine(Entry("speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, 2 kept dropped.", "WRN")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Held, at, activity, 22),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.NotRaised, at, activity),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: not raised, the window is not in front.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.FrontRaised, null, Count: 2),
+            ColdHearing.ReadSpeechLine("speech: the window is in front; 2 held raised."));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.AskedFor, at, Count: 8),
+            ColdHearing.ReadSpeechLine(Entry("speech: the speech window 0x2A0C14 is asked for its provider (8).")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Destroyed, at, Count: 0),
+            ColdHearing.ReadSpeechLine(Entry("speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.")));
+
+        // D488's two lines (design 15.10.3), and one of the speech front's five Warnings, "speech: " since D488.
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.NotDelivered, at, activity, 22, "All", "OOHO", 2),
+            ColdHearing.ReadSpeechLine(Entry("speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO); said again.")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Bound, at, Count: 20),
+            ColdHearing.ReadSpeechLine(Entry("speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on.", "WRN")));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.FrontFailure, at, Detail: "speech: the speech front's window hook failed (COMException); logged once."),
+            ColdHearing.ReadSpeechLine(Entry("speech: the speech front's window hook failed (COMException); logged once.", "WRN")));
+
+        string[] none =
+        [
+            Entry("speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)"),
+            Entry("speech: VisualCommit.GitSetup: raised, 98 characters, MostRecent, hr=0x00000000."),
+            Entry("speech: a client listens."),
+            Entry("speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOXO)."),
+            Entry("speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x8004020a, not consulted (no call)."),
+            Entry("speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10,032 ms in front, 68 tries."),
+            Entry("speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO)."),
+            Entry("speech: the speech window was not contacted after 20 consulted raises.", "WRN"),
+            Entry("automation: the speech front's window hook failed (COMException); logged once.", "WRN"),
+            Entry("ops: Fetch: Succeeded after 1007 ms: Fetched from all remotes", "INF"),
+            "System.Runtime.InteropServices.COMException (0x80040201): speech: raised",
+        ];
+        Assert.All(none, line => Assert.Null(ColdHearing.ReadSpeechLine(line)));
+    }
+
+    /// <summary>
+    /// What <c>Cold_first_run_unconsulted</c> holds from the log alone at a start with no client (design 15.8.6, the lead's
+    /// ruling 10.4; not one of design 15.8.6's four tests, the builder's addition): the title not consulted at try 1, then
+    /// dropped after 10 s in front and 2 tries or more; the body dropped with 0 tries; no raise consulted; no guard's
+    /// Warning; the speech window destroyed with 0 WM_GETOBJECT answered. Each way of breaking it is named: the speech
+    /// window's answers split by the close's instant into those of the start and the wait and those of the harness's own
+    /// close; a title still kept with a "held" line after its first raise and before the close named as a window that left
+    /// the front during the wait.
+    /// </summary>
+    [Fact]
+    public void A_start_with_no_client_is_read_from_the_log_alone()
+    {
+        const string activity = "VisualCommit.GitSetup";
+        var closeBegan = new DateTimeOffset(2026, 11, 30, 22, 0, 12, 600, TimeSpan.FromHours(-7)).AddTicks(4_000);
+        string[] passing =
+        [
+            "2026-11-30 22:00:00.500 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
+            "2026-11-30 22:00:00.510 -07:00 [DBG] speech: the speech window 0x2A0C14 under 0x1C0B9E is made; host provider hr=0x00000000.",
+            "2026-11-30 22:00:01.000 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 22:00:01.001 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 145 characters.",
+            "2026-11-30 22:00:01.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 22:00:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10011 ms in front, 68 tries.",
+            "2026-11-30 22:00:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries.",
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Empty(ColdHearing.UnconsultedStartProblems(passing, activity, 22, 145, closeBegan));
+
+        // A client made the title's first raise consulted: no kept line, no drop of it, the raise named with the clients that
+        // could have made it so.
+        string[] consulted =
+        [
+            .. passing[..4],
+            "2026-11-30 22:00:01.300 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            .. passing[6..],
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: no \"not consulted at try 1\" line of the title (22 characters): with no client its first raise in front is not consulted (design 15.8.6).",
+                "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters): with no client the wait's limit drops it (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a raise of 22 characters was consulted (OOHOOO) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8).",
+            ],
+            ColdHearing.UnconsultedStartProblems(consulted, activity, 22, 145, closeBegan));
+
+        // Dropped too soon and with no try after the first raise; the body raised before its drop; the guard's Warning; the
+        // window asked for its provider once in the wait and once in the same millisecond as the close's instant, which counts
+        // as the close's (the log cuts its stamps to whole milliseconds, and run.txt writes the instant so too).
+        string[] broken =
+        [
+            .. passing[..5],
+            "2026-11-30 22:00:05.000 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (1).",
+            "2026-11-30 22:00:11.150 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 9850 ms in front, 1 tries.",
+            "2026-11-30 22:00:11.150 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 9850 ms in front, 3 tries.",
+            "2026-11-30 22:00:11.200 -07:00 [WRN] speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, 0 kept dropped.",
+            "2026-11-30 22:00:12.600 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (2).",
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 2 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: the title (22 characters) was dropped after 9850 ms in front, less than the limit's 10000 ms (design 15.8.4).",
+                "VisualCommit.GitSetup: the title (22 characters) was dropped after 1 tries, fewer than 2: no try was made after its first raise (design 15.8.2's period and last try).",
+                "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries; its \"dropped\" lines have 3 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2).",
+                "the guard's Warning with no client (0 kept dropped): the speech window was contacted after a raise that was not consulted (design 15.8.2).",
+                "a speech window answered 2 WM_GETOBJECT, not 0 (design 15.8.6): 1 \"is asked for its provider\" line(s) logged before the close began at 2026-11-30 22:00:12.600 -07:00 (the start and the wait, with no listener), and 1 at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured).",
+            ],
+            ColdHearing.UnconsultedStartProblems(broken, activity, 22, 145, closeBegan));
+
+        // More answers than the window writes lines for: the eight lines all at the close, the ninth answer with none.
+        string[] manyAtTheClose =
+        [
+            .. passing[..^1],
+            .. Enumerable.Range(1, 8).Select(answer => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-11-30 22:00:12.65{answer} -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider ({answer}).")),
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 9 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Equal(
+            "a speech window answered 9 WM_GETOBJECT, not 0 (design 15.8.6): 0 \"is asked for its provider\" line(s) logged before the close began at 2026-11-30 22:00:12.600 -07:00 (the start and the wait, with no listener), and 8 at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured); a speech window writes a line for its first 8 answers only.",
+            Assert.Single(ColdHearing.UnconsultedStartProblems(manyAtTheClose, activity, 22, 145, closeBegan)));
+
+        // The window left the front during the wait: the title still kept, a "held" line of its length after its first raise
+        // and before the close (the one after the close's instant, and the two before its first raise, not counted), no drop
+        // of either text.
+        string[] leftTheFront =
+        [
+            .. passing[..5],
+            "2026-11-30 22:00:04.000 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 22:00:12.650 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters) after its \"not consulted at try 1\" line: it was still kept when the wait ended, and 1 \"held until the window is in front\" line(s) of its length after its first raise, the first logged at 2026-11-30 22:00:04.000 -07:00, before the close began, say that the window left the front during the wait: the wait's budget counts time in front only, so the limit that drops it with no client may not have been reached (design 15.8.2, \"The front lost\").",
+                "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2), and the title has no \"dropped\" line either (above).",
+            ],
+            ColdHearing.UnconsultedStartProblems(leftTheFront, activity, 22, 145, closeBegan));
+
+        // The lines read before the app's exit: no "is destroyed" line.
+        Assert.Equal(
+            "no speech window's \"is destroyed\" line: the app had not exited when its lines were read, or its speech window was never made.",
+            Assert.Single(ColdHearing.UnconsultedStartProblems(passing[..^1], activity, 22, 145, closeBegan)));
+    }
+
+    /// <summary>
+    /// The wait for the body's "dropped" line in <c>Cold_first_run_unconsulted</c> (design 15.8.6; the lead's ask): the reads
+    /// of the foreground counted; nothing to say when the drop came or every read found the app's window in front; a wait
+    /// that ran out with the window out of the front at the last read says so with that read; one that ran out after the
+    /// window left the front and came back says that too. Either way the app's wait counts time in front only, so the run
+    /// says nothing of the rule.
+    /// </summary>
+    [Fact]
+    public void The_wait_for_the_bodys_drop_says_when_the_apps_window_was_out_of_the_front()
+    {
+        static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+        var inFront = new ColdFrontReads();
+        inFront.Add(true, S(0));
+        inFront.Add(true, S(10.1));
+        inFront.Add(true, S(20.1));
+        Assert.Equal((3, 0, (TimeSpan?)null, (bool?)true, (TimeSpan?)S(20.1)), (inFront.Reads, inFront.NotInFront, inFront.FirstNotInFrontAt, inFront.LastInFront, inFront.LastAt));
+        Assert.Null(ColdHearing.FrontDuringTheWait(inFront, dropSeen: false, S(20.1)));
+        Assert.Null(ColdHearing.FrontDuringTheWait(new ColdFrontReads(), dropSeen: false, S(20.1)));
+
+        var refused = new ColdFrontReads();
+        refused.Add(true, S(0));
+        refused.Add(false, S(2.5));
+        refused.Add(false, S(20.1));
+        Assert.Equal((3, 2, (TimeSpan?)S(2.5), (bool?)false, (TimeSpan?)S(20.1)), (refused.Reads, refused.NotInFront, refused.FirstNotInFrontAt, refused.LastInFront, refused.LastAt));
+        Assert.Null(ColdHearing.FrontDuringTheWait(refused, dropSeen: true, S(12.4)));
+        Assert.Equal(
+            "the wait for the body's \"dropped\" line ran out 20.1 s after the app's window was in front, without it, and the app's window was not the foreground window at the last read of the foreground, 20.1 s after it was in front (2 of 3 reads of the foreground during the wait found another window in front, the first 2.5 s after the app's window was in front): the app's wait for a client counts time in front only (design 15.8.2's budget), so its 10 s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front.",
+            ColdHearing.FrontDuringTheWait(refused, dropSeen: false, S(20.1)));
+
+        var back = new ColdFrontReads();
+        back.Add(true, S(0));
+        back.Add(false, S(3));
+        back.Add(true, S(20.1));
+        Assert.Equal(
+            "the wait for the body's \"dropped\" line ran out 20.1 s after the app's window was in front, without it, and the app's window left the front during the wait (1 of 3 reads of the foreground during the wait found another window in front, the first 3.0 s after the app's window was in front); the last read of the foreground, 20.1 s after it was in front, found it in front again: the app's wait for a client counts time in front only (design 15.8.2's budget), so its 10 s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front.",
+            ColdHearing.FrontDuringTheWait(back, dropSeen: false, S(20.1)));
+    }
+
+    /// <summary>
+    /// Since when the window may have been in front, in the note of its first read in front against the app's first line
+    /// (the front's review, F1; the proof round's M3; <see cref="ColdHearing.InFrontSince"/>): with try3's registering-01
+    /// reads (the reads at the first sight, after the topmost call and just before the click's down found it not in front,
+    /// the read +50 ms after the click's end found it in front), since the read just before the click's down, never since
+    /// its first sight; with rows-then-first-run-01's (the read at the first sight found it in front), since its first sight;
+    /// with a read in front after the topmost call alone, since the read at the first sight.
+    /// </summary>
+    [Fact]
+    public void InFrontSince_names_the_last_read_that_found_the_window_not_in_front()
+    {
+        const string openWith = "hwnd=0xC30F44 root=0xC30F44 class \"Open With\" of OpenWith (9020), another program's window";
+        const string theApp = "hwnd=0x9612C8 root=0x9612C8 class \"Avalonia-61bc9af6-9912-4935-b510-e40605b81017\" of VisualCommit (24088), the app's main window";
+        ColdFrontRead[] byTheClick =
+        [
+            new("at the window first seen", 7.2, false, openWith),
+            new("after the window was made topmost", 45.1, false, openWith),
+            new("just before the click's down", 61.9, false, openWith),
+            new("+50 ms after the click's end", 139.4, true, theApp),
+            new("+200 ms after the click's end", 295.5, true, theApp),
+        ];
+        Assert.Equal(
+            "(it may have been in front since the read just before the click's down, made 61.9 ms after the window was first seen, the last that found it not in front)",
+            ColdHearing.InFrontSince(byTheClick, byTheClick[3]));
+
+        ColdFrontRead[] byItself =
+        [
+            new("at the window first seen", 3.4, true, theApp),
+            new("after the window was made topmost", 97.4, true, theApp),
+        ];
+        Assert.Equal("(it may have been in front since its first sight)", ColdHearing.InFrontSince(byItself, byItself[0]));
+
+        ColdFrontRead[] afterTheTopmostCall =
+        [
+            new("at the window first seen", 19.8, false, openWith),
+            new("after the window was made topmost", 74.2, true, theApp),
+        ];
+        Assert.Equal(
+            "(it may have been in front since the read at the window first seen, made 19.8 ms after the window was first seen, the last that found it not in front)",
+            ColdHearing.InFrontSince(afterTheTopmostCall, afterTheTopmostCall[1]));
+    }
+
+    // ---- The start kept behind (Cold_first_run_behind; the lead's rulings R2 and R4 of D487) ----
+
+    /// <summary>The activity of the first-run screen's start texts.</summary>
+    private const string GitSetup = "VisualCommit.GitSetup";
+
+    /// <summary>The click's begin in these tests: 03:19:33.618 and 0.4 ms, which the log's cut stamps write as 03:19:33.618.</summary>
+    private static readonly DateTimeOffset ClickBegan = new DateTimeOffset(2026, 12, 1, 3, 19, 33, 618, TimeSpan.FromHours(-7)).AddTicks(4_000);
+
+    /// <summary>
+    /// The lines of a start kept behind and released once at the click, each built from the app's format strings
+    /// (RuledSpeechBackend: the "held" line, a raise consulted with no wait under way, the "in front" line), as FileAppLog
+    /// writes an entry: the backend's line and the two texts held before the click at 03:19:33.618, then both raised and
+    /// consulted and the window's "in front" line after it.
+    /// </summary>
+    private static readonly string[] ReleasedOnce =
+    [
+        Behind("30.234", "speech: notifications for the window 0x681162 (MainWindow).", "INF"),
+        Behind("31.497", "speech: VisualCommit.GitSetup: held until the window is in front, 22 characters."),
+        Behind("31.499", "speech: VisualCommit.GitSetup: held until the window is in front, 145 characters."),
+        Behind("33.640", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+        Behind("33.642", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+        Behind("33.643", "speech: the window is in front; 2 held raised."),
+    ];
+
+    /// <summary>
+    /// A start kept behind whose texts were held and released once at the click, both consulted at their first raise: no
+    /// problem; the two texts consulted at try 1; and the "in front" line is read as the release of two.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_holds_a_start_held_behind_and_released_once_at_the_click()
+    {
+        Assert.Empty(ColdHearing.BehindStartProblems(ReleasedOnce, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 640) },
+                new ColdStartText(145, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 642) },
+            ],
+            ColdHearing.StartTexts(ReleasedOnce, GitSetup));
+        Assert.Equal(new ColdSpeechLine(ColdSpeechLineKind.FrontRaised, BehindStamp(33, 643), Count: 2), ColdHearing.ReadSpeechLine(ReleasedOnce[^1]));
+    }
+
+    /// <summary>
+    /// The release missing: the two texts held before the click and nothing after it. D475's release is named (no "in front"
+    /// line at or after the click), and the texts' count after it; the condition held, so no problem says it was not met.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_D475s_release_when_no_in_front_line_follows_the_click()
+    {
+        Assert.Equal(
+            [
+                "D475's release at the front: no \"the window is in front; {n} held raised.\" line at or after the click at 2026-12-01 03:19:33.618 -07:00: the start texts held for the front were not released at the click on the title bar (D487).",
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): no start text in the app's speech lines.",
+            ],
+            ColdHearing.BehindStartProblems(ReleasedOnce[..3], GitSetup, ClickBegan));
+    }
+
+    /// <summary>
+    /// The texts raised before the click (the window came in front by itself at 03:19:32.1): one problem that says the
+    /// start's condition was not met and what the log held, and the release not judged, though no "in front" line follows the
+    /// click; the two texts, each consulted, are no problem of their own. Only one text held before the click: the condition
+    /// not met either, whatever the lines after the click say.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_says_the_starts_condition_was_not_met_when_the_texts_were_raised_before_the_click()
+    {
+        string[] inFrontByItself =
+        [
+            .. ReleasedOnce[..3],
+            Behind("32.100", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("32.101", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("32.102", "speech: the window is in front; 2 held raised."),
+        ];
+        var problem = Assert.Single(ColdHearing.BehindStartProblems(inFrontByItself, GitSetup, ClickBegan));
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 3 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters consulted, logged at 2026-12-01 03:19:32.100 -07:00; a raise of 145 characters consulted, logged at 2026-12-01 03:19:32.101 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:32.102 -07:00; the release at the click cannot be told apart from it, so it is not judged.",
+            problem);
+        Assert.StartsWith(ColdHearing.BehindConditionNotMet, problem, StringComparison.Ordinal);
+
+        string[] oneHeld = [ReleasedOnce[0], ReleasedOnce[1], .. ReleasedOnce[3..]];
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindStartProblems(oneHeld, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// A dropped text: the title not consulted at try 1 at the click, the release of one ("1 held raised.", the walk stopped
+    /// at the kept title), then both dropped at the wait's limit. The release holds; the texts' problems name the drops.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_a_dropped_text()
+    {
+        string[] dropped =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.641", "speech: the window is in front; 1 held raised."),
+            Behind("43.700", "speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10011 ms in front, 68 tries."),
+            Behind("43.700", "speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries."),
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, dropped after 68 tries (no call); 145 characters, dropped after 0 tries (never raised).",
+                "VisualCommit.GitSetup: a text of 22 characters was dropped after 68 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a text of 145 characters was dropped after 0 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+            ],
+            ColdHearing.BehindStartProblems(dropped, GitSetup, ClickBegan));
+    }
+
+    /// <summary>
+    /// A text heard at a later try: the title not consulted at try 1 at the click and the release of one, then the title
+    /// consulted at try 2 and the body at its first raise, both while the wait was under way, and a second "in front" line
+    /// (the window's second WM_NCACTIVATE walks the kept list again). Allowed: no problem; the title's text reads consulted
+    /// at try 2, which the fact notes as the fix exercised.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_allows_a_text_heard_at_a_later_try_and_a_second_release_then()
+    {
+        string[] laterTry =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (OO); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.641", "speech: the window is in front; 1 held raised."),
+            Behind("33.792", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 152 ms after the wait began."),
+            Behind("33.793", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 153 ms after the wait began."),
+            Behind("33.794", "speech: the window is in front; 2 held raised."),
+        ];
+        Assert.Empty(ColdHearing.BehindStartProblems(laterTry, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 2, 152, "OOHOOO", false) { EndedAt = BehindStamp(33, 792) },
+                new ColdStartText(145, "consulted", 1, 153, "OOHOOO", false) { EndedAt = BehindStamp(33, 793) },
+            ],
+            ColdHearing.StartTexts(laterTry, GitSetup));
+    }
+
+    /// <summary>
+    /// The front's review, N1: the title consulted at its raise at the release, the body behind it not consulted at try 1
+    /// (the walk stops there, after both raises: "2 held raised."), then a second "in front" line, whose walk raises the kept
+    /// body again and has it consulted at try 2: no problem, since a text was kept at try 1 after the click. And a "held"
+    /// line of another activity before the click is not counted among the two of the start texts.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_allows_a_second_release_after_the_body_kept_at_try_1_and_counts_the_activitys_held_lines_alone()
+    {
+        string[] bodyKept =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("33.642", "speech: VisualCommit.GitSetup: not consulted at try 1, 145 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.643", "speech: the window is in front; 2 held raised."),
+            Behind("33.701", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 59 ms after the wait began."),
+            Behind("33.701", "speech: the window is in front; 1 held raised."),
+        ];
+        Assert.Empty(ColdHearing.BehindStartProblems(bodyKept, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 640) },
+                new ColdStartText(145, "consulted", 2, 59, "OOHOOO", false) { EndedAt = BehindStamp(33, 701) },
+            ],
+            ColdHearing.StartTexts(bodyKept, GitSetup));
+
+        string[] otherHeld = [.. ReleasedOnce[..3], Behind("32.000", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters."), .. ReleasedOnce[3..]];
+        Assert.Empty(ColdHearing.BehindStartProblems(otherHeld, GitSetup, ClickBegan));
+        string[] otherInPlaceOfTheBody = [ReleasedOnce[0], ReleasedOnce[1], Behind("32.000", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters."), .. ReleasedOnce[3..]];
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindStartProblems(otherInPlaceOfTheBody, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// The release's count: "1 held raised." when the first raise after the click was consulted (both texts were held, so
+    /// two); and a second "in front" line when no text was kept at try 1. Each is named.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_a_release_of_another_count_or_a_second_one_with_nothing_kept()
+    {
+        string[] one = [.. ReleasedOnce[..^1], Behind("33.643", "speech: the window is in front; 1 held raised.")];
+        Assert.Equal(
+            "D475's release at the front: the first \"the window is in front\" line after the click, logged at 2026-12-01 03:19:33.643 -07:00, says 1 held raised, not 2 (the title and the body, both held for the front).",
+            Assert.Single(ColdHearing.BehindStartProblems(one, GitSetup, ClickBegan)));
+
+        string[] twice = [.. ReleasedOnce, Behind("33.800", "speech: the window is in front; 2 held raised.")];
+        Assert.Equal(
+            "D475's release at the front: 2 \"the window is in front\" lines after the click (\"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.643 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.800 -07:00), not one: with no text kept at try 1 and none not delivered at try 1 the release raises both held texts once, and a later activation finds nothing held.",
+            Assert.Single(ColdHearing.BehindStartProblems(twice, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// The start's condition before the click (<see cref="ColdHearing.BehindConditionProblems"/>): met when no read found the
+    /// app's window in front and the log as the start last read it (at +3,000 ms, or at a look of its wait for the held
+    /// lines, the lead's ruling on F4) held the two texts held and nothing raised, nor just before the click; each way of
+    /// breaking it is one problem that begins "the start's condition was not met: " and says what was read, the log's read
+    /// with its time from the window's first sight; a raise already in the start's log is named once, there, not again just
+    /// before the click. A held line of another activity is not counted (N1), and the last read, just before the click,
+    /// found in front is named as any read is (N1).
+    /// </summary>
+    [Fact]
+    public void BehindConditionProblems_reads_the_foreground_and_the_log_before_the_click()
+    {
+        const string chrome = "hwnd=0x509AA root=0x509AA class \"Chrome_WidgetWin_1\" of chrome (15832), another program's window";
+        const string theApp = "hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window";
+        ColdFrontRead[] behind =
+        [
+            new("at the window first seen", 0.2, false, chrome),
+            new("+100 ms after the window first seen", 107.0, false, chrome),
+            new("+500 ms after the window first seen", 514.1, false, chrome),
+            new("+1,000 ms after the window first seen", 1013.6, false, chrome),
+            new("+3,000 ms after the window first seen", 3002.5, false, chrome),
+            new("just before the click", 4120.3, false, chrome),
+        ];
+        var held = ReleasedOnce[..3];
+        Assert.Empty(ColdHearing.BehindConditionProblems(behind, held, 3012.4, held, GitSetup));
+
+        ColdFrontRead[] inFront = [.. behind[..3], behind[3] with { InFront = true, Foreground = theApp }, .. behind[4..]];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read +1,000 ms after the window first seen (1013.6 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(inFront, held, 3012.4, held, GitSetup)));
+
+        // N1: the last read, just before the click, found in front: named.
+        ColdFrontRead[] lastInFront = [.. behind[..^1], behind[^1] with { InFront = true, Foreground = theApp }];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read just before the click (4120.3 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(lastInFront, held, 3012.4, held, GitSetup)));
+
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held[..2], 3012.4, held, GitSetup)));
+
+        // N1: a held line of another activity is not counted: with the body's missing, one of GitSetup's, not two; with both,
+        // no problem.
+        var otherHeld = Behind("31.600", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters.");
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, [.. held[..2], otherHeld], 3012.4, held, GitSetup)));
+        Assert.Empty(ColdHearing.BehindConditionProblems(behind, [.. held, otherHeld], 3012.4, held, GitSetup));
+        Assert.Equal(2, ColdHearing.HeldLinesOf([.. held, otherHeld], GitSetup));
+        Assert.Equal(1, ColdHearing.HeldLinesOf([.. held, otherHeld], "VisualCommit.OperationStatus"));
+
+        // The start waited for the held lines (F4): the reads of its looks are judged as any read, and the log it last read,
+        // at the look that found them, is the one the condition holds.
+        ColdFrontRead[] waited = [.. behind[..5], new("+3,100 ms after the window first seen (a look of the wait for the held lines)", 3101.7, false, chrome), new("+3,200 ms after the window first seen (a look of the wait for the held lines)", 3201.2, false, chrome), behind[5]];
+        Assert.Empty(ColdHearing.BehindConditionProblems(waited, held, 3203.9, held, GitSetup));
+        ColdFrontRead[] waitedInFront = [.. waited[..6], waited[6] with { InFront = true, Foreground = theApp }, waited[7]];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read +3,200 ms after the window first seen (a look of the wait for the held lines) (3201.2 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(waitedInFront, held, 3203.9, held, GitSetup)));
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 15003.1 ms after the window was first seen, holds 0 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(waited, held[..1], 15003.1, held[..1], GitSetup)));
+
+        string[] raisedLate = [.. held, ReleasedOnce[3], ReleasedOnce[5]];
+        Assert.Equal(
+            "the start's condition was not met: just before the click the app's log holds 2 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters consulted, logged at 2026-12-01 03:19:33.640 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.643 -07:00.",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held, 3012.4, raisedLate, GitSetup)));
+
+        string[] raisedEarly = [.. held, Behind("32.100", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.")];
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters not consulted at try 1, logged at 2026-12-01 03:19:32.100 -07:00.",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, raisedEarly, 3012.4, [.. raisedEarly, ReleasedOnce[5]], GitSetup)));
+
+        Assert.Equal(
+            "the start's condition was not met: no read of the foreground was made after the app's window was first seen.",
+            Assert.Single(ColdHearing.BehindConditionProblems([], held, 3012.4, held, GitSetup)));
+    }
+
+    /// <summary>
+    /// <c>Cold_first_run_behind</c>'s verdict (<see cref="ColdVerdictKind.ColdWithoutControl"/>, D487): its steps called
+    /// cold, no control of its own, the reason given; a held part gives no verdict to write, and a failed one says that no
+    /// control vouches for anything, as the fallback's does, without calling its steps warm.
+    /// </summary>
+    [Fact]
+    public void The_verdict_of_a_cold_fact_with_no_control_calls_its_steps_cold_and_vouches_for_nothing()
+    {
+        const string why = "the release at the click happens once per start, and a control would run after a client had reached the app.";
+        Assert.Equal(string.Empty, ColdHearing.Verdict("the start kept behind", [], [], why, kind: ColdVerdictKind.ColdWithoutControl));
+        var failed = ColdHearing.Verdict("the start kept behind", ["at the click, the body: one channel: an event missing: …"], [], why, kind: ColdVerdictKind.ColdWithoutControl);
+        Assert.Equal(
+            "COLD PART (the start kept behind): FAILED, 1 problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:\n"
+            + "  - at the click, the body: one channel: an event missing: …\n"
+            + "CONTROL: none: " + why,
+            failed);
+        Assert.DoesNotContain("not cold by design", failed, StringComparison.Ordinal);
+        Assert.DoesNotContain("NOT RUN", failed, StringComparison.Ordinal);
+    }
+
+    /// <summary>A made-up line of a start kept behind, as FileAppLog writes an entry: 2026-12-01 03:19:<paramref name="secondAndMillisecond"/> at -07:00.</summary>
+    private static string Behind(string secondAndMillisecond, string message, string level = "DBG") =>
+        $"2026-12-01 03:19:{secondAndMillisecond} -07:00 [{level}] {message}";
+
+    /// <summary>A made-up line's time stamp of a start kept behind: 2026-12-01 03:19:<paramref name="second"/>.<paramref name="millisecond"/> at -07:00.</summary>
+    private static DateTimeOffset BehindStamp(int second, int millisecond) => new(2026, 12, 1, 3, 19, second, millisecond, TimeSpan.FromHours(-7));
+
+    // ---- D488's lines: a partial consult not delivered, the bound, the front's failures (design 15.10.3, 15.10.6) ----
+    // Every sample is in the product's order (design 15.10.2): a full consult writes its line at its raise; a partial consult
+    // writes none at its raise, its "not delivered" line at the try's look about one period (150 ms) after it, and the raise
+    // that follows that look writes its line in the same millisecond or the next; a wait that begins at a look is dated at the
+    // end of the partial raise it looked at. The bound's {k} is the product's UndeliveredConsultLimit, twenty (the lead's
+    // ruling 10.3, made after the runs of try3 on 2026-12-01: a registering run needed five undelivered looks over 792 ms,
+    // and the bound must stand clear of every measured start); the proof reads whatever number the line holds. The bound
+    // is met at the twentieth look in the backend's life that finds no delivery: the nineteen before it each write a "not
+    // delivered" line, and it writes its Warning, then the ended text's consulted line. A raiser's making writes its speech
+    // window's "is made" line, then a Warning of its hook's add; the backend's Dispose leaves the raiser's FrontGained, then
+    // disposes the raiser, whose Dispose removes the hook and then destroys the speech window. A raiser logs its hook's
+    // failure once.
+
+    /// <summary>
+    /// A partial consult's title, as rows-then-first-run-02 would have run under D488 (design 15.10.2's 2.10), its partial
+    /// phase two looks long: raised at 21:57:59.950 with <c>OOHO</c> (no line), "not delivered at try 1" at the look 150 ms
+    /// later and raised again, "not delivered at try 2" at the next look and raised again, now consulted with a delivery's
+    /// calls "at try 3, 300 ms after the wait began"; the body behind it raised in that walk, "at try 1, 301 ms". The first
+    /// "not delivered" line opens the title's pair as "not consulted at try 1" does, the later one is a note of it, no pair.
+    /// </summary>
+    private static readonly string[] PartialPhaseOfTwoLooks =
+    [
+        "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+        "2026-11-30 21:58:00.250 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+        "2026-11-30 21:58:00.251 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 300 ms after the wait began.",
+        "2026-11-30 21:58:00.252 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 301 ms after the wait began.",
+        "2026-11-30 21:58:00.262 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (1).",
+        "2026-11-30 21:58:00.263 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (2).",
+    ];
+
+    /// <summary>
+    /// The new lines read by their fixed words (design 15.10.3): "not delivered at try {n}" with its try, length, processing
+    /// and letters (the letters past the sixteenth among them), the bound's Warning with its count; a line with no entry's
+    /// start read too, its time null; and each line cut or changed by a word read as none.
+    /// </summary>
+    [Fact]
+    public void ReadSpeechLine_reads_the_not_delivered_line_and_the_bounds_Warning()
+    {
+        var at = Stamp(58, 0, 100);
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.NotDelivered, at, GitSetup, 22, "All", "OOHO", 1),
+            ColdHearing.ReadSpeechLine(PartialPhaseOfTwoLooks[0]));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.NotDelivered, at, GitSetup, 145, "All", "OOOOOOOOOOOOOOOH+2", 5),
+            ColdHearing.ReadSpeechLine("2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 5, 145 characters, All, hr=0x00000000 (OOOOOOOOOOOOOOOH+2); said again."));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.Bound, at, Count: 20),
+            ColdHearing.ReadSpeechLine("2026-11-30 21:58:00.100 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on."));
+        Assert.Equal(
+            new ColdSpeechLine(ColdSpeechLineKind.NotDelivered, null, GitSetup, 22, "All", "OOHO", 1),
+            ColdHearing.ReadSpeechLine("speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again."));
+
+        string[] none =
+        [
+            "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again",
+            "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000, (OOHO); said again.",
+            "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOXO); said again.",
+            "2026-11-30 21:58:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x8004020a (OOHO); said again.",
+            "2026-11-30 21:58:00.100 -07:00 [WRN] speech: the speech window was not contacted after twenty consulted raises; a start text ends at its consulted raise from now on.",
+            "2026-11-30 21:58:00.100 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its raise from now on.",
+        ];
+        Assert.All(none, line => Assert.Null(ColdHearing.ReadSpeechLine(line)));
+    }
+
+    /// <summary>
+    /// A "not delivered at try 1" line opens a text's pair as "not consulted at try 1" does, and a later one is a note of
+    /// the open text, no pair (design 15.10.6): the title's pair ends at its consulted raise at try 3 and the body's raise at
+    /// try 1 is a text of its own, both followed by an "asked for" line within 500 ms; no problem. A text whose first line is
+    /// "not delivered at try 1" and that never ended in the lines (read while it waited) is a text "not delivered" at try 1,
+    /// left unpaired, named; a "not delivered" line at a later try with no first line before it is named; a withdrawal after
+    /// a partial consult is paired with its "not delivered at try 1" line and named in D488's words (F11).
+    /// </summary>
+    [Fact]
+    public void StartTexts_pairs_a_not_delivered_first_line_with_its_consulted_line()
+    {
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 3, 300, "OOHOOO", true) { EndedAt = Stamp(58, 0, 251) },
+                new ColdStartText(145, "consulted", 1, 301, "OOHOOO", true) { EndedAt = Stamp(58, 0, 252) },
+            ],
+            ColdHearing.StartTexts(PartialPhaseOfTwoLooks, GitSetup));
+        Assert.Empty(ColdHearing.StartTextProblems(PartialPhaseOfTwoLooks, GitSetup, 2));
+
+        string[] waiting = PartialPhaseOfTwoLooks[..2];
+        Assert.Equal([new ColdStartText(22, "not delivered", 1, null, "OOHO", false) { EndedAt = Stamp(58, 0, 100) }], ColdHearing.StartTexts(waiting, GitSetup));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, not delivered at try 1 (OOHO).",
+                "VisualCommit.GitSetup: a \"not delivered at try 1\" line of 22 characters (OOHO) is left unpaired: the text was raised again and never ended by a consulted raise, a drop or a withdrawal in these lines (a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).",
+            ],
+            ColdHearing.StartTextProblems(waiting, GitSetup, 2));
+
+        string[] orphan = PartialPhaseOfTwoLooks[1..3];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: a \"not delivered at try 2\" line of 22 characters (OOHO) has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to belong to (design 15.10.3).",
+                "VisualCommit.GitSetup: a \"consulted\" line of 22 characters at try 3 has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to pair with (design 15.8.6, 15.10.6).",
+            ],
+            ColdHearing.StartTextProblems(orphan, GitSetup, 1));
+
+        string[] withdrawn =
+        [
+            PartialPhaseOfTwoLooks[0],
+            "2026-11-30 21:58:00.180 -07:00 [DBG] speech: VisualCommit.GitSetup: withdrawn, 22 characters, 2 tries.",
+            "2026-11-30 21:58:00.180 -07:00 [DBG] speech: VisualCommit.GitSetup: withdrawn, 145 characters, 0 tries.",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(22, "withdrawn", 2, null, "OOHO", false) { EndedAt = Stamp(58, 0, 180) },
+                new ColdStartText(145, "withdrawn", 0, null, string.Empty, false) { EndedAt = Stamp(58, 0, 180) },
+            ],
+            ColdHearing.StartTexts(withdrawn, GitSetup));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, withdrawn after 2 tries (OOHO); 145 characters, withdrawn after 0 tries (never raised).",
+                "VisualCommit.GitSetup: a text of 22 characters was withdrawn after 2 tries: the screen hid before a raise of it was consulted with a delivery's calls or seen delivered (design 15.8.2, 15.10.2).",
+                "VisualCommit.GitSetup: a text of 145 characters was withdrawn after 0 tries: the screen hid before a raise of it was consulted with a delivery's calls or seen delivered (design 15.8.2, 15.10.2).",
+            ],
+            ColdHearing.StartTextProblems(withdrawn, GitSetup, 2));
+    }
+
+    /// <summary>
+    /// The bound met (design 15.10.2's 2.5, with twenty: the lead's ruling 10.3 after the runs of try3): the title's first
+    /// raise, a partial consult at 21:57:00.000, writes no line; nineteen looks, one period (150 ms) apart, find no delivery
+    /// ("not delivered" at tries 1 to 19, the last at 21:57:02.850, each followed by its raise again); the twentieth writes
+    /// the bound's Warning and ends the title with its stored raise's consulted line, "at try 20, 2850 ms after the wait
+    /// began" (the wait dated at the end of the first raise); the body behind it, consulted in part in the bound's mode,
+    /// ends at its raise. Both texts end consulted, and the Warning is the one problem, worded as the guard's: a start text
+    /// ends at its consulted raise from then on, heard or not.
+    /// </summary>
+    [Fact]
+    public void StartTextProblems_names_the_bounds_Warning()
+    {
+        string[] bounded =
+        [
+            .. Enumerable.Range(1, 19).Select(look => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-11-30 21:57:{150 * look / 1000:00}.{150 * look % 1000:000} -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try {look}, 22 characters, All, hr=0x00000000 (OOHO); said again.")),
+            "2026-11-30 21:57:03.000 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on.",
+            "2026-11-30 21:57:03.000 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 20, 2850 ms after the wait began.",
+            "2026-11-30 21:57:03.001 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHO) at try 1, 3001 ms after the wait began.",
+        ];
+        Assert.Equal("2026-11-30 21:57:02.850 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 19, 22 characters, All, hr=0x00000000 (OOHO); said again.", bounded[18]);
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 20, 2850, "OOHO", false) { EndedAt = Stamp(57, 3, 0) },
+                new ColdStartText(145, "consulted", 1, 3001, "OOHO", false) { EndedAt = Stamp(57, 3, 1) },
+            ],
+            ColdHearing.StartTexts(bounded, GitSetup));
+        Assert.Equal(
+            "the bound's Warning: the speech window was not contacted after 20 consulted raises, and a start text ends at its consulted raise from then on, heard or not (design 15.10.2).",
+            Assert.Single(ColdHearing.StartTextProblems(bounded, GitSetup, 2)));
+        Assert.Equal(new ColdFirstLine(ColdSpeechLineKind.NotDelivered, "OOHO", Stamp(57, 0, 150), 19, Stamp(57, 0, 150), Stamp(57, 2, 850)), ColdHearing.FirstLines(bounded, GitSetup)[0]);
+    }
+
+    /// <summary>
+    /// With no client nothing consults a raise (design 15.10.6, <c>Cold_first_run_unconsulted</c>): a "not delivered" line is
+    /// a problem beside a start that is otherwise as the fact requires; and a start that met the bound, in the product's
+    /// order (a failure of the speech front at the raiser's making, nineteen "not delivered" lines a period apart, the bound's
+    /// Warning, the title's consulted line at try 20 and the body's at try 1), names what it breaks: no "not consulted at try
+    /// 1" line of the title and no drop, then in the lines' order the front's failure, each "not delivered" line, the bound's
+    /// Warning and each consulted raise. The product writes a "not delivered" line for start texts alone (requests marked
+    /// SaidUntilConsulted: GitSetup's title and body, processing All), so no such line of another activity is sampled.
+    /// </summary>
+    [Fact]
+    public void UnconsultedStartProblems_names_a_not_delivered_line()
+    {
+        var closeBegan = new DateTimeOffset(2026, 11, 30, 22, 10, 12, 600, TimeSpan.FromHours(-7));
+        string[] partial =
+        [
+            "2026-11-30 22:10:00.500 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
+            "2026-11-30 22:10:01.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 22:10:01.750 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 3, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 22:10:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10011 ms in front, 68 tries.",
+            "2026-11-30 22:10:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries.",
+            "2026-11-30 22:10:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        static string NotDeliveredProblem(int tries) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"VisualCommit.GitSetup: a \"not delivered at try {tries}\" line of 22 characters (OOHO) with no listener of the fact's own: a raise of it was consulted in part, so a client was registering for the app's events or had reached its speech window (design 15.10.2, 15.8.6).");
+        Assert.Equal([NotDeliveredProblem(3)], ColdHearing.UnconsultedStartProblems(partial, GitSetup, 22, 145, closeBegan));
+
+        // The bound met with no listener of the fact's own, in the product's order (design 15.10.2's 2.5): the raiser's making
+        // writes its speech window's "is made" line and, its hook not added, the front's Warning; the title's first raise, a
+        // partial consult at 22:10:01.300, writes no line; nineteen looks a period (150 ms) apart find no delivery, each
+        // writing "not delivered at try {n}" and raising the title again, again in part; the twentieth writes the bound's
+        // Warning and ends the title with its stored raise's consulted line, "at try 20, 2850 ms after the wait began" (the
+        // wait dated at the end of the first raise); the body behind it, consulted in part in the bound's mode, ends at its
+        // raise in the same walk, 3001 ms after the wait began.
+        static string Look(int look) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-11-30 22:10:{(1300 + 150 * look) / 1000:00}.{(1300 + 150 * look) % 1000:000} -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try {look}, 22 characters, All, hr=0x00000000 (OOHO); said again.");
+        string[] warned =
+        [
+            partial[0],
+            "2026-11-30 22:10:00.510 -07:00 [DBG] speech: the speech window 0x2A0C14 under 0x1C0B9E is made; host provider hr=0x00000000.",
+            "2026-11-30 22:10:00.510 -07:00 [WRN] speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.",
+            "System.ComponentModel.Win32Exception (5): Access is denied.",
+            .. Enumerable.Range(1, 19).Select(Look),
+            "2026-11-30 22:10:04.300 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on.",
+            "2026-11-30 22:10:04.300 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 20, 2850 ms after the wait began.",
+            "2026-11-30 22:10:04.301 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHO) at try 1, 3001 ms after the wait began.",
+            partial[^1],
+        ];
+        Assert.Equal("2026-11-30 22:10:01.450 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.", warned[4]);
+        Assert.Equal("2026-11-30 22:10:04.150 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 19, 22 characters, All, hr=0x00000000 (OOHO); said again.", warned[22]);
+
+        static string ConsultedProblem(int length) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"VisualCommit.GitSetup: a raise of {length} characters was consulted (OOHO) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8).");
+        string[] boundProblems =
+        [
+            "VisualCommit.GitSetup: no \"not consulted at try 1\" line of the title (22 characters): with no client its first raise in front is not consulted (design 15.8.6).",
+            "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters): with no client the wait's limit drops it (design 15.8.2's cap).",
+            "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2), and the title has no \"dropped\" line either (above).",
+            "a failure of the speech front (D487, design 15.9), logged at 2026-11-30 22:10:00.510 -07:00: \"speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.\": what tells the app's speech that its window came to the front cannot be vouched for in this run.",
+            .. Enumerable.Range(1, 19).Select(NotDeliveredProblem),
+            "the bound's Warning with no client (20 consulted raises): raises of start texts were consulted with no listener of the fact's own, and none was seen delivered (design 15.10.2).",
+            ConsultedProblem(22),
+            ConsultedProblem(145),
+        ];
+        Assert.Equal(boundProblems, ColdHearing.UnconsultedStartProblems(warned, GitSetup, 22, 145, closeBegan));
+    }
+
+    /// <summary>
+    /// A release whose title is consulted in part (design 15.10.6, F9): the title raised at the click with <c>OOHO</c> awaits
+    /// its look and stops the walk, so the first "in front" line says 1; the try's look writes "not delivered at try 1" and
+    /// raises it again, now consulted at try 2, and the body behind it at try 1. No problem; a second "in front" line while
+    /// the title awaited (a second activation, its look finding no contact) is allowed as for a text kept at try 1. A first
+    /// "in front" line that says 2 before such a first line is named.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_allows_one_held_raised_before_a_not_delivered_first_line()
+    {
+        string[] partialAtTheRelease =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.641", "speech: the window is in front; 1 held raised."),
+            Behind("33.792", "speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again."),
+            Behind("33.793", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 152 ms after the wait began."),
+            Behind("33.794", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 153 ms after the wait began."),
+        ];
+        Assert.Empty(ColdHearing.BehindStartProblems(partialAtTheRelease, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 2, 152, "OOHOOO", false) { EndedAt = BehindStamp(33, 793) },
+                new ColdStartText(145, "consulted", 1, 153, "OOHOOO", false) { EndedAt = BehindStamp(33, 794) },
+            ],
+            ColdHearing.StartTexts(partialAtTheRelease, GitSetup));
+
+        string[] secondActivation = [.. partialAtTheRelease[..4], Behind("33.700", "speech: the window is in front; 0 held raised."), .. partialAtTheRelease[4..]];
+        Assert.Empty(ColdHearing.BehindStartProblems(secondActivation, GitSetup, ClickBegan));
+
+        string[] two = [.. partialAtTheRelease[..3], Behind("33.641", "speech: the window is in front; 2 held raised."), .. partialAtTheRelease[4..]];
+        Assert.Equal(
+            "D475's release at the front: the first \"the window is in front\" line after the click, logged at 2026-12-01 03:19:33.641 -07:00, says 2 held raised, not 1 (the title's raise at the release a partial consult, which awaits its look and stops the walk, the body waiting behind it; its \"not delivered at try 1\" line follows, design 15.10.2).",
+            Assert.Single(ColdHearing.BehindStartProblems(two, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// Each start text's first line and its partial phase, in the texts' order (design 15.10.6; <see cref="ColdHearing.FirstLines"/>):
+    /// a "not delivered at try 1" first line with two "not delivered" lines 150 ms apart; a body ended at its first raise; a
+    /// "not consulted at try 1" first line with one "not delivered" line at try 2, its phase 0 ms; texts consulted at their
+    /// first raise with no "not delivered" line; a body never raised, with no first line. And each in run.txt's words.
+    /// </summary>
+    [Fact]
+    public void FirstLines_reads_each_texts_first_line_and_its_partial_phase()
+    {
+        var firsts = ColdHearing.FirstLines(PartialPhaseOfTwoLooks, GitSetup);
+        Assert.Equal(
+            [
+                new ColdFirstLine(ColdSpeechLineKind.NotDelivered, "OOHO", Stamp(58, 0, 100), 2, Stamp(58, 0, 100), Stamp(58, 0, 250)),
+                new ColdFirstLine(ColdSpeechLineKind.RaisedConsultedAfterWait, "OOHOOO", Stamp(58, 0, 252), 0, null, null),
+            ],
+            firsts);
+        Assert.Equal(TimeSpan.FromMilliseconds(150), firsts[0].PartialPhase);
+        Assert.Null(firsts[1].PartialPhase);
+        Assert.Equal(
+            "its first line \"not delivered at try 1\" (OOHO), logged at 2026-11-30 21:58:00.100 -07:00; 2 \"not delivered\" line(s), the first logged at 2026-11-30 21:58:00.100 -07:00, the last at 2026-11-30 21:58:00.250 -07:00, 150 ms from the first to the last (each stamped at its look, about one period after the partial consult it reports)",
+            ColdHearing.FirstLineInWords(firsts[0]));
+        Assert.Equal(
+            "its first line ended it at its first raise (OOHOOO), logged at 2026-11-30 21:58:00.252 -07:00; no \"not delivered\" line",
+            ColdHearing.FirstLineInWords(firsts[1]));
+
+        string[] keptThenPartial =
+        [
+            "2026-11-30 21:59:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:59:00.600 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 21:59:00.600 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 300 ms after the wait began.",
+            "2026-11-30 21:59:00.601 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 301 ms after the wait began.",
+        ];
+        var kept = ColdHearing.FirstLines(keptThenPartial, GitSetup);
+        Assert.Equal(
+            [
+                new ColdFirstLine(ColdSpeechLineKind.KeptAtTry1, "no call", Stamp(59, 0, 300), 1, Stamp(59, 0, 600), Stamp(59, 0, 600)),
+                new ColdFirstLine(ColdSpeechLineKind.RaisedConsultedAfterWait, "OOHOOO", Stamp(59, 0, 601), 0, null, null),
+            ],
+            kept);
+        Assert.Equal(TimeSpan.Zero, kept[0].PartialPhase);
+        Assert.Equal(
+            "its first line \"not consulted at try 1\" (no call), logged at 2026-11-30 21:59:00.300 -07:00; 1 \"not delivered\" line(s), the first logged at 2026-11-30 21:59:00.600 -07:00, the last at 2026-11-30 21:59:00.600 -07:00, 0 ms from the first to the last (each stamped at its look, about one period after the partial consult it reports)",
+            ColdHearing.FirstLineInWords(kept[0]));
+        Assert.Empty(ColdHearing.StartTextProblems(keptThenPartial, GitSetup, 2));
+
+        string[] beforeTheApp =
+        [
+            "2026-11-30 21:46:02.801 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO).",
+            "2026-11-30 21:46:02.809 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO).",
+        ];
+        Assert.Equal(
+            [
+                new ColdFirstLine(ColdSpeechLineKind.RaisedConsulted, "OOHOOO", Stamp(46, 2, 801), 0, null, null),
+                new ColdFirstLine(ColdSpeechLineKind.RaisedConsulted, "OOHOOO", Stamp(46, 2, 809), 0, null, null),
+            ],
+            ColdHearing.FirstLines(beforeTheApp, GitSetup));
+
+        string[] neverRaised = ["2026-11-30 21:50:10.260 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10032 ms in front, 0 tries."];
+        var none = Assert.Single(ColdHearing.FirstLines(neverRaised, GitSetup));
+        Assert.Equal(new ColdFirstLine(null, string.Empty, null, 0, null, null), none);
+        Assert.Equal("no first line in these lines (never raised, or its first raise's line not among them); no \"not delivered\" line", ColdHearing.FirstLineInWords(none));
+    }
+
+    /// <summary>
+    /// When the first start text was first raised, as its lines date it (the proof round's N4; <see cref="ColdHearing.FirstRaiseAt"/>,
+    /// for <c>Cold_first_run_registering</c>'s note of the race): try3's registering-01, whose title's first line is "not
+    /// delivered at try 1" at 48.678 (the look's stamp) and whose ending line, consulted at try 6 at 49.304, is 792 ms after
+    /// the wait began, dated at the end of the first raise: 48.512, that line written at its raise with a delivery's calls;
+    /// a title ended at a look, its ending line the stored partial raise's (OOHO, no delivery's calls) written a period after
+    /// that raise, dated a period late (the proof round's NF2); a "not consulted at try 1" first line and a text ended at its
+    /// first raise, each at its own line's stamp; a "not delivered" text that never ended in the lines, a text never raised
+    /// and no line at all: null.
+    /// </summary>
+    [Fact]
+    public void FirstRaiseAt_dates_a_partial_consults_first_raise_by_its_ending_line()
+    {
+        string[] registering01 =
+        [
+            "2026-12-01 07:38:48.522 -07:00 [DBG] speech: the window is in front; 0 held raised.",
+            "2026-12-01 07:38:48.678 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-12-01 07:38:48.831 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-12-01 07:38:48.986 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 3, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-12-01 07:38:49.144 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 4, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-12-01 07:38:49.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 5, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-12-01 07:38:49.304 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 6, 792 ms after the wait began.",
+            "2026-12-01 07:38:49.307 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 795 ms after the wait began.",
+        ];
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 7, 38, 48, 512, TimeSpan.FromHours(-7)), ColdHearing.FirstRaiseAt(registering01, GitSetup));
+        Assert.True(ColdHearing.HasDeliveryCalls(ColdHearing.StartTexts(registering01, GitSetup)[0].Calls));
+
+        // A title ended at a look (the proof round's NF2): its first raise, a partial consult at 21:56:00.000, writes no line;
+        // the look a period later writes "not delivered at try 1" and raises it again, again in part; the next look sees its
+        // delivery (a call of the provider's outside a raise, which writes no line) and writes the stored raise's consulted
+        // line, at the look's time with the raise's milliseconds, "at try 2, 150 ms after the wait began"; the body behind it
+        // is raised in that walk with a delivery's calls. The date is the ending line's stamp less 150 ms, 21:56:00.150, a
+        // period after the first raise; the ending line has no delivery's calls, so run.txt's note says it may be late.
+        string[] endedAtALook =
+        [
+            "2026-11-30 21:56:00.150 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 21:56:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 2, 150 ms after the wait began.",
+            "2026-11-30 21:56:00.301 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 301 ms after the wait began.",
+        ];
+        Assert.Equal(Stamp(56, 0, 150), ColdHearing.FirstRaiseAt(endedAtALook, GitSetup));
+        Assert.False(ColdHearing.HasDeliveryCalls(ColdHearing.StartTexts(endedAtALook, GitSetup)[0].Calls));
+
+        string[] keptThenPartial =
+        [
+            "2026-11-30 21:59:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:59:00.600 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 2, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 21:59:00.600 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 300 ms after the wait began.",
+        ];
+        Assert.Equal(Stamp(59, 0, 300), ColdHearing.FirstRaiseAt(keptThenPartial, GitSetup));
+        Assert.Equal(Stamp(46, 2, 801), ColdHearing.FirstRaiseAt(["2026-11-30 21:46:02.801 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."], GitSetup));
+
+        Assert.Null(ColdHearing.FirstRaiseAt(PartialPhaseOfTwoLooks[..2], GitSetup));
+        Assert.Null(ColdHearing.FirstRaiseAt(["2026-11-30 21:50:10.260 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10032 ms in front, 0 tries."], GitSetup));
+        Assert.Null(ColdHearing.FirstRaiseAt([], GitSetup));
+    }
+
+    /// <summary>
+    /// A raise's letters hold a delivery's calls with three calls or more after the first H, as the app counts them (design
+    /// 15.10.2; D488; <see cref="ColdHearing.HasDeliveryCalls"/>), the calls past the sixteenth letter, written "+{more}",
+    /// counted as that many: a full consult's OOHOOO, and HOOO, OOHOOOH, an H as the sixteenth letter with three more, and
+    /// thirteen letters before the H, two after it and one more, have them; a partial consult's OOHO and OOHOO, an H as the
+    /// sixteenth letter with two more, letters with no H, "no call", and a text never raised (no letters) have none.
+    /// </summary>
+    [Fact]
+    public void HasDeliveryCalls_counts_the_calls_after_the_first_H_as_the_app_does()
+    {
+        string[] full = ["OOHOOO", "HOOO", "OOHOOOH", "OOOOOOOOOOOOOOOH+3", "OOOOOOOOOOOOOHOO+1"];
+        Assert.All(full, calls => Assert.True(ColdHearing.HasDeliveryCalls(calls), calls));
+        string[] partialOrNone = ["OOHO", "OOHOO", "OOOOOOOOOOOOOOOH+2", "OOOO", "no call", ""];
+        Assert.All(partialOrNone, calls => Assert.False(ColdHearing.HasDeliveryCalls(calls), calls));
+    }
+
+    /// <summary>
+    /// The speech front's five failure Warnings (D487, design 15.9), "speech: " since D488, each read by its words with an
+    /// exception's type in its brackets and its exception's lines after it, and the first also in its form with no
+    /// exception, "(not a Win32 window)", as the raiser writes it for a top level that is not Avalonia's Win32 one (the
+    /// proof round's M1); each a problem wherever a fact reads its speech lines, named with its words and its time
+    /// (<see cref="ColdHearing.FrontFailureProblems"/>); the same words with the prefix before D488 are no speech line, and
+    /// another Warning of the speech is none of the five.
+    /// </summary>
+    [Fact]
+    public void The_fronts_five_failure_Warnings_are_read_by_their_words_and_each_is_a_problem()
+    {
+        string[] warnings =
+        [
+            Behind("40.001", "speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.", "WRN"),
+            "System.ComponentModel.Win32Exception (5): Access is denied.",
+            Behind("40.002", "speech: the speech front's window hook could not be removed (Win32Exception).", "WRN"),
+            Behind("40.003", "speech: the speech front's window hook failed (NullReferenceException); logged once.", "WRN"),
+            "System.NullReferenceException: Object reference not set to an instance of an object.",
+            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnTopLevelMessage(IntPtr hWnd, UInt32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)",
+            Behind("40.004", "speech: the speech front's handler failed (InvalidOperationException); it is not called again.", "WRN"),
+            Behind("40.005", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
+            Behind("40.006", "speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", "WRN"),
+        ];
+        var read = warnings.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
+        Assert.Equal(6, read.Count);
+        Assert.All(read, line => Assert.Equal(ColdSpeechLineKind.FrontFailure, line.Kind));
+        Assert.Equal("speech: the raiser's FrontGained could not be left (ObjectDisposedException).", read[^2].Detail);
+        Assert.Equal("speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", read[^1].Detail);
+
+        static string Failure(string millisecond, string words) =>
+            $"a failure of the speech front (D487, design 15.9), logged at 2026-12-01 03:19:40.{millisecond} -07:00: \"{words}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
+        Assert.Equal(
+            [
+                Failure("001", "speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front."),
+                Failure("002", "speech: the speech front's window hook could not be removed (Win32Exception)."),
+                Failure("003", "speech: the speech front's window hook failed (NullReferenceException); logged once."),
+                Failure("004", "speech: the speech front's handler failed (InvalidOperationException); it is not called again."),
+                Failure("005", "speech: the raiser's FrontGained could not be left (ObjectDisposedException)."),
+                Failure("006", "speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front."),
+            ],
+            ColdHearing.FrontFailureProblems(ColdHearing.SpeechLines(warnings)));
+
+        string[] notTheFront =
+        [
+            Behind("41.000", "automation: the speech front's window hook failed (COMException); logged once.", "WRN"),
+            Behind("41.001", "speech: the raiser's Dispose failed (COMException).", "WRN"),
+            Behind("41.002", "speech: the speech front's window hook failed (COMException); logged twice.", "WRN"),
+            Behind("41.003", "speech: the speech front's window hook could not be added (not a Win32 top level); the window's Activated alone tells the front.", "WRN"),
+        ];
+        Assert.Empty(ColdHearing.FrontFailureProblems(notTheFront));
+        Assert.Equal([notTheFront[1], notTheFront[2], notTheFront[3]], ColdHearing.SpeechLines(notTheFront));
+    }
+
+    /// <summary>
+    /// The log rule after the exit names the failures of the speech front logged after the verdict (the proof round's M2;
+    /// <see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>): the leave of the raiser's FrontGained and the hook's removal,
+    /// written in that order at the backend's Dispose, which the window's close makes (the backend leaves the raiser's
+    /// event, then disposes the raiser, whose Dispose removes the hook and then destroys the speech window), are named from
+    /// the whole copy; one named on the log before the verdict is not named again, each taken away once; a Warning with the
+    /// same words as one named before, logged after the verdict by another window's raiser, is named (a raiser logs its
+    /// hook's failure once, and each window has one raiser: two windows, one line each), also when it was logged in the
+    /// same millisecond, where the two lines are one text twice and one of them is left; a copy with no failure but those
+    /// named before names none, and with none named before every one in the copy is named, in its order.
+    /// </summary>
+    [Fact]
+    public void FrontFailuresAfterTheVerdict_names_the_failures_logged_since_the_verdict()
+    {
+        string[] beforeTheVerdict =
+        [
+            Behind("40.003", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.", "WRN"),
+            "System.NullReferenceException: Object reference not set to an instance of an object.",
+            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnTopLevelMessage(IntPtr hWnd, UInt32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)",
+        ];
+        string[] atTheClose =
+        [
+            Behind("45.100", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
+            Behind("45.101", "speech: the speech front's window hook could not be removed (InvalidOperationException).", "WRN"),
+            "System.InvalidOperationException: Operation is not valid due to the current state of the object.",
+            Behind("45.102", "speech: the speech window 0x2A0C14 is destroyed; 1 WM_GETOBJECT answered; disconnect hr=0x00000000."),
+        ];
+        string[] copy = [.. beforeTheVerdict, .. atTheClose];
+        var namedBefore = ColdHearing.FrontFailureProblems(ColdHearing.SpeechLines(beforeTheVerdict));
+
+        static string Failure(string secondAndMillisecond, string words) =>
+            $"a failure of the speech front (D487, design 15.9), logged at 2026-12-01 03:19:{secondAndMillisecond} -07:00: \"{words}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
+        var failed = Failure("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.");
+        var notLeft = Failure("45.100", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).");
+        var notRemoved = Failure("45.101", "speech: the speech front's window hook could not be removed (InvalidOperationException).");
+        Assert.Equal([failed], namedBefore);
+        Assert.Equal([notLeft, notRemoved], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), namedBefore));
+        Assert.Empty(ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(beforeTheVerdict), namedBefore));
+        Assert.Equal([failed, notLeft, notRemoved], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), []));
+
+        // Two windows, one line each: a raiser logs its hook's failure once, and each window has one raiser. The first
+        // window's line, named before the verdict, is not named again; another window's, with the same words a millisecond
+        // later, logged after the verdict, is named.
+        const string hookFailed = "speech: the speech front's window hook failed (NullReferenceException); logged once.";
+        string[] twoWindows = [.. beforeTheVerdict, Behind("40.011", hookFailed, "WRN")];
+        Assert.Equal([Failure("40.011", hookFailed)], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(twoWindows), namedBefore));
+
+        // Each one named before is taken away once: when two windows' hooks fail in the same millisecond, the copy holds the
+        // same line twice (one raiser each), one of them named before the verdict; the other is named, and only that one.
+        string[] sameMillisecond = [.. beforeTheVerdict, Behind("40.010", hookFailed, "WRN")];
+        Assert.Equal([failed], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(sameMillisecond), namedBefore));
     }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
@@ -1057,6 +2304,11 @@ public class ColdListenerRuleTests
         Assert.EndsWith("; ChildrenInvalidated; speaks nothing by the rules", structure, StringComparison.Ordinal);
 
         Assert.Equal("+40 ms Focus from another process (804), not the app's", ColdHearing.Describe(FocusOntoRow with { FromApp = false, ProcessId = 804 }, mark, counted: false));
+
+        // An event before the mark (the front's review, N4): its sign written once, never "+-147 ms".
+        Assert.Equal("-147 ms Focus from another process (804), not the app's", ColdHearing.Describe(FocusOntoRow with { FromApp = false, ProcessId = 804, At = mark - Ms(147) }, mark, counted: false));
+        Assert.StartsWith("-147 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"Working changes\", live setting Off, runtime id 3.1234, read at -137 ms", ColdHearing.Describe(FocusOntoRow with { At = mark - Ms(147), ReadAt = mark - Ms(137) }, mark, counted: false), StringComparison.Ordinal);
+        Assert.Equal(["+147 ms", "-147 ms", "+0 ms"], new[] { 147.0, -147.0, 0.0 }.Select(ColdHearing.SignedMilliseconds));
         Assert.Equal(
             "LiveRegion from GraphSelectedRow \"Working changes\" (live setting Polite); Structure ChildrenInvalidated from GraphRows; 1 from other processes",
             ColdHearing.Briefly([PoliteRow, PoliteRow with { Kind = ColdEventKind.Structure, AutomationId = U.GraphRowsId, Detail = "ChildrenInvalidated" }, FocusOntoRow with { FromApp = false }]));
@@ -1231,6 +2483,37 @@ public class ColdListenerRuleTests
             ColdHearing.Verdict("the polite live regions", ["F3: one channel: an event missing: …"], [], why, kind: ColdVerdictKind.WarmWithoutControl));
     }
 
+    /// <summary>
+    /// <c>Cold_first_run</c>'s verdict (design 15.8.6; D486): its steps are counted as cold steps, and a control that held,
+    /// beside a cold part that failed, adds that it ran after a client had reached the app, in place of the sentence that
+    /// makes the failure the app's; a cold part that held and a control that held give no verdict to write, and a control
+    /// that failed is worded as any one-channel control's.
+    /// </summary>
+    [Fact]
+    public void The_verdict_of_a_fact_whose_control_ran_after_the_start_does_not_say_whose_the_failure_is()
+    {
+        Assert.Equal("The control ran after a client had reached the app, so it does not say whose a failure at the start is.", ColdHearing.LateControlHeld);
+        const string held = "after GitSetupTitle and GitSetupError were read on purpose, … no live region.";
+        var failed = ColdHearing.Verdict("the first-run screen, steps 20 to 21a", ["at start, the body: one channel: an event missing: …"], [], held, kind: ColdVerdictKind.ColdWithLateControl);
+        Assert.Equal(
+            "COLD PART (the first-run screen, steps 20 to 21a): FAILED, 1 problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:\n"
+            + "  - at start, the body: one channel: an event missing: …\n"
+            + "CONTROL (one channel): held: after GitSetupTitle and GitSetupError were read on purpose, … no live region. The control ran after a client had reached the app, so it does not say whose a failure at the start is.",
+            failed);
+        Assert.DoesNotContain("the failure above is the app's", failed, StringComparison.Ordinal);
+        Assert.DoesNotContain("not cold by design", failed, StringComparison.Ordinal);
+
+        Assert.Equal(string.Empty, ColdHearing.Verdict("the first-run screen, steps 20 to 21a", [], [], held, kind: ColdVerdictKind.ColdWithLateControl));
+
+        var control = ColdHearing.Verdict("the first-run screen, steps 20 to 21a", [], ["control: one channel: an event missing: …"], string.Empty, kind: ColdVerdictKind.ColdWithLateControl);
+        Assert.Equal(
+            "COLD PART (the first-run screen, steps 20 to 21a): held, every step heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it.\n"
+            + "CONTROL (one channel): FAILED, 1 problem(s): a client that has read the element hears it twice, or not at all:\n"
+            + "  - control: one channel: an event missing: …",
+            control);
+        Assert.DoesNotContain(ColdHearing.LateControlHeld, control, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_fact_with_the_backend_finds_the_backends_line_among_the_speech_lines()
     {
@@ -1242,11 +2525,15 @@ public class ColdListenerRuleTests
     // ---- The facts' order (Phase8aColdOrder; design 15.4.3) ----
 
     [Fact]
-    public void The_order_names_the_nine_facts_of_the_designs_table_each_once()
+    public void The_order_names_the_nine_facts_of_the_designs_table_the_start_with_no_client_the_start_kept_behind_and_the_start_met_while_registering_each_once()
     {
+        // Design 15.4.4's table, and after its fact 7 design 15.8.6's start with no client (the lead's ruling 10.4), then the
+        // start kept behind (the lead's ruling R2 of D487), then the start met by a client still registering (the lead's
+        // ruling 10.9 of ruling 125, D488): twelve launches.
         Assert.Equal(
-            ["Cold_rows", "Cold_tab_switch", "Cold_row_elsewhere", "Cold_ref_click", "Cold_status_bar", "Cold_palette", "Cold_first_run", "Cold_notice_status", "Fallback_live_regions"],
+            ["Cold_rows", "Cold_tab_switch", "Cold_row_elsewhere", "Cold_ref_click", "Cold_status_bar", "Cold_palette", "Cold_first_run", "Cold_first_run_unconsulted", "Cold_first_run_behind", "Cold_first_run_registering", "Cold_notice_status", "Fallback_live_regions"],
             ColdHearing.FactOrder);
+        Assert.Equal(12, ColdHearing.FactOrder.Count);
         Assert.Equal(ColdHearing.FactOrder.Count, ColdHearing.FactOrder.Distinct(StringComparer.Ordinal).Count());
     }
 
@@ -1272,6 +2559,9 @@ public class ColdListenerRuleTests
     // ---- Made-up events ----
 
     private static TimeSpan Ms(double milliseconds) => TimeSpan.FromMilliseconds(milliseconds);
+
+    /// <summary>A made-up log line's time stamp: 2026-11-30 21:<paramref name="minute"/>:<paramref name="second"/>.<paramref name="millisecond"/> at the offset -07:00.</summary>
+    private static DateTimeOffset Stamp(int minute, int second, int millisecond) => new(2026, 11, 30, 21, minute, second, millisecond, TimeSpan.FromHours(-7));
 
     /// <summary>An (F) from the app onto the row with <paramref name="words"/>, at <paramref name="at"/> ms, from the cursor <paramref name="runtimeId"/>.</summary>
     private static ColdEvent Onto(string words, double at, string runtimeId = CursorA, bool selected = true, string live = "Off") =>
@@ -1321,7 +2611,7 @@ public class ColdListenerRuleTests
     private static string[] LogLines() =>
     [
         "2026-11-30 12:00:01.123 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
-        "2026-11-30 12:00:02.000 -07:00 [DBG] speech: VisualCommit.GraphRow: raised, 98 characters, MostRecent, hr=0x00000000.",
+        "2026-11-30 12:00:02.000 -07:00 [DBG] speech: VisualCommit.GraphRow: raised, 98 characters, MostRecent, hr=0x00000000, consulted (OOHOOO).",
         "2026-11-30 12:00:03.000 -07:00 [INF] ops: Fetch: Succeeded after 1007 ms: Fetched from all remotes",
         "2026-11-30 12:00:04.000 -07:00 [WRN] speech: VisualCommit.Palette: failed (COMException); the window's live regions speak from now on.",
         "System.Runtime.InteropServices.COMException (0x80040201): Pull, Ctrl+Shift+L",

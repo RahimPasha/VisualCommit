@@ -539,13 +539,8 @@ public sealed partial class RealApp
         return found;
     }
 
-    /// <summary>The screen point in the middle of the title bar: half the window's width across, half the title bar's height down.</summary>
-    private Point TitleBarMiddle()
-    {
-        NativeMethods.GetWindowRect(Handle, out var window);
-        var client = ClientOriginOnScreen();
-        return new Point(window.Left + (window.Width / 2), (window.Top + client.Y) / 2);
-    }
+    /// <summary>The screen point in the middle of the title bar: half the window's width across, half the title bar's height down (<see cref="TitleBarMiddleOf"/>, which the starts of RealApp.Front.cs click too).</summary>
+    private Point TitleBarMiddle() => TitleBarMiddleOf(Handle);
 
     /// <summary>
     /// The built app's product version as Windows reads it from <c>VisualCommit.dll</c>'s version

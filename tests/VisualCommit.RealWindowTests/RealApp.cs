@@ -183,9 +183,13 @@ public sealed partial class RealApp : IDisposable
     /// <c>LaunchHeard</c>): the built app started, then <paramref name="started"/>, when given, called with its process
     /// right after <c>Process.Start</c> returns and before its output is read (the cold listener is told the app's
     /// process there); a hook that throws stops and releases the process before the exception leaves. Then the output
-    /// read, the main window waited for, kept above every other window, the app idle.
+    /// read, the main window waited for, kept above every other window, the app idle. With <paramref name="front"/> (a start
+    /// of the lead's two kinds, D487; RealApp.Front.cs): its lock right before <c>Process.Start</c>, and its steps, Win32
+    /// alone, after the output's read and before anything here calls UI Automation (the UIA3Automation, FlaUI's attach and
+    /// its main window); steps that throw stop and release the process before the exception leaves; and the launch's own
+    /// topmost SetWindowPos then carries SWP_NOACTIVATE, so that nothing of the launch activates the window after them.
     /// </summary>
-    private static RealApp Start(string dataDirectory, IReadOnlyDictionary<string, string?>? environment, Action<Process>? started)
+    private static RealApp Start(string dataDirectory, IReadOnlyDictionary<string, string?>? environment, Action<Process>? started, FrontStart? front = null)
     {
         if (!File.Exists(Executable))
         {
@@ -195,7 +199,9 @@ public sealed partial class RealApp : IDisposable
         }
 
         var startInfo = StartInfoFor(dataDirectory, environment);
+        front?.BeforeTheStart();
         var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The app did not start.");
+        front?.Started(process.Id);
         if (started is not null)
         {
             try
@@ -215,6 +221,20 @@ public sealed partial class RealApp : IDisposable
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
+        if (front is not null)
+        {
+            try
+            {
+                front.Run(process, dataDirectory);
+            }
+            catch
+            {
+                Stop(process);
+                process.Dispose();
+                throw;
+            }
+        }
+
         var automation = new UIA3Automation();
         try
         {
@@ -227,10 +247,11 @@ public sealed partial class RealApp : IDisposable
             var app = new RealApp(process, automation, application, window, dataDirectory);
 
             // On top of everything else, so that the screen captures show the app and the mouse
-            // reaches it, whatever other windows are open.
+            // reaches it, whatever other windows are open. After a start of the two kinds the window
+            // is topmost already, and the call activates nothing (SWP_NOACTIVATE).
             NativeMethods.SetWindowPos(
                 app.Handle, NativeMethods.HwndTopMost, 0, 0, 0, 0,
-                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow);
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow | (front is null ? 0u : NativeMethods.SwpNoActivate));
             WaitUntilIdle();
             return app;
         }
