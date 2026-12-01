@@ -30,6 +30,12 @@ public partial class App : Application
         // before it binds the tooltip's popup to the control's value. A control that sets the
         // property itself keeps its own value. Once per process (a static constructor).
         ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>(UseOverlayLayerForToolTip, handledEventsToo: true);
+
+        // A control that takes the keyboard focus has its route up to the window mended in UI
+        // Automation before the window's peer tells a client of the focus, where Avalonia 12.1.3
+        // left a peer of a panel hidden and shown again without its parent (AutomationRoute). It
+        // acts only where a client has made peers. Once per process, as the handler above.
+        AutomationRoute.MendAtEveryFocus();
     }
 
     public App()
