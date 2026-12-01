@@ -2088,7 +2088,8 @@ public class ColdListenerRuleTests
             "System.ComponentModel.Win32Exception (5): Access is denied.",
             Behind("40.002", "speech: the speech front's window hook could not be removed (Win32Exception).", "WRN"),
             Behind("40.003", "speech: the speech front's window hook failed (NullReferenceException); logged once.", "WRN"),
-            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnWindowMessage()",
+            "System.NullReferenceException: Object reference not set to an instance of an object.",
+            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnTopLevelMessage(IntPtr hWnd, UInt32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)",
             Behind("40.004", "speech: the speech front's handler failed (InvalidOperationException); it is not called again.", "WRN"),
             Behind("40.005", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
             Behind("40.006", "speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", "WRN"),
@@ -2130,7 +2131,8 @@ public class ColdListenerRuleTests
     /// event, then disposes the raiser, whose Dispose removes the hook and then destroys the speech window), are named from
     /// the whole copy; one named on the log before the verdict is not named again, each taken away once; a Warning with the
     /// same words as one named before, logged after the verdict by another window's raiser, is named (a raiser logs its
-    /// hook's failure once, and each window has one raiser: two windows, one line each); a copy with no failure but those
+    /// hook's failure once, and each window has one raiser: two windows, one line each), also when it was logged in the
+    /// same millisecond, where the two lines are one text twice and one of them is left; a copy with no failure but those
     /// named before names none, and with none named before every one in the copy is named, in its order.
     /// </summary>
     [Fact]
@@ -2140,7 +2142,8 @@ public class ColdListenerRuleTests
         [
             Behind("40.003", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
             Behind("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.", "WRN"),
-            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnWindowMessage()",
+            "System.NullReferenceException: Object reference not set to an instance of an object.",
+            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnTopLevelMessage(IntPtr hWnd, UInt32 msg, IntPtr wParam, IntPtr lParam, Boolean& handled)",
         ];
         string[] atTheClose =
         [
@@ -2168,6 +2171,11 @@ public class ColdListenerRuleTests
         const string hookFailed = "speech: the speech front's window hook failed (NullReferenceException); logged once.";
         string[] twoWindows = [.. beforeTheVerdict, Behind("40.011", hookFailed, "WRN")];
         Assert.Equal([Failure("40.011", hookFailed)], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(twoWindows), namedBefore));
+
+        // Each one named before is taken away once: when two windows' hooks fail in the same millisecond, the copy holds the
+        // same line twice (one raiser each), one of them named before the verdict; the other is named, and only that one.
+        string[] sameMillisecond = [.. beforeTheVerdict, Behind("40.010", hookFailed, "WRN")];
+        Assert.Equal([failed], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(sameMillisecond), namedBefore));
     }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
