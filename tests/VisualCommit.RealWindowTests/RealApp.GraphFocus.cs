@@ -99,7 +99,7 @@ public sealed partial class RealApp
     /// The shape of one look (<see cref="GraphFocusNow"/>'s rules), from what it read alone: pure, no UI Automation call.
     /// <paramref name="appProcess"/> is the app's process id.
     /// </summary>
-    private static GraphFocus ShapeOf(GraphFocusLook look, int appProcess)
+    internal static GraphFocus ShapeOf(GraphFocusLook look, int appProcess)
     {
         if (!look.HasFocused || look.FocusedProcess != appProcess || look.FocusedId is not (U.GraphRowsId or U.SelectedRowId))
         {
@@ -201,7 +201,7 @@ public sealed partial class RealApp
     /// <see cref="GraphFocusNow"/> did not search, the focused element being none of the graph's); the graph's runtime id
     /// and its children, null where not read.
     /// </summary>
-    private sealed record GraphFocusLook
+    internal sealed record GraphFocusLook
     {
         public bool HasFocused { get; init; }
 
@@ -227,5 +227,5 @@ public sealed partial class RealApp
     }
 
     /// <summary>One child of <c>GraphRows</c> as a look read it.</summary>
-    private sealed record GraphFocusChild(string? Id, string? Type, string? Class, string? Name, string? RuntimeId);
+    internal sealed record GraphFocusChild(string? Id, string? Type, string? Class, string? Name, string? RuntimeId);
 }

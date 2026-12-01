@@ -319,7 +319,9 @@ public sealed partial class RealApp
         /// before the mark is in neither those events nor the count: when it returns 0 every such event is kept before they
         /// are taken; when it gave up, a caller keeps the larger of what it returned and <see cref="UnreadBefore"/> after the
         /// events were taken, since an event kept between the taking and that later count was not kept when this one was
-        /// taken. That larger count may then hold an event the taking caught; it is not 0 only when the reader was held up for
+        /// taken. That larger count may then hold an event the taking caught, and so overstate what is missing: when the reader
+        /// catches up during the taking's own second (<see cref="Drain"/>'s catch-up), the taking holds every event that came
+        /// before the mark while the count keeps what this wait last saw; it is not 0 only when the reader was held up for
         /// the whole of the limit. Left aside: an event whose handler had read the clock before the mark and had not queued it
         /// yet when the count was taken (<see cref="Arrive"/>'s two statements; inferred negligible).
         /// </summary>

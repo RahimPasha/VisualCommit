@@ -1918,7 +1918,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             Thread.Sleep(DrainInterval);
         }
 
-        // What came before the step's end and is not read yet is missing from the step; what came after is the next step's.
+        // What came before the step's end and is not read yet is missing from the step; what was read after the step was
+        // taken is the next step's.
         // The reader caught up to the end first, and the count after the taking kept only when larger, so that an event read
         // between the taking and the count is in one of the two (RealApp.ColdListener.CatchUpBefore).
         var end = ears.Now;

@@ -439,7 +439,7 @@ public partial class Phase8aRealWindowPass
         var ontoRow = fromApp.Where(item => item.AutomationId == U.SelectedRowId).ToList();
         var ontoList = fromApp.Where(item => item.AutomationId == U.GraphRowsId).ToList();
 
-        // A missing or a second focus event onto the row is the one-channel rule's (its rules 1 and 3), called after this.
+        // A missing or a second focus event onto the row is the one-channel rule's (its rules 1 to 3), called after this.
         if (ontoRow is [var row] && ColdHearing.WordsEqual(row.Name, words) && row.At - closed > U.EventWait)
         {
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the focus event onto {U.SelectedRowId} \"{row.Name}\" came {(row.At - closed).TotalMilliseconds:0} ms after the resolver was seen closed, later than {U.EventWait.TotalSeconds:0} s."));
