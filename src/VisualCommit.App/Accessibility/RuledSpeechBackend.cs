@@ -87,6 +87,19 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>The longest time in front a wait for a client's consultation lasts before its last try (docs/phase-8a-design.md 15.8.4).</summary>
     public static readonly TimeSpan ClientWaitLimit = TimeSpan.FromSeconds(10);
 
+    /// <summary>The least time after a partial consult of a start text before a try may take no contact as no delivery (docs/phase-8a-design.md 15.10.2; D488).</summary>
+    public static readonly TimeSpan DeliveryWait = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Looks that found no delivery after a partial consult, in the backend's life, at which partial
+    /// consults end a start text at their raise from then on (docs/phase-8a-design.md 15.10.2; D488,
+    /// ruling 125: six, the smallest count above twice the longest partial phase measured, in periods).
+    /// </summary>
+    public const int UndeliveredConsultLimit = 6;
+
+    /// <summary>Calls after the first <c>GetHostRawElementProvider</c> from which a consulted raise has a delivery's calls (docs/phase-8a-design.md 15.10.2; D488).</summary>
+    public const int DeliveryCalls = 3;
+
     /// <summary>The end of each Warning of a latch (15.1.8).</summary>
     private const string LiveRegionsSpeak = "; the window's live regions speak from now on.";
 
