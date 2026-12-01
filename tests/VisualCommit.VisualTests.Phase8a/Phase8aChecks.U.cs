@@ -384,12 +384,14 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
     /// <summary>
     /// Method 4, U4 on a fresh "ops" with README.md changed, a <see cref="RecordingSpeech"/> the
-    /// window's backend from its start, as Windows' backend stands for it (D474 (2); design 15.4.8):
+    /// window's backend from its start (behind <see cref="SpeechStamps"/>, which times each request),
+    /// as Windows' backend stands for it (D474 (2); design 15.4.8):
     /// the palette's opening, Down, Down, Up, "fet" and "zz" typed, and Esc; the search's Enter, F3,
     /// Shift+F3 and Esc; main, the folder feature and alpha clicked in the left panel; a fetch by its
     /// key. After each input the requests since it are exactly the report's, their words, activity
     /// and processing, none held for the front, or none where the report says none (a palette move's
-    /// at once, a typed word's no sooner than the report's 300 ms after its last letter); the focus
+    /// at once, a typed word's no sooner than the report's 300 ms after the letter whose text the box
+    /// held at it, in the ordinary case its last letter: <see cref="TypeLetterByLetter"/>); the focus
     /// where the report has it; no focus event onto the row but at the search's Esc, and no name
     /// change of either row cursor (one channel). At the end, after the typing pause and a second
     /// more, the method's thirteen requests exactly, in order. One start, no picture.
@@ -401,10 +403,12 @@ public sealed class Phase8aChecksU : Phase8aChecks
         repo.WriteFile(U.Readme, U.ReadmeChanged);
         using var data = new TempDirectory("data");
         var speech = new RecordingSpeech();
+        var stamps = new SpeechStamps(speech);
 
-        // Step 1: the recorder from the start; the focus events and both cursors' name changes
-        // recorded. Nothing is asked at a start with git, no row selected and no operation run.
-        using var app = await OpenAsync(data, repo.Path, speech: speech);
+        // Step 1: the recorder from the start, behind the stamps; the focus events and both cursors'
+        // name changes recorded. Nothing is asked at a start with git, no row selected and no operation run.
+        using var app = await OpenAsync(data, repo.Path, speech: stamps);
+        stamps.App = app;
         var repository = Repository(app);
         using var ears = new Ears(app, speech);
         await app.WaitForAsync(() => repository.Graph.IsComplete && app.GraphControl().ShowsWorkingRow, "the graph with the working-changes row");
@@ -451,24 +455,25 @@ public sealed class Phase8aChecksU : Phase8aChecks
         }
 
         // Step 2: "fet" typed, nothing between the letters; one request once the typing has paused,
-        // not before the report's 300 ms after the last letter.
+        // not before the report's 300 ms after the last letter. A letter whose handling took the pause
+        // lets it run out by the app's own clock: "Fetch all remotes" then, which the later letters keep.
         mark = ears.Mark();
-        var paused = TypeLetterByLetter(app, ears, mark, U.PaletteQuery);
+        var letters = TypeLetterByLetter(app, ears, stamps, mark, U.PaletteQuery);
         await app.WaitForAsync(
             () => app.Palette.Shown.Select(entry => entry.Label).SequenceEqual(U.PaletteQueryLabels) && app.Palette.HighlightedIndex == 0,
             $"the palette listing {string.Join(" and ", U.PaletteQueryLabels)}, the first highlighted");
-        await AssertAfterTheTypingPauseAsync(app, speech, mark, paused, $"\"{U.PaletteQuery}\" typed");
+        await AssertAfterTheTypingPauseAsync(app, ears, stamps, mark, letters, U.PaletteQuery, $"\"{U.PaletteQuery}\" typed");
         focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteQuery}\" typed", all, Said(SpokenHere(U.PaletteOpening), U.Activities.Palette, U.Processings.MostRecent));
         AssertPaletteHighlight(app, U.PaletteOpening, 0, $"\"{U.PaletteQuery}\" typed");
         AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteQuery}\" typed");
 
         // Step 2: "zz" typed, the box holding "fetzz", which lists nothing: "No matches" once the
-        // typing has paused.
+        // typing has paused. A pause run out after the first "z" says it then, and the second's nothing more.
         mark = ears.Mark();
-        paused = TypeLetterByLetter(app, ears, mark, U.PaletteNoMatchLetters);
+        letters = TypeLetterByLetter(app, ears, stamps, mark, U.PaletteNoMatchLetters);
         Assert.Equal((U.PaletteQuery + U.PaletteNoMatchLetters, true), (app.PaletteBox.Text, app.Palette.ShowsNothing));
         await app.WaitForAsync(() => TextOf(app, "CommandPaletteEmpty") == U.PaletteNoMatches, $"the palette showing \"{U.PaletteNoMatches}\"");
-        await AssertAfterTheTypingPauseAsync(app, speech, mark, paused, $"\"{U.PaletteNoMatchLetters}\" typed");
+        await AssertAfterTheTypingPauseAsync(app, ears, stamps, mark, letters, U.PaletteNoMatchLetters, $"\"{U.PaletteNoMatchLetters}\" typed");
         focus = await AssertHeardAsync(app, ears, mark, $"\"{U.PaletteNoMatchLetters}\" typed", all, Said(U.PaletteNoMatches, U.Activities.Palette, U.Processings.MostRecent));
         Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
         AssertFocusOnlyOntoPaletteBox(focus, $"\"{U.PaletteNoMatchLetters}\" typed");
@@ -928,74 +933,104 @@ public sealed class Phase8aChecksU : Phase8aChecks
     private static readonly TimeSpan ClockLeeway = TimeSpan.FromMilliseconds(20);
 
     /// <summary>
-    /// Types <paramref name="letters"/> into the open palette's box one letter at a time, the dispatcher
-    /// settled after each (<see cref="ShellDriver.Type"/>), and asserts that no request came between
-    /// them. The settling runs the dispatcher's jobs, and a typing pause that has run out is promoted to
-    /// a job among them (Avalonia's <c>Dispatcher.ExecuteJob</c> promotes due timers after every job), so
-    /// a letter whose handling, from the previous letter's send, took the pause less the dispatcher's
-    /// clock leeway (<see cref="ClockLeeway"/>, as <see cref="AssertAfterTheTypingPauseAsync"/> allows
-    /// a correct tick) or longer may let it tick, the last letter's own among them: that fails with
-    /// words that name the load, not the app, since this run cannot tell a request between the letters
-    /// from the awaited one; a request after a shorter letter is the app's. Returns a clock
-    /// started just before the last letter was sent, for the pause (<see cref="AssertAfterTheTypingPauseAsync"/>).
+    /// Types <paramref name="letters"/> into the open palette's box one letter at a time, a turn apart, as a user types
+    /// (<see cref="ShellDriver.Type"/>, the dispatcher settled after each), notes each letter's send (the time on
+    /// <paramref name="stamps"/>' clock just before it and the text it left in the box), and judges each request that comes
+    /// meanwhile by stamp and bound (<see cref="LetterBefore"/>). The settling runs the dispatcher's jobs, the input's own
+    /// before its change among them, and a typing pause that has run out is promoted to a job among them (Avalonia's
+    /// <c>Dispatcher.ExecuteJob</c> promotes due timers after every job). So a request that comes sooner than the pause less
+    /// the dispatcher's clock leeway (<see cref="ClockLeeway"/>, as PaletteSpeechTests' fact 10 allows a correct tick) after
+    /// the start of the letter that left the text the box held at it is the app's, which did not wait for the typing to
+    /// pause, and fails; one that comes no sooner ran out by the app's own clock, after a letter whose handling took that
+    /// long or longer, and is the step's one request, come early and rightly (its words, activity and processing are
+    /// <see cref="AssertHeardAsync"/>'s, the method's thirteen the end's). A letter that took that long, from the start of
+    /// the letter before it to the end of its own, is noted in the test's output with the requests that came at it. Returns
+    /// the letters' sends, for the pause after the last (<see cref="AssertAfterTheTypingPauseAsync"/>).
     /// </summary>
-    private static Stopwatch TypeLetterByLetter(ShellDriver app, Ears ears, Mark mark, string letters)
+    private static List<TypedLetter> TypeLetterByLetter(ShellDriver app, Ears ears, SpeechStamps stamps, Mark mark, string letters)
     {
         Assert.Equal(U.PaletteBoxId, app.FocusedAutomationId());
-        Stopwatch? previous = null;
-        Stopwatch? last = null;
+        var bound = CommandPaletteView.TypingPause - ClockLeeway;
+        List<TypedLetter> sent = [];
+        var judged = mark.Requests;
         for (var index = 0; index < letters.Length; index++)
         {
-            var sent = Stopwatch.StartNew();
-            last = sent;
+            var start = stamps.Clock.Elapsed;
             app.Type(letters[index].ToString());
+            var end = stamps.Clock.Elapsed;
+            sent.Add(new TypedLetter(start, app.Palette.Query));
 
-            // From the previous letter's send (this one's, for the first) to this one's settling: no pause longer than
-            // this span can have run out between two changes of the box's text.
-            var span = (previous ?? sent).Elapsed;
-            previous = sent;
-            if (ears.Speech.Count == mark.Requests)
+            // A request judged here came after the letter before this one had ended, so the box then held that letter's
+            // text or this one's: no request is accepted at a letter shorter than this span.
+            var span = end - sent[Math.Max(0, index - 1)].Start;
+            List<string> came = [];
+            for (; judged < ears.Speech.Count; judged++)
             {
-                continue;
+                var (request, letter, after) = LetterBefore(ears, stamps, judged, sent, letters);
+                var heard = string.Create(CultureInfo.InvariantCulture, $"{DescribeRequests([request])}, {after.TotalMilliseconds:0} ms after the start of letter {letter + 1}'s send (\"{sent[letter].Typed}\" in the box)");
+                if (after < bound)
+                {
+                    Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"A request came while the letters of \"{letters}\" were typed, the typing not paused: after letter {index + 1}, {heard}, sooner than the typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms). Letters: {DescribeLetters(sent)}."));
+                }
+
+                came.Add(heard);
             }
 
-            // A correct tick may come as early as the pause less the dispatcher's clock leeway (AssertAfterTheTypingPauseAsync's).
-            Assert.True(
-                span < CommandPaletteView.TypingPause - ClockLeeway,
-                string.Create(CultureInfo.InvariantCulture, $"The UI thread took {span.TotalMilliseconds:0} ms over letter {index + 1} of \"{letters}\" from the letter before it, as long as the palette's typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms) or longer, so the pause may have run out between the letters: this run cannot hold \"none between the letters\" (a load of the machine, not the app's). Asked: {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
-            Assert.Fail(string.Create(CultureInfo.InvariantCulture, $"A request came between the letters of \"{letters}\", the typing not paused: after letter {index + 1}, {span.TotalMilliseconds:0} ms from the letter before it, sooner than the typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms): {DescribeRequests(ears.Speech.Since(mark.Requests))}."));
+            if (span >= bound)
+            {
+                TestContext.Current.TestOutputHelper?.WriteLine(string.Create(CultureInfo.InvariantCulture, $"U4, \"{letters}\" typed: letter {index + 1} took {span.TotalMilliseconds:0} ms from the start of letter {Math.Max(1, index)}'s send to the end of its own, the palette's typing pause ({CommandPaletteView.TypingPause.TotalMilliseconds:0} ms) less the dispatcher's clock leeway ({ClockLeeway.TotalMilliseconds:0} ms) or longer, so the pause could run out by the app's own clock there. {(came.Count == 0 ? "No request came at it." : "Came at it, early and rightly, the step's one request: " + string.Join("; ", came) + ".")} Letters: {DescribeLetters(sent)}."));
+            }
         }
 
-        return last!;
+        return sent;
     }
 
     /// <summary>
-    /// After letters typed into the palette (<see cref="TypeLetterByLetter"/>, whose clock
-    /// <paramref name="paused"/> started just before the last letter was sent): waits for the request,
-    /// and asserts that it came no sooner than the report's typing pause after the last letter
-    /// (<c>U.TypingPause</c>, 300 ms, less the dispatcher's clock leeway). The clock is read at the first
-    /// look that sees the request, which is no sooner than the request, and it started before the last
-    /// letter's change of the box's text, so a palette that waits its pause always meets it.
+    /// After letters typed into the palette (<see cref="TypeLetterByLetter"/>, whose sends are <paramref name="sent"/>):
+    /// waits for the request, and asserts that every request since <paramref name="mark"/> came no sooner than the report's
+    /// typing pause (<c>U.TypingPause</c>, 300 ms, less the dispatcher's clock leeway) after the start of the letter that left
+    /// the text the box held at it (<see cref="LetterBefore"/>): in the ordinary case the last letter, whose send started
+    /// before its change of the box's text, so a palette that waits its pause always meets it; a request that came early,
+    /// at a letter that took the pause or longer, was judged by <see cref="TypeLetterByLetter"/> and is held to its letter
+    /// here too.
     /// </summary>
-    private static async Task AssertAfterTheTypingPauseAsync(ShellDriver app, RecordingSpeech speech, Mark mark, Stopwatch paused, string what)
+    private static async Task AssertAfterTheTypingPauseAsync(ShellDriver app, Ears ears, SpeechStamps stamps, Mark mark, List<TypedLetter> sent, string letters, string what)
     {
-        TimeSpan? seen = null;
-        await app.WaitForAsync(
-            () =>
-            {
-                if (speech.Count > mark.Requests)
-                {
-                    seen ??= paused.Elapsed;
-                    return true;
-                }
-
-                return false;
-            },
-            $"the palette's request after {what}, once the typing has paused");
-        Assert.True(
-            seen >= U.TypingPause - ClockLeeway,
-            string.Create(CultureInfo.InvariantCulture, $"After {what} the palette asked {seen?.TotalMilliseconds:0} ms after the last letter was sent, before the report's typing pause of {U.TypingPause.TotalMilliseconds:0} ms had passed: {DescribeRequests(speech.Since(mark.Requests))}."));
+        await app.WaitForAsync(() => ears.Speech.Count > mark.Requests, $"the palette's request after {what}, once the typing has paused");
+        for (var index = mark.Requests; index < ears.Speech.Count; index++)
+        {
+            var (request, letter, after) = LetterBefore(ears, stamps, index, sent, letters);
+            Assert.True(
+                after >= U.TypingPause - ClockLeeway,
+                string.Create(CultureInfo.InvariantCulture, $"After {what} the palette asked {DescribeRequests([request])} {after.TotalMilliseconds:0} ms after letter {letter + 1} was sent (\"{sent[letter].Typed}\" in the box), before the report's typing pause of {U.TypingPause.TotalMilliseconds:0} ms had passed: {DescribeRequests(ears.Speech.Since(mark.Requests))}. Letters: {DescribeLetters(sent)}."));
+        }
     }
+
+    /// <summary>
+    /// Request <paramref name="index"/> of the recorder, with the letter of <paramref name="sent"/> whose change of the box's
+    /// text came last before it, and the time from that letter's send to the request. That letter is the last one begun no
+    /// later than the request that left the text the box held at it (<see cref="SpeechStamps"/>): a pause that ran out may be
+    /// said inside the next letter's send before that letter's own change (its input runs the jobs already queued first), and
+    /// the letter begun last is then not the one the pause ran from. Fails when the box held a text that no letter of the step
+    /// had left: no typing pause of the step can have run out for it, and the request is the app's.
+    /// </summary>
+    private static (SpeechRequest Request, int Letter, TimeSpan After) LetterBefore(Ears ears, SpeechStamps stamps, int index, List<TypedLetter> sent, string letters)
+    {
+        var request = ears.Speech.Requests[index];
+        var (at, typed) = stamps.Of(index);
+        var letter = sent.FindLastIndex(each => each.Start <= at && string.Equals(each.Typed, typed, StringComparison.Ordinal));
+        Assert.True(
+            letter >= 0,
+            string.Create(CultureInfo.InvariantCulture, $"While \"{letters}\" was typed the palette asked {DescribeRequests([request])} with the box holding \"{typed}\", a text no letter of the step had left before it, so no typing pause of the step can have run out for it. Letters: {DescribeLetters(sent)}."));
+        return (request, letter, at - sent[letter].Start);
+    }
+
+    /// <summary>The letters' sends in words, for a failure's message and the test's output: each text left and its send's start on the stamps' clock.</summary>
+    private static string DescribeLetters(List<TypedLetter> sent) =>
+        string.Join(", ", sent.Select(each => string.Create(CultureInfo.InvariantCulture, $"\"{each.Typed}\" from {each.Start.TotalMilliseconds:0} ms")));
+
+    /// <summary>One letter typed by <see cref="TypeLetterByLetter"/>: its send's start on the stamps' clock, and the text it left in the box.</summary>
+    private readonly record struct TypedLetter(TimeSpan Start, string Typed);
 
     /// <summary>
     /// After an input made at <paramref name="mark"/>: waits until as many requests as
@@ -1085,6 +1120,41 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
     /// <summary>The counts of what <see cref="Ears"/> holds at a moment: a mark before an input.</summary>
     private readonly record struct Mark(int Requests, int Focus, int Names);
+
+    /// <summary>
+    /// Method 4's window backend: passes each request on to the recorder that <see cref="Ears"/> reads, and keeps with the
+    /// n-th the time it came, on <see cref="Clock"/>, and the open palette's typed text at that moment (null with no palette
+    /// open, or before <see cref="App"/> is set), so that the typing's checks can tell which letter's change of the box's
+    /// text came last before a request (<see cref="LetterBefore"/>). A request is passed on in its turn's job, after the tick
+    /// that asked it and before the next input, so the text is the one the pause ran from.
+    /// </summary>
+    private sealed class SpeechStamps(RecordingSpeech recorder) : ISpeechBackend
+    {
+        private readonly List<(TimeSpan At, string? Typed)> _stamps = [];
+
+        public Stopwatch Clock { get; } = Stopwatch.StartNew();
+
+        public ShellDriver? App { get; set; }
+
+        public bool ClientsAreListening => recorder.ClientsAreListening;
+
+        public bool IsBroken => recorder.IsBroken;
+
+        /// <summary>The time and the typed text of the recorder's request at <paramref name="index"/>.</summary>
+        public (TimeSpan At, string? Typed) Of(int index) => _stamps[index];
+
+        public SpeechOutcome Announce(SpeechRequest request)
+        {
+            var stamp = (Clock.Elapsed, App?.Session.Shell.OpenPalette?.Query);
+            var outcome = recorder.Announce(request);
+            _stamps.Add(stamp);
+            return outcome;
+        }
+
+        public void CameToFront() => recorder.CameToFront();
+
+        public void Dispose() => recorder.Dispose();
+    }
 
     /// <summary>
     /// What a client of method 4's window is told (design 15.4.8): the window's announcements (the
