@@ -356,7 +356,8 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     /// <summary>
     /// Fact 26 (15.8.5; 15.8.2, "Withdrawn"; 15.8.3's 3.8): the screen withdraws its texts, the
     /// showing's and the error line's, when it hides, once git is found by Check again; a switch of tabs
-    /// while it shows withdraws nothing.
+    /// while it shows withdraws nothing, between two empty tabs and to a repository tab, where the view
+    /// is hidden while the screen still shows (the tests' reader's F6).
     /// </summary>
     [AvaloniaFact]
     public async Task Hiding_the_screen_withdraws_its_texts_and_a_switch_of_tabs_does_not()
@@ -391,6 +392,32 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Same(shell.Tabs[0], shell.ActiveTab);
         tabs.Settle();
         Assert.Empty(tabsRecorder.Withdrawn);
+
+        // A repository tab and an empty one (fact 8's set-up): the screen shown at the switch to the
+        // empty tab, its view hidden at the switch back while the screen still shows, and shown again.
+        using var repo = await Scenarios.OperationsAsync();
+        using var mixedData = new TempDirectory("phase8a gitsetup speech");
+        var mixedRecorder = new RecordingSpeech();
+        var mixedProbe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit), FakeGitAnswer.TooOld(F.WindowsGit));
+        using var mixed = ShellDriver.StartWithTabs(mixedData.Path, [repo.Path, null], gitProbe: mixedProbe, speech: mixedRecorder);
+        await mixed.WaitForRepositoryAsync();
+        var mixedShell = mixed.Session.Shell;
+        await mixedShell.CheckGitAgainCommand.ExecuteAsync(null);
+        mixed.Settle();
+        Assert.True(mixed.GitSetupScreen.IsShown, "The search did not end on the screen's state.");
+
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[1], mixedShell.ActiveTab);
+        await mixed.WaitForGitSetupAsync(guidance: F.TooOldGuidanceWindows);
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[0], mixedShell.ActiveTab);
+        mixed.Settle();
+        Assert.False(mixed.ShowsGitSetupView(), "The screen's view is shown on the repository tab.");
+        Assert.True(mixed.GitSetupScreen.IsShown);
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[1], mixedShell.ActiveTab);
+        mixed.Settle();
+        Assert.Empty(mixedRecorder.Withdrawn);
     }
 
     /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front, said until consulted (15.8.2).</summary>

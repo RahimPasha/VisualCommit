@@ -265,6 +265,67 @@ public sealed class SpeechProviderTests
         Assert.Equal(0, managed.Contacts);
     }
 
+    /// <summary>
+    /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.6, frames popped lazily): a frame ended
+    /// before the frame begun inside it leaves that inner frame counting; once the inner one ends too,
+    /// the thread has no frame, every call is a contact, and a second <c>End</c> of either answers "".
+    /// </summary>
+    [Fact]
+    public void A_frame_ended_out_of_order_leaves_the_inner_frame_counting()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        using var inner = managedB.BeginCounting();
+        b.Host();
+        Assert.Equal("O", outer.End());
+
+        b.Options();
+        a.Host();
+        Assert.Equal("HO", inner.End());
+
+        a.Options();
+        b.Host();
+        Assert.Equal(2, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+        Assert.Equal(string.Empty, outer.End());
+        Assert.Equal(string.Empty, inner.End());
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.7, the raiser's <c>using</c>): a frame
+    /// popped by its disposal as an exception leaves the raise gives the thread's frame below back its
+    /// place: that frame counts its provider's calls again, and the inner provider's are contacts.
+    /// </summary>
+    [Fact]
+    public void A_frame_popped_as_an_exception_leaves_gives_the_frame_below_its_place_again()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        Action failingRaise = () =>
+        {
+            using var raise = managedB.BeginCounting();
+            b.Host();
+            throw new InvalidOperationException("The raise failed.");
+        };
+        Assert.Throws<InvalidOperationException>(failingRaise);
+        a.Host();
+        b.Options();
+
+        Assert.Equal("OH", outer.End());
+        Assert.Equal(0, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+    }
+
     /// <summary>Slots 3 to 6, once each: O, P, V, H.</summary>
     private static void CallAllFour(ProviderObject provider)
     {

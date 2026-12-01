@@ -954,7 +954,9 @@ public sealed class SpeechSeamTests
             Speech.Announce(live, Request);
             Assert.Equal(1, clock.ArmedTimers);
 
-            backend.IsWaitingForClient = false;
+            // The backend stops waiting inside the withdrawal: Speech reads it after the call (T4).
+            backend.InWithdraw = scripted => scripted.IsWaitingForClient = false;
+            Assert.Equal(1, clock.ArmedTimers);
             Speech.Withdraw(live, SpeechActivities.GitSetup);
             Assert.Equal([(TestStage, SpeechActivities.GitSetup)], backend.Withdrawals);
             Assert.Equal(0, clock.ArmedTimers);
@@ -970,6 +972,57 @@ public sealed class SpeechSeamTests
         {
             window.Close();
             bare.Close();
+        }
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the tests' reader's F1; 15.8.3's 3.4, its first bullet): the tries are
+    /// armed after the activation's <c>CameToFront</c> job when the backend waits after it (a kept text
+    /// raised again at the front's return), and at once when <see cref="Speech.UseBackend"/> puts in a
+    /// backend that waits already; each makes its try one period later, in a job at Background.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_tries_resume_after_the_activations_job_and_for_a_backend_put_in_that_waits()
+    {
+        var stages = new Stages();
+        var clock = new ManualTimeProvider();
+        var window = ShowWindow();
+        try
+        {
+            var backend = new ScriptedSpeech(stages) { InCameToFront = scripted => scripted.IsWaitingForClient = true };
+            Speech.UseBackend(window, backend, clock);
+            Assert.Equal(0, clock.ArmedTimers);
+
+            Activate(window);
+            RunJobsByStages(stages);
+            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
+            Assert.Equal(1, clock.ArmedTimers);
+
+            clock.Advance(Speech.RetryPeriod);
+            RunJobsByStages(stages);
+            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        var putInStages = new Stages();
+        var putInClock = new ManualTimeProvider();
+        var putIn = ShowWindow();
+        try
+        {
+            var waiting = new ScriptedSpeech(putInStages) { IsWaitingForClient = true };
+            Speech.UseBackend(putIn, waiting, putInClock);
+            Assert.Equal(1, putInClock.ArmedTimers);
+
+            putInClock.Advance(Speech.RetryPeriod);
+            RunJobsByStages(putInStages);
+            Assert.Equal(["RunJobs(Background)"], waiting.TryAgains);
+        }
+        finally
+        {
+            putIn.Close();
         }
     }
 
@@ -1056,8 +1109,8 @@ public sealed class SpeechSeamTests
 
     /// <summary>
     /// A backend whose next outcome, whose <see cref="IsBroken"/> and whose <see cref="IsWaitingForClient"/>
-    /// are settable, also from inside its <see cref="Announce"/>, <see cref="CameToFront"/> and
-    /// <see cref="TryAgain"/>, and which keeps, for each of its <see cref="Announce"/>,
+    /// are settable, also from inside its <see cref="Announce"/>, <see cref="CameToFront"/>,
+    /// <see cref="TryAgain"/> and <see cref="Withdraw"/>, and which keeps, for each of its <see cref="Announce"/>,
     /// <see cref="CameToFront"/>, <see cref="TryAgain"/>, <see cref="Withdraw"/> and
     /// <see cref="Dispose"/> calls, the stage it came in (a withdrawal with its activity).
     /// </summary>
@@ -1074,6 +1127,9 @@ public sealed class SpeechSeamTests
         public Action<ScriptedSpeech>? InCameToFront { get; init; }
 
         public Action<ScriptedSpeech>? InTryAgain { get; set; }
+
+        /// <summary>Run inside <see cref="Withdraw"/>, after the call is recorded.</summary>
+        public Action<ScriptedSpeech>? InWithdraw { get; set; }
 
         public List<string> TryAgains { get; } = [];
 
@@ -1104,7 +1160,11 @@ public sealed class SpeechSeamTests
             InTryAgain?.Invoke(this);
         }
 
-        public void Withdraw(string activityId) => Withdrawals.Add((stages.Now, activityId));
+        public void Withdraw(string activityId)
+        {
+            Withdrawals.Add((stages.Now, activityId));
+            InWithdraw?.Invoke(this);
+        }
 
         public void Dispose() => Disposes.Add(stages.Now);
     }

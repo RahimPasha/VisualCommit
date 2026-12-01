@@ -206,8 +206,9 @@ public sealed class StatusBarSpeechTests
     }
 
     // Fact 4 (15.3.6, "with no client listening nothing is asked") is retired with the client gate
-    // (docs/phase-8a-design.md 15.8.5; D486): without a backend nothing is asked, which fact 3's last
-    // part and the graph's F29 hold.
+    // (docs/phase-8a-design.md 15.8.5; D486): without a backend nothing is asked, which
+    // SpeechTurnTests' Nothing_is_posted_without_a_backend holds, and the text is a polite live region
+    // again, which fact 3's last part and the graph's F29 hold.
 
     /// <summary>
     /// Fact 5 (15.3.6; S4's untold news, 15.3.2): a fetch started in tab A is announced at its start;

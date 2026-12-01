@@ -1239,9 +1239,6 @@ public sealed class GraphRowFocusTests
         Assert.False(speech.Last.WaitsForFront);
         Assert.Empty(changes.Names);
         Assert.Equal([0], requestsAtSelection);
-
-        Assert.Empty(changes.Names);
-        Assert.Empty(events.Events);
         Assert.Same(scene.Above, scene.Focused);
     }
 

@@ -1150,6 +1150,21 @@ public sealed class RuledSpeechBackendTests
         Assert.True(off.IsWaitingForClient);
         Assert.Empty(Warnings(offLog));
         Assert.Equal(0, offRaiser.SenderContactsReads);
+
+        // The same when the consulted raise is a start text's own (the tests' reader on T2): the body
+        // kept behind it, the contacts read once, before the title's raise, and never again.
+        var (marked, markedRaiser, markedLog, markedClock) = Timed();
+        markedRaiser.Calls.Enqueue(Consulting);
+        NotConsulted(markedRaiser, 2);
+        Assert.Equal(SpeechOutcome.Raised, marked.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, marked.Announce(Body));
+        markedRaiser.SenderContacts = 5;
+        markedClock.Advance(Speech.RetryPeriod);
+        marked.TryAgain();
+        Assert.Equal([Title, Body, Body], markedRaiser.Raised);
+        Assert.True(marked.IsWaitingForClient);
+        Assert.Empty(Warnings(markedLog));
+        Assert.Equal(1, markedRaiser.SenderContactsReads);
     }
 
     /// <summary>
@@ -1180,6 +1195,14 @@ public sealed class RuledSpeechBackendTests
         // nothing (the Win32 reader's F3).
         Assert.False(default(RaiseResult).Consulted);
         Assert.False(new RaiseResult(0, null!).Consulted);
+
+        // A raiser that answers no calls at all: a raise not consulted, "no call", nothing thrown (the
+        // builder's D5).
+        var (bare, bareRaiser, bareLog, _) = Timed();
+        bareRaiser.Calls.Enqueue(null!);
+        Assert.Equal(SpeechOutcome.Raised, bare.Announce(Fetching));
+        AssertLine(bareLog, LogLevel.Debug, NotConsultedLine(Fetching, string.Empty));
+        Assert.False(bare.IsBroken);
     }
 
     /// <summary>
@@ -1428,6 +1451,138 @@ public sealed class RuledSpeechBackendTests
         behind.CameToFront();
         Assert.Equal([Title, Checking], behindRaiser.Raised);
         Assert.False(behind.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the tests' reader's F3; 15.8.2, "The wait and its budget"; 15.8.4, "One
+    /// budget for the wait"): a body kept after its title was consulted shares the title's wait: it is
+    /// dropped once the wait has had 10 s in front in all, not 10 s after its own first raise.
+    /// </summary>
+    [Fact]
+    public void A_body_kept_after_its_title_was_consulted_shares_the_titles_budget()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 40);
+        raiser.Calls.Enqueue(Consulting);
+        NotConsulted(raiser, 100);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+
+        // The title's first raise and its tries to 5,850 ms are not consulted; the try at 6,000 ms is,
+        // and the body is raised in that call, not consulted, and kept.
+        TryEveryPeriodUntil(backend, clock, TimeSpan.FromMilliseconds(6_000));
+        Assert.Equal([Title, Body], raiser.Raised.TakeLast(2));
+        Assert.True(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(Title, 41, 6_000));
+        AssertLine(log, LogLevel.Debug, KeptLine(Body, string.Empty));
+
+        TryEveryPeriodUntil(backend, clock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.False(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, DroppedLine(Body, 10_000, raiser.Raised.Count(request => request == Body)));
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the tests' reader's F4; 15.8.2, "The front lost"): when a try finds the
+    /// window not in front, a request that waited behind the kept title and does not wait for the front
+    /// is dropped, with the "not raised" line, while the title goes back to the hold; at the front's
+    /// return only the title is raised.
+    /// </summary>
+    [Fact]
+    public void The_front_lost_drops_what_waited_behind_a_kept_text_unless_it_waits_for_the_front()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+
+        raiser.InFront = false;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        AssertLine(log, LogLevel.Debug, $"speech: {SpeechActivities.OperationStatus}: not raised, the window is not in front.");
+        AssertLine(log, LogLevel.Debug, $"speech: {SpeechActivities.GitSetup}: held until the window is in front, {Title.Text.Length} characters.");
+
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the tests' reader's F5; 15.8.2, "The cap"): after the last try and the drop
+    /// of the start texts, the rest of the list is raised by the rule, each once: the status that
+    /// waited behind the title is raised in that call, not consulted, and nothing more is tried.
+    /// </summary>
+    [Fact]
+    public void At_the_cap_what_waited_behind_the_dropped_texts_is_raised_once()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 100);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+
+        TryEveryPeriodUntil(backend, clock, RuledSpeechBackend.ClientWaitLimit);
+
+        Assert.Equal([Title, Fetched], raiser.Raised.TakeLast(2));
+        Assert.Single(raiser.Raised, request => request == Fetched);
+        AssertLine(log, LogLevel.Debug, NotConsultedLine(Fetched, string.Empty));
+        AssertLine(log, LogLevel.Debug, DroppedLine(Title, 10_000, raiser.Raised.Count - 1));
+        Assert.False(backend.IsWaitingForClient);
+
+        var raised = raiser.Raised.Count;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(raised, raiser.Raised.Count);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the tests' reader's F8; 15.8.2's log): the "ms after the wait began" of a
+    /// raise consulted at a try is the clock's time since the wait began, not the budget's time in
+    /// front: 21,050 ms after 900 ms in front and twenty seconds behind another window.
+    /// </summary>
+    [Fact]
+    public void The_time_after_the_wait_began_is_the_clocks_not_the_budgets()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 7);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        TryEveryPeriodUntil(backend, clock, TimeSpan.FromMilliseconds(900));
+
+        raiser.InFront = false;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        clock.Advance(TimeSpan.FromSeconds(20));
+        raiser.InFront = true;
+        backend.CameToFront();
+
+        Assert.Equal(8, raiser.Raised.Count);
+        Assert.False(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(Title, 8, 21_050));
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the builder's D2, the rules' reader's N2): a withdrawal made during a raise
+    /// also removes the activity's requests queued behind that raise, each with its "withdrawn" line and
+    /// no tries; such a request is never raised.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_during_a_raise_removes_the_activitys_requests_queued_behind_it()
+    {
+        var (backend, raiser, log) = Make();
+        var inside = SpeechOutcome.Raised;
+        raiser.DuringNextRaise = () =>
+        {
+            inside = backend.Announce(Body);
+            backend.Withdraw(SpeechActivities.GitSetup);
+        };
+
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
+
+        Assert.Equal(SpeechOutcome.Held, inside);
+        Assert.Equal([Fetching], raiser.Raised);
+        Assert.Equal([WithdrawnLine(Body, 0)], LinesOf(log, SpeechActivities.GitSetup));
+        backend.CameToFront();
+        Assert.Equal([Fetching], raiser.Raised);
     }
 
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
