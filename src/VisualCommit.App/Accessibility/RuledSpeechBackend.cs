@@ -43,9 +43,10 @@ namespace VisualCommit.App.Accessibility;
 /// the window in front; a read that finds it not in front stops the adding and puts the list back in the
 /// hold (held entries stay, the others are dropped). The guard: while no raise has been consulted, the
 /// raiser's <see cref="ISpeechRaiser.SenderContacts"/> is read before each start text's raise; at a try
-/// or a front, a value above the one read before the last raise not consulted means a client reached the
-/// sender after a raise it was told was not consulted: one Warning, the kept texts dropped, and from
-/// then on every text is raised once.
+/// or a front during a wait, a value above the one read before the wait's last raise not consulted
+/// means a client reached the sender after a raise it was told was not consulted: one Warning, the kept
+/// texts dropped, and from then on every text is raised once. With no wait under way the guard reads
+/// nothing, and the value it compares with ends with its wait.
 /// </para>
 /// <para>
 /// The only place where the backend can be called back is inside the raiser's
@@ -131,7 +132,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>The raiser's <see cref="ISpeechRaiser.SenderContacts"/> read just before the raise under way.</summary>
     private int _contactsBefore;
 
-    /// <summary>The raiser's <see cref="ISpeechRaiser.SenderContacts"/> read just before the last raise not consulted; null before one.</summary>
+    /// <summary>The raiser's <see cref="ISpeechRaiser.SenderContacts"/> read just before the last raise not consulted of the wait under way; null before one, and from the wait's end.</summary>
     private int? _guardBaseline;
 
     /// <summary>A backend over <paramref name="raiser"/>, writing to <paramref name="log"/>; <paramref name="clock"/> times the wait's budget (<see cref="TimeProvider.System"/> when null).</summary>
@@ -572,13 +573,14 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// The guard (15.8.2): while no raise has been consulted, after a raise not consulted, the sender's
-    /// contacts above the value read just before that raise trip it, once: one Warning, the kept entries
-    /// dropped, and every text raised once from then on.
+    /// The guard (15.8.2): while no raise has been consulted and a wait is under way, after a raise not
+    /// consulted, the sender's contacts above the value read just before that raise trip it, once: one
+    /// Warning, the kept entries dropped, and every text raised once from then on. With no wait under
+    /// way it reads nothing (the lead's ruling on O1): a contact after a wait has ended trips nothing.
     /// </summary>
     private void Guard()
     {
-        if (_consultSeen || _guardTripped || _guardBaseline is not { } baseline)
+        if (_waitBegan is null || _consultSeen || _guardTripped || _guardBaseline is not { } baseline)
         {
             return;
         }
@@ -849,11 +851,13 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
     }
 
+    /// <summary>The wait ends: its budget, and the guard's value read before its last raise not consulted, go with it (the lead's ruling on O1).</summary>
     private void EndWait()
     {
         _waitBegan = null;
         _frontSince = null;
         _spent = TimeSpan.Zero;
+        _guardBaseline = null;
     }
 
     /// <summary>What a call answers when it stopped short of its request's raise: the latch's outcome, or <see cref="SpeechOutcome.NoBackend"/> once disposed.</summary>
