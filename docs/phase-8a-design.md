@@ -8268,6 +8268,122 @@ had run when this was written: those are the lead's runs, the owner told (15.5.5
   (15.5.5's table and "As built", the lines that still name `GraphHasKeyboardFocus`, CLAUDE.md's
   rows and counts, the report's part U).
 
+**The focus event's route to the window, repaired for every control (the lead, 2026-11-30).** 122.
+At the lead's first real run of phase 8a's part after proof's merge, launch 13 failed at the
+resolver's close by a click: no focus event came for the working-changes row. The lead had the cause
+found, ruled the repair general after its first round, and ruled on the notes of the second round's
+review; the repair's decision is D485.
+- *The cause.* The focus is placed where the design says, on the working-changes row. What breaks is
+  the route that carries its event to a client. Avalonia 12.1.3's `ControlAutomationPeer` takes a
+  peer's parent away when its parent's children are read again while the peer's control is hidden
+  (`GetOrCreateChildrenCore` gives `TrySetParent(null)` to each child no longer listed, and
+  `GetChildrenCore` lists visible children alone), and a peer looks for its parent once
+  (`EnsureConnected`). The graph sits in a Panel under `GraphAreaBody` that is hidden while the
+  resolver, the interactive list, a diff or a page is shown (`CommitGraphView.axaml`); those
+  children are read again by a client's search, or by Avalonia's own first look for the parent of
+  any new peer under them. After the close the row's parents end at that Panel, the bridge finds no
+  root for the event (`AutomationNode.GetFragmentRoot`), and, inferred since UIAutomationCore cannot
+  be read, UI Automation delivers none. The stage and details panels of `MainWindow.axaml`, hidden
+  while the resolver spans their column, lose their links the same way. The defect is older than the
+  rows: the graph's own focus event lost its route so, and nothing listened there before 2026-11-30.
+- *Round 1, and why the repair is general.* A mend in the graph's peer alone (`GetParentCore`;
+  `wip/p8a-resolver-focus`: `23fa98a`, `af6f284`, `0b2cdd7`) made nine headless facts pass
+  (`ResolverFocusReturnTests`, with a model of a client and of the bridge's walk; five had failed on
+  the route alone). The fresh review said not ready on one finding: that mend reads
+  `GraphAreaBody`'s children again and so drops the hidden siblings' links in turn, so that a
+  resolver opened a second time would be the silent one. The lead ruled: one helper that mends the
+  route above any control, called by the graph's peer and by one handler for the whole app before
+  each focus event, the hook's order read in Avalonia's source first, and the facts of a second
+  showing written first.
+- *Round 2* (`12e617c`, `6117fe9`, `c5407fa`, `4546a6f`). `AutomationRoute`
+  (`src/VisualCommit.App/Accessibility/AutomationRoute.cs`) walks a control's visual parents; for
+  each control whose peer exists and has lost its parent, the peer of the control above reads its
+  children again, which gives the link back. Its callers: a class handler of `GotFocus`, registered
+  once in `App`'s static constructor, for the control that took the focus (the event's source
+  alone), and the graph's peer in `GetParentCore`, for a client's read of the row with no focus
+  change. Read in Avalonia 12.1.3's source and in the shipped assembly's IL:
+  `KeyboardDevice.SetFocusedElement` raises `GotFocus` (`KeyboardDevice.cs:214`) before the
+  `FocusedElement` change (`:223`), which is the only source of the window peer's `FocusChanged` on
+  all three bridges, and every focus that is not null, the one restored at activation among them,
+  passes through it. New facts: F, G1, G2 and H in `ResolverFocusReturnTests`, R1 to R4 in
+  `AutomationRouteTests`, the client's model in `ClientModel.cs`. G1 (the resolver shown again), H
+  (the stage panel after the resolver's close) and R1 (the diff shown again) failed on the route
+  alone before the repair; G2 and R2 (the list and a page shown again) passed before it, their
+  focused controls being new, whose peers look for their parents themselves. Every fact now also
+  holds that every route the client followed reaches the window, and E that exactly one focus event
+  came. The fresh review found no major and no minor finding and wrote six notes.
+- *The notes, as the lead ruled.* N1, nothing guards the handler, so a peer that throws there would
+  cut the focus change short for everybody: **the handler's mend is wrapped in a catch that logs**
+  (Warning the first time in a process, Debug afterwards), with a fact for it, built and checked in
+  a third small round before the merge; a repair for a screen reader's user must never be able to
+  break a focus change. N2: the decision says exactly which peers the mend makes. N3, recorded as a
+  limit: events that are no focus events (property, structure and live-region changes) and hit tests
+  from peers below a panel shown again stay lost until a focus enters it or a client reads its
+  parent's children again; the repair does not make that worse. N4 and N6, proofs asked of the third
+  round: a variant of G1 with no walk of the client between the close and the second opening, and R1
+  run on the tests' commit without the repair. N5: the classes that make peers and change the focus
+  and were not among the builder's are the lead's at the merge.
+- *What it does not prove.* That the events now arrive in the real window: launch 13's next run is
+  the proof at the resolver's close (exactly one focus event onto `GraphSelectedRow`, "Working
+  changes, 1 conflict"); the second showings and the stage panel are held headless alone. At an
+  Avalonia upgrade the handler and the graph's mend are turned off and G1, H and R1 run, to see
+  whether the defect remains: with the repair they pass either way. Reporting the defect to Avalonia
+  is the owner's.
+- *Phase 4's `b6a-commit-menu.png`* is not the gate's file when its check or its class runs alone: 4
+  pixels of 770,000 differ, each by one level in a channel, at the commit menu's corner and right
+  edge over the details panel. No merged change made it: the same file comes at `6120f86`, the
+  commit of the gate's list, at `bab03e2` and at the repair's head, and the gate's whole runs gave
+  the other state both times. Ruling 116's kind, beside u3b: a comparison does not take it for a
+  change of the look.
+
+**The start texts: the spike, its three readers and the package start (the lead, 2026-11-30).** 123.
+`Cold_first_run` lost the first-run screen's title and body in two of its four real runs on the
+merged fix, with its listener registered before the start. The lead built a spike and read it, had
+the reading checked and the fix designed, and ruled; the design is 15.8, the decision D486.
+- *The spike* (`wip/p8a-spike-start` at `b6afefc`, never merged; the owner told): arm A alone at
+  21:45 and eighteen launches from 21:46 to 21:53, each raising a probe every 100 ms from a worker
+  thread. With a listener registered before the start the first probes are lost and the later ones
+  heard: the first heard one is raised 0.4 to 1.1 s after the window is first seen, and 3.6 to 3.8 s
+  after it when the UI thread is stalled for 3 s at the show. With no listener nothing asks the
+  speech window for anything. The window was the foreground window in one launch of nineteen (the
+  class takes nothing over), so the product held its own texts in the others, and the three arms
+  meant to watch them are void.
+- *The readers' corrections to the lead's first reading.* "Heard exactly when consulted" holds in
+  one direction: no raise that UI Automation did not consult was heard (338 of 338), and 2,375 of
+  2,382 consulted ones were. The seven: three raised while a listener was still registering,
+  consulted by four calls where every heard raise had six; and the one probe raised 0.1 to 1.1 ms
+  before each stall of 2.5 or 3 s after the connection, the later ones arriving in order at the
+  stall's end (a client that takes deliveries one at a time with a time-out between 1.5 and 2.5 s
+  fits; inferred). The boundary follows no time: it falls at the end of the UI thread's busy stretch
+  after the client's chain of requests to the main window (within 9 to 92 ms of it, 14 of 14), each
+  step of the chain waiting out one stretch of the start's own work, and the product's request
+  reached the backend one stretch before it in all nine records of that kind, as the real runs' two
+  lost of four. Every delivery needs the app's UI thread. `UiaClientsAreListening` answered true
+  with no client at all.
+- *The rule* (15.8.2, D486). The raiser reports whether UI Automation called the speech provider's
+  `GetHostRawElementProvider` on the raising thread during the raise. The first-run screen's title
+  and body at each showing, and they alone, are kept while not consulted and raised again in order
+  every 150 ms, in front, for at most 10 s of time in front, then once more and dropped; a consulted
+  raise ends its text for good; every other request is raised once; a guard turns the tries off on a
+  system where the sender is contacted after a raise reported not consulted; the screen withdraws
+  its texts when it hides. No rule reads `UiaClientsAreListening` any more, and D484's drop goes
+  with it.
+- *The open points* are ruled in 15.8.10: the designer's recommendation in each, and
+  `Cold_first_run_unconsulted` taken.
+- *What it cannot promise* (15.8.8). Consulted is necessary for a client to hear a raise and not
+  sufficient, and it is not "spoken"; the sign is UI Automation's undocumented work, measured on one
+  build; Narrator has not been heard on any of it. The owner's listen is the proof, with the app's
+  speech lines read after it.
+- *The build*: two builders side by side from `856b072` (15.8.10's last paragraph). The lagged list
+  is run once after this package's merge and the route's together: neither changes anything a
+  watcher's delay can reach, and 15.6's habit of one run for each narrator package is kept as one
+  run for the two.
+- *Found before the spike's launches*: a file search left by one of the evening's agents (`find /
+  -maxdepth 6`) had held a processor core since 19:34:13; the lead stopped it at 21:43. The
+  real-window runs of 2026-11-30 after 19:34 (phase 8a's and phase 6's parts, the first-run fact's
+  three repeats, the end of the lagged list) were made under it. Every agent is told since never to
+  search a whole disk.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -14208,3 +14324,1071 @@ disabled entry announced without its reason does not say why Enter does nothing.
 announcing the pointer's highlight (a reader's own mouse reading reads it); a word for "disabled"
 (it would be new wording, and the reason says it); the opening's entry ImportantMostRecent (it would
 cut the box's own focus speech).
+
+### 15.8 start: a start text said again until UI Automation consults its sender (D486)
+
+Written on 2026-11-30, before its code, after the first real runs of the fix. `Cold_first_run`,
+whose listener is registered before the app starts, lost the first-run screen's two start texts in
+two runs of four and heard them in the other two. The lead's spike followed (`wip/p8a-spike-start`,
+`b6afefc`, never merged: an instrumented build that raises a probe every 100 ms from a worker thread
+and logs the speech provider's calls, the windows' messages and the UI thread's waits; eighteen
+launches in one series from 21:46 to 21:53 and one alone at 21:45, the owner told). The lead read
+its records, then three readers did, each on its own (equivalence, timeline, validity); a designer
+drafted this section from their outputs, a skeptic (F1 to F12) and a design reviewer (R1 to R15)
+read the draft, the designer revised it, and the lead ruled on what was left (15.8.10; ruling 123).
+"Read" is a file and line the designer read, "ran" the designer's own command, "measured" a reader's
+count from the raw records, "inferred" reasoning. A bare "N.M" in this section (3.7, 10.2) names the
+M-th numbered part of 15.8.N. The records, the readers' scripts and outputs and the drafts are
+outside the repository, on the laptop under `D:/Projects/Personal/phase8-work/gate/narrator/start/`
+(`run/`, `analysis/`, `fix-design/`); the line numbers cited are those of `856b072`.
+
+**What the two reads changed in the draft, finding by finding** (15.8.10 holds what was left for the
+lead, as ruled):
+- F1: consulted means a `GetHostRawElementProvider` call among the raise's calls; the calls' letters
+  are logged.
+- F2, R13: one budget per wait, time in front summed and never reset by a return to the front; one
+  last try at the cap.
+- F3: the first-run screen's texts are withdrawn when the screen hides (`Speech.Withdraw`); also its
+  error line's.
+- F4: consulted is not spoken: NVDA's filters named as a limit; the owner asked about NVDA and the
+  pull route (10.9).
+- F5: option (a) taken: the speech window is made with the raiser, in `WindowsSpeech.TryMake`, as
+  the probe arms had it.
+- F6: the fix exercised is a pass condition of the real proof; Attach's span noted; a deterministic
+  fact proposed.
+- F7: the guard counts contacts since just before the last raise not consulted, and off-thread
+  provider calls too.
+- F8: not taken as the rule (10.2); the speech window logs its first eight answers, so a delivery
+  can be seen.
+- F9, R2: counting frames nest. R3: the list is raised by index, state read again after each raise.
+  R4: the try job carries a generation. R1: an `Announce` never raises a kept text again.
+- F10: both counting bases stated. F11: AdviseEventAdded rejected with Chromium's line; the silent
+  probe considered; the pull route offered. F12: the slow start named as not measured.
+- R5, R6: the changed facts listed as the files have them. R7, R8: the docs' list and D486's text
+  completed. R9: the owner's listen reads the speech lines. R10: the verdict kind's place and the
+  amended verdict line. R11: the mark is `SaidUntilConsulted`. R12: the order's and "Done when"'s
+  slips. R14: start texts paired in order. R15: the graph's clause deleted, `WM_DESTROY` scoped,
+  "not observed" extended.
+- Not taken: R15's Windows-only test of the window in App.Tests (10.11); F5 (b) and F12's extra
+  spike launches as prerequisites (10.3); F11 (a) (D486's "Rejected").
+
+#### 15.8.1 What the spike found
+
+Eighteen launches (2026-11-30, 21:46 to 21:53) and A-1 alone (21:45), all valid but the L arms
+(void: never in front). "Consulted": a `GetHostRawElementProvider` call of the speech window's
+provider on the raising thread during the raise (15.8.2).
+
+**Consultation against hearing** (ran: `hsign.py`; the skeptic's `consult.py` gives the same):
+- The eighteen launches: **330 raises not consulted, none heard; 2,220 consulted, 2,213 heard.**
+- With A-1 alone: 338 not consulted, none heard; 2,382 consulted, 2,375 heard.
+- A raise not consulted made **no call at all** of the provider on the raising thread (338 of 338).
+- Every consulted raise made **exactly one H** (the letters: O `GetProviderOptions`, H
+  `GetHostRawElementProvider`): `OOHOOO` 2,379 times, `OOHO` 3 times (C-1's 009 to 011). The
+  product's two raises in A-1, on the UI thread: `OOHOOO`.
+- **The seven consulted and lost**: C-1's 009 to 011 (`OOHO`, during the listener's registration of
+  1,029.5 ms; the skeptic: `C-1.txt` 258-283), S2's 061 and S3's 141 in both records (`OOHOOO`,
+  raised just before a UI stall of 3.0 or 2.5 s; the later ones came late, in order).
+- **No contact before the boundary**: in every record, before its first consulted raise, no provider
+  call on any thread and no `WM_GETOBJECT(-25)` to the speech window (ran: `hsign.py`). In Z (no
+  listener) the speech window answered no `WM_GETOBJECT` in 17.6 s; its only provider calls were
+  `O,H,O` on the UI thread at each window's destruction (ran: `Z-1.txt` lines 428-452), which shows
+  that H also comes from the window's own clean-up (3.7 scopes it).
+
+**The boundary T**: lost 001 to 004..011; first heard raised 388 to 1,109 ms after first sight
+(N-2's 005 to A-2's and C-1's 012), 3,610 and 3,795 ms with a 3 s stall at the show. No fixed time:
+T falls at the end R of the UI thread's busy chunk after the client's `WM_GETOBJECT(-25)` chain (14
+of 14, T_hi − R 9 to 92 ms; timeline), each step waiting one chunk of start work (139 to 463 ms).
+Every delivery needed the UI thread (two child and one main `WM_GETOBJECT(-25)`).
+
+**The product's texts** were raised once (class A-1, the only record in front): at 801 and 809 ms,
+after the first consulted probe (778 ms), consulted, heard 31 and 25 ms later; in the 9 A-type
+records not in front they reached the backend one chunk before T (118 to 381 ms), as the real runs'
+2 lost of 4.
+
+**Z** (no listener): 170 of 170 not consulted, and yet "speech: a client listens." (ran: one such
+line in `Z-1.txt`, `A-1.txt`, `L-1.txt`).
+
+**Not observed**: a product raise **on the UI thread** before T (every probe was raised from a
+worker thread; the product's only raises, A-1's two, came after T); the product's window made at its
+first raise during a client's connection (the probe arms made it with the raiser); Narrator, NVDA,
+JAWS; another machine or Windows build; ETW; who sends the `WM_GETOBJECT`s; Z and N alone; a client
+registered for focus alone; the slow start (15.8.8, limit 8).
+
+#### 15.8.2 The rule
+
+**Which requests are said again.** A request with `SaidUntilConsulted` (new, 15.8.3): the first-run
+screen's title and body as it comes to show (G1), at every showing (`GitSetupView.AskShowing`, read:
+`GitSetupView.axaml.cs:178-197`). No other request carries it (15.8.4 argues each): G2's title
+change, G3's error line, N1's status, the status bar, the graph's row and the palette are raised
+once, as today.
+
+**What "consulted" is.** A raise is consulted when its HRESULT is non-negative and UI Automation
+called `GetHostRawElementProvider` of the sender's provider (`SpeechProvider`) at least once on the
+raising thread between the raise's begin and its end, not counting calls made inside the speech
+window's own procedure on that thread (its answer to `WM_GETOBJECT`, its clean-up at `WM_DESTROY`).
+The letters of every such call travel with the raise's result and are logged (`OOHOOO`). Why H and
+not any call: no record has a consulted raise without H, and Wine's Windows-checked tests allow
+`GetProviderOptions` on a raise with no handler at all on Windows 8 and later (the skeptic, F1); H
+alone survives that case. Consulted is necessary for a client to hear a raise (338 of 338), not
+sufficient (the seven of 15.8.1, and 15.8.8).
+
+**The first raise.** Unchanged: when the backend's rules let the request through, the window in
+front, in the `SpeechTurn`'s job at `Background` or in the activation's posted `CameToFront`; held
+for the front before that (D475).
+
+**The list.** The backend keeps one ordered list of the requests it has not finished with. Each
+entry is either **unraised** (held for the front, D475's hold, or waiting behind a kept entry) or
+**kept** (a `SaidUntilConsulted` request raised at least once, each raise not consulted). Two ways
+raise it, in front:
+- **An `Announce`** puts its request at the list's end and walks the list from its start: an
+  unraised entry is raised; a kept entry is **not** raised and stops the walk (so the request behind
+  it is `Held`).
+- **A try** (`TryAgain`, the timer's) and **`CameToFront`** walk it from its start and raise every
+  entry, kept ones again. At each raise:
+- a failing raise (negative HRESULT, exception) latches the backend as today (`Refused`, `Failed`)
+  and stops;
+- a consulted raise ends the entry (never raised again);
+- a raise not consulted of an entry without `SaidUntilConsulted` ends it too: its one raise is made
+  (Debug line);
+- a raise not consulted of an entry with `SaidUntilConsulted` keeps it and **stops the walk**: the
+  entries behind it wait, unraised, so that no later text is heard before an earlier one. If no wait
+  is under way, it begins **the wait**.
+- The walk takes entries by index from the live list and reads the backend's state again after each
+  raise: after a `Dispose`, a latch or a withdrawal made during the raise (in a nested message
+  loop), it raises nothing more, and an entry no longer in the list after its raise is neither kept
+  nor counted, and begins no wait. So a kept text is raised again only by a try or at a return to
+  the front, never by a later `Announce`.
+
+**The wait and its budget.** One wait per backend at a time; it begins at the first raise not
+consulted of a `SaidUntilConsulted` entry while none is under way and ends when no kept entry is
+left (consulted, dropped, withdrawn, taken over by rule 4 below). Its **budget** is time in front:
+at every read of the front during the wait, the time since the last read that found the window in
+front is added; a read that finds it not in front stops the adding until a read finds it in front
+again. A return to the front never resets it. The texts of one wait share it, so a body that waited
+behind its title does not get 10 s of its own.
+
+**The period.** While a wait is under way and the last read found the window in front, the window's
+`Speech` entry runs one try every `Speech.RetryPeriod`, 150 ms: a one-shot timer of the entry's
+clock, re-armed after each try, whose callback posts the try at `DispatcherPriority.Background` on
+the UI thread, so that it runs when the UI thread is free (the client's connection needs the UI
+thread too), after any input. The try calls the backend's `TryAgain`.
+
+**The cap.** At a try or a `CameToFront` in front whose read finds the budget at
+`RuledSpeechBackend.ClientWaitLimit`, 10 s, or more: **one last try** (the list raised once more, as
+at any try), then every `SaidUntilConsulted` entry still in the list, kept or waiting behind a kept
+one, is dropped with one Debug line each, the wait ends, and the rest of the list is raised by the
+rule (each once). The last try is there because after a long stall T can fall right at the stall's
+end, where the try past the limit runs (S1 and S3's pattern; R13).
+
+**Order among several kept texts.** The list's order, which is the order asked. The title kept stops
+the body; at the try where the title is consulted the body is raised next in the same call; a body
+not consulted then is kept and stops what follows. So G1's title is never heard after its body.
+
+**A later request while texts wait.** Rule 4 (today's rule 5) applies to the whole list: a request
+of processing `All` joins its activity's entries (it goes behind them); a request of any other
+processing removes its activity's entries first, unraised or kept, whether it is then held, raised
+or dropped (G2's title takes the place of kept G1 texts: the screen's state changed). A request of
+another activity goes to the end of the list: raised in its call when nothing kept stands before it,
+else `Held` until the try that reaches it, where it is raised once.
+
+**Withdrawn.** `Withdraw(activityId)` removes every entry of that activity, unraised or kept, with
+one Debug line each, and ends the wait when no kept entry is left. The first-run screen withdraws
+`GitSetup` and `GitSetupError` when it hides (`IsShown` from true to false): a text of a screen that
+has gone is never said, held (D475) or kept. A switch of tabs is no hide (the screen is the
+window's, `GitSetupView.axaml.cs:200-203`, read).
+
+**The front lost.** At any read of the front that finds the window not in front (`Announce`,
+`CameToFront`, `TryAgain`), the list goes back to the hold: the budget's adding stops, no timer
+runs, each entry that waits for the front stays (the existing "held" line for each that was kept),
+each that does not is dropped (the existing "not raised" line). At the next `CameToFront` in front
+the list is raised by the try's walk; the budget goes on from where it stopped.
+
+**The window's close, a drop, `Dispose`.** The list and the wait are dropped with nothing logged (as
+the hold is today); `Speech` disposes the window's timer at the close, at a drop and when
+`UseBackend` replaces the backend. A latch drops the list. A try that comes in a nested message loop
+during a raise is done by the outer call after its own raises, its queue and a pending `CameToFront`
+(as `CameToFront` is today).
+
+**The guard.** It watches for a system where a delivered raise does not show as consulted. While no
+raise of this backend has been consulted, the backend reads the raiser's `SenderContacts` just
+before each raise of a `SaidUntilConsulted` entry; at a try or a `CameToFront`, before it raises
+anything, if `SenderContacts` is above the value read before the last raise that was not consulted,
+a client has contacted the sender since a raise it was told was not consulted: one Warning, every
+kept entry dropped (it was raised at least once and may have been heard), and from then on a raise
+not consulted ends its entry as for any other request. **Contacts** are the speech window's
+`WM_GETOBJECT` answers for UI Automation's root object and the provider's member calls made on any
+thread outside a counted raise of it and outside the window's procedure (UI Automation's own thread
+makes such calls at each delivery: tid 15 in every record, the skeptic, F7). Contacts before the
+first raise do not count (the window is now made with the raiser, 3.7). Measured: before the first
+consulted raise no record has a contact (15.8.1); outside the deliveries the speech window was asked
+for only at the close (equivalence); in Z not at all. Once a raise has been consulted the guard is
+off.
+
+**What no longer exists.** `UiaClientsAreListening` is not called. The rule "no listening client:
+`NoClient`, nothing kept", D484's drop of what is held, the two lines "speech: a client listens."
+and "speech: no client listens; requests are dropped until one does.",
+`ISpeechRaiser.ClientsAreListening`, `ISpeechBackend.ClientsAreListening`, `Speech.IsListening` and
+`SpeechOutcome.NoClient` are removed (15.8.3).
+
+**`VISUALCOMMIT_SPEECH=off`, macOS, Linux, the headless window**: no backend, so nothing of this
+runs.
+
+**The log** (Debug unless said; no announced word; `{calls}` is the raise's letters, `no call` when
+there is none; `{limit}` formatted from `ClientWaitLimit`; 15.1.8's table as 15.8.7 rewrites it):
+
+| When | Line |
+|---|---|
+| A raise that ends its entry, consulted, no wait under way | `speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}).` |
+| A raise that ends its entry, consulted, a wait under way (the kept text itself, or one behind it) | `speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}) at try {n}, {ms} ms after the wait began.` ({n}: this entry's raises, this one included; {ms}: whole milliseconds of the clock, not of the budget) |
+| A raise that ends its entry, not consulted (no `SaidUntilConsulted`, or after the guard) | `speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, not consulted ({calls}).` |
+| A `SaidUntilConsulted` entry's first raise, not consulted | `speech: {activity}: not consulted at try 1, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again until a raise is consulted, for at most {limit} s in front.` |
+| Its later raises not consulted | none |
+| The cap, after the last try | `speech: {activity}: dropped, {length} characters: no raise consulted in {ms} ms in front, {n} tries.` ({n} may be 0 for one that waited behind) |
+| Withdrawn | `speech: {activity}: withdrawn, {length} characters, {n} tries.` |
+| The guard (Warning, once per backend) | `speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, {k} kept dropped.` |
+| The front lost while kept | the existing `speech: {activity}: held until the window is in front, {length} characters.` or `speech: {activity}: not raised, the window is not in front.` |
+| `CameToFront` with a list | the existing `speech: the window is in front; {n} held raised.` ({n} raises made in the call) |
+| The speech window's first eight answers (the window's procedure) | `speech: the speech window 0x{hwnd:X} is asked for its provider ({n}).` |
+
+The words "raised" and "not raised" keep their places, so `Phase8aColdListener.LogRule`'s count of
+"raised" lines (`Phase8aColdListener.cs:2268-2269`, read: `speech: {activity}: raised`) counts
+entries ended by a raise, one per text. The "asked for" lines show when a client reached the sender:
+a consulted G1 raise with no such line within 500 ms after it is C-1's pattern (limit 1).
+
+#### 15.8.3 The contracts
+
+**3.1 The request and the outcome (`Accessibility/SpeechRequest.cs`)**
+
+```csharp
+/// <param name="SaidUntilConsulted">Said again, while the window is in front, until a raise of it is consulted, for at
+/// most RuledSpeechBackend.ClientWaitLimit of time in front (design 15.8.2; D486). Only for a text asked with no act of
+/// the user's before it, as a window shows (G1 alone, design 15.8.4); never for one that follows a key or a click.</param>
+public readonly record struct SpeechRequest(
+    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false, bool SaidUntilConsulted = false);
+
+public enum SpeechOutcome
+{
+    Raised,      // raised, its HRESULT non-negative, and done with: consulted, or raised once (15.8.2)
+    NoBackend,
+    Empty,
+    // NoClient: removed (D486)
+    NotInFront,
+    Held,        // held for the front, queued behind a raise under way, kept until consulted, or waiting behind a kept text
+    Refused,
+    Failed,
+}
+```
+
+The two marks stay independent: a request with `SaidUntilConsulted` and without `WaitsForFront` is
+dropped when a read finds the window not in front. Only G1 carries `SaidUntilConsulted`, and it has
+both.
+
+**3.2 The raiser (`Accessibility/ISpeechRaiser.cs`)**
+
+```csharp
+/// What one raise did (design 15.8.2): its HRESULT, and the letters of UI Automation's calls of the sender's provider on
+/// the raising thread during it, outside the speech window's procedure: O GetProviderOptions, P GetPatternProvider,
+/// V GetPropertyValue, H GetHostRawElementProvider; "" for none; the first 16, then "+{more}".
+public readonly record struct RaiseResult(int HResult, string Calls)
+{
+    /// A non-negative HRESULT and GetHostRawElementProvider among the calls. Necessary, not sufficient, for a client
+    /// to hear the raise.
+    public bool Consulted => HResult >= 0 && Calls.Contains('H', StringComparison.Ordinal);
+}
+
+public interface ISpeechRaiser : IDisposable
+{
+    // ClientsAreListening: removed (D486).
+    bool IsInFront { get; }
+
+    /// How often a client has contacted the sender outside raises: the speech window's WM_GETOBJECT answers for UI
+    /// Automation's root object, plus the provider's member calls made on any thread outside a counted raise of it and
+    /// outside the window's procedure; 0 before the window is made. Read for the guard alone (15.8.2).
+    int SenderContacts { get; }
+
+    /// Raises the request: its HRESULT and the calls. Never throws by contract, but may; the backend latches then.
+    RaiseResult Raise(SpeechRequest request);
+}
+```
+
+The lead's first wording of the rule asked for "consulted, not consulted, failed": a negative
+HRESULT is the refusal and an exception the failure, as today, so the result carries the HRESULT and
+the letters, and `Consulted` is computed.
+
+**3.3 The backend's interface (`Accessibility/ISpeechBackend.cs`)**
+
+```csharp
+public interface ISpeechBackend : IDisposable
+{
+    // ClientsAreListening: removed (D486).
+    bool IsBroken { get; }
+
+    /// The backend keeps texts until a raise is consulted (a wait is under way) and its last read found the window in
+    /// front: Speech then calls TryAgain once per Speech.RetryPeriod, in a job at Background. A recorder: false.
+    bool IsWaitingForClient { get; }
+
+    SpeechOutcome Announce(SpeechRequest request);
+    void CameToFront();
+
+    /// One try (15.8.2): the list raised by the try's walk. Called by Speech's posted job alone, never inside a call of
+    /// the backend; a recorder: nothing.
+    void TryAgain();
+
+    /// Every entry of the activity, held, kept or waiting, removed (15.8.2, "Withdrawn"); a recorder records it.
+    void Withdraw(string activityId);
+}
+```
+
+Every implementation changes: `RuledSpeechBackend`, `RecordingSpeech` (`IsWaitingForClient` false,
+`TryAgain` nothing, `Withdraw` recorded in a list `Withdrawn`, `ClientsAreListening` setter gone),
+and the tests' fakes (15.8.5).
+
+**3.4 `Speech` (`Accessibility/Speech.cs`)**
+
+```csharp
+public static class Speech
+{
+    /// The period of a window's tries while its backend waits for a client (design 15.8.4).
+    public static readonly TimeSpan RetryPeriod = TimeSpan.FromMilliseconds(150);
+
+    // IsListening: removed; SpeechTurn.Ask reads IsAnnouncing; the graph's clause is deleted (3.8).
+    public static bool IsAnnouncing(Visual element);
+    public static SpeechOutcome Announce(Visual source, SpeechRequest request);
+
+    /// The source's window's backend withdraws the activity's entries (15.8.2); nothing without a backend.
+    public static void Withdraw(Visual source, string activityId);
+
+    /// For the tests: as before, and clock, when given, is the window's clock for its tries' timer from now on
+    /// (TimeProvider.System otherwise, and for every backend TryMake makes).
+    public static void UseBackend(TopLevel topLevel, ISpeechBackend? backend, TimeProvider? clock = null);
+    // Variable, Off, LiveTextProperty, Get/SetLiveText, Configure, LiveSettingFor: unchanged.
+}
+```
+
+Its rules gain (the private `WindowSpeech` gains `TimeProvider Clock`, `ITimer? Tries` and `int
+TriesGeneration`):
+- After every call into a window's backend (`Announce`, `Withdraw`, the activation's `CameToFront`
+  job, the try job) and after a backend is made or put in, when the backend is still the window's:
+  if `IsWaitingForClient` and no timer is armed, the generation is raised by one and a timer armed,
+  `Clock.CreateTimer(_ => Dispatcher.UIThread.Post(() => Try(window, backend, generation),
+  DispatcherPriority.Background), null, RetryPeriod, Timeout.InfiniteTimeSpan)`; if not and a timer
+  is armed, it is disposed and cleared and the generation raised by one.
+- The try job: nothing when the window has closed, the backend has been dropped or replaced, or the
+  generation is no longer the job's (a timer disposed or replaced after its callback posted the job;
+  R4); else the timer disposed and cleared, `backend.TryAgain()`, `AfterCall(window, backend,
+  outcome: null)`, and the bullet above again.
+- `Drop`, the window's close and `UseBackend` dispose the window's timer and raise the generation.
+  So every raise is still made inside a call of `Speech`'s, and a latch in a try drops the backend
+  before the job ends (15.3.4's "Every path on which a raise can fail" gains a sixth path, the try).
+  `Speech.cs:125-142` (`IsListening`) and the remarks naming it go (read).
+
+**3.5 The rules (`Accessibility/RuledSpeechBackend.cs`)**
+
+```csharp
+public sealed class RuledSpeechBackend : ISpeechBackend
+{
+    public const int HeldLimit = 8;                                                 // the whole list's newest eight
+    public static readonly TimeSpan ClientWaitLimit = TimeSpan.FromSeconds(10);     // design 15.8.4
+    public RuledSpeechBackend(ISpeechRaiser raiser, IAppLog log, TimeProvider? clock = null);  // System when null
+    public bool IsBroken { get; }
+    public bool IsWaitingForClient { get; }   // !disposed, not latched, a wait under way, the last read in front
+    public SpeechOutcome Announce(SpeechRequest request);
+    public void CameToFront();
+    public void TryAgain();
+    public void Withdraw(string activityId);
+    public void Dispose();
+}
+```
+
+State: `_list` (entries: the request, its raises so far) in place of `_held`; the wait
+(`_waitBegan`, a timestamp; `_spent`, the budget used; `_frontSince`, the timestamp of the last read
+that found the window in front, or null); the guard (`_consultSeen`, `_guardTripped`,
+`_contactsBefore`, `_guardBaseline`); `_triesPending` beside `_frontPending`; `_listening` and
+`ReadListening` removed. Every read of the front goes through one method that also adds to the
+budget (15.8.2).
+
+`Announce`, in order: (1) after `Dispose` `NoBackend`, latched the latch's outcome; (2) empty or
+white `Empty`; (3) during a raise queued, `Held`; (4) a request not of processing `All` removes its
+activity's entries of the list, unraised or kept; (5) not in front: the list goes back to the hold
+(15.8.2), then the request is held (`WaitsForFront`, the newest `HeldLimit` of the list kept) or
+`NotInFront`; (6) in front: the request goes to the list's end and the list is walked as an
+`Announce` walks it (15.8.2, "The list": unraised entries raised, a kept entry not raised and the
+walk stopped there); the outcome is the latch's when the call latched, `Raised` when the request's
+own raise ended it, else `Held`.
+
+`CameToFront`: nothing after `Dispose` or a latch; during a raise, pending; with a list, not in
+front: back to the hold; in front: the guard, then the cap's check (the last try and the drop when
+the budget is spent), else the try's walk, and the existing line. `TryAgain`: nothing after
+`Dispose`, a latch or with no wait under way; during a raise, pending; not in front: back to the
+hold; in front: as `CameToFront` in front, without the line. `Withdraw`: nothing after `Dispose` or
+a latch; else the activity's entries removed at once (also during a raise: the walk reads the list
+again after it), a line each, the wait ended when nothing kept is left. Each outer call ends as
+today (`FinishCall`: the queue, then a pending front, then pending tries; `EndCall`). A read of
+`SenderContacts` that throws latches `Failed` with the Warning `speech: the raiser's SenderContacts
+failed ({type}); the window's live regions speak from now on.` Nothing throws.
+
+**3.6 The provider's count (`Accessibility/Win32/SpeechProvider.cs`)**
+
+```csharp
+public sealed partial class SpeechProvider : IRawElementProviderSimple
+{
+    /// Pushes, on the calling thread, a counting frame for this provider (design 15.8.2): while it is the thread's top
+    /// frame, each call of this provider's four members on this thread outside InWindowProcedure adds its letter.
+    public Counting BeginCounting();
+
+    /// Calls of this provider's members made outside a counting frame of it on their thread and outside
+    /// InWindowProcedure, on any thread, since the provider was made (Interlocked).
+    public int Contacts { get; }
+
+    /// While the scope lives, calls on the calling thread are neither counted nor contacts: the speech window's
+    /// procedure holds it around UiaReturnRawElementProvider (WM_GETOBJECT) and around WM_DESTROY's clean-up.
+    public static ProcedureScope InWindowProcedure();
+
+    public readonly struct Counting : IDisposable
+    {
+        /// Pops the frame and answers its letters; "" when it was popped already. The thread's frame below, if any,
+        /// is its top frame again, with its letters as they were.
+        public string End();
+        public void Dispose();   // End, its answer ignored
+    }
+
+    public readonly struct ProcedureScope : IDisposable { public void Dispose(); }
+}
+```
+
+Per thread, `[ThreadStatic]` fields: the top frame (a small object: the provider, its letters, the
+frame below) and the depth of `InWindowProcedure`. Each of the four members first notes itself:
+depth above 0, nothing; the top frame this provider's, its letter added (16 at most, then a count of
+the rest); otherwise `Interlocked.Increment` of `Contacts`. Frames nest (F9, R2): a raise of another
+window's backend inside a raise's nested message loop pushes and pops its own frame and leaves the
+outer one's letters as they were. A thread touches only its own frames; `Contacts` is the one shared
+field and is changed only by `Interlocked`; nothing can throw; any thread stays safe (15.3.4's
+threading paragraph holds). Public, as the class is, for its tests (the app has no
+`InternalsVisibleTo`). Why per thread: on the probe thread, deliveries of earlier raises put 16
+provider lines of other threads inside five raise spans (equivalence, `extras.py`); why per
+provider: another window's provider (the notice's) never adds to this raise.
+
+**3.7 The window and the raiser (`Win32/SpeechWindow.cs`, `Win32/UiaSpeechRaiser.cs`,
+`Win32/UiaInterop.cs`)**
+
+- **The window is made with the raiser** (F5 (a)): `UiaSpeechRaiser`'s constructor makes it, so that
+  `WindowsSpeech.TryMake` makes it with the backend, as the spike's probe arms did (read: the
+  spike's `UiaSpeechRaiser` constructor, `MakesSenderEarly`, `git diff 87e36cf b6afefc`). The
+  existing "made" Debug line stays. A window that cannot be made then is made again at the first
+  raise, as today, whose HRESULT the backend latches. Why: every measurement of 15.8.1 had the
+  window made with the raiser; a window made inside the first raise, possibly in the middle of a
+  client's connection, was never observed (F5). The summary's "no window or provider exists while no
+  client listens" goes, and `TryMake`'s "It makes no window and calls no UI Automation function"
+  becomes "it makes the speech window, a hidden child of no size, and calls no UI Automation
+  function".
+- `SpeechWindow`'s procedure answers `WM_GETOBJECT` inside `using
+  (SpeechProvider.InWindowProcedure())` (today `SpeechWindow.cs:167-173`, read), and does
+  `WM_DESTROY`'s two calls inside it too (`:175-180`, read; in Z each destruction made `O,H,O` on
+  the UI thread, 15.8.1); after its `Answered++`, while `Answered` is 8 or less, it writes the line
+  "is asked for its provider ({n})". `public int Answered` (the entry's count, kept by the window's
+  own reference to its entry, so it reads after `WM_DESTROY` too).
+- `UiaSpeechRaiser.Raise` returns `RaiseResult`: `using var counting =
+  window.Provider.BeginCounting();`, the raise, `counting.End()` for the letters; a window that
+  cannot be made `(hr, "")`; after `Dispose` or with the window gone `(UIA_E_ELEMENTNOTAVAILABLE,
+  "")`. `SenderContacts => _window is { } w ? w.Answered + w.Provider.Contacts : 0`.
+  `ClientsAreListening` removed (`UiaSpeechRaiser.cs:35-36`, read).
+- `UiaInterop.UiaClientsAreListening` removed (`UiaInterop.cs:189-192`, read).
+
+**3.8 The callers**
+
+- `GitSetupView.AskShowing` (`GitSetupView.axaml.cs:188, 195`, read): `WaitsForFront: true,
+  SaidUntilConsulted: true` on the title and the body. `OnTitleChanged` (G2, `:238`) and
+  `OnErrorChanged` (G3, `:258`): unchanged.
+- `GitSetupView.OnShownChanged` (`:204-216`, read): when `IsShown` goes from true to false,
+  `Speech.Withdraw(this, SpeechActivities.GitSetup)` and `Speech.Withdraw(this,
+  SpeechActivities.GitSetupError)`.
+- `SpeechTurn.Ask` (`SpeechTurn.cs:63`, read): `Speech.IsAnnouncing` in place of
+  `Speech.IsListening`; its summaries (`:11-13`, `:57-58`) say "while the source's window has no
+  working backend".
+- `CommitGraphControl.RowFocus.cs:359` (read): the clause `&& Speech.IsListening(this)` is
+  **deleted**; it sits inside `if (Speech.IsAnnouncing(this))` (`:357`), so nothing replaces it
+  (R15).
+- `InstanceNoticeWindow` (N1, `InstanceNoticeWindow.axaml.cs:84-95`, read), `StatusText`,
+  `CommandPaletteView`: unchanged.
+- `WindowsSpeech.TryMake` (`WindowsSpeech.cs:40`, read): unchanged in its code; the raiser it makes
+  now makes its window.
+
+**3.9 What becomes of `ClientsAreListening`**
+
+Every read is removed, not kept: in the product it answered true in every launch of the spike, Z's
+without a client among them, so the rule it fed never shut and D484's drop never fired (the lead's
+ruling for D486). That it is one answer for the whole system and true on every Windows since 7 is
+the lead's statement and the skeptic's reading of Wine's test (`uiautomation.c` 18610-18616, the
+skeptic's READ), not measured beyond these 19 records. Kept as the seam's read for a recorder alone,
+it would be a rule the product never meets. The places: `ISpeechRaiser.cs:12-13`,
+`UiaSpeechRaiser.cs:35-36`, `UiaInterop.cs:189-192`, `RuledSpeechBackend.cs` (`ClientsAreListening`
+`:100`, rule 4 `:197-205`, `ReleaseHeld`'s `:254-259`, `ReadListening` `:386-412`, the remarks
+`:41-51`), `ISpeechBackend.cs:10-11`, `Speech.cs:125-142` and the remarks naming it (`:30`),
+`SpeechRequest.cs:72` (`NoClient`), `SpeechTurn.cs:11-13, 57-58, 63`,
+`CommitGraphControl.RowFocus.cs:359` (all read).
+
+#### 15.8.4 The parameters
+
+- **The period, 150 ms.** A try runs at `Background` when the UI thread is free; the connection
+  completes at the end of a busy chunk (R, within 9 to 92 ms of T), so a try made in the free time
+  after R is consulted, and one made just before R is followed by another at most 150 ms later when
+  the thread is free then. A raise not consulted took 0.028 to 0.616 ms (median 0.066; equivalence,
+  `durations.py`): at 150 ms a text costs one try per 150 ms, at most 67 in 10 s of time in front
+  and one last try, at most about 41 ms of the UI thread at the measured maximum, about 4 ms at the
+  median. A shorter period gains little (no try can run inside a chunk) and costs more raises; a
+  longer one adds its length to the delay after T. The spike's probes were 100 ms apart, and the
+  first heard probe of each record was delivered 6 to 51 ms after its raise (validity, `extra.py`;
+  the N arms aside, whose first consulted probes waited for a busy chunk's end, 141 to 296 ms).
+- **The cap, 10 s of time in front, summed over the wait, then one last try.** The product's request
+  reached the backend 294 to 618 ms after the window was first seen (the "held" lines, validity),
+  and T came at most 1,109 ms after it without a stall and 3,795 ms with a 3 s stall at the show: a
+  wait of at most about 0.8 s and about 3.5 s. Ten seconds is about three times the longest, for a
+  slower machine whose chunks are longer (each chain step waits one chunk). After 10 s in front a
+  client that still has not reached the app started later, and D484's reason stands there: it reads
+  the window itself. The cost with no client at all (most users: arm Z) is 67 tries and one last try
+  at each showing of the first-run screen, and two Debug lines per text.
+- **One budget for the wait**, so that a body that waited behind its title does not wait 10 s more
+  of its own.
+- **Time in front, never reset** (F2): the texts are held behind another window (D475), so a user
+  who leaves the window in its first second still hears them on return; a user who keeps switching
+  windows does not restart the 10 s each time, so a kept text is dropped after 10 s in front in all,
+  and a reader started minutes later does not hear a stale start. The first-run screen's hide
+  withdraws them (15.8.2), so a wait never outlives its showing.
+- **Why G1 alone.** G1 is the one text asked with no act of the user's before it, at a window's
+  start, while the client's connection is still being made. G2 and G3 follow a key or a click on the
+  screen (Check again, Choose; G2 needs a second search, which only Check again starts:
+  `MainWindowViewModel.Git.cs:84-143`, the reviewer's READ), whose focus event a reader hears only
+  through the same connection (the record: the pre-start listener heard the notice's Try again at
+  most 1.02 s after W, `record.md:75`). N1 follows Try again and a try's wait of about 5 s at least
+  (`SingleInstanceOptions.Default`, 5 s to connect, `SingleInstanceGuard.cs:74`, the reviewer's
+  READ; the record: raised 5.46 s after the key, W+6.48 s, `record.md:48-49`), past every T
+  measured; the notice's status at its show is no news (`InstanceNoticeWindow.axaml.cs:72-73`,
+  read). The status bar, the graph's row moved elsewhere and the palette are announced only after
+  the user's act (D476, D480: nothing at a start with git, `Phase8aColdListener.cs:827-830`;
+  auto-fetch is not announced, the reviewer's READ). Marking all G1 showings, not the start's alone,
+  keeps one code path: with a client connected the first raise is consulted and nothing is said
+  again.
+
+#### 15.8.5 The tests, written first
+
+All headless. The new facts are numbered in this section's own series, 1 to 26, and each summary
+begins "Fact N (15.8.5; …)" so that it is not taken for 15.3.6's numbers in the same class. The fake
+raiser of `RuledSpeechBackendTests` changes: `Raise` returns `RaiseResult`; `Calls`, a queue of
+letter strings for the next raises (`"OOHOOO"` once none is left: consulted, as the spike's heard
+raises); a settable `SenderContacts` with `SenderContactsReads` and `ThrowOnSenderContacts`; `Reads`
+becomes `(InFrontReads, SenderContactsReads)`; `Listening` and `ListeningReads` gone. The backend is
+made with a `ManualTimeProvider` (`tests/VisualCommit.Testing/ManualTimeProvider.cs`, read:
+`CreateTimer`, `Advance`, `ArmedTimers`) where a fact needs the budget.
+
+**`RuledSpeechBackendTests` (App.Tests), new facts** (`Title` and `Body` gain `SaidUntilConsulted:
+true`; `TooOld` and `Checking` do not):
+1. `A_start_text_consulted_at_its_first_raise_is_raised_once_and_never_again`: Title, Body in front,
+   consulted: `Raised` each, raised once each, `IsWaitingForClient` false, `TryAgain` raises
+   nothing; the two lines "consulted (OOHOOO)." with no "at try".
+2. `A_start_text_not_consulted_is_raised_again_at_each_try_until_a_raise_is_consulted`: calls `""`,
+   `""`, `"OOHOOO"`: `Announce` `Held`, `IsWaitingForClient` true; `TryAgain` twice: raised 3 times,
+   then false; a third `TryAgain` raises nothing; lines: one "not consulted at try 1 … (no call)",
+   one "consulted (OOHOOO) at try 3, {ms} ms after the wait began" with the clock's ms, none for try
+   2.
+3. `Kept_texts_are_raised_again_in_their_order_and_an_Announce_never_raises_a_kept_text`: Title
+   `""`: Body's `Announce` is `Held` and raises nothing (`raiser.Raised` is `[Title]` after it, R1);
+   a try: Title (`OOHOOO`) then Body (`OOHOOO`): raised `[Title, Title, Body]`, Body's line "at try
+   1"; then a second backend: Title `OOHOOO`, Body `""`: `[Title, Body]`; a try: `[Title, Body,
+   Body]`.
+4. `At_its_limit_the_wait_makes_one_last_try_and_drops_what_is_still_not_consulted`: never
+   consulted; the clock moved by tries to 9,999 ms in front: a try raises Title again; at 10,000 ms:
+   the try raises Title once more (the last try), then Title and Body are dropped, two lines (Body's
+   "0 tries"), `IsWaitingForClient` false, a further try raises nothing; a second backend whose last
+   try is consulted: Title's "consulted … at try n", Body raised in that call; `ClientWaitLimit` is
+   10 s.
+5. `A_request_without_the_mark_is_raised_once_whether_or_not_it_is_consulted`: `Fetching` `""`:
+   `Raised`, the line "not consulted (no call).", nothing kept, a try raises nothing; G3's
+   `Checking` held, at the front raised once with `""` and not again.
+6. `A_later_request_waits_behind_a_kept_text_and_one_of_its_activity_takes_its_place`: Title kept;
+   `Fetched`: `Held`, not raised; a try with Title consulted: `[Title, Title, Fetched]`, Fetched
+   raised once; a second backend: Title kept, `TooOld` (GitSetup, MostRecent): Title removed, TooOld
+   raised, nothing waits; a third: Title kept, a second All of GitSetup joins behind it.
+7. `A_failed_try_latches_and_drops_what_waits`: a try refused: `IsBroken`, one Warning, nothing more
+   raised, `IsWaitingForClient` false; the same with a throw (`Failed`).
+8. `Dispose_while_texts_wait_drops_them_and_nothing_more_is_tried`: and, with two kept entries, a
+   `Dispose` from inside the first one's try-raise: nothing more raised, no exception, the raiser
+   disposed once after the raise (R3).
+9. `The_budget_is_time_in_front_summed_over_the_wait_and_a_return_to_the_front_does_not_reset_it`:
+   Title kept; tries to 9 s in front; `InFront` false: a try raises nothing, the "held" line,
+   `IsWaitingForClient` false; 20 s pass; `CameToFront` in front: raised (try n+1), not consulted,
+   kept; a try at +0.5 s still raises; at a summed 10 s the last try, then the "dropped" lines with
+   "in front" ms of at least 10,000.
+10. `A_try_that_comes_during_a_raise_is_made_after_it`: `TryAgain` from `DuringNextRaise`: no nested
+    raise, made after the outer raise and its queue.
+11. `A_contact_with_the_sender_after_a_raise_not_consulted_trips_the_guard`: `SenderContacts` 3
+    before the first raise (the window contacted before any raise): Title `""` kept, no trip at the
+    first try; contacts rise to 4 after it: at the next try nothing is raised, one Warning with "1
+    kept dropped", `IsWaitingForClient` false; then Body `""`: `Raised`, "not consulted (no call).",
+    not kept. A contact made during the raise not consulted (the fake raises the count inside
+    `Raise`) trips at the next try. A backend whose first raise was consulted: contacts rising after
+    it change nothing, and `SenderContactsReads` stays 0 after that raise.
+12. `Consulted_needs_GetHostRawElementProvider_among_the_calls`: Title with `"OO"`: kept, its line
+    "(OO)"; with `"OOHO"`: consulted, its line "(OOHO)"; `RaiseResult(-1, "OOH").Consulted` false.
+13. `Withdraw_removes_an_activitys_held_and_kept_texts_and_ends_the_wait`: Title kept and Body
+    behind it, `Withdraw` (GitSetup): two "withdrawn" lines (Title's "1 tries", Body's "0 tries"),
+    `IsWaitingForClient` false, a try raises nothing; a held (not in front) `Checking` withdrawn by
+    GitSetupError; another activity's entry untouched; a `Withdraw` from inside the kept Title's
+    try-raise: Title not kept after its raise, no wait, nothing more raised.
+14. `A_SenderContacts_read_that_throws_latches_the_backend`: `Failed`, its Warning, nothing more
+    raised or read.
+
+**`RuledSpeechBackendTests`, changed facts** (the file's facts 1 to 12 and its unnumbered builder's
+fact at `:656`, read):
+- Fact 1 (no client, `:51-76`) removed.
+- Facts 2 (`:102`), 3 (`:119`) and 11 (`:579`): their `backend.ClientsAreListening` asserts deleted.
+- Fact 5: its D484 part (`:212-246`, the comment and the loop over "Announce" and
+  "ClientsAreListening") removed.
+- Fact 6: its "no client at the front" part removed and its name's "and when no client listens at
+  the front" with it.
+- Fact 7: its `ClientsAreListening` asserts (`:312`, `:326`, `:368`) deleted and its loop over a
+  throwing `ClientsAreListening` (`:334-358`) removed (its replacement is new fact 14);
+  `IsInFront`'s throw kept.
+- Fact 9: its `NoClient` step removed and its lines gain ", consulted (OOHOOO)"; a kept and a
+  dropped text added with the mark (no word in any line).
+- Fact 10 (`:537-564`) replaced by `No_line_says_whether_a_client_listens`.
+- `AssertAsksNothingMore` (`:749-764`): its `backend.ClientsAreListening` assert deleted;
+  `raiser.Reads` is the new pair.
+- Facts 4, 8, 12 and the builder's fact: unchanged but for the raised lines' wording where asserted.
+
+**`SpeechProviderTests` (App.Tests), new facts**, through the vtable as today, with no window:
+15. `Its_calls_on_the_counting_thread_are_counted_and_another_threads_are_contacts`:
+    `BeginCounting`, slots 3 to 6 on the test's thread (4 calls), the same slots from a thread of
+    the fact's own (joined, as fact 5's): `End` answers the four letters in order; `Contacts` 4; a
+    second `End` `""`.
+16. `Its_calls_inside_the_window_procedure_are_neither_counted_nor_contacts`: inside
+    `InWindowProcedure()` (nested twice) 3 calls, after it 1: `End` answers one letter, `Contacts`
+    0.
+17. `Another_providers_calls_are_not_counted`: counting A, two calls to B and one to A on the same
+    thread: A's `End` one letter; B's `Contacts` 2.
+18. `Counting_frames_nest`: A counting, one call to A, B begun inside it with one call to B and one
+    to A, B ended (one letter), one call to A: A's `End` answers its two letters before and after
+    the nesting, and A's `Contacts` 1 (the call made while B's frame was on top).
+19. `Its_letters_stop_at_sixteen_and_count_the_rest`: 18 calls: sixteen letters and `"+2"`.
+
+**`SpeechSeamTests` (App.Tests)**: `ScriptedSpeech` gains a settable `IsWaitingForClient`,
+`TryAgains` and `Withdrawals` (the stage of each call) and `InTryAgain`; loses
+`ClientsAreListening`, `InClientsAreListening`, `ClientsAreListeningReads`. New facts, with
+`Speech.UseBackend(window, backend, clock)` and a `ManualTimeProvider`:
+20. `A_backend_that_waits_for_a_client_is_tried_once_per_period_in_a_job_at_Background`: waiting
+    after an `Announce`; 149 ms: no job; 150 ms: `RunJobsByStages`: one `TryAgain` in
+    "RunJobs(Background)"; 150 ms again: a second; waiting false in the second: `clock.ArmedTimers`
+    0 after it, no third.
+21. `The_tries_stop_at_the_close_at_a_drop_and_when_the_backend_is_replaced`: armed, then each way:
+    `ArmedTimers` 0, a callback already due posts a job that calls nothing.
+22. `A_try_job_whose_timer_was_replaced_calls_nothing`: a callback due, then waiting false and true
+    again by two `Announce`s (a new timer), then the old job runs: no `TryAgain`, `ArmedTimers` 1
+    (R4).
+23. `A_backend_that_latches_in_a_try_is_dropped_after_that_job`: Polite at once, disposed once at
+    Background.
+24. `A_recorder_arms_no_timer`.
+25. `Withdraw_reaches_the_backend_and_the_tries_stop_when_nothing_waits`: one `Withdraw` call with
+    the activity; waiting false after it: `ArmedTimers` 0; without a backend nothing is called.
+    Changed: `With_a_recorder_put_in_…` (its `IsListening` lines, `:100-105`, gone);
+    `A_headless_window_has_no_backend_…` (`:51`, its `IsListening` assert gone); the fact with
+    `IsListening` at `:196` (that assert gone); `A_backend_that_refuses_or_fails_…` (its
+    `IsListening` assert gone);
+    `A_backend_broken_between_calls_is_dropped_at_the_next_IsAnnouncing_or_LiveSettingFor` (renamed
+    from `:291`, its `IsListening` case gone, "no `TryAgain`" in place of the reads' count at
+    `:325`); the fact at `:370` (likewise);
+    `A_backend_that_latches_inside_its_ClientsAreListening_read_…` (`:515-539`) removed.
+
+**`SpeechTurnTests`**: fact 3 (`:148-152`) becomes `Nothing_is_posted_without_a_backend` (its
+no-client half removed); `NestingSpeech` (`:353`) and `OrderSpeech` (`:378`) lose
+`ClientsAreListening`, gain the three members.
+
+**`GitSetupSpeechTests` (Phase8a)**: `Showing(text)` gains `SaidUntilConsulted: true`; `TitleChange`
+and `ErrorLine` do not. Record equality then holds the mark on G1 at every showing (facts 1, 2, 4 to
+6, 8 to 10) and its absence on G2 (fact 2) and G3 (fact 3). New:
+26. `Hiding_the_screen_withdraws_its_texts_and_a_switch_of_tabs_does_not`: the recorder's
+    `Withdrawn` is `[GitSetup, GitSetupError]` once git is found by Check again; nothing at a switch
+    of tabs while the screen shows.
+
+**Other fakes and facts** (each named; every implementer of `ISpeechBackend` gains the three
+members, found by the reviewer's `git grep`):
+- `RecordingSpeech` (`tests/VisualCommit.Testing/Headless/RecordingSpeech.cs:35-36`):
+  `ClientsAreListening` gone, `Withdrawn` added.
+- `PaletteSpeechTests`: its three fakes (`:808`, `:846`, `:907`).
+- `StatusBarSpeechTests`: the fake (`:634`); **fact 4** `With_no_client_listening_nothing_is_asked`
+  (`:208-227`) **removed and its number retired** (said in 15.3.6): without a backend its first half
+  is empty by construction and its second repeats the polite-live-region fact (R5). The no-backend
+  path is held by that fact and by F29.
+- `GraphRowFocusTests` **F28** (`:1209-1258`): its no-client half (`:1243-1253`) deleted,
+  `requestsAtSelection` is `[0]` at the end, and its summary's "nothing is asked while no client
+  listens" goes (R5: staged with no backend instead, the active cursor's Name change would break
+  `Assert.Empty(changes.Names)`).
+- `InstanceNoticeSpeechTests` (`:97`); `Phase8aChecks.U.cs` (`:1139`).
+- Optional: `ShellDriver.Phase8a.Speech.cs:53` and `Phase8aChecks.U.cs:1073` add ", said until
+  consulted" to their wording of a request.
+
+#### 15.8.6 The real proof
+
+**`Phase8aColdListener`** (`tests/VisualCommit.RealWindowTests`):
+- **`Cold_first_run`** (`Phase8aColdListener.cs:584-659`, read): the listener stays registered
+  before the start (`BeforeLaunch()`, `:593`; never moved after the start to make the fact pass: a
+  listener registered after the window exists meets the same race, C-1, and would hide whether the
+  fix is needed). Its at-start expectations stay: within `LoadTimeout` one channel (N) `GitSetup`,
+  `All`, the title, and one with the body, title first, each once.
+  - **Attach's span** (`:601`, read: `ears.Attach(app)` registers PropertyChanged and
+    StructureChanged on the window's subtree, `RealApp.ColdListener.cs:502-527`): the wall clock, to
+    the millisecond, just before and just after it, noted in run.txt beside the app's raise lines
+    (the log's time stamps are the same clock).
+  - **New, in `FirstRunShown`** (`:1443-1483`), from the app's speech lines read after the listen
+    (`ColdHearing.StartTexts`): a note per text (its length, its first raise consulted or not, the
+    try at which a raise was, the ms after the wait began, the letters, whether an "asked for" line
+    followed within 500 ms). Problems: not exactly two `GitSetup` texts ended by a consulted raise;
+    any "dropped" or "withdrawn" line of `GitSetup`; any "raised …, not consulted" of `GitSetup`;
+    the guard's Warning. A text consulted but not heard whose consulted raise fell inside Attach's
+    span is a problem worded "limit 1, met during the test's own registration (Attach)", so that it
+    is told apart from a failure of the rule.
+- **Fact 7's wording** (design 15.4.4, `phase-8a-design.md:12852-12858`): "so that the start's own
+  focus events, the window's and the active tab's, came before them" is dropped; the bullet says
+  only that no focus event from the app comes within `U.EventWait` after the body's (N) (the
+  one-channel rule's). The record shows no focus event at a start (`record.md:184`). The summary's
+  "(D484: …)" (`:570-571`) goes.
+- **Fact 7's verdict**: a new `ColdVerdictKind.ColdWithLateControl` for `Cold_first_run`, counted as
+  cold steps in `ColdHearing.Verdict` (`coldSteps` at `ColdHearing.cs:1042`, read, gains it; R10): a
+  held control adds, where the cold part failed, "The control ran after a client had reached the
+  app, so it does not say whose a failure at the start is." in place of "so the failure above is the
+  app's, not the listener's" (`ColdHearing.cs:1067`, read; the record's objection, `record.md:86,
+  187`).
+- **`Cold_notice_status`**: expectations unchanged (N1 is no start text, 15.8.4; the notice has
+  none); its record gains the letters of its raise from the log.
+- **`EndFact`** (`:2180-2203`, read: `LogRule` at `:2183` before the close at `:2200`): the checks
+  of `LogRule` (the backend's line, the words, the counts) stay before the verdict; the copy of the
+  speech lines moves after the close and the app's exit: "the app's speech lines after its exit
+  ({n}):", every line, the speech window's "destroyed; {n} WM_GETOBJECT answered" lines among them;
+  the word rule is applied again to the whole copy. When it finds a word there, run.txt gets
+  "verdict amended: FAIL (the log rule after the exit): {line}" before the assert, so that run.txt
+  never says PASS for a fact that fails (R10); the assert follows, then the exit code's. A close
+  that failed notes "the app has not exited; its speech lines as they are now:". `LogRule`'s count
+  per activity becomes: raised (consulted, not consulted), consulted after a wait, kept at try 1,
+  dropped, withdrawn, not raised, held. `RealApp.ColdListener.cs:356`'s "(D484 …)" goes.
+
+**`ColdHearing`**, with no-window tests in `ColdListenerRuleTests`:
+- `public sealed record ColdStartText(int Length, string Outcome, int Tries, int? AfterWaitMs,
+  string Calls, bool AskedForAfter)` (`Outcome`: "consulted", "dropped", "withdrawn", "not
+  consulted"); `public static IReadOnlyList<ColdStartText> StartTexts(IReadOnlyList<string>
+  speechLines, string activity)`, which pairs **in order** per activity (R14): each ending line
+  ("raised …" of the activity, "dropped", "withdrawn") with a try count above 1 (or a
+  "dropped"/"withdrawn" with 1 or more) takes the next unpaired "not consulted at try 1" line; a
+  length that differs within a pair, or a line left unpaired, is a problem; `public static
+  IReadOnlyList<string> StartTextProblems(IReadOnlyList<string> speechLines, string activity, int
+  expected)`.
+- Tests: `StartTexts_reads_a_text_consulted_at_its_first_raise_and_one_consulted_at_a_later_try`;
+  `StartTexts_reads_a_dropped_text_and_one_that_waited_behind` (with a title and a body of the same
+  length, and an unpaired line);
+  `StartTextProblems_names_a_missing_text_a_raise_not_consulted_and_the_guards_warning`;
+  `The_verdict_of_a_fact_whose_control_ran_after_the_start_does_not_say_whose_the_failure_is` (the
+  kind counted as cold steps); the sample line at `ColdListenerRuleTests.cs:913` ("speech: a client
+  listens.") replaced by a line the app still writes.
+
+**`Cold_first_run_unconsulted`** (the designer's proposal, taken by the lead: 10.4), a fact with no
+listener at all: the stand-in `none`, one restored tab, `RealApp.Launch` (no `BeforeLaunch`, no
+`Attach`), the window brought to the front as `EnsureForeground` does (its click only when needed;
+its reads of UI Automation's focus stay), then no key until the log holds the body's "dropped" line,
+at most 20 s after the window is in front, then the close. From the app's log alone: the title's
+"not consulted at try 1", then its "dropped … in {ms} ms in front, {n} tries" with ms at least
+10,000 and n at least 2; the body's "dropped … 0 tries"; no "consulted" line and no guard Warning of
+`GitSetup`; the speech window's "destroyed; 0 WM_GETOBJECT answered". It proves on the product's own
+code, at every run, what `Cold_first_run` proves only when its run meets the race: that a raise on
+the UI thread with no client is reported not consulted, that the timer tries, and that the cap ends
+the wait; it also measures the cost. If it fails with a "consulted" line, a client that only reads
+(the harness's own UI Automation calls) makes raises consulted, which reopens limit 3.
+
+**What the lead runs** (Windows, the owner told; after the package's merge, on its code):
+1. `ColdListenerRuleTests` alone (no window).
+2. `--filter-method "*Phase8aColdListener.Cold_first_run"` **ten times**, each a fresh process, with
+   nothing else on the laptop (ruling 115).
+3. `--filter-method "*Phase8aColdListener.Cold_notice_status"` three times.
+4. `--filter-method "*Phase8aColdListener.Cold_first_run_unconsulted"` twice.
+5. `Phase8aColdListener` whole once (D477's first run on its own; the second on the counted round's
+   commit).
+
+**Passed** when: every run's verdict is PASS; in every `Cold_first_run` each G1 text is heard
+exactly once, the title before the body, one channel; no `GitSetup` "dropped" or "withdrawn" line
+and no guard Warning in any `Cold_first_run`; and **the fix exercised** (F6): across the runs at
+least two G1 texts logged "not consulted at try 1" and then a consulted try. If fewer than two in
+ten, ten more runs; if still fewer, the package is not proven at the start's race: the lead records
+it, and the owner's listen does not stand for it alone (10.5). Then **the owner's listen** with
+Narrator started before the app, at a start with the stand-in `none`: both texts heard once each,
+the speech recap kept, and **the app's speech lines read afterwards** (R9): each G1 text's outcome
+line (consulted at try n, or dropped), the letters, the "asked for" lines and whether the guard's
+Warning came, recorded in the report.
+
+#### 15.8.7 What the docs need
+
+**D486** (docs/decisions.md): the row as it is recorded there. It rewrites D484 and amends D475's
+"nothing is raised while no client listens" and its hold, D476's G1 and D477's `Cold_first_run`.
+
+**Design sections that change** (docs/phase-8a-design.md; line numbers the reviewer's READ):
+- **15.1.3**: `SpeechRequest` gains `SaidUntilConsulted`; `SpeechOutcome` loses `NoClient`, `Held`'s
+  comment widened; `ISpeechBackend` loses `ClientsAreListening`, gains `IsWaitingForClient`,
+  `TryAgain` and `Withdraw`; `Speech` loses `IsListening`, gains `RetryPeriod`, `Withdraw` and
+  `UseBackend`'s `clock`; the rules' bullet on the drop reads "after every call into it (`Announce`,
+  `Withdraw`, `CameToFront`, `TryAgain`)" and "at each of `IsAnnouncing` and `LiveSettingFor`"; a
+  new bullet for the tries' timer (15.8.3's 3.4); the closing paragraph's `ISpeechRaiser` members as
+  3.2, and "The window is made at the first raise while a client listens" becomes "The window is
+  made with the raiser".
+- **15.1.4**: G1's Front column "held; said again until consulted (15.8)"; the "No client" bullet
+  replaced by a bullet "A start text" (15.8.2 in short) and one "Withdrawn"; the foreground rule's
+  "held requests are dropped when the window closes" kept, with kept texts going back to the hold;
+  its "nothing is held while no client listens" wording gone.
+- **15.1.6** (`:10280`): `RecordingSpeech`'s `ClientsAreListening` member gone, `Withdrawn` added.
+- **15.1.8**: the row "A request raised" as 15.8.2's first three rows; new rows for "not consulted
+  at try 1", "dropped", "withdrawn", the guard's Warning and the speech window's "asked for"; the
+  row "The answer of `ClientsAreListening` changes" removed, and the paragraph's last sentence
+  replaced by "a raise not consulted is one line, and a start text's later tries none".
+- **15.1.9** (`:10393`, `:10449`): its readings of `ClientsAreListening`.
+- **15.2.7** (`:10896`, "built only when `Speech.IsListening`") and **15.2.10** (`:11216-11217`,
+  F28): as 3.8 and 15.8.5.
+- **15.3.2** (`:11621`, `:11637`) and **15.3.3** (`:11649`, `:11658`, `:11760`, `:11793`, `:11848`):
+  `IsListening` and the no-client wording as 3.4 and 3.8.
+- **15.3.4**: `ISpeechRaiser` as 3.2; `RuledSpeechBackend` as 3.5; `Announce`'s rules renumbered (4
+  gone, 5 to 7 as 3.5's 4 to 6); `ClientsAreListening`'s paragraph replaced by `IsWaitingForClient`,
+  `TryAgain` and `Withdraw`; the raiser as 3.7; the provider's bullets gain the frames and contacts
+  (3.6); the window's procedure the scope and the "asked for" line; the failure paths: path 4 reads
+  "`IsInFront` or `SenderContacts` throwing" (`:12063`), and a sixth, "A try (`TryAgain`), in
+  `Speech`'s posted job: `IsBroken` after it, dropped after the job"; "Not seen by the app … a raise
+  that returns success and is not delivered" becomes "a raise that is consulted and not delivered
+  (15.8.8)"; **The gate** paragraph replaced by "**No gate.** `UiaClientsAreListening` is not called
+  (D486) …"; the log paragraph as 15.1.8.
+- **15.3.6** (`:12109-12237`): the facts it lists as 15.8.5 changes them; `StatusBarSpeechTests`'
+  fact 4 retired.
+- **15.3.8**: the bullet "`UiaClientsAreListening`'s cost and answers are inferred" replaced by
+  15.8.8's limits 1 to 3.
+- **15.4.4** fact 7: the wording of 15.8.6; **15.5.5**'s done-when line on "each once" stays.
+- **15.5.3, 15.5.4** ("as built") and **15.7.3** stay as history, each with one line pointing to
+  15.8.
+- **15.8** (new): this section. **13.1**: ruling 123.
+
+**docs/architecture.md, "Screen readers: the graph's row and the announcements"** (heading "(D474 to
+D486)"; `:267`'s "D482 to D484" as the lead numbers it):
+- the seam's bullet: "`IsListening(element)` also whether a client listens (a caller may skip
+  building its words when none does)" removed; `NoClient` removed from the outcomes; add: "While its
+  backend keeps texts until a raise is consulted (`IsWaitingForClient`), `Speech` tries again every
+  `RetryPeriod`, 150 ms, by a one-shot timer of the window's clock whose callback posts the try at
+  `Background`; the close, a drop or a replaced backend stop it. `Withdraw` removes an activity's
+  texts."
+- a request's bullet: "and whether it is said again until UI Automation consults its sender
+  (`SaidUntilConsulted`), as the first-run screen's showing alone is";
+- one element's turn: "While `Speech.IsListening` is false" becomes "While the source's window has
+  no working backend";
+- the backend's rules: the "no listening client" clause and the D484 sentence replaced by: "One
+  ordered list holds what is held for the front and what is kept until consulted. A raise is
+  consulted when UI Automation called the sender's `GetHostRawElementProvider` on the raising thread
+  during it. A raise not consulted ends a request, except one said until consulted, which is kept,
+  stops the call's raises, and is raised again at each try until a raise is consulted or the wait
+  has had 10 s in front (`ClientWaitLimit`), then once more and dropped; a later request never
+  raises it; a window not in front puts the list back in the hold. When the sender is contacted
+  after a raise reported not consulted and before any was consulted, the backend raises each text
+  once from then on (D486)."
+- the Windows sender: "answers `ClientsAreListening` with `UiaClientsAreListening()` and" removed;
+  "made at the first raise, which the rules let through only while a client listens and the window
+  is in front" becomes "made with the raiser, when the window's backend is made"; add: "Its `Raise`
+  counts, around the call, the provider's calls on the raising thread
+  (`SpeechProvider.BeginCounting`; the window's procedure answers inside `InWindowProcedure`, whose
+  calls are not counted) and reports their letters with the HRESULT (`RaiseResult`);
+  `SenderContacts` is the window's `WM_GETOBJECT` answers plus the provider's calls outside raises
+  (`Contacts`)."
+- `:728` (GitSetupView, "What it announces": "nothing is held while no client listens (D484)"): "its
+  texts are said until consulted and withdrawn when it hides (D486)"; `:1449` (the graph: "while a
+  client listens"): deleted; `:8017` (`RecordingSpeech`: "`ClientsAreListening` true"):
+  "`IsWaitingForClient` false; `Withdrawn` lists the withdrawals".
+- the log: "and the answer of `ClientsAreListening` changes (the first read included), not at each
+  request dropped for want of a client" becomes "whether UI Automation consulted the sender, with
+  the calls' letters; a start text's first try not consulted, the try at which it was, its drop at
+  the limit or its withdrawal; the guard's Warning; the speech window's first eight answers".
+- Tests: `SpeechProviderTests` "the provider, made and queried with no window, and its counting
+  frames and contacts".
+
+**docs/handoffs/phase-8a.md**: `:904` ("made at the first raise, while a client listens and the
+window is in front"): "made with the raiser, raised while the window is in front"; the D-ranges
+"D474 to D484" at `:16`, `:70`, `:81`, `:336`, `:642`, `:1117`; `:983`'s next free number.
+**docs/plan.md**: the D-ranges at `:854`, `:921`, `:930`, `:1225`; the risk on the screen reader
+(15.8.8's limits). **The handoff's Known issues**: 15.8.8's limits 1, 4, 10 and the owner's answer.
+
+**CLAUDE.md**: the docs-map row for `docs/phase-8a-design.md` ("D474 to D484"; section 15's contents
+gain 15.8 and D486); "What to know" (the variables' bullet): "…from a hidden child window of its
+window, while a client such as Narrator listens and the window is in front;
+`VISUALCOMMIT_SPEECH=off` turns them off…" becomes "…from a hidden child window of its window, while
+the window is in front; the first-run screen's title and body are raised again every 150 ms until UI
+Automation consults that window's provider during a raise, which it does once a client such as
+Narrator has reached the app, for at most 10 s in front (D486); `VISUALCOMMIT_SPEECH=off` turns them
+off…".
+
+**Test comments** (the builder's step 7): `Phase8aColdListener.cs:570-571`,
+`RealApp.ColdListener.cs:356` (D484).
+
+**The guide**: no page changes. `keyboard-and-screen-readers.md:66-72` (read for the first draft)
+says the first-run screen's message is announced "when it shows", which the fix makes true at a
+start too; nothing there names a client or a timing.
+
+#### 15.8.8 The limits, and what would reopen the design
+
+Limits, recorded and not engineered around:
+1. **Consulted is necessary, not sufficient: a registration under way.** A raise made while a client
+   was still registering was consulted (`OOHO`, four calls) and lost (C-1's 009 to 011, during a
+   registration of 1,029.5 ms). The case that matters is **a screen reader started while the
+   first-run screen shows, in its first 10 s in front**: its first consulted try may fall inside its
+   registration and is then never said again. The log shows such a raise by its letters and by no
+   "asked for" line after it. (A reader running before the app, the usual case, has registered long
+   before.) 10.2 holds the option that covers it.
+2. **A stall after a consulted raise.** A raise made just before the UI thread is busy for more than
+   about 1.5 to 2.5 s is lost though consulted (S2's 061, S3's 141); the start's own chunks measured
+   at most 463 ms.
+3. **Another client.** A client other than the screen reader whose connection completes first makes
+   a raise count as consulted while the screen reader may still be connecting. Whether a client
+   registered for other events only (focus) makes notification raises consulted is not measured
+   (Wine keeps its event map per event id, the skeptic's READ).
+4. **Late texts.** A text may be said up to 10 s in front after the screen showed; the screen's hide
+   withdraws its texts, and a change of state takes their place (rule 4), so a text of a screen that
+   has gone is not said.
+5. **The guard's false trip**: a client that contacts the hidden sender before any raise is
+   consulted (a tree walk at activation, such as Narrator's reading of the foreground window,
+   `record.md:90`, inferred there; whether UI Automation's navigation reaches a `WS_CHILD |
+   WS_DISABLED` window that is not visible is not measured) turns the tries off, which is today's
+   behaviour; its true trip may leave one text said twice, or more with a client slower than 150 ms
+   to contact the sender.
+6. **The sign is UI Automation's undocumented work**, measured on one machine (Windows 11, build
+   26300). Wine's Windows-checked tests show the calls differ by version and display language:
+   `GetProviderOptions` on a raise with no handler on Windows 8 and later, `GetFragmentRoot` on
+   Arabic Windows 10 and later, and `GetHostRawElementProvider` with an unmatched registration on
+   Arabic Windows (`dlls_uiautomationcore_tests_uiautomation.c` 17098-17127, the skeptic's READ).
+   The last is the one known case where H could come with no handler for notifications: every raise
+   would then count as consulted, and the texts are lost as before the package, with no warning.
+7. **Order**: a later request of another activity waits behind a kept text up to the limit while no
+   client is reached (harmless without a reader; heard in order with one).
+8. **Not observed**: a product raise on the UI thread not consulted (the spike's equivalence is the
+   worker thread's; `Cold_first_run`'s runs and `Cold_first_run_unconsulted` are the first look);
+   Narrator, NVDA, JAWS; another machine; **the slow start**: the first-run screen also shows when
+   git's helper is missing while ten 100,000-commit tabs open behind it (`HelperMissing`, the
+   skeptic's READ of `MainWindowViewModel.cs:111-113`, `MainWindowViewModel.Git.cs:86-91`), whose
+   chunks, T and stalls are unmeasured (the spike measured the light start with no git, chunks up to
+   463 ms); inferred rare.
+9. **Cost with no reader**: at each showing of the first-run screen one try per 150 ms, at most 67
+   in 10 s in front and one last try, about 4 ms of the UI thread at the median, and two Debug lines
+   per text.
+10. **Consulted is not spoken.** Consulted means UI Automation took the event toward a client, not
+    that a reader spoke it. NVDA (its source, the skeptic's READ) registers notifications on the
+    desktop's subtree as the spike's listener did (`UIAHandler/__init__.py:628-633`), but drops a
+    notification whose app is not the app of NVDA's focus (`NVDAObjects/UIA/__init__.py:2577-2579`),
+    drops one from a hung window (`UIAHandler/__init__.py:1089-1093`), and cancels speech at a
+    foreground change (`NVDAObjects/__init__.py:1381-1387`). G1 is raised at the connection's
+    boundary, when a reader also handles its first contact with the window: if NVDA's focus is not
+    yet in the app the text is dropped, and if its foreground handling runs after the text the text
+    is cut; the rule has stopped by then. Narrator and JAWS: no source; unknown.
+
+What would reopen it:
+- The owner's listen loses a start text whose log says it was consulted: with `OOHO` (limit 1:
+  10.2's option, or a stricter sign behind the guard), with `OOHOOO` and no "asked for" line after
+  it (a delivery that failed), or with `OOHOOO` and an "asked for" line (limit 10: a reader's
+  filter; the pull route, 10.9).
+- Any run in which a G1 text is heard twice: a consulted raise was repeated, which the rule forbids,
+  or the guard came late.
+- The guard's Warning in any run with a reader: the sign does not hold on that system.
+- A "dropped" line in any run where a reader was running before the app.
+- A G1 raise logged as consulted without H, or letters not seen before (`OOHOOO`, `OOHO`): a Windows
+  that calls the provider otherwise.
+- `Cold_first_run_unconsulted` logs a consulted G1 raise: a client that only reads makes raises
+  consulted.
+
+#### 15.8.9 Done when, and the order of work
+
+**Files** (`src/VisualCommit.App/`): `Accessibility/SpeechRequest.cs`, `ISpeechRaiser.cs`,
+`ISpeechBackend.cs`, `RuledSpeechBackend.cs`, `Speech.cs`, `SpeechTurn.cs`,
+`Win32/SpeechProvider.cs`, `Win32/SpeechWindow.cs`, `Win32/UiaSpeechRaiser.cs`,
+`Win32/UiaInterop.cs`, `Win32/WindowsSpeech.cs` (its summary);
+`Controls/CommitGraphControl.RowFocus.cs`; `Views/Shell/GitSetupView.axaml.cs`. Tests: 15.8.5's and
+15.8.6's.
+
+**Order for one builder**, in a worktree of its own on a `wip/` branch from the phase's head, each
+step committed:
+1. **The contract**: the types and members of 15.8.3 with bodies that build (`IsWaitingForClient`
+   false, `TryAgain` and `Withdraw` nothing, `Raise` returning `(hr, "OOHOOO")`, the provider's
+   frames answering `""` and `Contacts` 0, the window still made at the first raise);
+   `ClientsAreListening`, `IsListening` and `NoClient` removed everywhere, the fakes and facts of
+   15.8.5's "Other fakes and facts" and the removed parts of the changed facts changed with them.
+   The solution builds with no warning; every class of "Classes the builder runs" passes but for the
+   facts the removals rewrite.
+2. **The tests**: 15.8.5's new and changed facts. Run alone on this commit, every new fact fails (1
+   and 5 on their lines, which the stubs do not write) but 24, a guard that passes;
+   `GitSetupSpeechTests` 1, 2, 4 to 6 and 8 to 10 fail on the mark, 3 and 7 pass, 26 fails.
+3. **The provider's frames, the window's scope and lines, the raiser's result and its window made
+   with it**: `SpeechProviderTests` pass.
+4. **The backend's rules**: `RuledSpeechBackendTests` pass.
+5. **`Speech`'s tries and `Withdraw`**: `SpeechSeamTests` pass.
+6. **G1's mark and the withdrawal at the hide**: `GitSetupSpeechTests` pass.
+7. **The real-window code** (15.8.6): `Phase8aColdListener`, `ColdHearing`, `ColdListenerRuleTests`,
+   the two comments of 15.8.7; `Cold_first_run_unconsulted` with them (10.4); built in Release, not
+   run (the lead's).
+
+**Classes the builder runs** (headless, plain `dotnet test`, each class alone): App.Tests
+`RuledSpeechBackendTests`, `SpeechProviderTests`, `SpeechSeamTests`, `SpeechTurnTests`,
+`StatusSpeechViewModelTests`, `StatusBarSpeechTests`, `PaletteSpeechTests`, `GraphRowFocusTests`;
+Phase8a `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`, `GitSetupShellTests`, `Phase8aChecksU`.
+Not `tests/VisualCommit.RealWindowTests`' classes (not even `ColdListenerRuleTests`, which is in
+that project: the lead runs it), not the live command, not the app.
+
+**Done when**:
+- Every new fact failed on step 2's commit and passes; every changed class passes alone; no warning
+  on Windows; a Release build of the app, `tests/VisualCommit.RealWindowTests` and
+  `tests/VisualCommit.GuideShots`.
+- `git grep` in `src/` finds no `UiaClientsAreListening`, no `ClientsAreListening`, no
+  `IsListening`, no `NoClient`, no "client listens".
+- After the lead's merge and push: CI's six jobs build and pass, `RuledSpeechBackendTests` and
+  `SpeechProviderTests` 15 to 19 on every job; the guide workflow's run (the app's source changed,
+  D451) green.
+- No picture changes: the package draws nothing and the headless window has no backend; the pictures
+  of 8a's parts F and I are `docs/test-reports/phase-8a-pictures.sha256`'s files. No lagged run is
+  needed by nature (no file-system timing); whether to keep 15.6's habit of running it at each
+  narrator package's merge is the lead's (10.12).
+- The lead's runs of 15.8.6 pass as stated there, the owner told, and the owner's listen follows.
+
+#### 15.8.10 The open points, as the lead ruled them (2026-11-30)
+
+- **10.1 The decision's number.** D485 is the repair of the focus event's route (ruling 122), so
+  this package's decision is D486.
+- **10.2 When a consulted text ends (F8).** (a): a consulted raise ends its text. The skeptic's (b),
+  a text ended only by a consulted raise that a contact with the sender follows before the next try,
+  or by its second consulted raise, would cover limit 1 and perhaps limit 2, and would say every
+  start text twice on a Windows whose deliveries do not contact the sender. It is not built: a
+  reader runs before the app in the usual case, (a) never says a text twice on the measured system,
+  and the log carries what (b) would read (the letters, the "asked for" lines), so a consulted text
+  that is lost names itself; (b) is the mend then, and the trade-off is the owner's.
+- **10.3 The window's making (F5).** (a): made with the raiser, with no further spike arm first. The
+  fix's own runs (10.4, 10.5) watch the UI-thread raise on the fix's code, which an arm on the
+  spike's code cannot.
+- **10.4 `Cold_first_run_unconsulted`.** Taken: it holds at every run, on the product's code, the
+  path `Cold_first_run` meets only when its run meets the race.
+- **10.5 The pass condition (F6).** Kept as 15.8.6 words it. If the fix is exercised fewer than
+  twice in twenty runs, the lead records "not proven at the start's race" and rules then what may
+  stand for it.
+- **10.6 What the screen withdraws at its hide (F3).** Both `GitSetup` and `GitSetupError`.
+- **10.7 The guard's contact sign (F7).** As drafted: the speech window's answers and the provider's
+  calls outside a raise, since just before the last raise not consulted. A false trip gives the
+  behaviour before the package and a Warning in the log; without the guard, a system that delivers
+  raises it does not show as consulted would say a start text at every try for ten seconds.
+- **10.8 The mark's name (R11).** `SaidUntilConsulted`.
+- **10.9 For the owner**, asked when the fix is handed back: (a) whether the listen includes NVDA as
+  well as Narrator, each started before the app; (b) the pull route (the first-run screen's first
+  focus on an element whose name is the title, which a reader reads itself), offered as the fallback
+  if a reader drops or cuts a consulted text and not built now; (c) 10.2's trade-off, only if a
+  consulted text is lost.
+- **10.10 Attach's place in `Cold_first_run`.** Kept right after the launch, its span noted.
+- **10.11 A Windows-only test of the speech window in App.Tests (R15).** Not taken: the default run
+  never makes a window on the desktop.
+- **10.12 Smaller choices.** No default interface members: every fake states the three new members.
+  The speech window's first eight "asked for" lines are kept. The lagged list is run once, after
+  this package's merge and the route's (ruling 123).
+
+**The build as the lead started it** (2026-11-30, 23:35): two builders side by side from `856b072`,
+steps 1 to 6 of 15.8.9 in `C:/vc-wt/p8a-start-texts` on `wip/p8a-start-texts` and step 7 in
+`C:/vc-wt/p8a-start-proof` on `wip/p8a-start-proof` (its code reads the app's log lines, whose
+formats 15.8.2's table fixes, so it needs none of the other's code); then the lead's run of the
+real-window project's classes with no window, fresh readers, a fixer and a final check, as for the
+packages before it.

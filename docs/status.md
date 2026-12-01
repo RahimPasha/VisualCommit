@@ -1590,14 +1590,37 @@ is "In progress" again since 2026-11-29.
   evening's agents (`find / -maxdepth 6`) had held a processor core since 19:34:13; the lead stopped
   it at 21:43. The real-window runs of 2026-11-30 after 19:34 (phase 8a's and phase 6's parts, the
   first-run fact's three repeats, the end of the lagged list) were made under it; agents are told
-  since never to search a whole disk. **Under way, side by side (run `wf_69d5a148-cd3`)**: three
-  readers on the records, then the start texts' fix designed as a package of its own, `start` (the
-  lead's proposed rule: a start text whose raise was not consulted is kept and said again on a short
-  period until one is, with a cap; a new decision rewrites D484, whose `UiaClientsAreListening` is
-  true on every Windows since 7), a skeptic and a design reviewer on the draft; and the route's
-  repair made general in its worktree, with a fresh review. **Then**: the lead rules on the design
-  and `start` is built; the route's repair is merged with its decision; launch 13 and the listener's
-  nine facts again, each announced.
+  since never to search a whole disk. **Ended since (run `wf_69d5a148-cd3`; the next item says what
+  came of it)**: three readers on the records, then the start texts' fix designed as a package of
+  its own, `start` (the lead's proposed rule: a start text whose raise was not consulted is kept and
+  said again on a short period until one is, with a cap; a new decision rewrites D484, whose
+  `UiaClientsAreListening` is true on every Windows since 7), a skeptic and a design reviewer on the
+  draft; and the route's repair made general in its worktree, with a fresh review. **Then**, as
+  planned at that point: the lead rules on the design and `start` is built; the route's repair is
+  merged with its decision; launch 13 and the listener's nine facts again, each announced.
+- *The route's second round, the readers on the spike, and the start texts' design* (2026-11-30,
+  late; run `wf_69d5a148-cd3`, its results outside the repository). **The route**: the repair is
+  general now (`AutomationRoute`, called by a `GotFocus` handler for every control and by the
+  graph's peer; `wip/p8a-resolver-focus`: `12e617c`, `6117fe9`, `c5407fa`, `4546a6f` on round 1's
+  three), the hook's order read in Avalonia's source, 17 facts passing, three of the new ones having
+  failed on the route alone before it. The fresh review said ready, with six notes; the lead ruled
+  the handler guarded against a peer that throws (design 13.1's ruling 122; D485), and a third small
+  round builds that (run `wf_86233c4b-7f0`). **The spike's reading** was confirmed by three readers,
+  with corrections (ruling 123): consulted is necessary for a raise to be heard and not sufficient,
+  and the boundary follows the UI thread's start work, no time. **The start texts' fix** is
+  designed, attacked, revised and ruled: design 15.8, D486, the package `start` (a start text is
+  said again every 150 ms until UI Automation consults its sender, for at most 10 s in front; no
+  rule reads whether a client listens). **Under way** (run `wf_e6f54b5c-eeb`): two builders from
+  `856b072`, the product and its headless tests in `C:/vc-wt/p8a-start-texts`
+  (`wip/p8a-start-texts`) and the real proof's code in `C:/vc-wt/p8a-start-proof`
+  (`wip/p8a-start-proof`). **Then**, the lead: the route's merge once its third round is checked,
+  the classes of the review's note N5 on the merged code, the push and CI's run; the real-window
+  project's classes with no window on the proof's code; fresh readers, a fixer and a final check on
+  `start`, then its merge; the lagged list once for both merges; then, each announced to the owner:
+  launch 13 again (`Phase8aRealWindowPass`), 15.8.6's runs (`Cold_first_run` ten times, each a fresh
+  process, and the rest) and `Phase8aColdListener` whole; the docs pass (15.8.7's list, the route's
+  section in the design and `docs/architecture.md`, CLAUDE.md's rows); the gate again on the final
+  commit. CLAUDE.md's docs-map row for the design still ends at D484 and 15.7 until that docs pass.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
