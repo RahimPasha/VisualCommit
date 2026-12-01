@@ -15,6 +15,12 @@
 // before (RealApp.Start makes its UIA3Automation, attaches FlaUI and asks for the main window after FrontStart.Run): such a
 // call would touch the app before the moment under test. The listener registered before the start (ColdListener.BeforeLaunch)
 // is the fact's own, as before.
+//
+// The topmost call (MakeTopmost: SetWindowPos on the app's window) is a call into the app's window: it is handled by the
+// app's UI thread, and it waits for that thread (INFERRED from the run that met the race, where it returned 504 ms after the
+// window's first sight, against 35 to 132 ms in the lead's other runs of 2026-12-01, try2/). It has no time-out of its own:
+// the test's hang watchdog bounds it. So the start marks the call's begin and its return, with its duration, and reads the
+// foreground once at the window's first sight, before it.
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -32,17 +38,21 @@ public sealed partial class RealApp
     public enum StartKind
     {
         /// <summary>
-        /// In front as soon as the window exists: at the main window's first sight, made topmost without activation, the
-        /// foreground read once, and when another window is in front one real click on the title bar, the foreground read
-        /// 50 and 200 ms after the click's end.
+        /// In front as soon as the window exists: at the main window's first sight the foreground read once, the window made
+        /// topmost without activation (the call's begin and its return marked), the foreground read again, and when another
+        /// window is in front one real click on the title bar, the foreground read once more right before the left button's
+        /// down (the click given up when the window is in front by then), and 50 and 200 ms after the click's end.
         /// </summary>
         InFront,
 
         /// <summary>
         /// Kept behind at the start: LockSetForegroundWindow(LSFW_LOCK) before Process.Start; at the main window's first
         /// sight the foreground read, the window made topmost without activation (so that a later click lands), no click,
-        /// the foreground read 100, 500, 1,000 and 3,000 ms after the first sight, and the app's log read at the last of
-        /// them. LockSetForegroundWindow(LSFW_UNLOCK) at the fact's end (<see cref="FrontStart.Release"/>).
+        /// the foreground read 100, 500, 1,000 and 3,000 ms after the first sight, and the app's log read at the last of them;
+        /// when that log does not hold the two "held until the window is in front" lines of the activity the start names, a
+        /// look every <see cref="FrontStart.BehindLookEveryMs"/> ms until <see cref="FrontStart.BehindHeldWithinMs"/> ms after
+        /// the first sight, each one read of the foreground and one of the log, until it does.
+        /// LockSetForegroundWindow(LSFW_UNLOCK) at the fact's end when the lock succeeded (<see cref="FrontStart.Release"/>).
         /// </summary>
         KeptBehind,
     }
@@ -89,7 +99,7 @@ public sealed partial class RealApp
     /// the wall clock again just after the up. For <c>Cold_first_run_behind</c>'s click (D487), which is timed against the
     /// app's log.
     /// </summary>
-    public TitleBarClick ClickTitleBarTimed(ColdListener? ears = null) => ClickTitleBarOf(Handle, ears);
+    public TitleBarClick ClickTitleBarTimed(ColdListener? ears = null) => ClickTitleBarOf(Handle, ears, inFrontJustBefore: null);
 
     /// <summary>The screen point in the middle of <paramref name="window"/>'s title bar: half its width across, half its title bar's height down (Win32 alone).</summary>
     private static System.Drawing.Point TitleBarMiddleOf(IntPtr window)
@@ -104,9 +114,11 @@ public sealed partial class RealApp
     /// <see cref="ClickTitleBarTimed"/>'s click on <paramref name="window"/>, made as the lead's spike made it on this desktop
     /// (FlaUI's Mouse.Position, Mouse.Down, Mouse.Up, without Mouse.Click's wait against a double click, which only sleeps):
     /// once the down is sent, the up is always sent too; an up that fails is sent once more before the failure leaves, so
-    /// that the button is never left down.
+    /// that the button is never left down. With <paramref name="inFrontJustBefore"/> (the start in front's click), it is
+    /// called once the pointer is on the point, right before the down: when it answers true (the window is in front by
+    /// then) no button is sent and <see cref="TitleBarClick.InFrontJustBefore"/> says so.
     /// </summary>
-    private static TitleBarClick ClickTitleBarOf(IntPtr window, ColdListener? ears)
+    private static TitleBarClick ClickTitleBarOf(IntPtr window, ColdListener? ears, Func<bool>? inFrontJustBefore)
     {
         var point = TitleBarMiddleOf(window);
         var under = Win32.GetAncestor(Win32.WindowFromPoint(new NativeMethods.Point { X = point.X, Y = point.Y }), Win32.GaRoot);
@@ -126,6 +138,13 @@ public sealed partial class RealApp
         }
 
         Mouse.Position = point;
+        if (inFrontJustBefore?.Invoke() == true)
+        {
+            var now = DateTimeOffset.Now;
+            var ticks = Stopwatch.GetTimestamp();
+            return new TitleBarClick(point.X, point.Y, null, now, now, ticks, ticks, ears?.Now, InFrontJustBefore: true);
+        }
+
         var heard = ears?.Now;
         var beganTicks = Stopwatch.GetTimestamp();
         var began = DateTimeOffset.Now;
@@ -148,24 +167,38 @@ public sealed partial class RealApp
     /// <summary>
     /// One real click on a title bar (<see cref="ClickTitleBarTimed"/>), or why none was made: its screen point; the refusal
     /// when another window lay over it (null when clicked); the wall clock just before the left button's down
-    /// (<see cref="Began"/>) and just after its up (<see cref="Ended"/>; both the moment it was given up, for a refusal), the
-    /// same moments as Stopwatch ticks, and the listener's clock just before the down (null with no listener).
+    /// (<see cref="Began"/>) and just after its up (<see cref="Ended"/>; both the moment it was given up, for a refusal or a
+    /// window in front just before the down), the same moments as Stopwatch ticks, the listener's clock just before the down
+    /// (null with no listener), and whether the click was given up because the read of the foreground right before the down
+    /// found the window in front (<see cref="InFrontJustBefore"/>: no button sent).
     /// </summary>
-    public sealed record TitleBarClick(int X, int Y, string? Refused, DateTimeOffset Began, DateTimeOffset Ended, long BeganTicks, long EndedTicks, TimeSpan? HeardAt);
+    public sealed record TitleBarClick(int X, int Y, string? Refused, DateTimeOffset Began, DateTimeOffset Ended, long BeganTicks, long EndedTicks, TimeSpan? HeardAt, bool InFrontJustBefore = false);
 
     /// <summary>
     /// A start of the lead's two kinds (<see cref="StartKind"/>; the ruling R1 of D487) and its record: each step with the
     /// wall clock to the millisecond (the clock of the app's log's time stamps) and the milliseconds since the main window
     /// was first seen (<see cref="Lines"/>), the reads of the foreground (<see cref="Reads"/>), whether and how the window
-    /// came in front (<see cref="InFrontAt"/>, <see cref="InFrontByTheClick"/>), the click (<see cref="Click"/>) and, kept
-    /// behind, the app's log at the last read (<see cref="LogAtLastRead"/>) and LockSetForegroundWindow's results. The fact
-    /// makes it, hands it to <c>Launch</c> or <c>LaunchHeard</c>, notes its lines after the launch and, kept behind, calls
-    /// <see cref="Release"/> in a finally at its end; disposing it releases the lock too (once). One start per object.
+    /// came in front (<see cref="InFrontAt"/>, <see cref="FirstInFront"/>, <see cref="InFrontByTheClick"/>), the click
+    /// (<see cref="Click"/>) and, kept behind, the app's log as the start last read it (<see cref="LogAtLastRead"/>) and
+    /// LockSetForegroundWindow's results. The fact makes it, hands it to <c>Launch</c> or <c>LaunchHeard</c>, notes its lines
+    /// after the launch and, kept behind, calls <see cref="Release"/> in a finally at its end; disposing it releases the lock
+    /// too (once). One start per object. A start kept behind names <paramref name="heldActivity"/>, the activity whose two
+    /// "held until the window is in front" lines its wait looks for (the lead's ruling on F4); a start in front names none.
     /// </summary>
-    public sealed class FrontStart(StartKind kind) : IDisposable
+    public sealed class FrontStart(StartKind kind, string? heldActivity = null) : IDisposable
     {
         /// <summary>Kept behind: the reads of the foreground after the window's first sight, in milliseconds (R1).</summary>
         public static IReadOnlyList<int> BehindReadsMs { get; } = [100, 500, 1_000, 3_000];
+
+        /// <summary>
+        /// Kept behind: how long after the window's first sight the start waits for the two "held until the window is in
+        /// front" lines when the log read at the last of <see cref="BehindReadsMs"/> does not hold them (the lead's ruling on
+        /// F4): a correct app may ask its texts later than that.
+        /// </summary>
+        public const int BehindHeldWithinMs = 15_000;
+
+        /// <summary>Kept behind: during that wait a look this often, in milliseconds, each one read of the foreground and one of the app's log.</summary>
+        public const int BehindLookEveryMs = 100;
 
         /// <summary>In front: the reads of the foreground after the click's end, in milliseconds (R1).</summary>
         public static IReadOnlyList<int> FrontReadsAfterClickMs { get; } = [50, 200];
@@ -183,12 +216,24 @@ public sealed partial class RealApp
 
         private readonly List<(long Ticks, DateTimeOffset Wall, string Text)> _marks = [];
         private readonly List<ColdFrontRead> _reads = [];
+
+        /// <summary>The activity whose two held lines a start kept behind waits for; null for a start in front.</summary>
+        private readonly string? _heldActivity = kind != StartKind.KeptBehind || !string.IsNullOrEmpty(heldActivity)
+            ? heldActivity
+            : throw new ArgumentException("A start kept behind names the activity whose two \"held until the window is in front\" lines its wait looks for.", nameof(heldActivity));
+
         private long? _firstSeenTicks;
         private int _processId;
         private bool _begun;
 
-        /// <summary>Whether LSFW_LOCK was called and LSFW_UNLOCK not yet: <see cref="Release"/> calls it then.</summary>
+        /// <summary>Whether LSFW_LOCK succeeded and LSFW_UNLOCK was not called yet: <see cref="Release"/> calls it then.</summary>
         private bool _lockHeld;
+
+        /// <summary>LSFW_LOCK's last error when it failed; 0 otherwise.</summary>
+        private int _lockError;
+
+        /// <summary>In front: the first read after the click's end that found the window in front; null when none did.</summary>
+        private ColdFrontRead? _inFrontAfterTheClick;
 
         /// <summary><see cref="Release"/>'s line, once it was called.</summary>
         private string? _released;
@@ -207,10 +252,13 @@ public sealed partial class RealApp
         /// <summary>The wall clock of the first read of the foreground that found the app's window in front; null when none did.</summary>
         public DateTimeOffset? InFrontAt { get; private set; }
 
+        /// <summary>The first read of the foreground that found the app's window in front (its words, and how long after the window's first sight it was made); null when none did.</summary>
+        public ColdFrontRead? FirstInFront { get; private set; }
+
         /// <summary>In front: whether the window came in front by the click (true) or by itself (false); null when no read found it in front.</summary>
         public bool? InFrontByTheClick { get; private set; }
 
-        /// <summary>In front: the click on the title bar, made or refused; null when none was needed or the steps stopped before it.</summary>
+        /// <summary>In front: the click on the title bar, made or refused; null when none was needed, when it was given up (the window in front just before its down), or the steps stopped before it.</summary>
         public TitleBarClick? Click { get; private set; }
 
         /// <summary>Kept behind: LSFW_LOCK's result; null before it was called, and for a start in front.</summary>
@@ -219,10 +267,17 @@ public sealed partial class RealApp
         /// <summary>Every read of the foreground made after the window's first sight, in order (<see cref="ReadForeground"/>).</summary>
         public IReadOnlyList<ColdFrontRead> Reads => _reads;
 
-        /// <summary>Kept behind: the app's log as read at the last read of the foreground (+3,000 ms); null when it was not read (<see cref="LogReadFailure"/> says why).</summary>
+        /// <summary>
+        /// Kept behind: the app's log as the start last read it with success: at the read +3,000 ms after the window's first
+        /// sight, or, when that log did not hold the two held lines, at the look of the wait that found them, or at the wait's
+        /// last look (<see cref="LogReadAfterFirstSeenMs"/> says when); null when no read of it succeeded (<see cref="LogReadFailure"/> says why).
+        /// </summary>
         public IReadOnlyList<string>? LogAtLastRead { get; private set; }
 
-        /// <summary>Kept behind: why the app's log could not be read at +3,000 ms; null when it was, or before.</summary>
+        /// <summary>Kept behind: how long after the window's first sight <see cref="LogAtLastRead"/> was read, in milliseconds; null when it was not.</summary>
+        public double? LogReadAfterFirstSeenMs { get; private set; }
+
+        /// <summary>Kept behind: why the start's last read of the app's log failed; null when it succeeded, or before.</summary>
         public string? LogReadFailure { get; private set; }
 
         /// <summary>The steps in run.txt's words: the wall clock in the log's format, the milliseconds since the window was first seen, what was done or read.</summary>
@@ -232,18 +287,19 @@ public sealed partial class RealApp
         /// <summary>What the start came to, in words, for run.txt: how the window came in front, or that it was kept behind.</summary>
         public string Summary => Kind switch
         {
-            StartKind.InFront when InFrontByTheClick == false => string.Create(CultureInfo.InvariantCulture, $"the window came in front by itself: the read after it was made topmost found it in front, at {Wall(InFrontAt)}, with no click"),
-            StartKind.InFront when InFrontByTheClick == true => string.Create(CultureInfo.InvariantCulture, $"the window came in front by the click on its title bar: the first read that found it in front was at {Wall(InFrontAt)}"),
+            StartKind.InFront when InFrontByTheClick == false => string.Create(CultureInfo.InvariantCulture, $"the window came in front by itself: the first read that found it in front was the read {FirstInFront?.When}, at {Wall(InFrontAt)}, {FirstInFront?.AfterFirstSeenMs:0.0} ms after the window was first seen (it may have been in front before that read), with no click"),
+            StartKind.InFront when InFrontByTheClick == true => string.Create(CultureInfo.InvariantCulture, $"the window came in front by the click on its title bar: the first read after the click that found it in front was the read {_inFrontAfterTheClick?.When}, at {Wall(_inFrontAfterTheClick?.At)}, {_inFrontAfterTheClick?.AfterFirstSeenMs:0.0} ms after the window was first seen"),
             StartKind.InFront when Click?.Refused is { } refused => $"the window is not in front: the click on its title bar was refused, {refused}",
             StartKind.InFront when Click is not null => "the window is not in front: no read after the click on its title bar found it in front",
             StartKind.InFront => "the window is not in front: the start's steps stopped before their end",
-            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}"),
+            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}; {(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $"the app's log last read {logMs:0.0} ms after the window was first seen, holding {ColdHearing.HeldLinesOf(LogAtLastRead ?? [], _heldActivity ?? string.Empty)} \"held until the window is in front\" line(s) of {_heldActivity}") : "the app's log not read")}"),
         };
 
         /// <summary>
-        /// Kept behind, at the fact's end, in a finally: LockSetForegroundWindow(LSFW_UNLOCK) when LSFW_LOCK was called, its
+        /// Kept behind, at the fact's end, in a finally: LockSetForegroundWindow(LSFW_UNLOCK) when LSFW_LOCK succeeded, its
         /// result, with the last error when it is false (it fails when the lock is gone already: a click on a background
-        /// window takes it away). Returns the line for run.txt; a second call returns the first's line and calls nothing.
+        /// window takes it away); when LSFW_LOCK failed, no call, and the line says that no lock was held. Returns the line for
+        /// run.txt; a second call returns the first's line and calls nothing.
         /// </summary>
         public string Release()
         {
@@ -254,9 +310,11 @@ public sealed partial class RealApp
 
             if (!_lockHeld)
             {
-                _released = Kind == StartKind.KeptBehind
-                    ? "at the fact's end: LockSetForegroundWindow(LSFW_UNLOCK) not called: LSFW_LOCK was never called (the launch did not get to Process.Start)"
-                    : "at the fact's end: no lock to release (a start in front calls no LockSetForegroundWindow)";
+                _released = Kind != StartKind.KeptBehind
+                    ? "at the fact's end: no lock to release (a start in front calls no LockSetForegroundWindow)"
+                    : Locked is null
+                        ? "at the fact's end: LockSetForegroundWindow(LSFW_UNLOCK) not called: LSFW_LOCK was never called (the launch did not get to Process.Start)"
+                        : string.Create(CultureInfo.InvariantCulture, $"at the fact's end: LSFW_UNLOCK not called: LSFW_LOCK failed (error {_lockError}), no lock was held");
                 return _released;
             }
 
@@ -271,10 +329,10 @@ public sealed partial class RealApp
 
         /// <summary>
         /// One read of the foreground, Win32 alone (GetForegroundWindow, its root by GetAncestor, the root's class and
-        /// process; no message is sent to any window), kept in <see cref="Reads"/> and noted; returns whether the root is
-        /// the app's main window. Made by the start's steps, and by a fact after them (<c>Cold_first_run_behind</c>'s read
-        /// just before its click). <paramref name="origin"/>, Stopwatch ticks, makes the line say how long after it the read
-        /// was made.
+        /// process; no message is sent to any window), kept in <see cref="Reads"/> with its wall clock and noted; returns
+        /// whether the root is the app's main window. Made by the start's steps, and by a fact after them
+        /// (<c>Cold_first_run_behind</c>'s read just before its click). <paramref name="origin"/>, Stopwatch ticks, makes the
+        /// line say how long after it the read was made.
         /// </summary>
         public bool ReadForeground(string when, long? origin = null)
         {
@@ -288,10 +346,12 @@ public sealed partial class RealApp
             Mark(ticks, wall, $"the foreground read {when}{after}: {words}, front={front}");
             if (_firstSeenTicks is { } seen)
             {
-                _reads.Add(new ColdFrontRead(when, Milliseconds(ticks - seen), front, words));
+                var read = new ColdFrontRead(when, Milliseconds(ticks - seen), front, words, wall);
+                _reads.Add(read);
                 if (front && InFrontAt is null)
                 {
                     InFrontAt = wall;
+                    FirstInFront = read;
                 }
             }
 
@@ -300,8 +360,9 @@ public sealed partial class RealApp
 
         /// <summary>
         /// Right before <c>Process.Start</c>: kept behind, LockSetForegroundWindow(LSFW_LOCK), its result noted with the last
-        /// error when it is false (from then on <see cref="Release"/> calls LSFW_UNLOCK); then the foreground read (noted, not
-        /// kept: the window does not exist yet) and the start's begin noted. Once per object.
+        /// error when it is false (from then on <see cref="Release"/> calls LSFW_UNLOCK when it succeeded, and says that no
+        /// lock was held when it failed); then the foreground read (noted, not kept: the window does not exist yet) and the
+        /// start's begin noted. Once per object.
         /// </summary>
         internal void BeforeTheStart()
         {
@@ -313,10 +374,11 @@ public sealed partial class RealApp
             _begun = true;
             if (Kind == StartKind.KeptBehind)
             {
-                _lockHeld = true;
                 var locked = FrontNative.LockSetForegroundWindow(LsfwLock);
                 var error = locked ? 0 : Marshal.GetLastPInvokeError();
                 Locked = locked;
+                _lockHeld = locked;
+                _lockError = error;
                 Mark(string.Create(CultureInfo.InvariantCulture, $"LockSetForegroundWindow(LSFW_LOCK) before Process.Start: {locked}{(locked ? string.Empty : $" (error {error}: the test process has no right to the foreground; the app starts behind whatever is in front all the same)")}"));
             }
 
@@ -335,9 +397,9 @@ public sealed partial class RealApp
         /// The start's steps after <c>Process.Start</c>, Win32 alone, before any UI Automation call: the main window's handle
         /// polled every <see cref="PollEvery"/> (Process.Refresh, Process.MainWindowHandle) until it is not zero, then
         /// <see cref="StartKind"/>'s steps. Throws <see cref="TimeoutException"/> when no main window is seen within
-        /// <see cref="WindowWithin"/>, and <see cref="InvalidOperationException"/> when the app exits first; the steps after
-        /// the first sight stop, noted, when the app exits during a wait. A click that another window refuses stops nothing
-        /// here: <see cref="Click"/> says so and the fact fails on it.
+        /// <see cref="WindowWithin"/>, and <see cref="InvalidOperationException"/> when the app exits first; the steps after the
+        /// first sight stop, noted, when the app exits during a wait. A click that another window refuses stops nothing here:
+        /// <see cref="Click"/> says so and the fact fails on it.
         /// </summary>
         internal void Run(Process process, string dataDirectory)
         {
@@ -392,9 +454,14 @@ public sealed partial class RealApp
             }
         }
 
-        /// <summary>In front (R1): topmost without activation, one read; when not in front, one real click on the title bar and two reads after its end.</summary>
+        /// <summary>
+        /// In front (R1): the foreground read at the first sight, topmost without activation, one read; when not in front, one
+        /// real click on the title bar, the foreground read once more right before its down (the click given up when the window
+        /// is in front by then), and two reads after its end.
+        /// </summary>
         private void BringInFront(Process process)
         {
+            ReadForeground("at the window first seen");
             MakeTopmost();
             if (ReadForeground("after the window was made topmost"))
             {
@@ -403,7 +470,14 @@ public sealed partial class RealApp
                 return;
             }
 
-            var click = ClickTitleBarOf(Window, Listener);
+            var click = ClickTitleBarOf(Window, Listener, () => ReadForeground("just before the click's down"));
+            if (click.InFrontJustBefore)
+            {
+                InFrontByTheClick = false;
+                Mark(click.BeganTicks, click.Began, "in front by itself, just before the click: the click given up, no button sent");
+                return;
+            }
+
             Click = click;
             if (click.Refused is { } refused)
             {
@@ -423,11 +497,18 @@ public sealed partial class RealApp
                 if (ReadForeground(string.Create(CultureInfo.InvariantCulture, $"+{offset} ms after the click's end"), click.EndedTicks) && InFrontByTheClick is null)
                 {
                     InFrontByTheClick = true;
+                    _inFrontAfterTheClick = _reads[^1];
                 }
             }
         }
 
-        /// <summary>Kept behind (R1): the read at the first sight, topmost without activation, no click, the reads at +100 to +3,000 ms, the app's log at the last.</summary>
+        /// <summary>
+        /// Kept behind (R1, and the lead's ruling on F4): the read at the first sight, topmost without activation, no click, the
+        /// reads at +100 to +3,000 ms, the app's log at the last; when that log does not hold the two held lines of the
+        /// activity, a look every <see cref="BehindLookEveryMs"/> ms until <see cref="BehindHeldWithinMs"/> ms after the first
+        /// sight, each one read of the foreground (kept with the others: the fact's condition reads every one) and one of the
+        /// log, until the log holds them.
+        /// </summary>
         private void KeepBehind(Process process, string dataDirectory)
         {
             var seen = _firstSeenTicks!.Value;
@@ -444,25 +525,79 @@ public sealed partial class RealApp
                 ReadForeground(when, seen);
             }
 
+            var held = ReadTheLog(dataDirectory, seen, string.Create(CultureInfo.InvariantCulture, $"at the read +{BehindReadsMs[^1]:#,0} ms after the window first seen"), noteSuccess: true);
+            if (held >= 2)
+            {
+                return;
+            }
+
+            Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log {(held is { } count ? $"holds {count}" : "could not be read, so it holds no known")} \"held until the window is in front\" line(s) of {_heldActivity}, not 2: the start waits for them, a look every {BehindLookEveryMs} ms until {BehindHeldWithinMs:#,0} ms after the window first seen, each look one read of the foreground (Win32 alone) and one of the app's log file"));
+            for (var at = BehindReadsMs[^1] + BehindLookEveryMs; at <= BehindHeldWithinMs; at += BehindLookEveryMs)
+            {
+                var when = string.Create(CultureInfo.InvariantCulture, $"+{at:#,0} ms after the window first seen (a look of the wait for the held lines)");
+                if (!SleepUntil(process, seen + Ticks(at), $"the wait for the look {when}"))
+                {
+                    return;
+                }
+
+                ReadForeground(when, seen);
+                held = ReadTheLog(dataDirectory, seen, $"at the look {when}", noteSuccess: false);
+                if (held >= 2)
+                {
+                    Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read at the look {when} holds {held} \"held until the window is in front\" line(s) of {_heldActivity}: the wait ends"));
+                    return;
+                }
+            }
+
+            Mark(string.Create(CultureInfo.InvariantCulture, $"the wait for the two held lines ran out at {BehindHeldWithinMs:#,0} ms after the window first seen: the app's log as last read{(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $", {logMs:0.0} ms after the window first seen,") : string.Empty)} holds {ColdHearing.HeldLinesOf(LogAtLastRead ?? [], _heldActivity!)} of them"));
+        }
+
+        /// <summary>
+        /// Kept behind: one read of the app's log file (no window is asked), kept as <see cref="LogAtLastRead"/> with its time
+        /// from the first sight; returns how many "held until the window is in front" lines of the start's activity it holds,
+        /// or null when the read failed (noted, with why, in <see cref="LogReadFailure"/>). A read that succeeded is noted
+        /// when <paramref name="noteSuccess"/>.
+        /// </summary>
+        private int? ReadTheLog(string dataDirectory, long seen, string when, bool noteSuccess)
+        {
+            var ticks = Stopwatch.GetTimestamp();
+            var wall = DateTimeOffset.Now;
             try
             {
                 var lines = AppLogFile.ReadLines(dataDirectory);
                 LogAtLastRead = lines;
-                Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read at the last read: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines"));
+                LogReadAfterFirstSeenMs = Milliseconds(ticks - seen);
+                LogReadFailure = null;
+                var held = ColdHearing.HeldLinesOf(lines, _heldActivity!);
+                if (noteSuccess)
+                {
+                    Mark(ticks, wall, string.Create(CultureInfo.InvariantCulture, $"the app's log read {when}: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines, {held} \"held until the window is in front\" line(s) of {_heldActivity}"));
+                }
+
+                return held;
             }
             catch (IOException ex)
             {
                 LogReadFailure = $"{ex.GetType().Name}: {ex.Message}";
-                Mark($"the app's log could not be read at the last read: {LogReadFailure}");
+                Mark(ticks, wall, $"the app's log could not be read {when}: {LogReadFailure}");
+                return null;
             }
         }
 
-        /// <summary>SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE): the z-order alone, so that a click on the title bar lands above another program's window; its result noted.</summary>
+        /// <summary>
+        /// SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE): the z-order alone, so that a click on the title
+        /// bar lands above another program's window. The call is handled by the app's UI thread and waits for it, with no
+        /// time-out of its own (the file's head): its begin is marked before it, its return with its result and its duration
+        /// after it.
+        /// </summary>
         private void MakeTopmost()
         {
+            var began = Stopwatch.GetTimestamp();
+            Mark(began, DateTimeOffset.Now, "the topmost call begins: SetWindowPos(HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) on the app's window, which waits for the app's UI thread");
             var topmost = NativeMethods.SetWindowPos(Window, NativeMethods.HwndTopMost, 0, 0, 0, 0, NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpNoActivate);
             var error = topmost ? 0 : Marshal.GetLastPInvokeError();
-            Mark(string.Create(CultureInfo.InvariantCulture, $"the window made topmost without activation (SetWindowPos HWND_TOPMOST, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE): {topmost}{(topmost ? string.Empty : $" (error {error})")}"));
+            var ended = Stopwatch.GetTimestamp();
+            Mark(ended, DateTimeOffset.Now, string.Create(CultureInfo.InvariantCulture, $"the topmost call returned after {Milliseconds(ended - began):0.0} ms: the window made topmost without activation: {topmost}{(topmost ? string.Empty : $" (error {error})")}"));
         }
 
         /// <summary>Waits until <paramref name="target"/> (Stopwatch ticks); false, noted, when the app exited first.</summary>

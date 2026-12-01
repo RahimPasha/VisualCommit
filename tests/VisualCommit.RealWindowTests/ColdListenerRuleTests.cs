@@ -1468,6 +1468,40 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
+    /// The front's review, N1: the title consulted at its raise at the release, the body behind it not consulted at try 1
+    /// (the walk stops there, after both raises: "2 held raised."), then a second "in front" line, whose walk raises the kept
+    /// body again and has it consulted at try 2: no problem, since a text was kept at try 1 after the click. And a "held"
+    /// line of another activity before the click is not counted among the two of the start texts.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_allows_a_second_release_after_the_body_kept_at_try_1_and_counts_the_activitys_held_lines_alone()
+    {
+        string[] bodyKept =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("33.642", "speech: VisualCommit.GitSetup: not consulted at try 1, 145 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.643", "speech: the window is in front; 2 held raised."),
+            Behind("33.701", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 59 ms after the wait began."),
+            Behind("33.701", "speech: the window is in front; 1 held raised."),
+        ];
+        Assert.Empty(ColdHearing.BehindStartProblems(bodyKept, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 640) },
+                new ColdStartText(145, "consulted", 2, 59, "OOHOOO", false) { EndedAt = BehindStamp(33, 701) },
+            ],
+            ColdHearing.StartTexts(bodyKept, GitSetup));
+
+        string[] otherHeld = [.. ReleasedOnce[..3], Behind("32.000", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters."), .. ReleasedOnce[3..]];
+        Assert.Empty(ColdHearing.BehindStartProblems(otherHeld, GitSetup, ClickBegan));
+        string[] otherInPlaceOfTheBody = [ReleasedOnce[0], ReleasedOnce[1], Behind("32.000", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters."), .. ReleasedOnce[3..]];
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindStartProblems(otherInPlaceOfTheBody, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
     /// The release's count: "1 held raised." when the first raise after the click was consulted (both texts were held, so
     /// two); and a second "in front" line when no text was kept at try 1. Each is named.
     /// </summary>
@@ -1487,14 +1521,18 @@ public class ColdListenerRuleTests
 
     /// <summary>
     /// The start's condition before the click (<see cref="ColdHearing.BehindConditionProblems"/>): met when no read found the
-    /// app's window in front and the log at +3,000 ms held the two texts held and nothing raised, nor just before the click;
-    /// each way of breaking it is one problem that begins "the start's condition was not met: " and says what was read; a
-    /// raise already at +3,000 ms is named once, there, not again just before the click.
+    /// app's window in front and the log as the start last read it (at +3,000 ms, or at a look of its wait for the held
+    /// lines, the lead's ruling on F4) held the two texts held and nothing raised, nor just before the click; each way of
+    /// breaking it is one problem that begins "the start's condition was not met: " and says what was read, the log's read
+    /// with its time from the window's first sight; a raise already in the start's log is named once, there, not again just
+    /// before the click. A held line of another activity is not counted (N1), and the last read, just before the click,
+    /// found in front is named as any read is (N1).
     /// </summary>
     [Fact]
     public void BehindConditionProblems_reads_the_foreground_and_the_log_before_the_click()
     {
         const string chrome = "hwnd=0x509AA root=0x509AA class \"Chrome_WidgetWin_1\" of chrome (15832), another program's window";
+        const string theApp = "hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window";
         ColdFrontRead[] behind =
         [
             new("at the window first seen", 0.2, false, chrome),
@@ -1505,30 +1543,58 @@ public class ColdListenerRuleTests
             new("just before the click", 4120.3, false, chrome),
         ];
         var held = ReleasedOnce[..3];
-        Assert.Empty(ColdHearing.BehindConditionProblems(behind, held, held, GitSetup));
+        Assert.Empty(ColdHearing.BehindConditionProblems(behind, held, 3012.4, held, GitSetup));
 
-        ColdFrontRead[] inFront = [.. behind[..3], behind[3] with { InFront = true, Foreground = "hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window" }, .. behind[4..]];
+        ColdFrontRead[] inFront = [.. behind[..3], behind[3] with { InFront = true, Foreground = theApp }, .. behind[4..]];
         Assert.Equal(
             "the start's condition was not met: the app's window was the foreground window at the read +1,000 ms after the window first seen (1013.6 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
-            Assert.Single(ColdHearing.BehindConditionProblems(inFront, held, held, GitSetup)));
+            Assert.Single(ColdHearing.BehindConditionProblems(inFront, held, 3012.4, held, GitSetup)));
+
+        // N1: the last read, just before the click, found in front: named.
+        ColdFrontRead[] lastInFront = [.. behind[..^1], behind[^1] with { InFront = true, Foreground = theApp }];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read just before the click (4120.3 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(lastInFront, held, 3012.4, held, GitSetup)));
 
         Assert.Equal(
-            "the start's condition was not met: at +3,000 ms the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
-            Assert.Single(ColdHearing.BehindConditionProblems(behind, held[..2], held, GitSetup)));
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held[..2], 3012.4, held, GitSetup)));
+
+        // N1: a held line of another activity is not counted: with the body's missing, one of GitSetup's, not two; with both,
+        // no problem.
+        var otherHeld = Behind("31.600", "speech: VisualCommit.OperationStatus: held until the window is in front, 30 characters.");
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, [.. held[..2], otherHeld], 3012.4, held, GitSetup)));
+        Assert.Empty(ColdHearing.BehindConditionProblems(behind, [.. held, otherHeld], 3012.4, held, GitSetup));
+        Assert.Equal(2, ColdHearing.HeldLinesOf([.. held, otherHeld], GitSetup));
+        Assert.Equal(1, ColdHearing.HeldLinesOf([.. held, otherHeld], "VisualCommit.OperationStatus"));
+
+        // The start waited for the held lines (F4): the reads of its looks are judged as any read, and the log it last read,
+        // at the look that found them, is the one the condition holds.
+        ColdFrontRead[] waited = [.. behind[..5], new("+3,100 ms after the window first seen (a look of the wait for the held lines)", 3101.7, false, chrome), new("+3,200 ms after the window first seen (a look of the wait for the held lines)", 3201.2, false, chrome), behind[5]];
+        Assert.Empty(ColdHearing.BehindConditionProblems(waited, held, 3203.9, held, GitSetup));
+        ColdFrontRead[] waitedInFront = [.. waited[..6], waited[6] with { InFront = true, Foreground = theApp }, waited[7]];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read +3,200 ms after the window first seen (a look of the wait for the held lines) (3201.2 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(waitedInFront, held, 3203.9, held, GitSetup)));
+        Assert.Equal(
+            "the start's condition was not met: the app's log as the start last read it, 15003.1 ms after the window was first seen, holds 0 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(waited, held[..1], 15003.1, held[..1], GitSetup)));
 
         string[] raisedLate = [.. held, ReleasedOnce[3], ReleasedOnce[5]];
         Assert.Equal(
             "the start's condition was not met: just before the click the app's log holds 2 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters consulted, logged at 2026-12-01 03:19:33.640 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.643 -07:00.",
-            Assert.Single(ColdHearing.BehindConditionProblems(behind, held, raisedLate, GitSetup)));
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held, 3012.4, raisedLate, GitSetup)));
 
         string[] raisedEarly = [.. held, Behind("32.100", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.")];
         Assert.Equal(
-            "the start's condition was not met: at +3,000 ms the app's log holds 1 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters not consulted at try 1, logged at 2026-12-01 03:19:32.100 -07:00.",
-            Assert.Single(ColdHearing.BehindConditionProblems(behind, raisedEarly, [.. raisedEarly, ReleasedOnce[5]], GitSetup)));
+            "the start's condition was not met: the app's log as the start last read it, 3012.4 ms after the window was first seen, holds 1 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters not consulted at try 1, logged at 2026-12-01 03:19:32.100 -07:00.",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, raisedEarly, 3012.4, [.. raisedEarly, ReleasedOnce[5]], GitSetup)));
 
         Assert.Equal(
             "the start's condition was not met: no read of the foreground was made after the app's window was first seen.",
-            Assert.Single(ColdHearing.BehindConditionProblems([], held, held, GitSetup)));
+            Assert.Single(ColdHearing.BehindConditionProblems([], held, 3012.4, held, GitSetup)));
     }
 
     /// <summary>
@@ -1684,6 +1750,11 @@ public class ColdListenerRuleTests
         Assert.EndsWith("; ChildrenInvalidated; speaks nothing by the rules", structure, StringComparison.Ordinal);
 
         Assert.Equal("+40 ms Focus from another process (804), not the app's", ColdHearing.Describe(FocusOntoRow with { FromApp = false, ProcessId = 804 }, mark, counted: false));
+
+        // An event before the mark (the front's review, N4): its sign written once, never "+-147 ms".
+        Assert.Equal("-147 ms Focus from another process (804), not the app's", ColdHearing.Describe(FocusOntoRow with { FromApp = false, ProcessId = 804, At = mark - Ms(147) }, mark, counted: false));
+        Assert.StartsWith("-147 ms Focus from GraphSelectedRow (ListItem, class CommitGraphRow) \"Working changes\", live setting Off, runtime id 3.1234, read at -137 ms", ColdHearing.Describe(FocusOntoRow with { At = mark - Ms(147), ReadAt = mark - Ms(137) }, mark, counted: false), StringComparison.Ordinal);
+        Assert.Equal(["+147 ms", "-147 ms", "+0 ms"], new[] { 147.0, -147.0, 0.0 }.Select(ColdHearing.SignedMilliseconds));
         Assert.Equal(
             "LiveRegion from GraphSelectedRow \"Working changes\" (live setting Polite); Structure ChildrenInvalidated from GraphRows; 1 from other processes",
             ColdHearing.Briefly([PoliteRow, PoliteRow with { Kind = ColdEventKind.Structure, AutomationId = U.GraphRowsId, Detail = "ChildrenInvalidated" }, FocusOntoRow with { FromApp = false }]));

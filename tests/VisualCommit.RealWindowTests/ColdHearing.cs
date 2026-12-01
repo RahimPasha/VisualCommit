@@ -228,10 +228,11 @@ public sealed class ColdFrontReads
 /// <summary>
 /// One read of the foreground in a start of the lead's two kinds (<see cref="RealApp.FrontStart"/>; the ruling R1 of D487),
 /// read by Win32 alone (GetForegroundWindow, its root by GetAncestor): when it was made in words, how long after the app's
-/// main window was first seen, whether the foreground window's root was the app's main window, and the foreground in words.
-/// <see cref="ColdHearing.BehindConditionProblems"/> judges a start kept behind by them; nothing here reads a window.
+/// main window was first seen, whether the foreground window's root was the app's main window, the foreground in words, and
+/// the wall clock it was made at (null where it was not kept). <see cref="ColdHearing.BehindConditionProblems"/> judges a
+/// start kept behind by them; nothing here reads a window.
 /// </summary>
-public sealed record ColdFrontRead(string When, double AfterFirstSeenMs, bool InFront, string Foreground);
+public sealed record ColdFrontRead(string When, double AfterFirstSeenMs, bool InFront, string Foreground, DateTimeOffset? At = null);
 
 /// <summary>The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log"; <see cref="ColdHearing.ReadSpeechLine"/>).</summary>
 public enum ColdSpeechLineKind
@@ -1213,20 +1214,34 @@ public static partial class ColdHearing
     public const string BehindConditionNotMet = "the start's condition was not met: ";
 
     /// <summary>
-    /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487), from what was read before
-    /// it: each read of the foreground after the app's window was first seen (<paramref name="reads"/>: at its first sight,
-    /// +100, +500, +1,000 and +3,000 ms, and just before the click) that found the app's window in front; at +3,000 ms
-    /// (<paramref name="logAtThreeSeconds"/>) not exactly two "held until the window is in front" lines of
-    /// <paramref name="activity"/>, the title's and the body's (D475's hold); and a line of the activity that says a start
-    /// text was raised (a raise consulted or not, a "not consulted at try 1"), or the window's "in front; {n} held raised."
-    /// line, at +3,000 ms or, when none was there, in the log read just before the click (<paramref name="logBeforeTheClick"/>).
-    /// Each is one problem that begins with <see cref="BehindConditionNotMet"/> and says what was read; none when the start was
-    /// kept behind with its two texts held. Lengths only: no announced word.
+    /// How many "held until the window is in front" lines of <paramref name="activity"/> <paramref name="logLines"/> hold,
+    /// each read by its fixed words (<see cref="ReadSpeechLine"/>; any log lines): D475's hold of a text asked while the
+    /// window is not in front. A start kept behind waits for two, the title's and the body's (<see cref="RealApp.FrontStart"/>).
     /// </summary>
-    public static IReadOnlyList<string> BehindConditionProblems(IReadOnlyList<ColdFrontRead> reads, IReadOnlyList<string> logAtThreeSeconds, IReadOnlyList<string> logBeforeTheClick, string activity)
+    public static int HeldLinesOf(IEnumerable<string> logLines, string activity)
+    {
+        ArgumentNullException.ThrowIfNull(logLines);
+        return logLines.Select(ReadSpeechLine).Count(line => line is { Kind: ColdSpeechLineKind.Held } && line.Activity == activity);
+    }
+
+    /// <summary>
+    /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487, and its ruling on F4), from
+    /// what was read before it: each read of the foreground after the app's window was first seen (<paramref name="reads"/>:
+    /// at its first sight, +100, +500, +1,000 and +3,000 ms, each look of the start's wait for the held lines when it waited,
+    /// and just before the click) that found the app's window in front; in the app's log as the start last read it
+    /// (<paramref name="logAtTheStart"/>, <paramref name="logReadAfterFirstSeenMs"/> after the window was first seen: at
+    /// +3,000 ms, or at the look of its wait that found the held lines, or at the wait's last look, 15,000 ms after the first
+    /// sight) not exactly two "held until the window is in front" lines of <paramref name="activity"/>, the title's and the
+    /// body's (D475's hold); and a line of the activity that says a start text was raised (a raise consulted or not, a "not
+    /// consulted at try 1"), or the window's "in front; {n} held raised." line, in that log or, when none
+    /// was there, in the log read just before the click (<paramref name="logBeforeTheClick"/>). Each is one problem that begins
+    /// with <see cref="BehindConditionNotMet"/> and says what was read; none when the start was kept behind with its two texts
+    /// held. Lengths only: no announced word.
+    /// </summary>
+    public static IReadOnlyList<string> BehindConditionProblems(IReadOnlyList<ColdFrontRead> reads, IReadOnlyList<string> logAtTheStart, double logReadAfterFirstSeenMs, IReadOnlyList<string> logBeforeTheClick, string activity)
     {
         ArgumentNullException.ThrowIfNull(reads);
-        ArgumentNullException.ThrowIfNull(logAtThreeSeconds);
+        ArgumentNullException.ThrowIfNull(logAtTheStart);
         ArgumentNullException.ThrowIfNull(logBeforeTheClick);
         ArgumentException.ThrowIfNullOrEmpty(activity);
         List<string> problems = [];
@@ -1240,17 +1255,18 @@ public static partial class ColdHearing
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}the app's window was the foreground window at the read {read.When} ({read.AfterFirstSeenMs:0.0} ms after it was first seen): {read.Foreground}."));
         }
 
-        var atThree = logAtThreeSeconds.Select(ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
-        var held = atThree.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
+        var atTheStart = logAtTheStart.Select(ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
+        var lastRead = string.Create(CultureInfo.InvariantCulture, $"the app's log as the start last read it, {logReadAfterFirstSeenMs:0.0} ms after the window was first seen,");
+        var held = atTheStart.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
         if (held != 2)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}at +3,000 ms the app's log holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}{lastRead} holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
         }
 
-        var early = atThree.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
+        var early = atTheStart.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
         if (early.Count > 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}at +3,000 ms the app's log holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}{lastRead} holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}."));
         }
         else
         {
@@ -1634,7 +1650,7 @@ public static partial class ColdHearing
     public static string Describe(ColdEvent heard, TimeSpan mark, bool counted)
     {
         ArgumentNullException.ThrowIfNull(heard);
-        var at = string.Create(CultureInfo.InvariantCulture, $"+{(heard.At - mark).TotalMilliseconds:0} ms");
+        var at = SignedMilliseconds((heard.At - mark).TotalMilliseconds);
         var notification = heard.Kind == ColdEventKind.Notification
             ? $"; notification kind {heard.NotificationKind}, processing {heard.NotificationProcessing}, display string \"{heard.DisplayString}\", activity id \"{heard.ActivityId}\""
             : string.Empty;
@@ -1645,10 +1661,10 @@ public static partial class ColdHearing
 
         var help = heard.HelpText is { } helpText ? $", help text \"{helpText}\"" : string.Empty;
         var typed = heard.LiveSettingTyped is { } flaUi ? $" (FlaUI's typed read {flaUi})" : string.Empty;
-        var nameRead = heard.NameReadAt is { } nameAt ? string.Create(CultureInfo.InvariantCulture, $" (its name at +{(nameAt - mark).TotalMilliseconds:0} ms)") : string.Empty;
+        var nameRead = heard.NameReadAt is { } nameAt ? $" (its name at {SignedMilliseconds((nameAt - mark).TotalMilliseconds)})" : string.Empty;
         var sender = string.Create(
             CultureInfo.InvariantCulture,
-            $"{heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\"{help}, live setting {heard.LiveSetting}{typed}, runtime id {heard.RuntimeId}, read at +{(heard.ReadAt - mark).TotalMilliseconds:0} ms{nameRead}");
+            $"{heard.AutomationId ?? "(no id)"} ({heard.ControlType}, class {heard.ClassName ?? "none"}) \"{heard.Name}\"{help}, live setting {heard.LiveSetting}{typed}, runtime id {heard.RuntimeId}, read at {SignedMilliseconds((heard.ReadAt - mark).TotalMilliseconds)}{nameRead}");
         var text = heard.FromApp
             ? $"{at} {heard.Kind} from {sender}"
             : $"{at} {heard.Kind} from a sender whose process could not be read (process unreadable): {sender}";
@@ -1669,6 +1685,15 @@ public static partial class ColdHearing
             : speaks == ColdHeard.None ? "; speaks nothing by the rules" : $"; ({Letter(speaks)}) speaks \"{SpokenWords(heard)}\"";
         return counted ? text + " [COUNTED]" : text;
     }
+
+    /// <summary>
+    /// A signed number of milliseconds in run.txt's words, rounded to whole ones, its sign always written once:
+    /// <c>+147 ms</c>, <c>-147 ms</c>, <c>+0 ms</c>; never <c>+-147 ms</c>. The notes' one formatter for a time measured from
+    /// a mark that may come after it (<see cref="Describe"/>'s events before their step's key, a log line before the moment it
+    /// is measured from).
+    /// </summary>
+    public static string SignedMilliseconds(double milliseconds) =>
+        milliseconds.ToString("+0;-0;+0", CultureInfo.InvariantCulture) + " ms";
 
     /// <summary>
     /// The events in one line for a failure's message: kind and sender's id each, the app's and those whose process could

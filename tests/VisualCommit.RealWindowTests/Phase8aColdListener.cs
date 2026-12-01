@@ -181,8 +181,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     private const int MostTabs = 12;
 
     /// <summary>
-    /// How long <c>Cold_first_run_unconsulted</c> waits, from the window in front, for the body's "dropped" line (design
-    /// 15.8.6): twice the app's wait of 10 s in front for a client, and its last try.
+    /// How long <c>Cold_first_run_unconsulted</c> waits, from the wait's own begin (after the check before the first key), for
+    /// the body's "dropped" line (design 15.8.6): twice the app's wait of 10 s in front for a client, and its last try. The
+    /// fact's note times the wait and that line from the start's first read that found the window in front (F3).
     /// </summary>
     private static readonly TimeSpan UnconsultedWait = TimeSpan.FromSeconds(20);
 
@@ -713,7 +714,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// (<see cref="RealApp.StartKind.InFront"/>, the lead's ruling R1 of D487), then the window brought to the front as the
     /// other facts bring it (<see cref="EnsureForeground"/>: a click on its title bar only when still needed; its reads of UI
     /// Automation's focus stay, the harness's own); then no key until the app's log holds the body's
-    /// "dropped" line, at most <see cref="UnconsultedWait"/> after the window is in front; then the close. From the app's log
+    /// "dropped" line, at most <see cref="UnconsultedWait"/> from the wait's begin, the note giving the wait's begin and end and
+    /// the "dropped" line's stamp on the wall clock from the start's first read that found the window in front (from the check
+    /// before the first key when no read of the start found it so); then the close. From the app's log
     /// alone, after its exit (<see cref="ColdHearing.UnconsultedStartProblems"/>): the title's "not consulted at try 1", then
     /// its "dropped" line with at least 10,000 ms in front and 2 tries; the body's "dropped" with 0 tries; no raise of
     /// <c>GitSetup</c> consulted; no guard's Warning; the speech window's "is destroyed" line with 0 WM_GETOBJECT answered.
@@ -722,10 +725,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// wait; and it notes the cost. A "consulted" line here means that a client reached the speech window: the harness's own
     /// UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3, design 15.8.8), a
     /// listener's handler still registered in the test process, or another program. Each look of the wait also reads the
-    /// foreground: a wait that runs out with the app's window out of the front, or after it left the front, is a problem that
-    /// says so with the last read (<see cref="ColdHearing.FrontDuringTheWait"/>), since the app's wait counts time in front
-    /// only. With no listener its end is its own (<see cref="EndUnconsulted"/>): the close, its instant noted, the speech
-    /// lines after the exit, the rules on them, the verdict, the exit code.
+    /// foreground, its time measured from that same read: a wait that runs out with the app's window out of the front, or
+    /// after it left the front, is a problem that says so with the last read (<see cref="ColdHearing.FrontDuringTheWait"/>),
+    /// since the app's wait counts time in front only. With no listener its end is its own (<see cref="EndUnconsulted"/>):
+    /// the close, its instant noted, the speech lines after the exit, the rules on them, the verdict, the exit code.
     /// </summary>
     [Fact]
     public async Task Cold_first_run_unconsulted()
@@ -741,10 +744,19 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             using var app = Launch(Run.NewDataDirectory(), OneTab(repo.Path), RealApp.StandInEnvironment(F.MissingLaunchStandIn), start);
             PointerAside(app);
             EnsureForeground(app, ears: null);
+            var ensuredAt = DateTimeOffset.Now;
             var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.All);
             var body = Said(F.MissingBodyWindows, U.Activities.GitSetup, U.Processings.All);
             Remember(title);
             Remember(body);
+
+            // Every time of the wait is measured on the wall clock from the start's first read of the foreground that found the
+            // window in front (the front's review, F3), the clock of the app's log's stamps; when no read of the start found it
+            // in front, from the moment the check before the first key had it in front.
+            var origin = start.InFrontAt ?? ensuredAt;
+            var originWords = start.InFrontAt is { } frontAt && start.FirstInFront is { } firstRead
+                ? string.Create(CultureInfo.InvariantCulture, $"the start's first read of the foreground that found the window in front (the read {firstRead.When}, at {frontAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)})")
+                : string.Create(CultureInfo.InvariantCulture, $"the check before the first key, which had the window in front at {ensuredAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} (no read of the start found it in front)");
 
             // No key: the app is left alone in front while its start texts wait for a client that never comes. Each look of the
             // wait also reads the foreground (Win32 alone), and once more at its end: the app's wait counts time in front only,
@@ -752,18 +764,23 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             List<string> problems = [];
             var bodyLength = F.MissingBodyWindows.Length;
             var front = new ColdFrontReads();
-            var waited = Stopwatch.StartNew();
+            var waitBegan = DateTimeOffset.Now;
             var dropSeen = TryPart(problems, "the wait for the body's drop", () => app.WaitFor(
                 () =>
                 {
-                    front.Add(app.ForegroundIsThis, waited.Elapsed);
+                    front.Add(app.ForegroundIsThis, DateTimeOffset.Now - origin);
                     return BodyDropped(app, bodyLength);
                 },
                 string.Create(CultureInfo.InvariantCulture, $"the app's log to hold the body's \"dropped\" line ({bodyLength} characters) of {U.Activities.GitSetup}"),
                 UnconsultedWait));
-            front.Add(app.ForegroundIsThis, waited.Elapsed);
-            Note(string.Create(CultureInfo.InvariantCulture, $"the wait for the body's drop ended {waited.Elapsed.TotalSeconds:0.0} s after the window was in front, no key sent; the foreground read {front.Reads} times during it, {front.NotInFront} of them another window's{(front.FirstNotInFrontAt is { } firstOut ? string.Create(CultureInfo.InvariantCulture, $", the first {firstOut.TotalSeconds:0.0} s after the window was in front") : string.Empty)}; the app's window the foreground window at its end: {front.LastInFront}"));
-            if (!RealApp.ReadOr(() => app.HasExited, false) && ColdHearing.FrontDuringTheWait(front, dropSeen, waited.Elapsed) is { } outOfFront)
+            var waitEnded = DateTimeOffset.Now;
+            front.Add(app.ForegroundIsThis, waitEnded - origin);
+            var dropAt = BodyDroppedAt(app, bodyLength);
+            var drop = dropAt is { } droppedAt
+                ? string.Create(CultureInfo.InvariantCulture, $"the body's \"dropped\" line logged at {droppedAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {(droppedAt - origin).TotalSeconds:0.0} s after that read (the log cuts its stamps to whole milliseconds)")
+                : "no \"dropped\" line of the body in the app's log";
+            Note(string.Create(CultureInfo.InvariantCulture, $"the wait for the body's drop, every time measured from {originWords}: it began {(waitBegan - origin).TotalSeconds:0.0} s and ended {(waitEnded - origin).TotalSeconds:0.0} s after that read, no key sent; {drop}; the foreground read {front.Reads} times during it, {front.NotInFront} of them another window's{(front.FirstNotInFrontAt is { } firstOut ? string.Create(CultureInfo.InvariantCulture, $", the first {firstOut.TotalSeconds:0.0} s after that read") : string.Empty)}; the app's window the foreground window at its end: {front.LastInFront}"));
+            if (!RealApp.ReadOr(() => app.HasExited, false) && ColdHearing.FrontDuringTheWait(front, dropSeen, waitEnded - origin) is { } outOfFront)
             {
                 Problem(problems, outOfFront);
             }
@@ -787,27 +804,33 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// after the launch, as in <c>Cold_first_run</c>; the start kept behind (<see cref="RealApp.StartKind.KeptBehind"/>:
     /// LockSetForegroundWindow(LSFW_LOCK) before Process.Start, the window made topmost without activation at its first
     /// sight, no click, the foreground read at its first sight and at +100, +500, +1,000 and +3,000 ms, the app's log read at
-    /// the last), the window not sized. The start's condition (<see cref="ColdHearing.BehindConditionProblems"/>, with the
+    /// the last; when that log does not hold the two "held until the window is in front" lines of <c>GitSetup</c>, a look
+    /// every 100 ms until 15,000 ms after the first sight, each one read of the foreground and one of the log, until it
+    /// does), the window not sized. The start's condition (<see cref="ColdHearing.BehindConditionProblems"/>, with the
     /// foreground and the log read once more just before the click, and no notification from the app heard before it): the
-    /// window not the foreground window at any read, and at +3,000 ms the app's log holding the two "held until the window
-    /// is in front" lines of <c>GitSetup</c> and no line that says a start text was raised or the window in front; a
-    /// condition not met fails the fact with problems that say so and what was read, and nothing is clicked. Then one real
-    /// click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>, the class's check of the point); within the load's
+    /// window not the foreground window at any read, each look of the wait among them, and the app's log as the start last
+    /// read it holding the two "held until the window is in front" lines of <c>GitSetup</c> and no line that says a start
+    /// text was raised or the window in front; a condition not met fails the fact with problems that say so and what was
+    /// read, and nothing is clicked. Then one real click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>, the
+    /// class's check of the point); within the load's
     /// time (<see cref="LoadTimeout"/>, as <c>Cold_first_run</c>'s start) one channel (N) <c>GitSetup</c>, <c>All</c>, the
     /// title, and one with the body, the title's first, each once, no other notification of the app's, after the click and
     /// after the activation's focus event when one came (<see cref="TextsAfterTheActivation"/>), and no focus event of the
     /// app's within <c>U.EventWait</c> after the body's. From the app's speech lines after the listen
-    /// (<see cref="ColdHearing.BehindStartProblems"/>): the release's "the window is in front; 2 held raised." once after the
-    /// click (1 when the title was kept at try 1, then a later one allowed), each text ended by a consulted raise, none
-    /// dropped or withdrawn, no guard's Warning; the milliseconds from the click's end to that line noted. No control of its
-    /// own (<see cref="ColdVerdictKind.ColdWithoutControl"/>). In a finally at its end, whatever happened,
-    /// LockSetForegroundWindow(LSFW_UNLOCK), its result noted (<see cref="RealApp.FrontStart.Release"/>).
+    /// (<see cref="ColdHearing.BehindStartProblems"/>): the first "the window is in front; {n} held raised." line after the
+    /// click says 2, or 1 when the activity's first raise line after the click is "not consulted at try 1"; later "in front"
+    /// lines are allowed when any text of the activity was kept at try 1 after the click, and each is a problem otherwise;
+    /// each text ended by a consulted raise, none dropped or withdrawn, no raise not consulted, no guard's Warning; the
+    /// milliseconds from the click's end to the first "in front" line noted. No control of its own
+    /// (<see cref="ColdVerdictKind.ColdWithoutControl"/>). In a finally at its end, whatever happened,
+    /// LockSetForegroundWindow(LSFW_UNLOCK) when LSFW_LOCK succeeded, its result noted, or that no lock was held
+    /// (<see cref="RealApp.FrontStart.Release"/>).
     /// </summary>
     [Fact]
     public async Task Cold_first_run_behind()
     {
         using var notes = Begin(nameof(Cold_first_run_behind));
-        using var start = new RealApp.FrontStart(RealApp.StartKind.KeptBehind);
+        using var start = new RealApp.FrontStart(RealApp.StartKind.KeptBehind, U.Activities.GitSetup);
         try
         {
             using var repo = await Scenarios.OperationsAsync();
@@ -837,7 +860,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 "the first-run screen's start texts held behind and released at the click on the title bar",
                 cold,
                 [],
-                new ControlOutcome("the release at the click happens once per start, and a control would run after a client had reached the app; Cold_first_run's control, in the same class, is the listener's hearing of the first-run screen's notifications.", null),
+                new ControlOutcome("the release at the click happens once per start, and a control would run after a client had reached the app; Cold_first_run's control (same class, when run) is the listener's hearing of the first-run screen's notifications.", null),
                 ColdVerdictKind.ColdWithoutControl);
         }
         catch (Exception ex) when (!_verdictNoted)
@@ -1207,13 +1230,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         {
             var focus = focuses[index];
             var nameAt = focus.NameReadAt ?? focus.ReadAt;
-            var next = index + 1 < focuses.Count ? string.Create(CultureInfo.InvariantCulture, $"the next focus event came at +{(focuses[index + 1].At - key).TotalMilliseconds:0} ms") : "the last";
+            var next = index + 1 < focuses.Count ? $"the next focus event came at {ColdHearing.SignedMilliseconds((focuses[index + 1].At - key).TotalMilliseconds)}" : "the last";
             var judged = index == focuses.Count - 1
                 ? "its words and its IsSelected judged, read after the burst from the cursor that stays the active one, which answers the row the selection rests on: they do not show that the last key raised a focus event of its own"
                 : told[index]
                     ? "its words judged; its IsSelected noted, not judged (read after the app may have moved on)"
                     : "read after the next focus event came: its words and its IsSelected noted, not judged; its count, turn and live setting judged";
-            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: focus event {index + 1} of {focuses.Count}, \"{focus.Name}\" from runtime id {focus.RuntimeId}, came at +{(focus.At - key).TotalMilliseconds:0} ms, its name read at +{(nameAt - key).TotalMilliseconds:0} ms, IsSelected {focus.IsSelected ?? "null"}; {next}: {judged}"));
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: focus event {index + 1} of {focuses.Count}, \"{focus.Name}\" from runtime id {focus.RuntimeId}, came at {ColdHearing.SignedMilliseconds((focus.At - key).TotalMilliseconds)}, its name read at {ColdHearing.SignedMilliseconds((nameAt - key).TotalMilliseconds)}, IsSelected {focus.IsSelected ?? "null"}; {next}: {judged}"));
         }
 
         ProblemsOf(problems, ColdHearing.KeysInOneInputProblems(label, heard.Events, rowsInOrder, everyRow));
@@ -1757,10 +1780,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>
     /// run.txt's note of when the window came in front against the app's first speech line of <c>GitSetup</c> (the lead's
-    /// ruling R2 of D487, <c>Cold_first_run</c>): the wall clock of the start's first read of the foreground that found the
-    /// app's window in front, and whether by itself or by the click on its title bar; the app's first line of the activity,
-    /// its kind (<see cref="ColdHearing.ReadSpeechLine"/>) and its time stamp; and the milliseconds from the one to the
-    /// other. Noted, not judged.
+    /// ruling R2 of D487, <c>Cold_first_run</c>; the front's review, F1): the wall clock of the start's first read of the
+    /// foreground that found the app's window in front, which read it was and how long after the window's first sight it was
+    /// made, and whether the window came in front by itself or by the click on its title bar; the app's first line of the
+    /// activity, its kind (<see cref="ColdHearing.ReadSpeechLine"/>) and its time stamp; and that line's time from that read
+    /// (the window may have been in front since its first sight: no read is made between the first sight and the read at
+    /// it, nor during the topmost call) and from the window's first sight. Every time says what it is measured from. Noted,
+    /// not judged.
     /// </summary>
     private void NoteFrontAgainstTheLog(RealApp app, RealApp.FrontStart start, string label)
     {
@@ -1778,16 +1804,20 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var line = speech.FirstOrDefault(each => each.Contains($"speech: {U.Activities.GitSetup}: ", StringComparison.Ordinal));
         var read = line is null ? null : ColdHearing.ReadSpeechLine(line);
         var at = line is null ? null : ColdHearing.TimeOf(line);
-        var inFront = start.InFrontAt is { } frontAt
-            ? string.Create(CultureInfo.InvariantCulture, $"in front at {frontAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} ({(start.InFrontByTheClick == true ? "by the click on its title bar" : "by itself")}, the start's first read of the foreground that found it so)")
+        var inFront = start.InFrontAt is { } frontAt && start.FirstInFront is { } firstRead
+            ? string.Create(CultureInfo.InvariantCulture, $"in front at {frontAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} ({(start.InFrontByTheClick == true ? "by the click on its title bar" : "by itself")}; the start's first read of the foreground that found it so, the read {firstRead.When}, made {firstRead.AfterFirstSeenMs:0.0} ms after the window was first seen)")
             : "never in front by the start's reads";
         var first = line is null
             ? "none"
             : string.Create(CultureInfo.InvariantCulture, $"{(read is null ? "a line in no form of design 15.8.2's table" : read.Kind.ToString())}, logged at {(at is { } stamp ? stamp.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture) : "no time")}");
-        var between = at is { } lineAt && start.InFrontAt is { } front
-            ? string.Create(CultureInfo.InvariantCulture, $"; the line {(lineAt - front).TotalMilliseconds:+0;-0;0} ms from the window in front (the log cuts its stamps to whole milliseconds)")
+        var between = at is { } lineAt && start.InFrontAt is { } front && start.FirstInFront is { } frontRead
+            ? string.Create(CultureInfo.InvariantCulture, $"; the line {ColdHearing.SignedMilliseconds((lineAt - front).TotalMilliseconds)} from the first read that found it in front, made {frontRead.AfterFirstSeenMs:0.0} ms after the window was first seen (it may have been in front since its first sight)")
             : string.Empty;
-        Note($"{label}: the window {inFront}; the app's first speech line of {U.Activities.GitSetup}: {first}{between}");
+        var fromSight = at is { } stampAt && start.FirstSeenAt is { } seen
+            ? string.Create(CultureInfo.InvariantCulture, $"; the line {ColdHearing.SignedMilliseconds((stampAt - seen).TotalMilliseconds)} from the window's first sight at {seen.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}")
+            : string.Empty;
+        var cut = at is null ? string.Empty : " (the log cuts its stamps to whole milliseconds)";
+        Note($"{label}: the window {inFront}; the app's first speech line of {U.Activities.GitSetup}: {first}{between}{fromSight}{cut}");
     }
 
     /// <summary>
@@ -2055,7 +2085,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <c>Cold_first_run_behind</c>'s cold part (the lead's ruling R2 of D487). The events from the start to the click taken
     /// and noted, not judged by the one-channel rule. The start's condition, read before the click: the foreground once more
     /// (<see cref="RealApp.FrontStart.ReadForeground"/>, kept with the start's reads), the app's log now, and
-    /// <see cref="ColdHearing.BehindConditionProblems"/> over the start's reads, its log at +3,000 ms and the log now, with a
+    /// <see cref="ColdHearing.BehindConditionProblems"/> over the start's reads, its log as it last read it and the log now, with a
     /// notification from the app heard before the click breaking it too; not met, its problems are written and nothing is
     /// clicked. Met: one real click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>), then, from the listener's
     /// clock just before the button's down, within <see cref="LoadTimeout"/>: one channel (N) of the title and one of the
@@ -2087,14 +2117,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             return;
         }
 
-        if (start.LogAtLastRead is not { } atThree)
+        if (start.LogAtLastRead is not { } atTheStart || start.LogReadAfterFirstSeenMs is not { } atTheStartMs)
         {
-            Problem(problems, $"{ColdHearing.BehindConditionNotMet}the app's log was not read at +3,000 ms: {start.LogReadFailure ?? "the start's steps stopped before that read"}.");
+            Problem(problems, $"{ColdHearing.BehindConditionNotMet}the app's log was never read by the start: {start.LogReadFailure ?? "the start's steps stopped before their read of it at +3,000 ms"}.");
             Note("nothing was clicked: the start's condition could not be read, so the release at the click is not judged");
             return;
         }
 
-        List<string> condition = [.. ColdHearing.BehindConditionProblems(start.Reads, atThree, logNow, U.Activities.GitSetup)];
+        List<string> condition = [.. ColdHearing.BehindConditionProblems(start.Reads, atTheStart, atTheStartMs, logNow, U.Activities.GitSetup)];
         var early = before.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification).ToList();
         if (early.Count > 0)
         {
@@ -2108,7 +2138,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             return;
         }
 
-        Note(string.Create(CultureInfo.InvariantCulture, $"the start's condition met: the app's window not the foreground window at any of the {start.Reads.Count} reads after it was first seen, the last just before the click; at +3,000 ms the app's log held the two \"held until the window is in front\" lines of {U.Activities.GitSetup} and no line that says a start text was raised or the window in front, and just before the click neither; no notification from the app heard"));
+        Note(string.Create(CultureInfo.InvariantCulture, $"the start's condition met: the app's window not the foreground window at any of the {start.Reads.Count} reads after it was first seen, the last just before the click; the app's log as the start last read it, {atTheStartMs:0.0} ms after the window was first seen, held the two \"held until the window is in front\" lines of {U.Activities.GitSetup} and no line that says a start text was raised or the window in front, and just before the click neither; no notification from the app heard"));
 
         // The click: the class's check of the point, no wait after it, its times kept.
         var click = app.ClickTitleBarTimed(ears);
@@ -2166,6 +2196,25 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         ColdHearing.SpeechLines(app.LogLines())
             .Select(ColdHearing.ReadSpeechLine)
             .Any(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == U.Activities.GitSetup && line.Length == bodyLength);
+
+    /// <summary>
+    /// The time stamp of the app's first "dropped" line of <c>GitSetup</c> of <paramref name="bodyLength"/> characters, the
+    /// body's (the wall clock of the app's machine, cut to whole milliseconds); null when there is none or the log cannot be
+    /// read.
+    /// </summary>
+    private static DateTimeOffset? BodyDroppedAt(RealApp app, int bodyLength)
+    {
+        try
+        {
+            return ColdHearing.SpeechLines(app.LogLines())
+                .Select(ColdHearing.ReadSpeechLine)
+                .FirstOrDefault(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == U.Activities.GitSetup && line.Length == bodyLength)?.At;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// <c>Cold_first_run_unconsulted</c>'s end, with no listener to stop (design 15.8.6): the app closed by its window
