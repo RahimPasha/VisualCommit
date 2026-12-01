@@ -2370,6 +2370,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// </summary>
     private void NoteTheRace(IReadOnlyList<string> speech, RealApp.ColdRegistration registration, Heard heard, ColdExpectation title, ColdExpectation body, string label)
     {
+        // A wall clock cut to whole milliseconds, as the log cuts its stamps, so that a line is placed against it as run.txt
+        // shows both.
+        static DateTimeOffset Cut(DateTimeOffset wall) => wall.AddTicks(-(wall.Ticks % TimeSpan.TicksPerMillisecond));
+
         var line = speech.FirstOrDefault(each => each.Contains($"speech: {U.Activities.GitSetup}: ", StringComparison.Ordinal));
         var lineAt = line is null ? null : ColdHearing.TimeOf(line);
         var kind = line is null ? null : ColdHearing.ReadSpeechLine(line)?.Kind.ToString() ?? "a line in no form of the table";
@@ -2381,7 +2385,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         else
         {
             var fromEnd = registration.EndedAt is { } ended
-                ? string.Create(CultureInfo.InvariantCulture, $" and {ColdHearing.SignedMilliseconds((at - ended).TotalMilliseconds)} from its end ({(at < ended ? "logged while the registration ran" : "logged after the registration had ended")})")
+                ? string.Create(CultureInfo.InvariantCulture, $" and {ColdHearing.SignedMilliseconds((at - ended).TotalMilliseconds)} from its end ({(at < Cut(ended) ? "logged while the registration ran" : "logged after the registration had ended")})")
                 : " (the registration had not ended)";
             against = string.Create(CultureInfo.InvariantCulture, $"{kind}, logged at {at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {ColdHearing.SignedMilliseconds((at - began).TotalMilliseconds)} from the registration's begin{fromEnd} (the log cuts its stamps to whole milliseconds)");
         }
@@ -2404,9 +2408,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var atFirstRaise = texts.Count > 0 && texts.All(text => text.Outcome == ColdHearing.Consulted && text.Tries == 1);
         var neither = !atFirstRaise
             ? "not every start text ended consulted at its first raise, and none that ended later is counted: a text counts for the fix with its first line \"not consulted at try 1\", for the amendment with a \"not delivered\" line and heard once; the start texts' notes and problems above say what happened"
-            : registration.EndedAt is { } end && lineAt is { } first && first >= end.AddTicks(-(end.Ticks % TimeSpan.TicksPerMillisecond))
-                ? "each start text ended at its first raise, consulted: the registration ended before the texts were asked; no failure"
-                : "each start text ended at its first raise, consulted with a delivery's calls, although the registration had not ended by the app's first line of them; no failure";
+            : registration.EndedAt is { } end && lineAt is { } first && first >= Cut(end)
+                ? "each start text ended consulted at its first raise: the registration ended before the texts were asked; no failure"
+                : "each start text ended consulted at its first raise, although the registration had not ended by the app's first line of them; no failure";
         Note((fix, amendment) switch
         {
             (0, 0) => $"{label}: the race exercised neither the fix nor the amendment in this run: {neither}",
