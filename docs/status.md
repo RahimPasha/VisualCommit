@@ -1500,6 +1500,37 @@ is "In progress" again since 2026-11-29.
   reached the window (`WM_GETOBJECT` for the root on the top-level window), with a cap; a shown
   speech window or another route if the spike shows a connection that fails. And the listener's nine
   facts again.
+- *Phase 8a's and phase 6's real-window parts, and the first-run fact again* (2026-11-30, on
+  `bab03e2`, whose code is `cd6d96a`'s; the owner told before each). Their scripted pictures were
+  written again first: phase 8a's by the lagged list's last line (89), phase 6's by its two projects
+  run whole, part L's kept aside and put back (198); against the gate's files the scripted pictures
+  of both that differ (16 of phase 6, 6 of phase 8a) differ by a caret's column, a temporary path's
+  or a status line's text, or a few pixels one level apart
+  (`…/gate/narrator/proof/compare-after-proof/summary.md`; the gate inspects them).
+  **`Phase6RealWindowPass`: 8 of 8** (7 min 2 s, 433 s with the lock), part K's graph-focus waits
+  among them. **`Phase8aRealWindowPass`: 12 of 13** (6 min 38 s, 486 s with the lock). Launch 13
+  fails at one step, the resolver's close: the test closes the resolver with a real click on its
+  Close button, and no focus event onto the graph's row follows; UI Automation is told of the focus
+  on the Close button at the press and of nothing after the resolver has gone (the record kept as
+  `…/gate/narrator/runs/phase8a-real-run1-bab03e2.txt`, lines 383 to 415). By the code the
+  resolver's close asks for the graph's focus (`OnResolverClosed`, then
+  `CommitGraphView.OnGraphFocusRequested`, posted at Loaded: Continue when it can take it, otherwise
+  the graph), so a focus left on nothing after a click is the app's to mend; the gate's launch 13 of
+  2026-11-27 made the same click and checked nothing of the focus after it, so whether it is new
+  with rows is not known yet. **`Cold_first_run` alone, three times more, unchanged: heard, lost,
+  heard.** The start's texts were raised 1.07 s and 1.09 s after the window's backend line in the
+  runs that heard them and 0.57 s and 0.99 s after it in the two that lost them (the first run and
+  the second repeat), all four of processing All: a race against something that happens about a
+  second after the window's start, and no matter of the processing (the records
+  `…/runs/cold-firstrun-rep1..3-bab03e2.txt`). **Under way, side by side (run `wf_8e9c4619-196`)**:
+  the spike's build (the check's mends, five more arms: a stall after the window's registrations, a
+  listener with no focus registration, fresh speech windows late; eighteen launches) with a fresh
+  check; and the resolver's close in `C:/vc-wt/p8a-resolver-focus` on `wip/p8a-resolver-focus`:
+  reproduced headless first (by the mouse, by Esc, by the keys, with Continue enabled, and the
+  rebase list's close), the cause shown, the fix in the app with its tests, a fresh review.
+  **Then**, the lead, each announced: the spike's eighteen launches (the window opens and closes by
+  itself, neither the mouse nor the keyboard is taken); launch 13 again on the merged fix; the start
+  texts' fix as a package of its own.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
