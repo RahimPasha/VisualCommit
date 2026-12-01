@@ -43,6 +43,16 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
     public bool IsInFront => UiaInterop.GetAncestor(UiaInterop.GetForegroundWindow(), UiaInterop.GaRoot) == _topLevel;
 
     /// <summary>
+    /// The window may have come to the front (<see cref="ISpeechRaiser.FrontGained"/>, D487). The
+    /// contract's stub: never raised yet.
+    /// </summary>
+    public event Action? FrontGained
+    {
+        add { }
+        remove { }
+    }
+
+    /// <summary>
     /// The speech window's <c>WM_GETOBJECT</c> answers plus its provider's calls outside raises and
     /// outside the window's procedure (<see cref="SpeechProvider.Contacts"/>); 0 before the window is
     /// made (15.8.3's 3.2).

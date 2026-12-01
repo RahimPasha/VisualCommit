@@ -26,9 +26,18 @@ public interface ISpeechBackend : IDisposable
     SpeechOutcome Announce(SpeechRequest request);
 
     /// <summary>
-    /// The window was activated and has given the focus back: what was held for it is said. Called
-    /// by <see cref="Speech"/> in a dispatcher job after the activation (15.1.3's rules), never inside
-    /// <c>Activated</c>.
+    /// The raiser's <see cref="ISpeechRaiser.FrontGained"/>, passed on while the backend is neither
+    /// disposed nor latched (docs/phase-8a-design.md 15.8; D487): <see cref="Speech"/> posts the window's
+    /// <see cref="CameToFront"/> job for it as for the window's <c>Activated</c>. Raised on the UI thread;
+    /// a recorder never raises it by itself.
+    /// </summary>
+    event Action? FrontGained;
+
+    /// <summary>
+    /// The window was activated and has given the focus back, or it may have come to the front
+    /// (<see cref="FrontGained"/>): what was held for it is said when it is in front. Called by
+    /// <see cref="Speech"/> in a dispatcher job after the activation or the signal (15.1.3's rules),
+    /// never inside <c>Activated</c> or <see cref="FrontGained"/>.
     /// </summary>
     void CameToFront();
 

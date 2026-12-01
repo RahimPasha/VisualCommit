@@ -1882,13 +1882,26 @@ public sealed class RuledSpeechBackendTests
     /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/>,
     /// <see cref="SenderContacts"/> or <see cref="Dispose"/>; a call back into the backend from inside the
     /// next raise; every raise recorded, with the raises made inside another and after the
-    /// <see cref="Dispose"/> counted.
+    /// <see cref="Dispose"/> counted; its <see cref="FrontGained"/> raised by the test
+    /// (<see cref="RaiseFrontGained"/>), its handlers counted.
     /// </summary>
     private sealed class FakeSpeechRaiser : ISpeechRaiser
     {
         private int _raising;
 
         private int _contacts;
+
+        /// <summary><see cref="FrontGained"/>'s handlers.</summary>
+        private Action? _frontGained;
+
+        public event Action? FrontGained
+        {
+            add => _frontGained += value;
+            remove => _frontGained -= value;
+        }
+
+        /// <summary>How many handlers <see cref="FrontGained"/> has now: the backend's one until its <c>Dispose</c>.</summary>
+        public int FrontGainedHandlers => _frontGained?.GetInvocationList().Length ?? 0;
 
         public bool InFront { get; set; } = true;
 
@@ -1988,6 +2001,9 @@ public sealed class RuledSpeechBackendTests
                 _raising--;
             }
         }
+
+        /// <summary>Raises <see cref="FrontGained"/>, as the window procedure's <c>WM_NCACTIVATE</c> would (D487).</summary>
+        public void RaiseFrontGained() => _frontGained?.Invoke();
 
         public void Dispose()
         {

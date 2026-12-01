@@ -345,6 +345,13 @@ public sealed class SpeechTurnTests
 
         public bool IsWaitingForClient => false;
 
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
+
         public SpeechOutcome Announce(SpeechRequest request)
         {
             Requests.Add(request);
@@ -377,6 +384,13 @@ public sealed class SpeechTurnTests
         public bool IsBroken => false;
 
         public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public SpeechOutcome Announce(SpeechRequest request)
         {

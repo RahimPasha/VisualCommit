@@ -1140,6 +1140,13 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
         public bool IsWaitingForClient => recorder.IsWaitingForClient;
 
+        /// <summary>The recorder's own (D487).</summary>
+        public event Action? FrontGained
+        {
+            add => recorder.FrontGained += value;
+            remove => recorder.FrontGained -= value;
+        }
+
         /// <summary>The time and the typed text of the recorder's request at <paramref name="index"/>.</summary>
         public (TimeSpan At, string? Typed) Of(int index) => _stamps[index];
 

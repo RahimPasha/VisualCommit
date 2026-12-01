@@ -619,6 +619,13 @@ public sealed class StatusBarSpeechTests
 
         public bool IsWaitingForClient => false;
 
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
+
         public IReadOnlyList<SpeechRequest> Since(int mark) => [.. _notes.Skip(mark).Select(note => note.Request)];
 
         public IReadOnlyList<Note> NotesSince(int mark) => [.. _notes.Skip(mark)];

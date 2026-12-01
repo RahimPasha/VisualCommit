@@ -16,6 +16,9 @@ public sealed class RecordingSpeech : ISpeechBackend
 
     private readonly List<string> _withdrawn = [];
 
+    /// <summary><see cref="FrontGained"/>'s handlers.</summary>
+    private Action? _frontGained;
+
     /// <summary>A recorder put in as <paramref name="window"/>'s backend (<see cref="Speech.UseBackend"/>), in place of the one it had.</summary>
     public static RecordingSpeech On(TopLevel window)
     {
@@ -48,6 +51,23 @@ public sealed class RecordingSpeech : ISpeechBackend
 
     /// <summary>Whether <see cref="Dispose"/> has run: the window closed, or the recorder was replaced or dropped.</summary>
     public bool IsDisposed { get; private set; }
+
+    /// <summary>How many handlers <see cref="FrontGained"/> has now: <see cref="Speech"/>'s one while the recorder is a window's backend.</summary>
+    public int FrontGainedHandlers => _frontGained?.GetInvocationList().Length ?? 0;
+
+    /// <summary>Never raised by the recorder itself: a test raises it with <see cref="RaiseFrontGained"/>.</summary>
+    public event Action? FrontGained
+    {
+        add => _frontGained += value;
+        remove => _frontGained -= value;
+    }
+
+    /// <summary>Raises <see cref="FrontGained"/> on the calling thread, the UI thread, as a raiser's window procedure would (D487).</summary>
+    public void RaiseFrontGained()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        _frontGained?.Invoke();
+    }
 
     /// <summary>The requests that came after <paramref name="mark"/> (a <see cref="Count"/> read before).</summary>
     public IReadOnlyList<SpeechRequest> Since(int mark)

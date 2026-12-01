@@ -98,6 +98,13 @@ public sealed class InstanceNoticeSpeechTests
 
         public bool IsWaitingForClient => false;
 
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
+
         public SpeechOutcome Announce(SpeechRequest request)
         {
             _notes.Add(new Note(request, Window?.FocusManager?.GetFocusedElement()));

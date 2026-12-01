@@ -154,6 +154,16 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>A wait for a client's consultation is under way and its last read found the window in front (15.8.2); false after <see cref="Dispose"/> or a latch.</summary>
     public bool IsWaitingForClient => !_disposed && _latched is null && _waitBegan is not null && _frontSince is not null;
 
+    /// <summary>
+    /// The raiser's <see cref="ISpeechRaiser.FrontGained"/>, passed on while the backend is neither
+    /// disposed nor latched (D487). The contract's stub: nothing is passed on yet.
+    /// </summary>
+    public event Action? FrontGained
+    {
+        add { }
+        remove { }
+    }
+
     public SpeechOutcome Announce(SpeechRequest request)
     {
         // Rule 1.

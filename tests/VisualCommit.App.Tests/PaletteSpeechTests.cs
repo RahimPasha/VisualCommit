@@ -809,6 +809,13 @@ public sealed class PaletteSpeechTests
 
         public bool IsWaitingForClient => false;
 
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
+
         public IReadOnlyList<(SpeechRequest Request, TimeSpan At)> Since(int mark) => [.. _stamps.Skip(mark)];
 
         public SpeechOutcome Announce(SpeechRequest request)
@@ -854,6 +861,13 @@ public sealed class PaletteSpeechTests
         public bool IsBroken => Recorder.IsBroken;
 
         public bool IsWaitingForClient => Recorder.IsWaitingForClient;
+
+        /// <summary>The recorder's own (D487).</summary>
+        public event Action? FrontGained
+        {
+            add => Recorder.FrontGained += value;
+            remove => Recorder.FrontGained -= value;
+        }
 
         public IReadOnlyList<(SpeechRequest Request, TimeSpan At, string? Typed)> Since(int mark) =>
             [.. Recorder.Since(mark).Select((request, index) => (request, _stamps[mark + index].At, _stamps[mark + index].Typed))];
@@ -919,6 +933,13 @@ public sealed class PaletteSpeechTests
         public bool IsBroken => false;
 
         public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public IReadOnlyList<SpeechRequest> Since(int mark) => [.. _notes.Skip(mark).Select(note => note.Request)];
 

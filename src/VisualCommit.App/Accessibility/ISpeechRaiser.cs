@@ -32,6 +32,14 @@ public interface ISpeechRaiser : IDisposable
     bool IsInFront { get; }
 
     /// <summary>
+    /// Raised on the UI thread when the window may have come to the front by a way Avalonia's
+    /// <c>Activated</c> does not report (docs/phase-8a-design.md 15.8; D487): on Windows at the top-level
+    /// window's <c>WM_NCACTIVATE</c> with a non-zero wParam, from inside its window procedure. A handler
+    /// does nothing there but post.
+    /// </summary>
+    event Action? FrontGained;
+
+    /// <summary>
     /// How often a client has contacted the sender outside raises: the speech window's
     /// <c>WM_GETOBJECT</c> answers for UI Automation's root object, plus the provider's member calls
     /// made on any thread outside a counted raise of it and outside the window's procedure; 0 before

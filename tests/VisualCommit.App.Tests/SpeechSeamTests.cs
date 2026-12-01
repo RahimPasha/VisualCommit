@@ -1175,10 +1175,14 @@ public sealed class SpeechSeamTests
     /// <see cref="TryAgain"/> and <see cref="Withdraw"/>, and which keeps, for each of its <see cref="Announce"/>,
     /// <see cref="CameToFront"/>, <see cref="TryAgain"/>, <see cref="Withdraw"/> and
     /// <see cref="Dispose"/> calls, the stage it came in (a withdrawal with each of its activities, in
-    /// the order given).
+    /// the order given); its <see cref="FrontGained"/> is raised by the test (<see cref="RaiseFrontGained"/>),
+    /// and its handlers counted.
     /// </summary>
     private sealed class ScriptedSpeech(Stages stages) : ISpeechBackend
     {
+        /// <summary><see cref="FrontGained"/>'s handlers.</summary>
+        private Action? _frontGained;
+
         public SpeechOutcome NextOutcome { get; set; } = SpeechOutcome.Raised;
 
         public bool IsBroken { get; set; }
@@ -1206,6 +1210,19 @@ public sealed class SpeechSeamTests
         public List<string> CameToFronts { get; } = [];
 
         public List<string> Disposes { get; } = [];
+
+        /// <summary>How many handlers <see cref="FrontGained"/> has now: <see cref="Speech"/>'s one while the backend is a window's.</summary>
+        public int FrontGainedHandlers => _frontGained?.GetInvocationList().Length ?? 0;
+
+        /// <summary>Raised only by <see cref="RaiseFrontGained"/>, as a raiser's signal passed on (D487).</summary>
+        public event Action? FrontGained
+        {
+            add => _frontGained += value;
+            remove => _frontGained -= value;
+        }
+
+        /// <summary>Raises <see cref="FrontGained"/> on the calling thread, as the backend passes its raiser's signal on.</summary>
+        public void RaiseFrontGained() => _frontGained?.Invoke();
 
         public SpeechOutcome Announce(SpeechRequest request)
         {
