@@ -2,6 +2,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VisualCommit.Core.Logging;
 
 namespace VisualCommit.App.Accessibility;
 
@@ -11,7 +12,11 @@ namespace VisualCommit.App.Accessibility;
 /// keyboard focus has its route mended before the window's peer tells a client of the focus, and the
 /// graph's peer mends its own before it answers its parent (a client's read of the row with no focus
 /// change). It acts only where peers exist, which a client makes: with no client it makes no peer and
-/// changes nothing. It places no focus and raises no event.
+/// changes nothing. It places no focus and raises no event. A failure of the repair at a focus change
+/// is caught and logged (<see cref="Configure"/>; at Warning the first time in a process, at Debug
+/// after it), because the repair runs inside Avalonia's <c>KeyboardDevice.SetFocusedElement</c>, where
+/// a throw would cut the focus change short for everybody: the window's peer untold, the text input's
+/// element unset, the focus scope unrecorded and the exception thrown at whoever asked for the focus.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -50,6 +55,23 @@ namespace VisualCommit.App.Accessibility;
 /// </remarks>
 internal static class AutomationRoute
 {
+    /// <summary>The log the repair's failures at a focus change go to (<see cref="Configure"/>).</summary>
+    private static IAppLog _log = NullAppLog.Instance;
+
+    /// <summary>A failure of the repair at a focus change was written at Warning: once per process, at Debug after it.</summary>
+    private static int _failureLogged;
+
+    /// <summary>
+    /// Keeps <paramref name="log"/> for the repair's failures at a focus change from now on.
+    /// Process-wide: <c>AppSession.Start</c> calls it, beside <see cref="Speech.Configure"/>, and a
+    /// later call replaces the earlier one's log.
+    /// </summary>
+    public static void Configure(IAppLog log)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        _log = log;
+    }
+
     /// <summary>
     /// Mends the route of every control that takes the keyboard focus, in its <c>GotFocus</c>, before
     /// the window's peer tells a client of the focus. Once per process: <c>App</c>'s static constructor.
@@ -87,12 +109,34 @@ internal static class AutomationRoute
             parentOfStart is not null && ReferenceEquals(peer, startPeer) ? parentOfStart() : peer.GetParent();
     }
 
-    /// <summary>The element that took the focus (not an element it bubbles through): its route mended.</summary>
+    /// <summary>
+    /// The element that took the focus (not an element it bubbles through): its route mended. Nothing
+    /// the mend throws leaves this handler (the class's summary): it is logged, naming the control and
+    /// the exception, at Warning with the exception the first time in a process and at Debug after it.
+    /// </summary>
     private static void OnGotFocus(Control control, FocusChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Source, control))
+        if (!ReferenceEquals(e.Source, control))
+        {
+            return;
+        }
+
+        try
         {
             Mend(control, ControlAutomationPeer.FromElement(control));
+        }
+        catch (Exception exception)
+        {
+            var name = string.IsNullOrEmpty(control.Name) ? "(no name)" : control.Name;
+            var line = $"automation: the route of {control.GetType().Name} {name} to the window could not be mended ({exception.GetType().Name}: {exception.Message}); the focus change goes on.";
+            if (Interlocked.Exchange(ref _failureLogged, 1) == 0)
+            {
+                _log.Warning(line + " Later failures are logged at Debug.", exception);
+            }
+            else
+            {
+                _log.Debug(line);
+            }
         }
     }
 }
