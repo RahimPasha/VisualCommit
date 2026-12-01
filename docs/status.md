@@ -1533,15 +1533,71 @@ is "In progress" again since 2026-11-29.
   runs that heard them and 0.57 s and 0.99 s after it in the two that lost them (the first run and
   the second repeat), all four of processing All: a race against something that happens about a
   second after the window's start, and no matter of the processing (the records
-  `…/runs/cold-firstrun-rep1..3-bab03e2.txt`). **Under way, side by side (run `wf_8e9c4619-196`)**:
-  the spike's build (the check's mends, five more arms: a stall after the window's registrations, a
-  listener with no focus registration, fresh speech windows late; eighteen launches) with a fresh
-  check; and the resolver's close in `C:/vc-wt/p8a-resolver-focus` on `wip/p8a-resolver-focus`:
-  reproduced headless first (by the mouse, by Esc, by the keys, with Continue enabled, and the
-  rebase list's close), the cause shown, the fix in the app with its tests, a fresh review.
-  **Then**, the lead, each announced: the spike's eighteen launches (the window opens and closes by
-  itself, neither the mouse nor the keyboard is taken); launch 13 again on the merged fix; the start
-  texts' fix as a package of its own.
+  `…/runs/cold-firstrun-rep1..3-bab03e2.txt`). **Ended since (run `wf_8e9c4619-196`; the next two
+  items say what came of it)**: the spike's build (the check's mends, five more arms: a stall after
+  the window's registrations, a listener with no focus registration, fresh speech windows late;
+  eighteen launches) with a fresh check; and the resolver's close in `C:/vc-wt/p8a-resolver-focus`
+  on `wip/p8a-resolver-focus`: reproduced headless first (by the mouse, by Esc, by the keys, with
+  Continue enabled, and the rebase list's close), the cause shown, the fix in the app with its
+  tests, a fresh review. **Then**, as planned at that point, the lead, each announced: the spike's
+  eighteen launches (the window opens and closes by itself, neither the mouse nor the keyboard is
+  taken); launch 13 again on the merged fix; the start texts' fix as a package of its own.
+- *The resolver's close: the cause, and its repair's first round* (2026-11-30; run
+  `wf_8e9c4619-196`, its results outside the repository,
+  `…/gate/narrator/resolver-focus/result.json`). Launch 13's failure is no focus gone astray: at the
+  resolver's close the focus goes to the working-changes row, as the design says. What breaks is the
+  route that carries its focus event to a client. Avalonia 12.1.3's `ControlAutomationPeer` drops a
+  peer's parent link when its parent's children are read again while the peer's control is hidden,
+  and never looks for the link again (`GetOrCreateChildrenCore`, `EnsureConnected`); the graph sits
+  in a Panel under `GraphAreaBody` that is hidden while the resolver, the interactive list, a diff
+  or a page is shown (`CommitGraphView.axaml`), and those children are read again there by a
+  client's search or by Avalonia's own first look for the parent of any new peer under them. After
+  the close the row's parents end at that Panel, below the window, so the bridge finds no root for
+  the focus event. Nine headless facts (`ResolverFocusReturnTests`) hold the focus's place and, with
+  a model of the client and of the bridge, the route: five failed on the route alone before the
+  repair and all nine pass with it. The defect is older than the rows (the graph's own focus event
+  lost its route the same way; nothing listened there before 2026-11-30), and a screen-reader user
+  meets it at the first close of the resolver. Inferred, not read: that UI Automation delivers no
+  event for a provider whose fragment root is missing; launch 13's next real run is the proof. Round
+  1 (`wip/p8a-resolver-focus` in `C:/vc-wt/p8a-resolver-focus`: `23fa98a`, `af6f284`, `0b2cdd7`)
+  repaired the graph's route alone, in its peer (`GetParentCore`); the fresh review said not ready
+  on one finding: that repair reads `GraphAreaBody`'s children again and so drops the hidden
+  siblings' links in turn (a resolver opened a second time would be the silent one). **The lead
+  ruled the repair general**: one helper that mends the route above any control, called by the
+  graph's peer and by one handler for the whole app before each focus event, with the facts of a
+  second showing written first. Phase 4's `b6a-commit-menu.png` no longer equals the gate's file,
+  with or without this repair; the second round explains it.
+- *The spike's launches* (2026-11-30, the owner told in the chat; `wip/p8a-spike-start` at
+  `b6afefc`, its check ready; the records outside the repository, `…/gate/narrator/start/run/`). Arm
+  A alone at 21:45 (121 s with the lock and the build), then the series from 21:46 to 21:53: 18 of
+  18 launches, 7 min 24 s (456 s with the lock); the three launches alone that the check suggested
+  were not made (arm Z showed no contact at all). **The lead's first reading, being checked by three
+  readers**: (1) with a listener registered before the start, the first probes after the window
+  shows reach nobody and every later one is heard: delivery begins 0.4 to 1.1 s after the window is
+  first seen, and 3.6 to 3.8 s after it when the UI thread is stalled for 3 s at the show (about
+  half a second after the stall's end), so the connection is late, never failed, and it runs through
+  the app's UI thread; (2) **a probe was heard exactly when UI Automation called the speech window's
+  provider during the raise**: of about 2,900 probes none was heard without that, and every probe
+  lost at a start was raised without it; the exceptions are three probes raised while a listener was
+  still registering (arm C) and the first probe raised into a stall of the UI thread after the
+  connection (the later ones of the stall arrive when it ends); (3) with no listener (arm Z) nothing
+  asks the window for its root and no probe is consulted. So the app can tell that a start text
+  reached no client and say it again. The window was the foreground window in one launch of nineteen
+  (the class takes nothing over), so the product held its own texts in the others and the L arms
+  show nothing; in the one, the two texts were raised after delivery had begun, consulted and heard.
+  Scheduled tasks started at 21:49:04 under the series (Office's updates, Visual Studio's download,
+  Windows' disk clean-up). **Found before the launches**: a leftover file search of one of the
+  evening's agents (`find / -maxdepth 6`) had held a processor core since 19:34:13; the lead stopped
+  it at 21:43. The real-window runs of 2026-11-30 after 19:34 (phase 8a's and phase 6's parts, the
+  first-run fact's three repeats, the end of the lagged list) were made under it; agents are told
+  since never to search a whole disk. **Under way, side by side (run `wf_69d5a148-cd3`)**: three
+  readers on the records, then the start texts' fix designed as a package of its own, `start` (the
+  lead's proposed rule: a start text whose raise was not consulted is kept and said again on a short
+  period until one is, with a cap; a new decision rewrites D484, whose `UiaClientsAreListening` is
+  true on every Windows since 7), a skeptic and a design reviewer on the draft; and the route's
+  repair made general in its worktree, with a fresh review. **Then**: the lead rules on the design
+  and `start` is built; the route's repair is merged with its decision; launch 13 and the listener's
+  nine facts again, each announced.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
