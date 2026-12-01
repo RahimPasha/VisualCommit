@@ -1987,8 +1987,9 @@ public sealed class RuledSpeechBackendTests
 
     /// <summary>
     /// Fact 3 (15.10.5; 15.10.2, 2.3 and 2.4): the count a look compares with is read just before the
-    /// partial consult's raise: contacts made before the raise, the sender's earlier ones or another
-    /// text's own delivery, are no delivery, and the try raises the title again.
+    /// partial consult's raise: contacts made before the raise, the sender's earlier ones, another
+    /// text's own delivery or those made during a wait before that raise, are no delivery, and the try
+    /// raises the title again.
     /// </summary>
     [Fact]
     public void A_contact_made_before_the_raise_is_no_delivery()
@@ -2018,6 +2019,27 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Fetched, Title, Title], earlierRaiser.Raised);
         Assert.Equal([NotDeliveredLine(Title, 1, PartialConsult)], LinesOf(earlierLog, SpeechActivities.GitSetup));
         Assert.Equal(earlierRaiser.ContactsPerDelivery, earlierRaiser.SenderContacts);
+
+        // (c) Contacts made during a wait, after its begin and before the partial consult's raise (the
+        // facts' reader's F1): the count is the one read just before that raise, not at the wait's
+        // begin. A status raised first turns the guard off, so that those contacts trip nothing.
+        var (during, duringRaiser, duringLog, duringClock) = Timed();
+        Assert.Equal(SpeechOutcome.Raised, during.Announce(Fetched));
+        duringRaiser.Calls.Enqueue(string.Empty);
+        duringRaiser.Calls.Enqueue(PartialConsult);
+        duringRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, during.Announce(Title));
+        duringRaiser.SenderContacts = 2;
+        duringClock.Advance(Speech.RetryPeriod);
+        during.TryAgain();
+        duringClock.Advance(Speech.RetryPeriod);
+        during.TryAgain();
+        Assert.Equal([Fetched, Title, Title, Title], duringRaiser.Raised);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), NotDeliveredLine(Title, 2, PartialConsult)],
+            LinesOf(duringLog, SpeechActivities.GitSetup));
+        Assert.Empty(Warnings(duringLog));
+        Assert.True(during.IsWaitingForClient);
     }
 
     /// <summary>
@@ -2280,6 +2302,39 @@ public sealed class RuledSpeechBackendTests
             lookInShowing == 1 ? ConsultedLine(Title, PartialConsult) : ConsultedAtTryLine(Title, 2, Period, PartialConsult),
             LinesOf(lifeLog, SpeechActivities.GitSetup)[^1]);
         Assert.False(life.IsWaitingForClient);
+
+        // (d) Only a try's look that concludes "not delivered" counts (2.4, 2.5; the facts' reader's F2):
+        // before each counted look a try's look within the delivery wait and a front's look, which find
+        // no contact either, add nothing; at one counted look fewer than the bound, no Warning, and a
+        // contact then ends the title with its last raise's line.
+        var (counted, countedRaiser, countedLog, countedClock) = Timed();
+        for (var raise = 0; raise < Limit; raise++)
+        {
+            countedRaiser.Calls.Enqueue(PartialConsult);
+        }
+
+        Assert.Equal(SpeechOutcome.Held, counted.Announce(Title));
+        for (var look = 1; look < Limit; look++)
+        {
+            countedClock.Advance(RuledSpeechBackend.DeliveryWait / 2);
+            counted.TryAgain();
+            counted.CameToFront();
+            countedClock.Advance(Speech.RetryPeriod - (RuledSpeechBackend.DeliveryWait / 2));
+            counted.TryAgain();
+        }
+
+        Assert.Empty(Warnings(countedLog));
+        Assert.Equal(
+            Enumerable.Range(1, Limit - 1).Select(tries => NotDeliveredLine(Title, tries, PartialConsult)),
+            LinesOf(countedLog, SpeechActivities.GitSetup));
+        Assert.Equal(Enumerable.Repeat(FrontLine(0), Limit - 1), FrontLines(countedLog));
+        countedRaiser.SenderContacts = 1;
+        countedClock.Advance(Speech.RetryPeriod);
+        counted.TryAgain();
+        Assert.Empty(Warnings(countedLog));
+        Assert.Equal(ConsultedAtTryLine(Title, Limit, (Limit - 1) * Period, PartialConsult), LinesOf(countedLog, SpeechActivities.GitSetup)[^1]);
+        Assert.Equal(Enumerable.Repeat(Title, Limit), countedRaiser.Raised);
+        Assert.False(counted.IsWaitingForClient);
     }
 
     /// <summary>
