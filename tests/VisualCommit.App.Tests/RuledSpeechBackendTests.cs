@@ -1764,6 +1764,95 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Checking], raiser.Raised);
     }
 
+    /// <summary>
+    /// The front's signal (D487; its fact (i)): the backend follows its raiser's
+    /// <see cref="ISpeechRaiser.FrontGained"/> from its making and passes each signal on as its own
+    /// <see cref="ISpeechBackend.FrontGained"/>, and does nothing else there: no read of the raiser, no
+    /// raise, no line (<see cref="Speech"/> posts the <c>CameToFront</c> job).
+    /// </summary>
+    [Fact]
+    public void The_raisers_FrontGained_is_passed_on()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        Assert.Equal(1, raiser.FrontGainedHandlers);
+        var signals = 0;
+        backend.FrontGained += () => signals++;
+        var reads = raiser.Reads;
+        var lines = log.Entries.Count;
+
+        raiser.RaiseFrontGained();
+        Assert.Equal(1, signals);
+        raiser.RaiseFrontGained();
+        Assert.Equal(2, signals);
+
+        Assert.Equal(reads, raiser.Reads);
+        Assert.Empty(raiser.Raised);
+        Assert.Equal(lines, log.Entries.Count);
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (ii)): nothing is passed on after <c>Dispose</c>, which leaves
+    /// the raiser's event (no handler of the backend's is left on it), and nothing after a latch.
+    /// </summary>
+    [Fact]
+    public void Nothing_is_passed_on_after_Dispose_or_after_a_latch()
+    {
+        var (disposed, disposedRaiser, _, _) = Timed();
+        var disposedSignals = 0;
+        disposed.FrontGained += () => disposedSignals++;
+        disposedRaiser.RaiseFrontGained();
+        Assert.Equal(1, disposedSignals);
+
+        disposed.Dispose();
+
+        Assert.Equal(0, disposedRaiser.FrontGainedHandlers);
+        disposedRaiser.RaiseFrontGained();
+        Assert.Equal(1, disposedSignals);
+
+        var (latched, latchedRaiser, _, _) = Timed();
+        var latchedSignals = 0;
+        latched.FrontGained += () => latchedSignals++;
+        latchedRaiser.RaiseFrontGained();
+        Assert.Equal(1, latchedSignals);
+        latchedRaiser.Answers.Enqueue(EFail);
+        Assert.Equal(SpeechOutcome.Refused, latched.Announce(Fetched));
+        Assert.True(latched.IsBroken);
+
+        latchedRaiser.RaiseFrontGained();
+        Assert.Equal(1, latchedSignals);
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (iii)): a handler that throws does not break the raiser's
+    /// raise of the signal (nothing leaves the backend), writes one Warning, which is no speech line,
+    /// and is not called again at a second signal; the backend is not latched and goes on working.
+    /// </summary>
+    [Fact]
+    public void A_front_handler_that_throws_is_caught_warned_once_and_not_called_again()
+    {
+        var (backend, raiser, log, _) = Timed();
+        var calls = 0;
+        var thrown = new InvalidOperationException("the handler's own failure");
+        backend.FrontGained += () =>
+        {
+            calls++;
+            throw thrown;
+        };
+
+        raiser.RaiseFrontGained();
+        raiser.RaiseFrontGained();
+
+        Assert.Equal(1, calls);
+        var warning = Assert.Single(Warnings(log));
+        Assert.Equal("automation: the speech front's handler failed (InvalidOperationException); it is not called again.", warning.Message);
+        Assert.Same(thrown, warning.Exception);
+        Assert.False(backend.IsBroken);
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
+        Assert.Equal([Fetched], raiser.Raised);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();

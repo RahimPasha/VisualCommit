@@ -1088,6 +1088,299 @@ public sealed class SpeechSeamTests
         }
     }
 
+    /// <summary>
+    /// The front's signal (D487; its fact (iv)): the backend's <see cref="ISpeechBackend.FrontGained"/>
+    /// posts the backend's <c>CameToFront</c> as the window's activation does, once, after the rounds
+    /// at Loaded and in a job at Background, never during the signal; a later signal, one more.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_FrontGained_signal_calls_CameToFront_once_in_a_job_at_Background_as_an_activation_does()
+    {
+        var stages = new Stages();
+        var window = ShowWindow();
+        try
+        {
+            var backend = new ScriptedSpeech(stages);
+            Speech.UseBackend(window, backend);
+            Dispatcher.UIThread.RunJobs();
+
+            stages.Now = "the FrontGained signal";
+            backend.RaiseFrontGained();
+            stages.Now = TestStage;
+            Assert.Empty(backend.CameToFronts);
+
+            RunJobs(stages, DispatcherPriority.Loaded);
+            Assert.Empty(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Input);
+            Assert.Empty(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Background);
+            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
+
+            backend.RaiseFrontGained();
+            Assert.Single(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Loaded);
+            Assert.Single(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Input);
+            Assert.Single(backend.CameToFronts);
+            RunJobs(stages, DispatcherPriority.Background);
+            Assert.Equal(["RunJobs(Background)", "RunJobs(Background)"], backend.CameToFronts);
+            Assert.Empty(backend.Announces);
+            Assert.Empty(backend.TryAgains);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (v)): one front job per window at a time: an activation and a
+    /// FrontGained in the same turn, in either order, and two signals in a row, give one
+    /// <c>CameToFront</c>; once that job has run, a later signal or activation gives another.
+    /// </summary>
+    [AvaloniaFact]
+    public void An_activation_and_a_FrontGained_in_one_turn_give_one_CameToFront_and_a_later_one_another()
+    {
+        foreach (var order in new[] { "activation first", "signal first", "two signals" })
+        {
+            // Each in a window of its own.
+            var stages = new Stages();
+            var window = ShowWindow();
+            try
+            {
+                var backend = new ScriptedSpeech(stages);
+                Speech.UseBackend(window, backend);
+                Dispatcher.UIThread.RunJobs();
+
+                switch (order)
+                {
+                    case "activation first":
+                        Activate(window);
+                        backend.RaiseFrontGained();
+                        break;
+                    case "signal first":
+                        backend.RaiseFrontGained();
+                        Activate(window);
+                        break;
+                    default:
+                        backend.RaiseFrontGained();
+                        backend.RaiseFrontGained();
+                        break;
+                }
+
+                RunJobsByStages(stages);
+                Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
+
+                backend.RaiseFrontGained();
+                RunJobsByStages(stages);
+                Assert.Equal(2, backend.CameToFronts.Count);
+
+                Activate(window);
+                RunJobsByStages(stages);
+                Assert.Equal(["RunJobs(Background)", "RunJobs(Background)", "RunJobs(Background)"], backend.CameToFronts);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (vi)): after the window's close, a drop of its backend, its
+    /// taking out and its replacement by <see cref="Speech.UseBackend"/>, the old backend's signal calls
+    /// nothing and <see cref="Speech"/> holds no handler on it; a job the old backend's signal posted
+    /// before calls nothing; the backend put in its place has the window's handler, and its own signal
+    /// is not held back by the old one's job.
+    /// </summary>
+    [AvaloniaFact]
+    public void After_a_close_a_drop_or_a_replacement_the_old_backends_signal_calls_nothing_and_holds_no_handler()
+    {
+        foreach (var way in new[] { "close", "drop", "taken out", "replaced" })
+        {
+            foreach (var pending in new[] { false, true })
+            {
+                // Each in a window of its own.
+                var stages = new Stages();
+                var live = LiveElement();
+                var window = ShowWindow(live);
+                try
+                {
+                    var backend = new ScriptedSpeech(stages);
+                    var other = new ScriptedSpeech(stages);
+                    Speech.UseBackend(window, backend);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(1, backend.FrontGainedHandlers);
+                    if (pending)
+                    {
+                        // Its job posted and not run.
+                        backend.RaiseFrontGained();
+                    }
+
+                    switch (way)
+                    {
+                        case "close":
+                            window.Close();
+                            break;
+                        case "drop":
+                            backend.IsBroken = true;
+                            Assert.False(Speech.IsAnnouncing(live));
+                            break;
+                        case "taken out":
+                            Speech.UseBackend(window, null);
+                            break;
+                        default:
+                            Speech.UseBackend(window, other);
+                            break;
+                    }
+
+                    Assert.Equal(0, backend.FrontGainedHandlers);
+                    backend.RaiseFrontGained();
+                    RunJobsByStages(stages);
+                    Assert.Empty(backend.CameToFronts);
+                    Assert.Empty(other.CameToFronts);
+
+                    if (way == "replaced")
+                    {
+                        Assert.Equal(1, other.FrontGainedHandlers);
+                        other.RaiseFrontGained();
+                        RunJobsByStages(stages);
+                        Assert.Equal(["RunJobs(Background)"], other.CameToFronts);
+                        Assert.Empty(backend.CameToFronts);
+                    }
+                }
+                finally
+                {
+                    CloseIfOpen(window);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (vii)): when the backend waits for a client after the
+    /// signal's <c>CameToFront</c> (a kept text raised again at the front), the tries' timer is armed,
+    /// as after the activation's job, and its try comes one period later in a job at Background.
+    /// </summary>
+    [AvaloniaFact]
+    public void The_tries_are_armed_after_the_signals_job_when_the_backend_waits()
+    {
+        var stages = new Stages();
+        var clock = new ManualTimeProvider();
+        var window = ShowWindow();
+        try
+        {
+            var backend = new ScriptedSpeech(stages) { InCameToFront = scripted => scripted.IsWaitingForClient = true };
+            Speech.UseBackend(window, backend, clock);
+            Assert.Equal(0, clock.ArmedTimers);
+
+            backend.RaiseFrontGained();
+            Assert.Equal(0, clock.ArmedTimers);
+            RunJobsByStages(stages);
+            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
+            Assert.Equal(1, clock.ArmedTimers);
+
+            clock.Advance(Speech.RetryPeriod);
+            RunJobsByStages(stages);
+            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (viii)): a backend that latches in the signal's
+    /// <c>CameToFront</c> is dropped by that job itself, its live elements Polite at once, disposed once in
+    /// a job of its own at Background, and its next signal calls nothing.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_backend_that_latches_in_the_signals_CameToFront_is_dropped_after_that_job()
+    {
+        const string AfterTheMarker = "a job at Background after the signal's CameToFront job";
+        var stages = new Stages();
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        try
+        {
+            AutomationLiveSetting? atTheMarker = null;
+            var backend = new ScriptedSpeech(stages)
+            {
+                InCameToFront = scripted =>
+                {
+                    scripted.IsBroken = true;
+                    Dispatcher.UIThread.Post(
+                        () =>
+                        {
+                            atTheMarker = AutomationProperties.GetLiveSetting(live);
+                            stages.Now = AfterTheMarker;
+                        },
+                        DispatcherPriority.Background);
+                },
+            };
+            Speech.UseBackend(window, backend);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
+
+            backend.RaiseFrontGained();
+            RunJobsByStages(stages);
+
+            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
+            Assert.Equal(AutomationLiveSetting.Polite, atTheMarker);
+            Assert.Equal([AfterTheMarker], backend.Disposes);
+            Assert.False(Speech.IsAnnouncing(live));
+            Assert.Equal(0, backend.FrontGainedHandlers);
+
+            backend.RaiseFrontGained();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(backend.CameToFronts);
+            Assert.Single(backend.Disposes);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The front's signal (D487; its fact (ix)): a recorder put in has the window's handler on its
+    /// <see cref="RecordingSpeech.FrontGained"/>; its signal's job runs without a failure and the recorder,
+    /// which keeps no <c>CameToFront</c>, records nothing for it, arms no timer and stays the window's;
+    /// at the close the handler is gone.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_recorder_put_in_follows_the_front_signal_and_records_nothing_for_it()
+    {
+        var clock = new ManualTimeProvider();
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        var recorder = new RecordingSpeech();
+        try
+        {
+            Assert.Equal(0, recorder.FrontGainedHandlers);
+            Speech.UseBackend(window, recorder, clock);
+            Assert.Equal(1, recorder.FrontGainedHandlers);
+            Assert.Equal(SpeechOutcome.Raised, Speech.Announce(live, Request));
+
+            recorder.RaiseFrontGained();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal([Request], recorder.Requests);
+            Assert.Empty(recorder.Withdrawn);
+            Assert.Equal(0, clock.ArmedTimers);
+            Assert.True(Speech.IsAnnouncing(live));
+            Assert.False(recorder.IsDisposed);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Assert.True(recorder.IsDisposed);
+        Assert.Equal(0, recorder.FrontGainedHandlers);
+    }
+
     /// <summary>A text block marked <see cref="Speech.LiveTextProperty"/>, as the views mark the texts they announce.</summary>
     private static TextBlock LiveElement()
     {
