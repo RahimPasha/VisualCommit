@@ -1112,7 +1112,8 @@ public sealed class SpeechSeamTests
     /// are settable, also from inside its <see cref="Announce"/>, <see cref="CameToFront"/>,
     /// <see cref="TryAgain"/> and <see cref="Withdraw"/>, and which keeps, for each of its <see cref="Announce"/>,
     /// <see cref="CameToFront"/>, <see cref="TryAgain"/>, <see cref="Withdraw"/> and
-    /// <see cref="Dispose"/> calls, the stage it came in (a withdrawal with its activity).
+    /// <see cref="Dispose"/> calls, the stage it came in (a withdrawal with each of its activities, in
+    /// the order given).
     /// </summary>
     private sealed class ScriptedSpeech(Stages stages) : ISpeechBackend
     {
@@ -1160,9 +1161,13 @@ public sealed class SpeechSeamTests
             InTryAgain?.Invoke(this);
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
-            Withdrawals.Add((stages.Now, activityId));
+            foreach (var activityId in activityIds)
+            {
+                Withdrawals.Add((stages.Now, activityId));
+            }
+
             InWithdraw?.Invoke(this);
         }
 

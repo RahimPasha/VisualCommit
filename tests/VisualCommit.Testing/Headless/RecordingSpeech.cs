@@ -34,7 +34,7 @@ public sealed class RecordingSpeech : ISpeechBackend
     /// <summary>The last request; throws when none has come.</summary>
     public SpeechRequest Last => _requests.Count > 0 ? _requests[^1] : throw new InvalidOperationException("No request has come.");
 
-    /// <summary>The activities withdrawn (<see cref="Withdraw"/>), in order.</summary>
+    /// <summary>The activities withdrawn (<see cref="Withdraw"/>), in order: each call's ids in the order given.</summary>
     public IReadOnlyList<string> Withdrawn => _withdrawn;
 
     /// <summary>False, unless a test sets it: then <see cref="Speech"/> drops the recorder at its next read.</summary>
@@ -76,12 +76,12 @@ public sealed class RecordingSpeech : ISpeechBackend
     {
     }
 
-    /// <summary>Records <paramref name="activityId"/> in <see cref="Withdrawn"/>.</summary>
-    public void Withdraw(string activityId)
+    /// <summary>Records <paramref name="activityIds"/> in <see cref="Withdrawn"/>, in the order given.</summary>
+    public void Withdraw(IReadOnlyList<string> activityIds)
     {
-        ArgumentNullException.ThrowIfNull(activityId);
+        ArgumentNullException.ThrowIfNull(activityIds);
         Dispatcher.UIThread.VerifyAccess();
-        _withdrawn.Add(activityId);
+        _withdrawn.AddRange(activityIds);
     }
 
     public void Dispose() => IsDisposed = true;

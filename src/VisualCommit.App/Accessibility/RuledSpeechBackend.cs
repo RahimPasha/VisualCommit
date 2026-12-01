@@ -248,11 +248,25 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// Every entry of <paramref name="activityId"/>, unraised or kept, and every request of it queued
-    /// behind a raise under way, removed at once with a Debug line each; the wait ended when no kept entry
-    /// is left (15.8.2, "Withdrawn"). Nothing after <see cref="Dispose"/> or a latch.
+    /// Every entry of each of <paramref name="activityIds"/>, unraised or kept, and every request of it
+    /// queued behind a raise under way, removed at once with a Debug line each; the wait ended when no kept
+    /// entry is left (15.8.2, "Withdrawn"). A null list, or a null id in it, is ignored. Nothing after
+    /// <see cref="Dispose"/> or a latch.
     /// </summary>
-    public void Withdraw(string activityId)
+    public void Withdraw(IReadOnlyList<string> activityIds)
+    {
+        if (activityIds is null)
+        {
+            return;
+        }
+
+        for (var index = 0; index < activityIds.Count; index++)
+        {
+            WithdrawOne(activityIds[index]);
+        }
+    }
+
+    private void WithdrawOne(string activityId)
     {
         if (_disposed || _latched is not null || activityId is null)
         {

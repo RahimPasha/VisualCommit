@@ -1155,7 +1155,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
         public void TryAgain() => recorder.TryAgain();
 
-        public void Withdraw(string activityId) => recorder.Withdraw(activityId);
+        public void Withdraw(IReadOnlyList<string> activityIds) => recorder.Withdraw(activityIds);
 
         public void Dispose() => recorder.Dispose();
     }

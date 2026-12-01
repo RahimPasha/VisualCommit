@@ -38,6 +38,10 @@ public interface ISpeechBackend : IDisposable
     /// </summary>
     void TryAgain();
 
-    /// <summary>Every entry of the activity, held, kept or waiting, removed (15.8.2, "Withdrawn"); a recorder records it.</summary>
-    void Withdraw(string activityId);
+    /// <summary>
+    /// Every entry of each of the activities, held, kept or waiting, removed, the activities in the
+    /// order given (15.8.2, "Withdrawn"): one withdrawal for a screen's hide, which takes its activities
+    /// together; a null list, or a null id in it, is ignored. A recorder records the ids.
+    /// </summary>
+    void Withdraw(IReadOnlyList<string> activityIds);
 }

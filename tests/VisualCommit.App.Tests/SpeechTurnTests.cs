@@ -362,7 +362,7 @@ public sealed class SpeechTurnTests
         {
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 
@@ -392,7 +392,7 @@ public sealed class SpeechTurnTests
         {
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 

@@ -825,7 +825,7 @@ public sealed class PaletteSpeechTests
         {
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 
@@ -870,7 +870,7 @@ public sealed class PaletteSpeechTests
 
         public void TryAgain() => Recorder.TryAgain();
 
-        public void Withdraw(string activityId) => Recorder.Withdraw(activityId);
+        public void Withdraw(IReadOnlyList<string> activityIds) => Recorder.Withdraw(activityIds);
 
         public void Dispose() => Recorder.Dispose();
     }
@@ -938,7 +938,7 @@ public sealed class PaletteSpeechTests
         {
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 

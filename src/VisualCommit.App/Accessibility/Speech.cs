@@ -164,22 +164,25 @@ public static class Speech
     }
 
     /// <summary>
-    /// The source's window's backend withdraws the activity's entries, held, kept or waiting
+    /// The source's window's backend withdraws the activities' entries, held, kept or waiting
     /// (docs/phase-8a-design.md 15.8.2, "Withdrawn"); nothing without a window or a backend. After the
     /// call the backend is dropped when it is broken, and its tries stop when it no longer waits.
     /// </summary>
-    public static void Withdraw(Visual source, string activityId)
+    public static void Withdraw(Visual source, params string[] activityIds)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(activityId);
+        ArgumentNullException.ThrowIfNull(activityIds);
         Dispatcher.UIThread.VerifyAccess();
-        if (EntryOf(source) is not { Backend: { } backend } window)
+        foreach (var activityId in activityIds)
         {
-            return;
-        }
+            if (EntryOf(source) is not { Backend: { } backend } window)
+            {
+                return;
+            }
 
-        backend.Withdraw(activityId);
-        AfterCall(window, backend, outcome: null);
+            backend.Withdraw([activityId]);
+            AfterCall(window, backend, outcome: null);
+        }
     }
 
     /// <summary>15.1.5's rule: <see cref="AutomationLiveSetting.Off"/> where <see cref="IsAnnouncing"/>, else <see cref="AutomationLiveSetting.Polite"/>; read at each read.</summary>

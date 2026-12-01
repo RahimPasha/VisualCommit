@@ -424,7 +424,7 @@ public sealed class RuledSpeechBackendTests
         var (withdrawing, withdrawingRaiser, _, _) = Timed(log);
         withdrawingRaiser.Calls.Enqueue("OO");
         Assert.Equal(SpeechOutcome.Held, withdrawing.Announce(withdrawn));
-        withdrawing.Withdraw(SpeechActivities.GitSetup);
+        withdrawing.Withdraw([SpeechActivities.GitSetup]);
         Assert.False(withdrawing.IsWaitingForClient);
 
         // No line, nor any exception it carries, holds the marker or any word of it.
@@ -970,7 +970,7 @@ public sealed class RuledSpeechBackendTests
         clock.Advance(Speech.RetryPeriod);
         backend.TryAgain();
         backend.CameToFront();
-        backend.Withdraw(SpeechActivities.GitSetup);
+        backend.Withdraw([SpeechActivities.GitSetup]);
         Assert.Equal([Title], raiser.Raised);
         Assert.Equal(lines, log.Entries.Count);
 
@@ -1219,7 +1219,7 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
         Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
 
-        backend.Withdraw(SpeechActivities.GitSetup);
+        backend.Withdraw([SpeechActivities.GitSetup]);
         Assert.Equal([KeptLine(Title, string.Empty), WithdrawnLine(Title, 1), WithdrawnLine(Body, 0)], LinesOf(log, SpeechActivities.GitSetup));
         Assert.False(backend.IsWaitingForClient);
         clock.Advance(Speech.RetryPeriod);
@@ -1232,7 +1232,7 @@ public sealed class RuledSpeechBackendTests
         heldRaiser.InFront = false;
         Assert.Equal(SpeechOutcome.Held, held.Announce(Checking));
         Assert.Equal(SpeechOutcome.Held, held.Announce(Title));
-        held.Withdraw(SpeechActivities.GitSetupError);
+        held.Withdraw([SpeechActivities.GitSetupError]);
         AssertLine(heldLog, LogLevel.Debug, WithdrawnLine(Checking, 0));
         heldRaiser.InFront = true;
         held.CameToFront();
@@ -1243,7 +1243,7 @@ public sealed class RuledSpeechBackendTests
         NotConsulted(insideRaiser, 2);
         Assert.Equal(SpeechOutcome.Held, inside.Announce(Title));
         Assert.Equal(SpeechOutcome.Held, inside.Announce(Body));
-        insideRaiser.DuringNextRaise = () => inside.Withdraw(SpeechActivities.GitSetup);
+        insideRaiser.DuringNextRaise = () => inside.Withdraw([SpeechActivities.GitSetup]);
         insideClock.Advance(Speech.RetryPeriod);
         inside.TryAgain();
         Assert.Equal([Title, Title], insideRaiser.Raised);
@@ -1300,7 +1300,7 @@ public sealed class RuledSpeechBackendTests
                     TryEveryPeriodUntil(backend, clock, RuledSpeechBackend.ClientWaitLimit);
                     break;
                 case "withdrawn":
-                    backend.Withdraw(SpeechActivities.GitSetup);
+                    backend.Withdraw([SpeechActivities.GitSetup]);
                     break;
                 default:
                     Assert.Equal(SpeechOutcome.Raised, backend.Announce(TooOld));
@@ -1528,7 +1528,7 @@ public sealed class RuledSpeechBackendTests
         raiser.DuringNextRaise = () =>
         {
             inside = backend.Announce(Body);
-            backend.Withdraw(SpeechActivities.GitSetup);
+            backend.Withdraw([SpeechActivities.GitSetup]);
         };
 
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
@@ -1632,7 +1632,7 @@ public sealed class RuledSpeechBackendTests
         raiser.InFront = true;
         backend.CameToFront();
         backend.TryAgain();
-        backend.Withdraw(SpeechActivities.GitSetup);
+        backend.Withdraw([SpeechActivities.GitSetup]);
         Assert.Equal(outcome, backend.Announce(Body));
         Assert.False(backend.IsWaitingForClient);
 

@@ -637,7 +637,7 @@ public sealed class StatusBarSpeechTests
         {
         }
 
-        public void Withdraw(string activityId)
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 
