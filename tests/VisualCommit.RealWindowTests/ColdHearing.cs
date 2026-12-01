@@ -1016,6 +1016,38 @@ public static partial class ColdHearing
     }
 
     /// <summary>
+    /// The calls after the first <c>H</c> from which a consulted raise has a delivery's calls, a full consult: the app's
+    /// <c>RuledSpeechBackend.DeliveryCalls</c>, three (design 15.10.2; D488). Written here, not read from the app: the listener
+    /// tests the app's lines.
+    /// </summary>
+    public const int DeliveryCalls = 3;
+
+    /// <summary>
+    /// Whether a raise's letters (<paramref name="calls"/>, as the app's speech lines write them) hold a delivery's calls
+    /// (design 15.10.2; D488): <see cref="DeliveryCalls"/> calls or more after the first <c>H</c>, the letters and "+{more}"
+    /// counted as that many, as the app counts them; fewer, or no <c>H</c> (<c>no call</c> among them), is a partial consult's
+    /// or none. A text's consulted line without them, when a look ended the text (a delivery seen after a partial consult, the
+    /// bound, the cap), is its stored partial raise's, written at that look with the raise's milliseconds, so that
+    /// <see cref="FirstRaiseAt"/> dates the first raise late by up to a period (the proof round's NF2).
+    /// </summary>
+    public static bool HasDeliveryCalls(string calls)
+    {
+        ArgumentNullException.ThrowIfNull(calls);
+        var first = calls.IndexOf('H', StringComparison.Ordinal);
+        if (first < 0)
+        {
+            return false;
+        }
+
+        var after = calls.AsSpan(first + 1);
+        var plus = after.IndexOf('+');
+        var count = plus < 0
+            ? after.Length
+            : int.TryParse(after[(plus + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var more) ? (long)plus + more : after.Length;
+        return count >= DeliveryCalls;
+    }
+
+    /// <summary>
     /// A start text's first line and its partial phase in run.txt's words (<see cref="FirstLines"/>): the first line's kind
     /// (ended it at its first raise; "not consulted at try 1"; "not delivered at try 1"; none) with its letters and its
     /// stamp, then its "not delivered" lines: how many, the first's and the last's stamps and the milliseconds between them,
@@ -1053,9 +1085,10 @@ public static partial class ColdHearing
     /// The failures of the speech front in <paramref name="speechLines"/>, the whole copy of the app's speech lines after its
     /// exit (<see cref="FrontFailureProblems"/>), less those <paramref name="namedBefore"/> holds, the problems named on the
     /// log as it was before the verdict, each taken away once: so that a Warning logged after the verdict is a problem of the
-    /// fact, the hook's removal and the leave of the raiser's FrontGained among them (both written at the backend's
-    /// <c>Dispose</c>, which the window's close makes; the proof round's M2), and one named before the verdict is not named
-    /// twice. In the copy's order.
+    /// fact, the leave of the raiser's FrontGained and the hook's removal among them (written in that order at the backend's
+    /// <c>Dispose</c>, which the window's close makes: it leaves the raiser's event, then disposes the raiser, whose
+    /// <c>Dispose</c> removes the hook; the proof round's M2), and one named before the verdict is not named twice. In the
+    /// copy's order.
     /// </summary>
     public static IReadOnlyList<string> FrontFailuresAfterTheVerdict(IReadOnlyList<string> speechLines, IReadOnlyList<string> namedBefore)
     {

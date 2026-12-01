@@ -2389,8 +2389,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// run.txt's note of the race (D488, the lead's ruling 10.9): the registration's begin and end against the app's first
     /// speech line of <c>GitSetup</c>, on the wall clock, and, when that line is a "not delivered" one, stamped at its look,
     /// against the first raise it reports too, dated by the text's ending line (<see cref="ColdHearing.FirstRaiseAt"/>; the
-    /// proof round's N4); and whether this run exercised the fix (a text whose first line is
-    /// "not consulted at try 1", ended consulted later), the amendment (a text with a "not delivered" line, ended consulted
+    /// proof round's N4), said late by up to a period when that line has no delivery's calls
+    /// (<see cref="ColdHearing.HasDeliveryCalls"/>; the proof round's NF2); and whether this run exercised the fix (a text
+    /// whose first line is "not consulted at try 1", ended consulted later), the amendment (a text with a "not delivered" line, ended consulted
     /// later and heard once), both, or neither, said in words: neither is no failure (the registration ended before the
     /// texts were asked, or the texts' first raises were consulted with a delivery's calls all the same). Noted, not judged.
     /// </summary>
@@ -2420,10 +2421,16 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         else
         {
             // A "not delivered" first line is stamped at its look, about one period after the partial consult it reports,
-            // which wrote no line: the first raise is placed too, dated by the text's ending line (the proof round's N4).
+            // which wrote no line: the first raise is placed too, dated by the text's ending line (the proof round's N4). An
+            // ending line without a delivery's calls may have been written at a look too (a delivery seen after a partial
+            // consult, the bound, the cap: the stored raise's line, at the look's time with the raise's milliseconds), and the
+            // date is then late by up to a period (the proof round's NF2).
+            var late = ColdHearing.StartTexts(speech, U.Activities.GitSetup) is [var ending, ..] && !ColdHearing.HasDeliveryCalls(ending.Calls)
+                ? " (late by up to a period: that line may have been written at a look)"
+                : string.Empty;
             var firstRaise = read?.Kind == ColdSpeechLineKind.NotDelivered
                 ? ColdHearing.FirstRaiseAt(speech, U.Activities.GitSetup) is { } raisedAt
-                    ? string.Create(CultureInfo.InvariantCulture, $"; its stamp is the look's, about one period after the partial consult it reports, which wrote no line: that first raise, dated by the text's ending line (its stamp less its milliseconds after the wait began, the wait dated at the end of that raise), at about {raisedAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {Against(raisedAt, began, "made")}")
+                    ? string.Create(CultureInfo.InvariantCulture, $"; its stamp is the look's, about one period after the partial consult it reports, which wrote no line: that first raise, dated by the text's ending line (its stamp less its milliseconds after the wait began, the wait dated at the end of that raise), at about {raisedAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}{late}, {Against(raisedAt, began, "made")}")
                     : "; its stamp is the look's, about one period after the partial consult it reports, which wrote no line; the text's lines do not date that first raise"
                 : string.Empty;
             against = string.Create(CultureInfo.InvariantCulture, $"{kind}, logged at {at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {Against(at, began, "logged")}{firstRaise} (the log cuts its stamps to whole milliseconds)");

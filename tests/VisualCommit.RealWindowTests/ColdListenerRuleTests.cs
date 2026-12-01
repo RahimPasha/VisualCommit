@@ -1687,7 +1687,12 @@ public class ColdListenerRuleTests
     // that follows that look writes its line in the same millisecond or the next; a wait that begins at a look is dated at the
     // end of the partial raise it looked at. The bound's {k} is the product's UndeliveredConsultLimit, twenty (the lead's
     // ruling 10.3, made after the runs of try3 on 2026-12-01: a registering run needed five undelivered looks over 792 ms,
-    // and the bound must stand clear of every measured start); the proof reads whatever number the line holds.
+    // and the bound must stand clear of every measured start); the proof reads whatever number the line holds. The bound
+    // is met at the twentieth look in the backend's life that finds no delivery: the nineteen before it each write a "not
+    // delivered" line, and it writes its Warning, then the ended text's consulted line. A raiser's making writes its speech
+    // window's "is made" line, then a Warning of its hook's add; the backend's Dispose leaves the raiser's FrontGained, then
+    // disposes the raiser, whose Dispose removes the hook and then destroys the speech window. A raiser logs its hook's
+    // failure once.
 
     /// <summary>
     /// A partial consult's title, as rows-then-first-run-02 would have run under D488 (design 15.10.2's 2.10), its partial
@@ -1831,9 +1836,13 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
-    /// With no client nothing consults a raise (design 15.10.6, <c>Cold_first_run_unconsulted</c>): a "not delivered" line, the
-    /// bound's Warning and a failure of the speech front are each a problem, in the lines' order, beside a start that is
-    /// otherwise as the fact requires.
+    /// With no client nothing consults a raise (design 15.10.6, <c>Cold_first_run_unconsulted</c>): a "not delivered" line is
+    /// a problem beside a start that is otherwise as the fact requires; and a start that met the bound, in the product's
+    /// order (a failure of the speech front at the raiser's making, nineteen "not delivered" lines a period apart, the bound's
+    /// Warning, the title's consulted line at try 20 and the body's at try 1), names what it breaks: no "not consulted at try
+    /// 1" line of the title and no drop, then in the lines' order the front's failure, each "not delivered" line, the bound's
+    /// Warning and each consulted raise. The product writes a "not delivered" line for start texts alone (requests marked
+    /// SaidUntilConsulted: GitSetup's title and body, processing All), so no such line of another activity is sampled.
     /// </summary>
     [Fact]
     public void UnconsultedStartProblems_names_a_not_delivered_line()
@@ -1848,29 +1857,48 @@ public class ColdListenerRuleTests
             "2026-11-30 22:10:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries.",
             "2026-11-30 22:10:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
         ];
-        const string notDelivered = "VisualCommit.GitSetup: a \"not delivered at try 3\" line of 22 characters (OOHO) with no listener of the fact's own: a raise of it was consulted in part, so a client was registering for the app's events or had reached its speech window (design 15.10.2, 15.8.6).";
-        Assert.Equal([notDelivered], ColdHearing.UnconsultedStartProblems(partial, GitSetup, 22, 145, closeBegan));
+        static string NotDeliveredProblem(int tries) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"VisualCommit.GitSetup: a \"not delivered at try {tries}\" line of 22 characters (OOHO) with no listener of the fact's own: a raise of it was consulted in part, so a client was registering for the app's events or had reached its speech window (design 15.10.2, 15.8.6).");
+        Assert.Equal([NotDeliveredProblem(3)], ColdHearing.UnconsultedStartProblems(partial, GitSetup, 22, 145, closeBegan));
 
-        // A "not delivered" line of another activity is none of the start texts' (the proof round's N5; made up in the
-        // product's words: the product writes it for start texts alone, today all of GitSetup).
-        string[] otherActivity = [.. partial[..2], "2026-11-30 22:10:01.750 -07:00 [DBG] speech: VisualCommit.OperationStatus: not delivered at try 1, 30 characters, MostRecent, hr=0x00000000 (OOHO); said again.", .. partial[3..]];
-        Assert.Empty(ColdHearing.UnconsultedStartProblems(otherActivity, GitSetup, 22, 145, closeBegan));
-
+        // The bound met with no listener of the fact's own, in the product's order (design 15.10.2's 2.5): the raiser's making
+        // writes its speech window's "is made" line and, its hook not added, the front's Warning; the title's first raise, a
+        // partial consult at 22:10:01.300, writes no line; nineteen looks a period (150 ms) apart find no delivery, each
+        // writing "not delivered at try {n}" and raising the title again, again in part; the twentieth writes the bound's
+        // Warning and ends the title with its stored raise's consulted line, "at try 20, 2850 ms after the wait began" (the
+        // wait dated at the end of the first raise); the body behind it, consulted in part in the bound's mode, ends at its
+        // raise in the same walk, 3001 ms after the wait began.
+        static string Look(int look) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-11-30 22:10:{(1300 + 150 * look) / 1000:00}.{(1300 + 150 * look) % 1000:000} -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try {look}, 22 characters, All, hr=0x00000000 (OOHO); said again.");
         string[] warned =
         [
-            .. partial[..3],
-            "2026-11-30 22:10:02.500 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on.",
-            "2026-11-30 22:10:02.600 -07:00 [WRN] speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.",
+            partial[0],
+            "2026-11-30 22:10:00.510 -07:00 [DBG] speech: the speech window 0x2A0C14 under 0x1C0B9E is made; host provider hr=0x00000000.",
+            "2026-11-30 22:10:00.510 -07:00 [WRN] speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.",
             "System.ComponentModel.Win32Exception (5): Access is denied.",
-            .. partial[3..],
+            .. Enumerable.Range(1, 19).Select(Look),
+            "2026-11-30 22:10:04.300 -07:00 [WRN] speech: the speech window was not contacted after 20 consulted raises; a start text ends at its consulted raise from now on.",
+            "2026-11-30 22:10:04.300 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 20, 2850 ms after the wait began.",
+            "2026-11-30 22:10:04.301 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHO) at try 1, 3001 ms after the wait began.",
+            partial[^1],
         ];
-        Assert.Equal(
-            [
-                notDelivered,
-                "the bound's Warning with no client (20 consulted raises): raises of start texts were consulted with no listener of the fact's own, and none was seen delivered (design 15.10.2).",
-                "a failure of the speech front (D487, design 15.9), logged at 2026-11-30 22:10:02.600 -07:00: \"speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.\": what tells the app's speech that its window came to the front cannot be vouched for in this run.",
-            ],
-            ColdHearing.UnconsultedStartProblems(warned, GitSetup, 22, 145, closeBegan));
+        Assert.Equal("2026-11-30 22:10:01.450 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.", warned[4]);
+        Assert.Equal("2026-11-30 22:10:04.150 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 19, 22 characters, All, hr=0x00000000 (OOHO); said again.", warned[22]);
+
+        static string ConsultedProblem(int length) =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"VisualCommit.GitSetup: a raise of {length} characters was consulted (OOHO) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8).");
+        string[] boundProblems =
+        [
+            "VisualCommit.GitSetup: no \"not consulted at try 1\" line of the title (22 characters): with no client its first raise in front is not consulted (design 15.8.6).",
+            "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters): with no client the wait's limit drops it (design 15.8.2's cap).",
+            "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2), and the title has no \"dropped\" line either (above).",
+            "a failure of the speech front (D487, design 15.9), logged at 2026-11-30 22:10:00.510 -07:00: \"speech: the speech front's window hook could not be added (Win32Exception); the window's Activated alone tells the front.\": what tells the app's speech that its window came to the front cannot be vouched for in this run.",
+            .. Enumerable.Range(1, 19).Select(NotDeliveredProblem),
+            "the bound's Warning with no client (20 consulted raises): raises of start texts were consulted with no listener of the fact's own, and none was seen delivered (design 15.10.2).",
+            ConsultedProblem(22),
+            ConsultedProblem(145),
+        ];
+        Assert.Equal(boundProblems, ColdHearing.UnconsultedStartProblems(warned, GitSetup, 22, 145, closeBegan));
     }
 
     /// <summary>
@@ -1975,9 +2003,11 @@ public class ColdListenerRuleTests
     /// When the first start text was first raised, as its lines date it (the proof round's N4; <see cref="ColdHearing.FirstRaiseAt"/>,
     /// for <c>Cold_first_run_registering</c>'s note of the race): try3's registering-01, whose title's first line is "not
     /// delivered at try 1" at 48.678 (the look's stamp) and whose ending line, consulted at try 6 at 49.304, is 792 ms after
-    /// the wait began, dated at the end of the first raise: 48.512; a "not consulted at try 1" first line and a text ended
-    /// at its first raise, each at its own line's stamp; a "not delivered" text that never ended in the lines, a text never
-    /// raised and no line at all: null.
+    /// the wait began, dated at the end of the first raise: 48.512, that line written at its raise with a delivery's calls;
+    /// a title ended at a look, its ending line the stored partial raise's (OOHO, no delivery's calls) written a period after
+    /// that raise, dated a period late (the proof round's NF2); a "not consulted at try 1" first line and a text ended at its
+    /// first raise, each at its own line's stamp; a "not delivered" text that never ended in the lines, a text never raised
+    /// and no line at all: null.
     /// </summary>
     [Fact]
     public void FirstRaiseAt_dates_a_partial_consults_first_raise_by_its_ending_line()
@@ -1994,6 +2024,22 @@ public class ColdListenerRuleTests
             "2026-12-01 07:38:49.307 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 795 ms after the wait began.",
         ];
         Assert.Equal(new DateTimeOffset(2026, 12, 1, 7, 38, 48, 512, TimeSpan.FromHours(-7)), ColdHearing.FirstRaiseAt(registering01, GitSetup));
+        Assert.True(ColdHearing.HasDeliveryCalls(ColdHearing.StartTexts(registering01, GitSetup)[0].Calls));
+
+        // A title ended at a look (the proof round's NF2): its first raise, a partial consult at 21:56:00.000, writes no line;
+        // the look a period later writes "not delivered at try 1" and raises it again, again in part; the next look sees its
+        // delivery (a call of the provider's outside a raise, which writes no line) and writes the stored raise's consulted
+        // line, at the look's time with the raise's milliseconds, "at try 2, 150 ms after the wait began"; the body behind it
+        // is raised in that walk with a delivery's calls. The date is the ending line's stamp less 150 ms, 21:56:00.150, a
+        // period after the first raise; the ending line has no delivery's calls, so run.txt's note says it may be late.
+        string[] endedAtALook =
+        [
+            "2026-11-30 21:56:00.150 -07:00 [DBG] speech: VisualCommit.GitSetup: not delivered at try 1, 22 characters, All, hr=0x00000000 (OOHO); said again.",
+            "2026-11-30 21:56:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHO) at try 2, 150 ms after the wait began.",
+            "2026-11-30 21:56:00.301 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 301 ms after the wait began.",
+        ];
+        Assert.Equal(Stamp(56, 0, 150), ColdHearing.FirstRaiseAt(endedAtALook, GitSetup));
+        Assert.False(ColdHearing.HasDeliveryCalls(ColdHearing.StartTexts(endedAtALook, GitSetup)[0].Calls));
 
         string[] keptThenPartial =
         [
@@ -2007,6 +2053,22 @@ public class ColdListenerRuleTests
         Assert.Null(ColdHearing.FirstRaiseAt(PartialPhaseOfTwoLooks[..2], GitSetup));
         Assert.Null(ColdHearing.FirstRaiseAt(["2026-11-30 21:50:10.260 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10032 ms in front, 0 tries."], GitSetup));
         Assert.Null(ColdHearing.FirstRaiseAt([], GitSetup));
+    }
+
+    /// <summary>
+    /// A raise's letters hold a delivery's calls with three calls or more after the first H, as the app counts them (design
+    /// 15.10.2; D488; <see cref="ColdHearing.HasDeliveryCalls"/>), the calls past the sixteenth letter, written "+{more}",
+    /// counted as that many: a full consult's OOHOOO, and HOOO, OOHOOOH, an H as the sixteenth letter with three more, and
+    /// thirteen letters before the H, two after it and one more, have them; a partial consult's OOHO and OOHOO, an H as the
+    /// sixteenth letter with two more, letters with no H, "no call", and a text never raised (no letters) have none.
+    /// </summary>
+    [Fact]
+    public void HasDeliveryCalls_counts_the_calls_after_the_first_H_as_the_app_does()
+    {
+        string[] full = ["OOHOOO", "HOOO", "OOHOOOH", "OOOOOOOOOOOOOOOH+3", "OOOOOOOOOOOOOHOO+1"];
+        Assert.All(full, calls => Assert.True(ColdHearing.HasDeliveryCalls(calls), calls));
+        string[] partialOrNone = ["OOHO", "OOHOO", "OOOOOOOOOOOOOOOH+2", "OOOO", "no call", ""];
+        Assert.All(partialOrNone, calls => Assert.False(ColdHearing.HasDeliveryCalls(calls), calls));
     }
 
     /// <summary>
@@ -2063,11 +2125,13 @@ public class ColdListenerRuleTests
 
     /// <summary>
     /// The log rule after the exit names the failures of the speech front logged after the verdict (the proof round's M2;
-    /// <see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>): the hook's removal and the leave of the raiser's FrontGained,
-    /// both written at the backend's Dispose, which the window's close makes, are named from the whole copy; one named on
-    /// the log before the verdict is not named again, each taken away once (the same Warning logged twice in one millisecond,
-    /// named once before, is named once after); a copy with no failure but those named before names none, and with none
-    /// named before every one in the copy is named, in its order.
+    /// <see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>): the leave of the raiser's FrontGained and the hook's removal,
+    /// written in that order at the backend's Dispose, which the window's close makes (the backend leaves the raiser's
+    /// event, then disposes the raiser, whose Dispose removes the hook and then destroys the speech window), are named from
+    /// the whole copy; one named on the log before the verdict is not named again, each taken away once; a Warning with the
+    /// same words as one named before, logged after the verdict by another window's raiser, is named (a raiser logs its
+    /// hook's failure once, and each window has one raiser: two windows, one line each); a copy with no failure but those
+    /// named before names none, and with none named before every one in the copy is named, in its order.
     /// </summary>
     [Fact]
     public void FrontFailuresAfterTheVerdict_names_the_failures_logged_since_the_verdict()
@@ -2080,9 +2144,9 @@ public class ColdListenerRuleTests
         ];
         string[] atTheClose =
         [
-            Behind("45.100", "speech: the speech front's window hook could not be removed (InvalidOperationException).", "WRN"),
+            Behind("45.100", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
+            Behind("45.101", "speech: the speech front's window hook could not be removed (InvalidOperationException).", "WRN"),
             "System.InvalidOperationException: Operation is not valid due to the current state of the object.",
-            Behind("45.101", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
             Behind("45.102", "speech: the speech window 0x2A0C14 is destroyed; 1 WM_GETOBJECT answered; disconnect hr=0x00000000."),
         ];
         string[] copy = [.. beforeTheVerdict, .. atTheClose];
@@ -2091,15 +2155,19 @@ public class ColdListenerRuleTests
         static string Failure(string secondAndMillisecond, string words) =>
             $"a failure of the speech front (D487, design 15.9), logged at 2026-12-01 03:19:{secondAndMillisecond} -07:00: \"{words}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
         var failed = Failure("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.");
-        var notRemoved = Failure("45.100", "speech: the speech front's window hook could not be removed (InvalidOperationException).");
-        var notLeft = Failure("45.101", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).");
+        var notLeft = Failure("45.100", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).");
+        var notRemoved = Failure("45.101", "speech: the speech front's window hook could not be removed (InvalidOperationException).");
         Assert.Equal([failed], namedBefore);
-        Assert.Equal([notRemoved, notLeft], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), namedBefore));
+        Assert.Equal([notLeft, notRemoved], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), namedBefore));
         Assert.Empty(ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(beforeTheVerdict), namedBefore));
-        Assert.Equal([failed, notRemoved, notLeft], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), []));
+        Assert.Equal([failed, notLeft, notRemoved], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), []));
 
-        string[] twice = [.. beforeTheVerdict, beforeTheVerdict[1]];
-        Assert.Equal([failed], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(twice), namedBefore));
+        // Two windows, one line each: a raiser logs its hook's failure once, and each window has one raiser. The first
+        // window's line, named before the verdict, is not named again; another window's, with the same words a millisecond
+        // later, logged after the verdict, is named.
+        const string hookFailed = "speech: the speech front's window hook failed (NullReferenceException); logged once.";
+        string[] twoWindows = [.. beforeTheVerdict, Behind("40.011", hookFailed, "WRN")];
+        Assert.Equal([Failure("40.011", hookFailed)], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(twoWindows), namedBefore));
     }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
