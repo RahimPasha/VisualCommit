@@ -7,6 +7,8 @@ using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Operations;
 using VisualCommit.App.ViewModels.Rebase;
+using VisualCommit.App.Views;
+using VisualCommit.App.Views.Rebase;
 using VisualCommit.Testing;
 using VisualCommit.Testing.Headless;
 using Xunit;
@@ -310,13 +312,174 @@ public class ResolverFocusReturnTests
         Assert.True(
             app.GraphFocusNow() == GraphFocus.Row,
             $"After a click on the list's Cancel the focus should rest on the graph's row. {app.DescribeGraphFocus()} The focus events onto elements since: {Describe(back)}.");
+        Assert.True(back.Count == 1, $"After a click on the list's Cancel one focus event onto an element is expected, onto the row: {Describe(back)}.");
         var row = Assert.Single(back, focus => focus.AutomationId == SelectedRowId);
         Assert.Equal((SelectedRowClass, (AutomationControlType?)AutomationControlType.ListItem), (row.ClassName, row.ControlType));
         Assert.DoesNotContain(back, focus => focus.AutomationId == GraphRowsId);
         AssertReached(client, routes, row, "a click on the list's Cancel");
+        client.AssertEveryRouteReached(0, "a click on the list's Cancel");
+    }
+
+    /// <summary>
+    /// (a) with a dialog over the place: one conflict left, so that the banner's Continue cannot take
+    /// the focus; a line typed into the result, the resolver's Close clicked, its question shown and
+    /// read by the client, and its confirm button pressed and released by the mouse. Once the resolver
+    /// has closed, the focus rests on the working-changes row, exactly one focus event onto an element
+    /// after the press on confirm, onto the row's cursor, and its route reaches the window.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task F_the_resolvers_question_confirmed_by_a_click_with_a_conflict_left_gives_the_focus_to_the_working_changes_row_in_one_event_a_client_hears()
+    {
+        using var repo = await Scenarios.ConflictsStoppedAsync(Scenarios.ConflictsStop.Merge);
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        var repository = Repository(app);
+        using var client = ClientModel.Of(app);
+        await OpenResolverByDoubleClickAsync(app, client);
+        app.ResultEditor.TextArea.Caret.Offset = 0;
+        app.Type("changed\n");
+        await app.WaitForAsync(() => app.ResolverModel.IsModified, "the result changed");
+        Assert.True(repository.Status.Conflicts.Count == 1, $"One conflicted file is expected, {repository.Status.Conflicts.Count} are.");
+        Assert.False(app.BannerContinueButton.IsEffectivelyEnabled, "The banner's Continue is enabled with a conflict left.");
+        using var events = app.RecordFocusEvents();
+        app.ClickResolverButton(CloseButtonId);
+        var question = await app.WaitForDialogAsync<ConfirmationViewModel>();
+        await app.WaitForIdleAsync();
+        client.Walk();
+        var at = app.BoundsOf(app.Find<Button>("ConfirmButton")).Center;
+
+        app.PressMouse(at);
+        var (mark, routes) = (events.Count, client.Count);
+        app.ReleaseMouse(at);
+        await app.WaitForAsync(() => question.IsClosed, "the question to close");
+
+        await AssertBackOnTheRowAsync(app, events, mark, client, routes, "the resolver's question confirmed by a click with a conflict left");
+    }
+
+    /// <summary>
+    /// The resolver shown a second time: opened from notes.txt, closed by a click on its Close (the
+    /// focus back on the working-changes row), the window searched by the client, then opened again by
+    /// a double-click. The result's focus event at the second open reaches the window by its
+    /// element's parents, and so do the focus given to the resolver's Close as Tab gives it and a Tab
+    /// from there, and every focus event the client followed. While the resolver is hidden its panel
+    /// loses its parent whenever GraphAreaBody's children are read again (the graph's own mend of its
+    /// route reads them at the close), and a peer made before keeps no parent of its own when the
+    /// panel shows again.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task G1_the_resolver_shown_again_after_its_close_tells_a_client_the_results_focus_and_a_Tab_inside_it()
+    {
+        using var repo = await Scenarios.ConflictsStoppedAsync(Scenarios.ConflictsStop.Merge);
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        using var client = ClientModel.Of(app);
+        await OpenResolverByDoubleClickAsync(app, client);
+        app.ClickResolverButton(CloseButtonId);
+        await app.WaitForResolverClosedAsync(FocusWait);
+        await app.WaitForGraphFocusAsync("the focus back on the working-changes row", FocusWait);
+        await app.WaitForIdleAsync();
+        client.Walk();
+
+        var mark = client.Count;
+        var notes = await app.FileRowAsync(UnstagedListId, NotesFile);
+        app.MoveToNeutral();
+        app.DoubleClick(notes);
+        await app.WaitForResolverAsync(NotesFile);
+        await app.WaitForIdleAsync();
+        app.MoveToNeutral();
+        Assert.True(app.ResultEditor.IsKeyboardFocusWithin, $"The second double-click did not leave the focus in the resolver's result: {app.DescribeFocus()}.");
+        client.AssertFocusReached(app, mark, "the resolver's second open");
+
+        await client.AssertTabInsideReachesAsync(app, app.ResolverView, app.FindByAutomationId(CloseButtonId), "the resolver's second showing");
+        client.AssertEveryRouteReached(0, "the resolver's second showing");
+    }
+
+    /// <summary>
+    /// The interactive list shown a second time: opened with the focus on a graph row, closed by a click
+    /// on its Cancel (the focus back on the row), the window searched by the client, then opened again.
+    /// The focus event onto the list's top row at the second open reaches the window by its element's
+    /// parents, and so do the focus given to the list's Cancel as Tab gives it and a Tab from there,
+    /// and every focus event the client followed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task G2_the_interactive_list_shown_again_after_its_close_tells_a_client_its_rows_focus_and_a_Tab_inside_it()
+    {
+        using var repo = await Scenarios.InteractiveAsync();
+        var baseSha = (await repo.GitAsync("rev-parse", "main~6")).StandardOutput.Trim();
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        var repository = Repository(app);
+        using var client = ClientModel.Of(app);
+        app.Click(app.GraphRowPoint(0));
+        await app.WaitForGraphFocusAsync("the focus on the graph's first row");
+        var view = await ShowListAsync(app, repository, baseSha);
+        client.Walk();
+        app.ClickRebaseCancel();
+        await app.WaitForAsync(() => !repository.IsInteractiveRebaseOpen, "the list closed", FocusWait);
+        await app.WaitForGraphFocusAsync("the focus back on the graph's row", FocusWait);
+        await app.WaitForIdleAsync();
+        client.Walk();
+
+        var mark = client.Count;
+        view = await ShowListAsync(app, repository, baseSha);
+        await app.WaitForAsync(() => view.IsKeyboardFocusWithin, $"the focus in the list at its second open (it is on {app.DescribeFocus()})", FocusWait);
+        app.Settle();
+        client.AssertFocusReached(app, mark, "the list's second open");
+
+        await client.AssertTabInsideReachesAsync(app, view, app.FindByAutomationId("RebaseCancelButton"), "the list's second showing");
+        client.AssertEveryRouteReached(0, "the list's second showing");
+    }
+
+    /// <summary>
+    /// The right panel after the resolver's close: the stage panel was hidden while the resolver showed
+    /// (the graph area spans its column) and the client searched the window then; once the resolver has
+    /// closed by a click on its Close, F6 from the working-changes row gives the focus to the stage
+    /// panel, and a Tab moves it on there. Each of the two focus events reaches the window by its
+    /// element's parents, and so does every focus event the client followed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task H_the_stage_panel_after_the_resolvers_close_tells_a_client_the_focus_F6_and_Tab_give_it()
+    {
+        using var repo = await Scenarios.ConflictsStoppedAsync(Scenarios.ConflictsStop.Merge);
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        using var client = ClientModel.Of(app);
+        await OpenResolverByDoubleClickAsync(app, client);
+        app.ClickResolverButton(CloseButtonId);
+        await app.WaitForResolverClosedAsync(FocusWait);
+        await app.WaitForGraphFocusAsync("the focus back on the working-changes row", FocusWait);
+        await app.WaitForIdleAsync();
+        app.Settle();
+
+        var mark = client.Count;
+        app.PressF6();
+        app.Settle();
+        Assert.True(app.FocusedRegion() == KeyRegionRole.Right, $"F6 from the row after the resolver's close did not reach the right panel: {app.DescribeFocus()}.");
+        client.AssertFocusReached(app, mark, "F6 from the row after the resolver's close");
+
+        mark = client.Count;
+        var from = app.FocusedElement;
+        app.PressKey(Key.Tab);
+        app.Settle();
+        Assert.True(
+            !ReferenceEquals(app.FocusedElement, from) && app.FocusedRegion() == KeyRegionRole.Right,
+            $"A Tab in the stage panel after the resolver's close did not move the focus on inside it: {app.DescribeFocus()}.");
+        client.AssertFocusReached(app, mark, "a Tab in the stage panel after the resolver's close");
+        client.AssertEveryRouteReached(0, "the stage panel after the resolver's close");
     }
 
     // ---- Helpers ---------------------------------------------------------------------------------
+
+    /// <summary>The interactive list of main from main~6 shown in place of the graph, the app idle: its view.</summary>
+    private static async Task<InteractiveRebaseView> ShowListAsync(ShellDriver app, RepositoryViewModel repository, string baseSha)
+    {
+        var list = await repository.Repository.ReadRebaseListAsync(baseSha, "refs/heads/main", fromCommit: true, cancellationToken: TestContext.Current.CancellationToken);
+        var request = new InteractiveRebaseRequest(new RebaseTarget(baseSha, baseSha[..7]), "refs/heads/main", FromHere: true, CheckoutFirst: false);
+        await repository.ShowInteractiveRebaseAsync(request, list);
+        var view = await app.WaitForRebaseListAsync();
+        await app.WaitForIdleAsync();
+        return view;
+    }
 
     private static RepositoryViewModel Repository(ShellDriver app) => app.Session.Shell.ActiveTab.Repository!;
 
@@ -413,6 +576,7 @@ public class ResolverFocusReturnTests
             (back[0].AutomationId, back[0].ClassName, back[0].ControlType, back[0].Name, back[0].IsSelected));
         Assert.Same(ControlAutomationPeer.CreatePeerForElement(app.GraphControl().ActiveRowCursor), back[0].Peer);
         AssertReached(client, routes, back[0], after);
+        client.AssertEveryRouteReached(0, after);
     }
 
     /// <summary>
@@ -430,6 +594,7 @@ public class ResolverFocusReturnTests
         Assert.True(back.Count >= 1 && back[^1].AutomationId == ShellDriver.BannerContinueId, $"After {after} the last focus event should be onto the banner's Continue: {Describe(back)}.");
         Assert.DoesNotContain(back, focus => focus.AutomationId is GraphRowsId or SelectedRowId);
         AssertReached(client, routes, back[^1], after);
+        client.AssertEveryRouteReached(0, after);
     }
 
     /// <summary>
@@ -437,14 +602,8 @@ public class ResolverFocusReturnTests
     /// <paramref name="mark"/>, reached the window's peer by the element's parents when it came: the
     /// route by which the Windows bridge finds the event's fragment root (the class's remarks).
     /// </summary>
-    private static void AssertReached(ClientModel client, int mark, RecordedFocus focus, string after)
-    {
-        var route = client.Since(mark).LastOrDefault(candidate => ReferenceEquals(candidate.Peer, focus.Peer));
-        Assert.True(route is not null, $"After {after} the client followed no focus change onto {focus.AutomationId}.");
-        Assert.True(
-            route.ReachesWindow,
-            $"After {after} the focus event onto {focus.AutomationId} \"{focus.Name}\" does not reach the window by its element's parents, so on Windows it has no fragment root and no client hears it: {route.Chain}.");
-    }
+    private static void AssertReached(ClientModel client, int mark, RecordedFocus focus, string after) =>
+        client.AssertReached(mark, focus.Peer!, $"{focus.AutomationId} \"{focus.Name}\"", after);
 
     /// <summary>The events onto an element: an event on no element (the focus cleared as its element is hidden or removed) left out.</summary>
     private static List<RecordedFocus> OnElements(IEnumerable<RecordedFocus> events) => [.. events.Where(focus => focus.Peer is not null)];
@@ -457,78 +616,4 @@ public class ResolverFocusReturnTests
             : string.Join(" / ", list.Select(focus => focus.Peer is null ? "(nothing)" : $"{focus.AutomationId} {focus.ControlType} \"{focus.Name}\" selected={focus.IsSelected?.ToString() ?? "-"}"));
     }
 
-    /// <summary>
-    /// What a client and Avalonia 12.1.3's Windows bridge do with the window's peers, as far as a focus
-    /// event's route goes (the class's remarks): <see cref="Walk"/> walks the window's tree as UI
-    /// Automation's search for an element does through the bridge's <c>Navigate</c> (each peer's
-    /// children; from each child its parent, NextSibling's way), and every focus change is followed up
-    /// the focused peer's parents, as <c>AutomationNode.GetRoot</c> follows them for the event's
-    /// fragment root, each route kept with whether it reached the window's peer. UI thread alone.
-    /// </summary>
-    private sealed class ClientModel : IDisposable
-    {
-        /// <summary>More parents than any route of the window has: a route that long is a loop.</summary>
-        private const int LongestRoute = 200;
-
-        private readonly WindowBaseAutomationPeer _window;
-        private readonly List<FocusRoute> _routes = [];
-
-        private ClientModel(WindowBaseAutomationPeer window)
-        {
-            _window = window;
-            _window.FocusChanged += OnFocusChanged;
-        }
-
-        /// <summary>How many focus changes the client has followed: a mark for <see cref="Since"/>.</summary>
-        public int Count => _routes.Count;
-
-        /// <summary>The window's peer made as a client's first read makes it, the window walked once, and every focus change followed from now on.</summary>
-        public static ClientModel Of(ShellDriver app)
-        {
-            var client = new ClientModel((WindowBaseAutomationPeer)app.WindowPeer());
-            client.Walk();
-            return client;
-        }
-
-        /// <summary>The routes followed after <paramref name="mark"/>.</summary>
-        public IReadOnlyList<FocusRoute> Since(int mark) => [.. _routes.Skip(mark)];
-
-        /// <summary>A search of the window, as UI Automation's walks the bridge's nodes.</summary>
-        public void Walk() => Walk(_window);
-
-        public void Dispose() => _window.FocusChanged -= OnFocusChanged;
-
-        private static void Walk(AutomationPeer peer)
-        {
-            foreach (var child in peer.GetChildren())
-            {
-                _ = child.GetParent();
-                Walk(child);
-            }
-        }
-
-        private static string Brief(AutomationPeer peer) =>
-            peer is ControlAutomationPeer { Owner: var owner }
-                ? $"{owner.GetType().Name}{(string.IsNullOrEmpty(owner.Name) ? string.Empty : " " + owner.Name)}"
-                : peer.GetType().Name;
-
-        private void OnFocusChanged(object? sender, EventArgs e)
-        {
-            if (_window.GetFocus() is not { } focused)
-            {
-                return;
-            }
-
-            List<AutomationPeer> route = [];
-            for (AutomationPeer? peer = focused; peer is not null && route.Count < LongestRoute; peer = peer.GetParent())
-            {
-                route.Add(peer);
-            }
-
-            _routes.Add(new FocusRoute(focused, ReferenceEquals(route[^1], _window), string.Join(" > ", route.Select(Brief))));
-        }
-    }
-
-    /// <summary>A focus change the client followed: the focused peer, whether its parents reached the window's peer, and the route in words.</summary>
-    private sealed record FocusRoute(AutomationPeer Peer, bool ReachesWindow, string Chain);
 }
