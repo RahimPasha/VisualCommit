@@ -952,7 +952,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             EndFact(
                 app,
                 ears,
-                "the first-run screen's start texts met by a client still registering",
+                // Neutral: whether the texts met the registration is NoteTheRace's note, not a claim of the verdict (the
+                // proof round's M5): a registration that ends before the texts are asked meets no race, and passes.
+                "the first-run screen's start texts, the listener's registration begun at the window's first sight",
                 cold,
                 [],
                 new ControlOutcome("the race with a client that registers happens once per start, and a control would run after it had registered; Cold_first_run's control (same class, when run) is the listener's hearing of the first-run screen's notifications.", null),
