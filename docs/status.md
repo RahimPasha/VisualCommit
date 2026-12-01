@@ -1407,6 +1407,38 @@ is "In progress" again since 2026-11-29.
   front first (the new look reads the system's focused element, which the old one did not). The
   owner's two start files for the walk by hand now clear `VISUALCOMMIT_SPEECH`; their data folder
   still holds its two tabs.
+- *The lead's first real runs of `proof`* (2026-11-30, on `ccd0c36`, the owner told in the chat
+  before each; the logs outside the repository, `…/gate/narrator/proof/real-*.log`). The four
+  classes that open no window on the merged code: 135 of 135. `Check_F10_search_with_real_typing`
+  alone: passed in 27 s (33 s with the lock), so the graph-focus look lists the graph's one child on
+  this Windows build (FlaUI's issue 748 does not show here). **`Phase8aColdListener` whole: 8 of 9
+  facts hold** (6 min 10 s, 380 s with the lock): the rows (22 moves, each one focus event onto the
+  row; two Downs in one input gave exactly two focus events 3 ms apart, five gave five within 18 ms,
+  the cursors in turn, the last on the row the selection rests on; every earlier event of both
+  bursts was read after the next had come, so its words were noted and not judged, as round 1 of the
+  review foresaw), a switch of tabs, a row moved with the focus in the search box, the ref clicks,
+  the status bar's fetch, the palette, the notice's status and the fallback's live regions, each on
+  one channel with its control held. **`Cold_first_run` fails at its start, and the failure is the
+  app's**: the first-run screen's title and body were raised (HRESULT 0) 0.57 s after the window's
+  backend was made, 4 ms after the speech window, and the listener, registered before the process
+  started, heard neither, nor any other event of the app's process before the first key; everything
+  later in that fact was heard (Check again, Choose's refusal, the control). In every other fact the
+  first raise came 2.5 s or more after the window's start. A screen reader that runs before the app
+  starts is in the listener's place, so Narrator would very likely not say "VisualCommit needs Git"
+  at a start with no git (the walk's step 20). The run's record is kept as
+  `…/gate/narrator/runs/cold-run1-ccd0c36.txt`. **Under way**: a read-only investigation of the
+  cause (UI Automation's transport of a provider's events, the app's start, the record), three
+  angles and a skeptic; then a spike in the real window if it is needed, the fix in the app as a
+  package of its own with its decision, and the listener's nine facts again. `Phase5RealWindowPass`:
+  16 of 16 (8 min 11 s, 497 s with the lock), the graph-focus waits of parts A, B and F among them.
+  **Not run yet**: phase 8a's and phase 6's real-window parts. Their scripted pictures are not whole
+  on the laptop: a run of some checks empties its phase's folder (`VisualRun.StartRun`), and the
+  class runs of this fix and the lagged list's phase 6 line left
+  `artifacts/visual/phase-8a/scripted/` and `phase-6/scripted/` with a part of their pictures. The
+  lagged list, which is running, writes phase 8a's again (its last line runs the project whole);
+  phase 6's two projects are then run whole, the second's pictures kept beside the first's (two
+  commands each empty the folder), before the two real-window parts. The lagged list's script lacked
+  15.6's four classes on its App.Tests line; they are run lagged as a command of their own after it.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
