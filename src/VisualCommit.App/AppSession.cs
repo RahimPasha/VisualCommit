@@ -218,6 +218,10 @@ public sealed class AppSession : IDisposable
         // windows' backends write to and whether there are any, read through the same reader; a
         // set variable is said here. Process-wide: this call replaces the notice's (App.ShowNotice).
         Speech.Configure(log, readEnvironment(Speech.Variable));
+
+        // The repair of a focused control's route in UI Automation logs its failures here, the focus
+        // change going on (AutomationRoute). Process-wide, as Speech's log.
+        AutomationRoute.Configure(log);
         if (int.TryParse(readEnvironment(AutoFetchScheduler.MinutesVariable), NumberStyles.Integer, CultureInfo.InvariantCulture, out var overriddenMinutes))
         {
             log.Info($"{AutoFetchScheduler.MinutesVariable}={overriddenMinutes} overrides the auto-fetch setting ({settings.Current.AutoFetchMinutes} minutes).");

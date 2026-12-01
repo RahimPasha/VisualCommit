@@ -4,6 +4,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Input;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.ViewModels.Graph;
 using VisualCommit.App.ViewModels.Hosting;
 
@@ -236,6 +237,28 @@ public sealed partial class CommitGraphControl
         private new CommitGraphControl Owner => (CommitGraphControl)base.Owner;
 
         public IReadOnlyList<AutomationPeer> GetSelection() => Owner.ExposedRowIsSelected ? [CreatePeerForElement(Owner.ActiveRowCursor)] : [];
+
+        /// <summary>
+        /// The graph's parent, the route from the graph up to the window mended first
+        /// (<see cref="AutomationRoute"/>), so that the row's events reach a client after the graph was
+        /// hidden behind the resolver, the interactive list, a diff or a page, also when a client reads
+        /// the row with no change of the focus (the mend at each focus change is
+        /// <see cref="AutomationRoute.MendAtEveryFocus"/>'s). Avalonia 12.1.3's peer drops its parent when
+        /// its parent's children are read again while its control is hidden
+        /// (<c>ControlAutomationPeer.GetOrCreateChildrenCore</c>, <c>TrySetParent(null)</c>), and gets it
+        /// back only when those children are read again; it looks for its parent itself only once
+        /// (<c>EnsureConnected</c>). The graph's panel loses its parent whenever GraphAreaBody's children
+        /// are read again while that panel is hidden: by a client's search, or by Avalonia's own first
+        /// look for a parent of any new peer under GraphAreaBody (the resolver's result's at its first
+        /// focus, say). Once the panel shows, the row's route ends there, below the window, and the
+        /// Windows bridge, which finds a focus event's fragment root by that route
+        /// (<c>AutomationNode.GetRoot</c>), sends the row's events to no client (launch 13, 2026-11-30).
+        /// </summary>
+        protected override AutomationPeer? GetParentCore()
+        {
+            AutomationRoute.Mend(Owner, this, () => base.GetParentCore());
+            return base.GetParentCore();
+        }
 
         /// <summary>
         /// Renews the children when the pair (a row exposed, the active cursor) differs from the one they
