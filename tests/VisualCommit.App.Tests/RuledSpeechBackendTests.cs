@@ -974,8 +974,10 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Title], raiser.Raised);
         Assert.Equal(lines, log.Entries.Count);
 
-        // From inside the kept title's try-raise, which is consulted: the body is not raised after it.
-        var (closing, closingRaiser, _, closingClock) = Timed();
+        // From inside the kept title's try-raise, which is consulted: the body is not raised after it,
+        // and the title's line is that of a raise at a try of the wait, which the close ended during
+        // the raise (the rules' reader's N1).
+        var (closing, closingRaiser, closingLog, closingClock) = Timed();
         closingRaiser.Calls.Enqueue(string.Empty);
         Assert.Equal(SpeechOutcome.Held, closing.Announce(Title));
         Assert.Equal(SpeechOutcome.Held, closing.Announce(Body));
@@ -987,6 +989,9 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(0, closingRaiser.RaisesAfterDispose);
         Assert.False(closing.IsWaitingForClient);
         Assert.False(closing.IsBroken);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), ConsultedAtTryLine(Title, 2, 150)],
+            LinesOf(closingLog, SpeechActivities.GitSetup));
     }
 
     /// <summary>
@@ -1170,6 +1175,11 @@ public sealed class RuledSpeechBackendTests
         Assert.False(new RaiseResult(-1, "OOH").Consulted);
         Assert.False(new RaiseResult(0, "OOOO").Consulted);
         Assert.True(new RaiseResult(1, "H").Consulted);
+
+        // A result with no calls given, the struct's default among them, is not consulted and throws
+        // nothing (the Win32 reader's F3).
+        Assert.False(default(RaiseResult).Consulted);
+        Assert.False(new RaiseResult(0, null!).Consulted);
     }
 
     /// <summary>
