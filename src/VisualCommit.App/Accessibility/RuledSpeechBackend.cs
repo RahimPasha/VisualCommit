@@ -29,7 +29,9 @@ namespace VisualCommit.App.Accessibility;
 /// is walked as an <c>Announce</c> walks it: an unraised entry is raised, a kept one is not raised and
 /// stops the walk. A try (<see cref="TryAgain"/>) and <see cref="CameToFront"/> walk it raising every
 /// entry, kept ones again; at the try that finds the wait's budget spent, one last try, then the start
-/// texts still in the list are dropped and the rest raised once. A negative HRESULT latches
+/// texts still in the list are dropped and the rest raised once. A <see cref="Withdraw"/> made between
+/// calls that ends the wait walks the list as an <c>Announce</c> walks it once all its activities are
+/// removed (the lead's ruling A). A negative HRESULT latches
 /// <see cref="SpeechOutcome.Refused"/>, an exception <see cref="SpeechOutcome.Failed"/>, each with
 /// 15.1.8's Warning, once.
 /// </para>
@@ -248,31 +250,67 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// Every entry of each of <paramref name="activityIds"/>, unraised or kept, and every request of it
-    /// queued behind a raise under way, removed at once with a Debug line each; the wait ended when no kept
-    /// entry is left (15.8.2, "Withdrawn"). A null list, or a null id in it, is ignored. Nothing after
-    /// <see cref="Dispose"/> or a latch.
+    /// One withdrawal (15.8.2, "Withdrawn"; the lead's ruling A): every entry of each of
+    /// <paramref name="activityIds"/>, unraised or kept, and every request of it queued behind a raise
+    /// under way, removed at once with a Debug line each, the activities in the order given; then the wait
+    /// ended when no kept entry is left. A withdrawal made between calls, not during a raise, that removed
+    /// something and leaves no kept entry and a list that is not empty then reads the window, in the same
+    /// call frame as an <c>Announce</c>'s: in front the list is walked as an <c>Announce</c> walks it, so
+    /// that what waited behind the withdrawn texts is raised once (no try would come to raise it); not in
+    /// front it goes back to the hold, as at every read. A withdrawal made during a raise walks nothing:
+    /// the walk under way reads the list again after its raise and stops. A null list, or a null id in
+    /// it, is ignored, and an empty list does nothing. Nothing after <see cref="Dispose"/> or a latch.
     /// </summary>
     public void Withdraw(IReadOnlyList<string> activityIds)
     {
-        if (activityIds is null)
+        if (_disposed || _latched is not null || activityIds is null)
         {
             return;
         }
 
+        var removed = false;
         for (var index = 0; index < activityIds.Count; index++)
         {
-            WithdrawOne(activityIds[index]);
+            if (activityIds[index] is { } activityId && Remove(activityId))
+            {
+                removed = true;
+            }
+        }
+
+        if (!removed)
+        {
+            return;
+        }
+
+        _withdrawals++;
+        SettleWait();
+
+        // During a raise the walk under way reads the list again after it; a kept entry left keeps the
+        // wait, whose tries reach what waits behind it; an empty list has nothing to raise.
+        if (_raising || _waitBegan is not null || _list.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (ReadFront() == true)
+            {
+                Walk(raiseKept: false);
+                SettleWait();
+            }
+
+            FinishCall();
+        }
+        finally
+        {
+            EndCall();
         }
     }
 
-    private void WithdrawOne(string activityId)
+    /// <summary>Every entry and queued request of <paramref name="activityId"/> removed, with its line, in the list's order, then the queue's; whether one was.</summary>
+    private bool Remove(string activityId)
     {
-        if (_disposed || _latched is not null || activityId is null)
-        {
-            return;
-        }
-
         var removed = false;
         for (var index = 0; index < _list.Count;)
         {
@@ -302,11 +340,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             LogWithdrawn(request, 0);
         }
 
-        if (removed)
-        {
-            _withdrawals++;
-            SettleWait();
-        }
+        return removed;
     }
 
     /// <summary>

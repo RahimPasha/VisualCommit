@@ -204,9 +204,10 @@ public partial class GitSetupView : UserControl
     /// <summary>
     /// <see cref="GitSetupViewModel.IsShown"/> changed: from false to true a showing begins (asked for
     /// once the view is shown, G1); from true to false it ends, and the window's backend withdraws the
-    /// screen's texts, <c>GitSetup</c>'s and <c>GitSetupError</c>'s, held or kept (D486;
-    /// docs/phase-8a-design.md 15.8.2, "Withdrawn"). A switch of tabs neither begins nor ends one: the
-    /// screen is the window's.
+    /// screen's texts, <c>GitSetup</c>'s and <c>GitSetupError</c>'s, held or kept, in one call, so that
+    /// what waited behind them is raised only once both are gone (D486; docs/phase-8a-design.md 15.8.2,
+    /// "Withdrawn"; the lead's ruling A). A switch of tabs neither begins nor ends one: the screen is the
+    /// window's.
     /// </summary>
     private void OnShownChanged(GitSetupViewModel viewModel)
     {
@@ -222,8 +223,7 @@ public partial class GitSetupView : UserControl
         WatchLayout();
         if (!shown)
         {
-            Speech.Withdraw(this, SpeechActivities.GitSetup);
-            Speech.Withdraw(this, SpeechActivities.GitSetupError);
+            Speech.Withdraw(this, SpeechActivities.GitSetup, SpeechActivities.GitSetupError);
         }
     }
 
