@@ -1640,6 +1640,30 @@ is "In progress" again since 2026-11-29.
   lagged list (once, with `start`'s merge), phase 8a's real-window part whole again, and its section
   in the design, `docs/architecture.md` and the handoff's Known issues (the docs pass). The worktree
   `C:/vc-wt/p8a-resolver-focus` and its branch are no longer needed.
+- *`start`, built* (2026-12-01; run `wf_e6f54b5c-eeb`, its results outside the repository; neither
+  branch pushed or merged). **The product** (`wip/p8a-start-texts` in `C:/vc-wt/p8a-start-texts`,
+  six commits on `856b072`, one for each step of design 15.8.9: `fcbba6b`, `b613016`, `074e081`,
+  `fa59c26`, `a501526`, `730d66a`): on the tests' commit every one of the 26 new facts failed for
+  the reason the design gives, but fact 24, a guard that passes; at the last commit the twelve
+  classes pass, each alone (`RuledSpeechBackendTests` 26, `SpeechProviderTests` 11,
+  `SpeechSeamTests` 24, `GitSetupSpeechTests` 11 among them), the solution and the Release builds
+  have no warning, nothing in `src/` names `ClientsAreListening`, `IsListening` or `NoClient` any
+  more, and part U's six pictures are the gate's files. The builder named two things as open: the
+  guard could trip with no wait under way (the lead ruled: it is checked only while a wait is under
+  way, and its baseline is cleared when a wait ends), and a withdrawal made inside a raise of
+  another activity's text can leave what follows unraised until the next request (kept, a limit: it
+  needs a message loop nested inside a raise). **The real proof's code** (`wip/p8a-start-proof` in
+  `C:/vc-wt/p8a-start-proof`: `03576ad`, `8341402`, `a0d0903`; files of
+  `tests/VisualCommit.RealWindowTests` alone): `ColdHearing` reads the new speech lines by their
+  fixed words and pairs the start texts in order, `Cold_first_run` notes each start text and
+  Attach's span and holds the design's problems, `EndFact` copies the speech lines after the app's
+  exit, and the tenth fact, `Cold_first_run_unconsulted`, is written. The lead ran the project's
+  classes with no window on it: 141 of 141 (six new). The two builders' line formats agree by the
+  lead's reading. **Under way** (run `wf_37832e8f-c17`): four fresh readers (the rules, the Win32
+  sender, the tests, the real proof), then a fixer in each worktree, tests first, then a fresh final
+  check of each. **Then**, the lead: the no-window classes again, the two merges, the twelve classes
+  on the merged code, the push and CI's run, the lagged list once, and the real runs of 15.8.6, each
+  announced.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
