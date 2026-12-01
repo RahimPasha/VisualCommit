@@ -2317,7 +2317,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>
     /// The listener made by the registration begun at the window's first sight (<see cref="RealApp.ColdRegistration.Take"/>),
     /// waited for at most <see cref="LoadTimeout"/>; its begin and end noted against the window's first sight, whether it was
-    /// taken or not. A registration that failed, or did not end in time, stops the fact (its verdict says why).
+    /// taken or not. A registration that failed, or did not end in time, stops the fact (its verdict says why). The listener
+    /// is the fact's from <see cref="RealApp.ColdRegistration.Take"/> on, so a note that cannot be written disposes it before
+    /// the failure leaves (the registration no longer disposes a listener taken): no handler of it stays registered in the
+    /// test process (the proof round's N1).
     /// </summary>
     private RealApp.ColdListener TakeTheListener(RealApp.ColdRegistration registration, RealApp.FrontStart start)
     {
@@ -2326,9 +2329,20 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         {
             ears = registration.Take(LoadTimeout);
         }
-        finally
+        catch
         {
             Note(RegistrationInWords(registration, start));
+            throw;
+        }
+
+        try
+        {
+            Note(RegistrationInWords(registration, start));
+        }
+        catch
+        {
+            ears.Dispose();
+            throw;
         }
 
         return ears;
@@ -2357,7 +2371,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     {
         const string label = "at start, the listener registering";
         var heard = Listen(app, ears, TimeSpan.Zero, AllHeard(ColdRoute.Backend, title, body), LoadTimeout, holdUntil: PastNotifications(title, body));
-        NoteStep(problems, label, heard, [title, body], []);
+        NoteStep(problems, label, heard, [title, body], [], mark: "the listener's start");
         Judge(problems, $"{label}, the title", heard.Events, title, []);
         Judge(problems, $"{label}, the body", heard.Events, body, []);
         Order(problems, label, heard.Events, title, body);
@@ -2373,7 +2387,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>
     /// run.txt's note of the race (D488, the lead's ruling 10.9): the registration's begin and end against the app's first
-    /// speech line of <c>GitSetup</c>, on the wall clock; and whether this run exercised the fix (a text whose first line is
+    /// speech line of <c>GitSetup</c>, on the wall clock, and, when that line is a "not delivered" one, stamped at its look,
+    /// against the first raise it reports too, dated by the text's ending line (<see cref="ColdHearing.FirstRaiseAt"/>; the
+    /// proof round's N4); and whether this run exercised the fix (a text whose first line is
     /// "not consulted at try 1", ended consulted later), the amendment (a text with a "not delivered" line, ended consulted
     /// later and heard once), both, or neither, said in words: neither is no failure (the registration ended before the
     /// texts were asked, or the texts' first raises were consulted with a delivery's calls all the same). Noted, not judged.
@@ -2386,7 +2402,16 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
         var line = speech.FirstOrDefault(each => each.Contains($"speech: {U.Activities.GitSetup}: ", StringComparison.Ordinal));
         var lineAt = line is null ? null : ColdHearing.TimeOf(line);
-        var kind = line is null ? null : ColdHearing.ReadSpeechLine(line)?.Kind.ToString() ?? "a line in no form of the table";
+        var read = line is null ? null : ColdHearing.ReadSpeechLine(line);
+        var kind = line is null ? null : read?.Kind.ToString() ?? "a line in no form of the table";
+        string Against(DateTimeOffset at, DateTimeOffset began, string verb)
+        {
+            var fromEnd = registration.EndedAt is { } ended
+                ? string.Create(CultureInfo.InvariantCulture, $" and {ColdHearing.SignedMilliseconds((at - ended).TotalMilliseconds)} from its end ({(at < Cut(ended) ? $"{verb} while the registration ran" : $"{verb} after the registration had ended")})")
+                : " (the registration had not ended)";
+            return string.Create(CultureInfo.InvariantCulture, $"{ColdHearing.SignedMilliseconds((at - began).TotalMilliseconds)} from the registration's begin{fromEnd}");
+        }
+
         string against;
         if (lineAt is not { } at || registration.BeganAt is not { } began)
         {
@@ -2394,10 +2419,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
         else
         {
-            var fromEnd = registration.EndedAt is { } ended
-                ? string.Create(CultureInfo.InvariantCulture, $" and {ColdHearing.SignedMilliseconds((at - ended).TotalMilliseconds)} from its end ({(at < Cut(ended) ? "logged while the registration ran" : "logged after the registration had ended")})")
-                : " (the registration had not ended)";
-            against = string.Create(CultureInfo.InvariantCulture, $"{kind}, logged at {at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {ColdHearing.SignedMilliseconds((at - began).TotalMilliseconds)} from the registration's begin{fromEnd} (the log cuts its stamps to whole milliseconds)");
+            // A "not delivered" first line is stamped at its look, about one period after the partial consult it reports,
+            // which wrote no line: the first raise is placed too, dated by the text's ending line (the proof round's N4).
+            var firstRaise = read?.Kind == ColdSpeechLineKind.NotDelivered
+                ? ColdHearing.FirstRaiseAt(speech, U.Activities.GitSetup) is { } raisedAt
+                    ? string.Create(CultureInfo.InvariantCulture, $"; its stamp is the look's, about one period after the partial consult it reports, which wrote no line: that first raise, dated by the text's ending line (its stamp less its milliseconds after the wait began, the wait dated at the end of that raise), at about {raisedAt.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {Against(raisedAt, began, "made")}")
+                    : "; its stamp is the look's, about one period after the partial consult it reports, which wrote no line; the text's lines do not date that first raise"
+                : string.Empty;
+            against = string.Create(CultureInfo.InvariantCulture, $"{kind}, logged at {at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {Against(at, began, "logged")}{firstRaise} (the log cuts its stamps to whole milliseconds)");
         }
 
         Note($"{label}: the race: the app's first speech line of {U.Activities.GitSetup}: {against}");
@@ -3295,11 +3324,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// count of the counted ones by kind, and, as a problem, the events that came before the step's end and that the reader had
     /// not read within its catch-up when the step was taken (<see cref="RealApp.ColdListener.CatchUpBefore"/>): they may be
     /// missing from the step, which cannot be vouched for (they are judged in the next step, or after the last one).
+    /// <paramref name="mark"/> names what the step's times are measured from: its key, or, for a step with no key, what
+    /// stands for it (<c>Cold_first_run_registering</c>: the listener's start; the proof round's N4).
     /// </summary>
-    private void NoteStep(List<string> problems, string label, Heard heard, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords, ColdRoute route = ColdRoute.Backend)
+    private void NoteStep(List<string> problems, string label, Heard heard, IReadOnlyList<ColdExpectation> expected, IReadOnlyCollection<string> otherWords, ColdRoute route = ColdRoute.Backend, string mark = "the key")
     {
         var met = heard.MetAfter is { } after
-            ? string.Create(CultureInfo.InvariantCulture, $"; the wait saw what it waited for {after.TotalMilliseconds:0} ms after the key (each event's own time is its +N ms)")
+            ? string.Create(CultureInfo.InvariantCulture, $"; the wait saw what it waited for {after.TotalMilliseconds:0} ms after {mark} (each event's own time is its +N ms)")
             : string.Empty;
         var words = new HashSet<string>(otherWords, StringComparer.Ordinal);
         foreach (var expectation in expected)

@@ -990,6 +990,32 @@ public static partial class ColdHearing
         WalkStartTexts(speechLines, activity).Firsts;
 
     /// <summary>
+    /// When the first start text of <paramref name="activity"/> in <paramref name="speechLines"/> was first raised, as its
+    /// lines date it (D488; the proof round's N4), or null: a text whose first line was written at its first raise (one
+    /// ended at it, or "not consulted at try 1") at that line's stamp; one whose first line is "not delivered at try 1",
+    /// which wrote no line at its first raise (a partial consult), by the line that ended it consulted after the wait: its
+    /// stamp less its milliseconds after the wait began, the wait being dated at the end of that first raise when none was
+    /// under way before it, as at a start's first text. An ending line written at a look (a delivery seen, the bound, the
+    /// cap) is stamped after its raise, so the date it gives is later than the first raise by up to a period. Null for a
+    /// text never raised, or one whose lines do not end it so.
+    /// </summary>
+    public static DateTimeOffset? FirstRaiseAt(IReadOnlyList<string> speechLines, string activity)
+    {
+        var (texts, firsts, _) = WalkStartTexts(speechLines, activity);
+        if (texts.Count == 0)
+        {
+            return null;
+        }
+
+        return firsts[0].Kind switch
+        {
+            ColdSpeechLineKind.NotDelivered => texts[0] is { Outcome: Consulted, AfterWaitMs: { } ms, EndedAt: { } end } ? end.AddMilliseconds(-ms) : null,
+            null => null,
+            _ => firsts[0].At,
+        };
+    }
+
+    /// <summary>
     /// A start text's first line and its partial phase in run.txt's words (<see cref="FirstLines"/>): the first line's kind
     /// (ended it at its first raise; "not consulted at try 1"; "not delivered at try 1"; none) with its letters and its
     /// stamp, then its "not delivered" lines: how many, the first's and the last's stamps and the milliseconds between them,
@@ -1102,7 +1128,7 @@ public static partial class ColdHearing
     /// </summary>
     /// <param name="reads">The reads of the foreground during the wait, each at its time after the window was in front.</param>
     /// <param name="dropSeen">Whether the wait saw the body's "dropped" line.</param>
-    /// <param name="waited">How long the wait ran, from the window in front.</param>
+    /// <param name="waited">When the wait ran out, measured from the window in front (in <c>Cold_first_run_unconsulted</c>, from the start's first read that found it so, made before the launch's end and so before the wait began, 2.2 s before it in try3's unconsulted-01: not the wait's own length).</param>
     public static string? FrontDuringTheWait(ColdFrontReads reads, bool dropSeen, TimeSpan waited)
     {
         ArgumentNullException.ThrowIfNull(reads);
@@ -1111,7 +1137,7 @@ public static partial class ColdHearing
             return null;
         }
 
-        var head = string.Create(CultureInfo.InvariantCulture, $"the wait for the body's \"dropped\" line ran out after {waited.TotalSeconds:0.0} s without it");
+        var head = string.Create(CultureInfo.InvariantCulture, $"the wait for the body's \"dropped\" line ran out {waited.TotalSeconds:0.0} s after the app's window was in front, without it");
         var seen = string.Create(CultureInfo.InvariantCulture, $"{reads.NotInFront} of {reads.Reads} reads of the foreground during the wait found another window in front, the first {firstAt.TotalSeconds:0.0} s after the app's window was in front");
         var why = string.Create(CultureInfo.InvariantCulture, $"the app's wait for a client counts time in front only (design 15.8.2's budget), so its {ClientWaitLimitMs / 1000} s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front");
         return reads.LastInFront == false
@@ -1256,7 +1282,8 @@ public static partial class ColdHearing
     /// A start text in run.txt's words: its length, how it ended and at which try (or after how many tries), the
     /// milliseconds after the wait began where it has them, the letters, and for one consulted whether an "is asked for its
     /// provider" line followed within <see cref="AskedForWithin"/>. A text with no letters was never raised when its tries
-    /// are 0; with tries, it is a "dropped" or "withdrawn" line that found no "not consulted at try 1" line to pair with.
+    /// are 0; with tries, it is a "dropped" or "withdrawn" line that found no "not consulted at try 1" or "not delivered at
+    /// try 1" line to pair with.
     /// </summary>
     public static string StartTextInWords(ColdStartText text)
     {
@@ -1267,7 +1294,7 @@ public static partial class ColdHearing
         var wait = text.AfterWaitMs is { } ms ? string.Create(CultureInfo.InvariantCulture, $", {ms} ms after the wait began") : string.Empty;
         var calls = text.Calls.Length > 0
             ? $" ({text.Calls})"
-            : text.Tries == 0 ? " (never raised)" : " (no \"not consulted at try 1\" line found)";
+            : text.Tries == 0 ? " (never raised)" : " (no \"not consulted at try 1\" or \"not delivered at try 1\" line found)";
         var asked = text.Outcome != Consulted
             ? string.Empty
             : text.AskedForAfter
@@ -1660,7 +1687,7 @@ public static partial class ColdHearing
                 else
                 {
                     firstLine = new ColdFirstLine(null, string.Empty, null, 0, null, null);
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: {ending} has no \"not consulted at try 1\" line before it to pair with (design 15.8.6)."));
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: {ending} has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to pair with (design 15.8.6, 15.10.6)."));
                 }
             }
 

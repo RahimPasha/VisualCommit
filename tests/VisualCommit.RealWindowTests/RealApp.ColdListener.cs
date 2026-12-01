@@ -824,7 +824,7 @@ public sealed partial class RealApp
             }
 
             thread.Start();
-            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the listener's registration begun on a thread of its own (FocusChanged system-wide, LiveRegionChanged and Notification on the desktop's subtree, as ColdListener.BeforeLaunch makes them, the app's process {processId} known from the first event on); the start's steps go on beside it");
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the listener's registration asked to begin on a thread of its own (FocusChanged system-wide, LiveRegionChanged and Notification on the desktop's subtree, as ColdListener.BeforeLaunch makes them, the app's process {processId} known from the first event on; this line's time is the call's, and the registration's own begin and end are noted after the launch); the start's steps go on beside it");
         }
 
         /// <summary>
