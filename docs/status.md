@@ -511,6 +511,31 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46553082461](https://github.com/RahimPasha/VisualCommit/actions/runs/46553082461), for `ccd0c36`
+  (proof merged at `9d469b0`, tests only): **attempt 1 failed in the floor's job on one test;
+  attempt 2, that job run again, passed, so all six jobs are green on attempt 2.** Attempt 1: the
+  floor's job (git 2.34.1) 9,093 tests, 1 failed, 9,085 passed, 7 skipped, Test step 7 min 11 s; the
+  failed test is phase 7b's `Phase7bChecksA.Check_A14_each_switch_saved_alone`, at its read of the
+  session's Azure DevOps account right after its wait for `accounts.json` (`Phase7bChecks.A.cs`:976,
+  "Expected: False, Actual: True"). `windows-latest`: 9,096 tests, 9,089 passed, 7 skipped, Test
+  step 46 min 31 s of 70, the longest of the phase so far and under the 56 minutes at which a limit
+  is raised (D377). `macos-latest`: 9,093 tests, 9,090 passed, 3 skipped, Test step 32 min 49 s.
+  `ubuntu-latest`: 9,093 tests, 9,089 passed, 4 skipped, Test step 7 min 59 s. The two containers:
+  9,093 tests with 7 skipped each, Test steps 7 min 58 s with Microsoft's installer and 8 min 48 s
+  with Ubuntu's packages; the keychain steps passed. Attempt 2, the floor's job alone: 9,093 tests,
+  9,086 passed, 7 skipped, Test step 6 min 8 s. **The cause, read by an analyst and a skeptic
+  (2026-11-30, read only): the check's, not the app's.** The hosting session writes an account's
+  record and only then swaps its account in memory, off the UI thread
+  (`HostingSession.SetSlotLocked`, the documented order), and A14's step 4 had the file as its only
+  signal before it read the session; GitLab's step waits for a binding to go, which implies the
+  swap, and Azure DevOps has no binding there. No other check of phases 7a, 7b or 8a and no Hosting
+  test reads the session after the file alone. **Mended at `cd6d96a`**: the step waits for the
+  session's account, the later of the two, then reads the file once with no wait, which also holds
+  the order, and asserts GitLab's and GitHub's accounts in memory beside it; nothing loosened,
+  nothing under `src/`; `Phase7bChecksA` 9 of 9 on the laptop, its 29 pictures the gate's files. The
+  run of that push, 46563744808, is read next. The push changed nothing the guide's workflow
+  watches. Phase 7b's report words its part A's rule as "wait for the file, then assert the rest";
+  the docs pass corrects it (and phase 7a's report, which says a refusal sets the account first).
 - [46496206533](https://github.com/RahimPasha/VisualCommit/actions/runs/46496206533), for `fd01896`
   (the flaky fact's rewrite, `ef2492a`, on rows' and speech's merges): **success in all six jobs**,
   at its first attempt. `windows-latest`: 9,090 tests, 9,083 passed, 7 skipped, Test step 44 min 16
@@ -1439,6 +1464,42 @@ is "In progress" again since 2026-11-29.
   phase 6's two projects are then run whole, the second's pictures kept beside the first's (two
   commands each empty the folder), before the two real-window parts. The lagged list's script lacked
   15.6's four classes on its App.Tests line; they are run lagged as a command of their own after it.
+- *The lagged list at proof's merge* (2026-11-30, 18:46 to 19:42 and 19:44 to 19:47, on the merged
+  code, one command at a time under the lock, every watcher holding its events for 1.5 s): all
+  passed, 1,171 tests: phase 2's checks 25, App.Tests' fifteen classes 217 and 15.6's four classes
+  36 (run as a command of their own: the script's line lacked them), phase 6's lines 21, phase 7a
+  206, phase 7b 178, Hosting's twelve classes 126, phase 8a whole 362, method 4 among them. The logs
+  are outside the repository (`…/gate/narrator/lagged-proof/`).
+- *The start texts that were not heard: what the investigation found* (2026-11-30; three readers and
+  a skeptic, read only; its files outside the repository, `…/gate/narrator/start/`). Nothing in the
+  app's rules dropped them: the first read of `ClientsAreListening` answered true, the window read
+  as in front, both raises returned 0. Most likely the raises went into a process that the
+  listener's UI Automation had not connected yet: a provider's raise reaches only the registrations
+  already connected to the raising process, the connection is made after the window shows and
+  through the app's UI thread, and a raise with none connected returns success and goes nowhere
+  (read in Wine's reimplementation, whose tests' expectations are checked on Windows; Chromium's and
+  WPF's sources agree; not observed here). Two things it found beside: `UiaClientsAreListening` is
+  one answer for the whole system and true on every Windows since 7, so D484's "nothing is held
+  while no client listens" never fires and says nothing about this window; and the at-start listen
+  ran its full 60 s, so the texts were lost, not late. Not settled by the record: whether the
+  connection was only late or failed until a new window of the process showed; whether a client's
+  own contact or its registration on the window is what connects; whether a stalled UI thread loses
+  events after the raise; whether processing All plays a part (the two lost raises are the run's
+  only ones). Narrator, which also runs before the app, is probably in the listener's place
+  (inferred; nothing of Narrator was observed). **Under way: a spike in the real window**
+  (`wip/p8a-spike-start` in `C:/vc-wt/p8a-spike-start`, never merged): the app, behind
+  `VISUALCOMMIT_SPEECH_SPIKE`, logs every `WM_GETOBJECT` on its window and on the speech window, its
+  UI thread's waits and numbered probe notifications raised every 100 ms from a worker thread; a
+  class `SpikeColdStart` starts it thirteen times (probes, the product's own texts alone, a stall of
+  the UI thread at the show and after it, a listener registered after the start, no listener) with
+  no contact for ten seconds, one contact, then the window's registrations, and records what arrives
+  when. Written by two agents and checked by a third, with no build while the lagged list ran; the
+  lead builds it, has it mended, and runs it, the owner told (it opens the window thirteen times and
+  takes neither the mouse nor the keyboard). **Then** the fix in the app as a package of its own
+  with its decision, which also rewrites D484: most likely the start's texts held until a client has
+  reached the window (`WM_GETOBJECT` for the root on the top-level window), with a cap; a shown
+  speech window or another route if the spike shows a connection that fails. And the listener's nine
+  facts again.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
