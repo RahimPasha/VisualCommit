@@ -30,8 +30,9 @@ public enum SpeechProcessing
 /// <param name="SaidUntilConsulted">
 /// Said again, while the window is in front, until a raise of it is consulted, for at most
 /// <see cref="RuledSpeechBackend.ClientWaitLimit"/> of time in front (docs/phase-8a-design.md 15.8.2;
-/// D486). Only for a text asked with no act of the user's before it, as a window shows (G1 alone,
-/// 15.8.4); never for one that follows a key or a click.
+/// D486); a raise consulted with fewer calls than a delivery's ends it only when a contact with the
+/// sender follows (15.10.2; D488). Only for a text asked with no act of the user's before it, as a
+/// window shows (G1 alone, 15.8.4); never for one that follows a key or a click.
 /// </param>
 public readonly record struct SpeechRequest(
     string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false, bool SaidUntilConsulted = false);
@@ -79,7 +80,7 @@ public enum SpeechOutcome
 
     /// <summary>
     /// Held: for the front, queued behind a raise under way, kept until a raise of it is consulted,
-    /// or waiting behind a kept text (15.8.2).
+    /// or awaiting the look at its delivery, or waiting behind a kept or awaiting text (15.8.2, 15.10.2).
     /// </summary>
     Held,
 

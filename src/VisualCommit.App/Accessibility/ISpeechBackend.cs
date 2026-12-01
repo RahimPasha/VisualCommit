@@ -16,9 +16,10 @@ public interface ISpeechBackend : IDisposable
     bool IsBroken { get; }
 
     /// <summary>
-    /// The backend keeps texts until a raise is consulted (a wait is under way) and its last read found
-    /// the window in front: <see cref="Speech"/> then calls <see cref="TryAgain"/> once per
-    /// <see cref="Speech.RetryPeriod"/>, in a job at Background (15.8.3). A recorder: false.
+    /// The backend keeps texts until a raise is consulted (a wait is under way) or a start text awaits
+    /// the look at its delivery (15.10.2), and the last read found the window in front:
+    /// <see cref="Speech"/> then calls <see cref="TryAgain"/> once per <see cref="Speech.RetryPeriod"/>,
+    /// in a job at Background (15.8.3). A recorder: false.
     /// </summary>
     bool IsWaitingForClient { get; }
 
@@ -42,8 +43,9 @@ public interface ISpeechBackend : IDisposable
     void CameToFront();
 
     /// <summary>
-    /// One try (15.8.2): the list raised by the try's walk. Called by <see cref="Speech"/>'s posted job
-    /// alone, never inside a call of the backend; a recorder: nothing.
+    /// One try (15.8.2, 15.10.2): the list raised by the try's walk, which looks at a start text awaiting
+    /// its delivery; nothing with neither a wait under way nor a text awaiting. Called by
+    /// <see cref="Speech"/>'s posted job alone, never inside a call of the backend; a recorder: nothing.
     /// </summary>
     void TryAgain();
 

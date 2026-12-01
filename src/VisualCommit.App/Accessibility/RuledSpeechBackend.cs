@@ -4,52 +4,71 @@ using VisualCommit.Core.Logging;
 namespace VisualCommit.App.Accessibility;
 
 /// <summary>
-/// The rules of the Windows backend over a raiser (D474 (2), D475, D486; docs/phase-8a-design.md
-/// 15.1.4, 15.1.8, 15.3.4, 15.8.2), platform-neutral, so that <c>RuledSpeechBackendTests</c> holds them
-/// on every CI job with a fake raiser: nothing raised while the window is not in front; the first-run
-/// screen's requests held for the front; a start text (<see cref="SpeechRequest.SaidUntilConsulted"/>)
+/// The rules of the Windows backend over a raiser (D474 (2), D475, D486, D488; docs/phase-8a-design.md
+/// 15.1.4, 15.1.8, 15.3.4, 15.8.2, 15.10.2), platform-neutral, so that <c>RuledSpeechBackendTests</c>
+/// holds them on every CI job with a fake raiser: nothing raised while the window is not in front; the
+/// first-run screen's requests held for the front; a start text (<see cref="SpeechRequest.SaidUntilConsulted"/>)
 /// whose raise UI Automation did not consult kept and raised again at each try, in order, until a raise
-/// of it is consulted or the wait has had <see cref="ClientWaitLimit"/> of time in front; a refused or
-/// failed raise, or a raiser's answer that throws, latches the backend (<see cref="IsBroken"/>);
-/// nothing it does throws.
+/// of it is consulted with a delivery's calls, or a partial consult of it is followed by a contact with
+/// the sender, or the wait has had <see cref="ClientWaitLimit"/> of time in front; a refused or failed
+/// raise, or a raiser's answer that throws, latches the backend (<see cref="IsBroken"/>); nothing it
+/// does throws.
 /// </summary>
 /// <remarks>
 /// <para>
 /// One ordered list holds the requests the backend has not finished with: each entry unraised (held for
-/// the front, or waiting behind a kept entry) or kept (a start text raised at least once, each raise not
-/// consulted). <see cref="Announce"/> applies 15.8.3's rules in their order: (1) after
-/// <see cref="Dispose"/> <see cref="SpeechOutcome.NoBackend"/>, once latched the latch's outcome; (2) an
-/// empty or white text <see cref="SpeechOutcome.Empty"/>; (3) a request that comes while a raise is under
-/// way (a dispatcher job run in a nested message loop during the raise) is queued behind it,
-/// <see cref="SpeechOutcome.Held"/>, and taken by the outer call after its own raises; (4) a request not
-/// of processing <see cref="SpeechProcessing.All"/> removes its activity's entries, unraised or kept;
-/// (5) not in front: the list goes back to the hold, then the request is held when it waits for the
-/// front (the newest <see cref="HeldLimit"/> of the list kept), else
-/// <see cref="SpeechOutcome.NotInFront"/>; (6) in front: the request goes to the list's end and the list
-/// is walked as an <c>Announce</c> walks it: an unraised entry is raised, a kept one is not raised and
-/// stops the walk. A try (<see cref="TryAgain"/>) and <see cref="CameToFront"/> walk it raising every
-/// entry, kept ones again; at the try that finds the wait's budget spent, one last try, then the start
-/// texts still in the list are dropped and the rest raised once. A <see cref="Withdraw"/> made between
-/// calls that removes something walks the list as an <c>Announce</c> walks it, once all its activities
-/// are removed, whenever it leaves no wait and a list that is not empty, also when no wait was under way
-/// before it (the lead's ruling A). A negative HRESULT latches
-/// <see cref="SpeechOutcome.Refused"/>, an exception <see cref="SpeechOutcome.Failed"/>, each with
-/// 15.1.8's Warning, once.
+/// the front, or waiting behind a kept or awaiting entry), kept (a start text raised at least once, its
+/// last raise not consulted, or a partial consult found not delivered), or awaiting (a start text whose
+/// last raise was a partial consult that no look has decided yet). <see cref="Announce"/> applies
+/// 15.8.3's rules in their order: (1) after <see cref="Dispose"/> <see cref="SpeechOutcome.NoBackend"/>,
+/// once latched the latch's outcome; (2) an empty or white text <see cref="SpeechOutcome.Empty"/>; (3) a
+/// request that comes while a raise is under way (a dispatcher job run in a nested message loop during
+/// the raise) is queued behind it, <see cref="SpeechOutcome.Held"/>, and taken by the outer call after
+/// its own raises; (4) a request not of processing <see cref="SpeechProcessing.All"/> removes its
+/// activity's entries, unraised, kept or awaiting; (5) not in front: the list goes back to the hold,
+/// then the request is held when it waits for the front (the newest <see cref="HeldLimit"/> of the list
+/// kept), else <see cref="SpeechOutcome.NotInFront"/>; (6) in front: the request goes to the list's end
+/// and the list is walked as an <c>Announce</c> walks it: an unraised entry is raised, a kept or
+/// awaiting one is not raised and stops the walk. A try (<see cref="TryAgain"/>) and
+/// <see cref="CameToFront"/> walk it raising every entry, kept ones again, and looking at an awaiting
+/// one; at the try that finds the wait's budget spent, one last try, in which an awaiting text ends
+/// with its consulted line, with no read, then the start texts still in the list are dropped and the
+/// rest raised once. A <see cref="Withdraw"/> made between calls that removes something walks the list
+/// as an <c>Announce</c> walks it, once all its activities are removed, whenever it leaves no wait, no
+/// awaiting text and a list that is not empty, also when no wait was under way before it (the lead's
+/// ruling A; 15.10.2's 2.8). A negative HRESULT latches <see cref="SpeechOutcome.Refused"/>, an
+/// exception <see cref="SpeechOutcome.Failed"/>, each with 15.1.8's Warning, once.
 /// </para>
 /// <para>
 /// A raise is consulted when its HRESULT is non-negative and its calls hold
 /// <c>GetHostRawElementProvider</c> (<see cref="RaiseResult.Consulted"/>). A consulted raise ends its
-/// entry; so does a raise not consulted of an entry that is not a start text, or of any entry once the
-/// guard has tripped; a start text's raise not consulted keeps it and stops the walk, so that no later
-/// text is said before an earlier one, and begins the wait when none is under way. The wait's budget is
-/// time in front: every read of the front during the wait adds the time since the last read that found
-/// the window in front; a read that finds it not in front stops the adding and puts the list back in the
-/// hold (held entries stay, the others are dropped). The guard: while no raise has been consulted, the
-/// raiser's <see cref="ISpeechRaiser.SenderContacts"/> is read before each start text's raise; at a try
-/// or a front during a wait, a value above the one read before the wait's last raise not consulted
-/// means a client reached the sender after a raise it was told was not consulted: one Warning, the kept
-/// texts dropped, and from then on every text is raised once. With no wait under way the guard reads
-/// nothing, and the value it compares with ends with its wait.
+/// entry, but for a start text's partial consult; so does a raise not consulted of an entry that is not
+/// a start text, or of any entry once the guard has tripped; a start text's raise not consulted keeps
+/// it and stops the walk, so that no later text is said before an earlier one, and begins the wait when
+/// none is under way. The wait's budget is time in front: every read of the front during the wait adds
+/// the time since the last read that found the window in front; a read that finds it not in front stops
+/// the adding and puts the list back in the hold (held entries stay, the others are dropped). The
+/// guard: while no raise has been consulted, at a try or a front during a wait, a value of the raiser's
+/// <see cref="ISpeechRaiser.SenderContacts"/> above the one read before the wait's last raise not
+/// consulted means a client reached the sender after a raise it was told was not consulted: one
+/// Warning, the kept texts dropped, and from then on every text is raised once. With no wait under way
+/// the guard reads nothing, and the value it compares with ends with its wait.
+/// </para>
+/// <para>
+/// The delivery (D488, 15.10.2): a start text's consulted raise with <see cref="DeliveryCalls"/> calls or
+/// more after the first <c>GetHostRawElementProvider</c> (a full consult, every heard raise's
+/// <c>OOHOOO</c>) ends it at once; one with fewer (a partial consult, the <c>OOHO</c> of the race in
+/// which a client has reached the process and does not yet take the event) awaits its look, with no
+/// line. Before each start text's raise, while the guard has not tripped and the bound is not met,
+/// <see cref="ISpeechRaiser.SenderContacts"/> is read once. A try's or a front's walk that reaches an
+/// awaiting text looks at it, one read: a count above the one read before its raise is its delivery
+/// seen, and the text ends with the line of that raise, its try and its time; a try's look
+/// <see cref="DeliveryWait"/> or more after the raise that finds none writes the "not delivered" line,
+/// begins the wait, dated at the end of that raise, when none is under way, and raises the text again in
+/// the same walk. A front never concludes "not delivered", and an <c>Announce</c> or a withdrawal never
+/// looks. At the <see cref="UndeliveredConsultLimit"/>-th look in the backend's life that found no
+/// delivery, one Warning, the text ended with its consulted line, and from then on a partial consult
+/// ends a start text at its raise, with no read before it.
 /// </para>
 /// <para>
 /// The only place where the backend can be called back is inside the raiser's
@@ -61,10 +80,12 @@ namespace VisualCommit.App.Accessibility;
 /// still destroy it there: a nested job that closed the window destroys the child with its parent, whose
 /// procedure cleans up, and the raiser's later disposal finds no live window. A raise that fails after
 /// such a close was made moot by it and is no failure of the route: it answers
-/// <see cref="SpeechOutcome.NoBackend"/>, with a Debug line, and latches nothing. The walk takes its
-/// entries by index from the live list and reads the backend's state again after each raise: after a
-/// <c>Dispose</c>, a latch or a withdrawal made during the raise it raises nothing more, and an entry no
-/// longer in the list after its raise is neither kept nor counted and begins no wait.
+/// <see cref="SpeechOutcome.NoBackend"/>, with a Debug line, and latches nothing. A consulted raise
+/// during which the backend was disposed, a partial consult among them, writes its consulted line: a
+/// disposed backend never looks. The walk takes its entries by index from the live list and reads the
+/// backend's state again after each raise and each look: after a <c>Dispose</c>, a latch or a
+/// withdrawal made during the raise it raises nothing more, and an entry no longer in the list after its
+/// raise is neither kept nor counted and begins no wait.
 /// </para>
 /// <para>
 /// The raiser's <see cref="ISpeechRaiser.FrontGained"/> (D487) is followed from the making to
@@ -110,7 +131,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>The clock of the wait's budget and of its lines' times (15.8.2).</summary>
     private readonly TimeProvider _clock;
 
-    /// <summary>The requests not finished with, in the order asked: unraised (held, or waiting behind a kept entry) or kept.</summary>
+    /// <summary>The requests not finished with, in the order asked: unraised (held, or waiting behind a kept or awaiting entry), kept or awaiting (15.10.2, 2.2).</summary>
     private readonly List<Entry> _list = [];
 
     /// <summary>The requests made while a raise was under way, in order (rule 3).</summary>
@@ -243,9 +264,10 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
     /// <summary>
     /// The window was activated and has given the focus back: with a list, the window read again; in
-    /// front, the guard, then the cap's check, else the try's walk (kept texts raised again, what is held
-    /// raised, in order), and a Debug line with the raises made; not in front, the list back in the hold.
-    /// A raise that fails latches the backend and raises nothing more.
+    /// front, the guard, then the cap's check, else the front's walk (kept texts raised again, an
+    /// awaiting text looked at, ended when its delivery is seen and else stopping the walk, what is held
+    /// raised, in order; 15.10.2), and a Debug line with the raises made; not in front, the list back in
+    /// the hold. A raise that fails latches the backend and raises nothing more.
     /// </summary>
     public void CameToFront()
     {
@@ -302,10 +324,11 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
     /// <summary>
     /// One withdrawal (15.8.2, "Withdrawn"; the lead's ruling A): every entry of each of
-    /// <paramref name="activityIds"/>, unraised or kept, and every request of it queued behind a raise
-    /// under way, removed at once with a Debug line each, the activities in the order given; then the wait
-    /// ended when no kept entry is left. A withdrawal made between calls, not during a raise, that removed
-    /// something and leaves no kept entry and a list that is not empty then reads the window, in the same
+    /// <paramref name="activityIds"/>, unraised, kept or awaiting, and every request of it queued behind a
+    /// raise under way, removed at once with a Debug line each, the activities in the order given; then the
+    /// wait ended when no kept or awaiting entry is left. A withdrawal made between calls, not during a
+    /// raise, that removed something and leaves no kept or awaiting entry (15.10.2's 2.8) and a list that
+    /// is not empty then reads the window, in the same
     /// call frame as an <c>Announce</c>'s: in front the list is walked as an <c>Announce</c> walks it, so
     /// that what waited behind the withdrawn texts is raised once (no try would come to raise it); not in
     /// front it goes back to the hold, as at every read. A withdrawal made during a raise walks nothing:
@@ -1126,7 +1149,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             : after.Length;
     }
 
-    /// <summary>The wait ends when no kept entry is left.</summary>
+    /// <summary>The wait ends when no kept or awaiting entry is left.</summary>
     private void SettleWait()
     {
         if (_waitBegan is not null && !_list.Exists(entry => entry.Raises > 0))

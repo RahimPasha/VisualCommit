@@ -8,13 +8,15 @@ using Xunit;
 namespace VisualCommit.App.Tests;
 
 /// <summary>
-/// The Windows backend's rules (D474 (2), D475, D486; docs/phase-8a-design.md 15.1.4, 15.1.8, 15.3.4,
-/// 15.8.2; the facts of 15.3.6, numbered as there, and the facts of 15.8.5, "Fact N (15.8.5; …)"),
-/// held on any system with no window over a fake raiser: nothing raised while the window is not in
-/// front; the first-run screen's requests held for the front, the newest of their group; a raise under
-/// way queues what comes during it; a start text whose raise was not consulted kept and raised again at
-/// each try, in order, until a raise of it is consulted or the wait's budget of time in front is spent;
-/// the guard; a refused or failed raise, or a raiser's answer that throws, latches the backend, which
+/// The Windows backend's rules (D474 (2), D475, D486, D488; docs/phase-8a-design.md 15.1.4, 15.1.8,
+/// 15.3.4, 15.8.2, 15.10.2; the facts of 15.3.6, numbered as there, the facts of 15.8.5, "Fact N
+/// (15.8.5; …)", and those of 15.10.5, "Fact N (15.10.5; …)"), held on any system with no window over a
+/// fake raiser: nothing raised while the window is not in front; the first-run screen's requests held
+/// for the front, the newest of their group; a raise under way queues what comes during it; a start
+/// text whose raise was not consulted kept and raised again at each try, in order, until a raise of it
+/// is consulted with a delivery's calls, or a partial consult of it is seen delivered, or the wait's
+/// budget of time in front is spent; a partial consult's look and the bound; the guard; a refused or
+/// failed raise, or a raiser's answer that throws, latches the backend, which
 /// says so (<see cref="ISpeechBackend.IsBroken"/>) and writes one Warning; nothing it does throws
 /// (15.1.9's "As built", (8): <see cref="Speech"/> catches nothing a backend throws); no announced word
 /// reaches the log.
