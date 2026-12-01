@@ -27,10 +27,13 @@ namespace VisualCommit.App.Tests;
 /// headless input's own before the input it delivers), and a typing pause that has run out is promoted
 /// to a job among them (Avalonia's <c>Dispatcher.ExecuteJob</c> promotes due timers after every job). So
 /// a send whose handling, from the change of the box's text, takes the pause or longer lets the pause run
-/// out inside it or before the next send, and the palette then rightly says its entry. "Nothing yet"
+/// out inside it or before the next send, and the palette may then rightly say its entry. "Nothing yet"
 /// after a send is therefore held by stamp and bound, as fact 10 holds its letters
 /// (<see cref="AssertNoneBeforeThePause"/>), and "a key within the pause" by the typed text and the key
-/// raised on the box in one turn, no job run between them (<see cref="RaiseTyped"/>).
+/// raised on the box in one turn, no job run between them (<see cref="RaiseTyped"/>). The turn keeps a
+/// slot's newest request alone, so the key's request would hide one asked at the text's change: the
+/// view's turn is read to hold nothing right after the text, and to hold the key's request right after
+/// a key that asks (<see cref="TurnHoldsTheHighlight"/>).
 /// </summary>
 public sealed class PaletteSpeechTests
 {
@@ -65,6 +68,13 @@ public sealed class PaletteSpeechTests
     /// </summary>
     private static readonly TimeSpan ClockLeeway = TimeSpan.FromMilliseconds(20);
 
+    /// <summary>Why the view's turn may not hold a request right after a raised text (<see cref="TurnHoldsTheHighlight"/>).</summary>
+    private const string AskedAtTheText =
+        "The palette's turn holds a request right after the typed text, no job run since: the palette asked for its entry at the text's change, before its typing pause.";
+
+    /// <summary>Why the view's turn must hold a request right after a raised key that asks (<see cref="TurnHoldsTheHighlight"/>).</summary>
+    private const string NotAskedAtTheKey =
+        "The palette's turn holds no request right after a Down that asks, no job run since: the Down asked nothing, or the test reads another turn or slot than the view asks in.";
 
     /// <summary>Fact 1 (15.3.6; P1): Down and Up announce the highlighted entry at once, ImportantMostRecent: its label and key, or its label alone; the wraps too.</summary>
     [AvaloniaFact]
@@ -148,7 +158,8 @@ public sealed class PaletteSpeechTests
     /// once and ends the pause, also with a text that lists one entry. "None yet" after a send is no
     /// request sooner than the pause after the send that typed the box's text
     /// (<see cref="AssertNoneBeforeThePause"/>); the text that lists one entry and its Down come in one
-    /// turn (<see cref="RaiseTyped"/>).
+    /// turn (<see cref="RaiseTyped"/>), the view's turn holding nothing after the text and the Down's
+    /// request after the Down (<see cref="TurnHoldsTheHighlight"/>).
     /// </summary>
     [AvaloniaFact]
     public async Task Typing_announces_the_new_highlighted_entry_once_after_the_typing_pauses()
@@ -236,11 +247,14 @@ public sealed class PaletteSpeechTests
         Assert.Equal([Opening(FetchAll)], recorder.Since(mark));
         mark = recorder.Count;
         var box = app.PaletteBox;
-        var pause = TypingPauseOf(app.PaletteView);
+        var view = app.PaletteView;
+        var pause = TypingPauseOf(view);
         RaiseTyped(box, "fetch or");
+        Assert.False(TurnHoldsTheHighlight(view), AskedAtTheText);
         Assert.Equal(["Fetch origin"], app.Palette.Shown.Select(entry => entry.Label));
         Assert.True(pause.IsEnabled, "The typing pause was not running after the typed text, before its key.");
         RaiseKeyDown(box, Key.Down);
+        Assert.True(TurnHoldsTheHighlight(view), NotAskedAtTheKey);
         app.Settle();
         Assert.Equal(0, app.Palette.HighlightedIndex);
         Assert.Equal([Moved(FetchOrigin)], recorder.Since(mark));
@@ -436,13 +450,15 @@ public sealed class PaletteSpeechTests
     /// Fact 7 (15.3.6; 15.3.3): Enter runs the highlighted entry and closes the palette; what its typed
     /// text would have said after the pause is not said; nor is what the turn still holds when the
     /// entry runs in the turn of a move's request (the view having left its window at the job). Each
-    /// rests on more than one guard, any one of which keeps it silent, so no single change of the
-    /// palette's code makes this fact fail: the pause stopped at the detach, or no view model and no
+    /// rests on more than one guard, any one of which keeps it silent, so no single change of those
+    /// guards makes this fact fail: the pause stopped at the detach, or no view model and no
     /// window then; the slot dropped as the palette's view model goes, the turn's job finding the view
     /// out of its window (<c>SpeechTurnTests</c>' fact 4 holds that alone), or <c>Speech.Announce</c>
     /// finding no window for it (the readers' round 1, T-6: both of the first two removed at once,
     /// this fact still passed). Each typed text and its key come in one turn (<see cref="RaiseTyped"/>),
-    /// the pause seen running between them.
+    /// the pause seen running between them and the view's turn holding nothing after the text
+    /// (<see cref="TurnHoldsTheHighlight"/>): nothing after Enter either, which asks nothing, and the
+    /// Down's request after the Down.
     /// </summary>
     [AvaloniaFact]
     public async Task Enter_closes_the_palette_and_nothing_it_asked_is_said_after()
@@ -460,11 +476,14 @@ public sealed class PaletteSpeechTests
         // machine (a send that took the pause would let it run out and rightly say the entry first).
         mark = recorder.Count;
         var box = app.PaletteBox;
-        var pause = TypingPauseOf(app.PaletteView);
+        var view = app.PaletteView;
+        var pause = TypingPauseOf(view);
         RaiseTyped(box, "show backups");
+        Assert.False(TurnHoldsTheHighlight(view), AskedAtTheText);
         Assert.Equal("Show backups", app.Palette.Highlighted?.Label);
         Assert.True(pause.IsEnabled, "The typing pause was not running after the typed text, before its key.");
         RaiseKeyDown(box, Key.Enter);
+        Assert.False(TurnHoldsTheHighlight(view), "The palette's turn holds a request right after Enter, no job run since the text: Enter asked for an entry.");
         app.Settle();
         Assert.False(app.IsPaletteOpen);
         await app.WaitForAsync(() => app.Session.Shell.ActiveTab.Repository!.Page is not null, "the backups page");
@@ -483,13 +502,16 @@ public sealed class PaletteSpeechTests
         var palette = app.Palette;
         box = app.PaletteBox;
         Assert.True(box.IsFocused && string.IsNullOrEmpty(box.Text), "The palette's box is not focused and empty as it opens.");
-        pause = TypingPauseOf(app.PaletteView);
+        view = app.PaletteView;
+        pause = TypingPauseOf(view);
         mark = recorder.Count;
         RaiseTyped(box, "refresh");
+        Assert.False(TurnHoldsTheHighlight(view), AskedAtTheText);
         Assert.Equal(["Refresh"], palette.Shown.Select(entry => entry.Label));
         Assert.True(pause.IsEnabled, "The typing pause was not running after the typed text, before its key.");
         RaiseKeyDown(box, Key.Down);
         Assert.False(pause.IsEnabled);
+        Assert.True(TurnHoldsTheHighlight(view), NotAskedAtTheKey);
         palette.RunHighlighted();
         Assert.False(app.IsPaletteOpen);
         app.Settle();
@@ -562,7 +584,9 @@ public sealed class PaletteSpeechTests
     /// said), "pu" typed highlights "Pull", and a Down within the pause moves the highlight onto
     /// "Push", the entry last asked for: it is heard at once, and nothing at the pause's end. The text
     /// and the Down come in one turn (<see cref="RaiseTyped"/>), so that the pause runs as the Down
-    /// comes on any machine.
+    /// comes on any machine; the view's turn holds nothing after the text, so that a request asked at
+    /// the text's change, which the Down's would replace in the turn, is seen, and the Down's request
+    /// after the Down (<see cref="TurnHoldsTheHighlight"/>).
     /// </summary>
     [AvaloniaFact]
     public async Task A_move_by_key_onto_the_entry_last_said_is_announced_after_typing()
@@ -579,12 +603,15 @@ public sealed class PaletteSpeechTests
 
         mark = recorder.Count;
         var box = app.PaletteBox;
-        var pause = TypingPauseOf(app.PaletteView);
+        var view = app.PaletteView;
+        var pause = TypingPauseOf(view);
         RaiseTyped(box, "pu");
+        Assert.False(TurnHoldsTheHighlight(view), AskedAtTheText);
         Assert.Equal(["Pull", "Push"], app.Palette.Shown.Take(2).Select(entry => entry.Label));
         Assert.Equal("Pull", app.Palette.Highlighted?.Label);
         Assert.True(pause.IsEnabled, "The typing pause was not running after the typed text, before its key.");
         RaiseKeyDown(box, Key.Down);
+        Assert.True(TurnHoldsTheHighlight(view), NotAskedAtTheKey);
         app.Settle();
         Assert.Equal("Push", app.Palette.Highlighted?.Label);
         Assert.Equal([Moved(Push)], recorder.Since(mark));
@@ -728,6 +755,26 @@ public sealed class PaletteSpeechTests
     private static DispatcherTimer TypingPauseOf(CommandPaletteView view) =>
         typeof(CommandPaletteView).GetField("_typingPause", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(view) as DispatcherTimer
         ?? throw new InvalidOperationException("CommandPaletteView has no DispatcherTimer field _typingPause: the test needs another way to see the pause's tick.");
+
+    /// <summary>
+    /// Whether the view's turn holds a request of the palette's slot that its job has not said yet: the
+    /// view's <c>_turn</c> asked <see cref="SpeechTurn.Holds"/> of the view's own <c>HighlightSlot</c>, both
+    /// read by reflection, as <see cref="TypingPauseOf"/> reads the pause. The turn keeps a slot's newest
+    /// request alone, so a request asked at a typed text's change is replaced by the key's in the same
+    /// turn and never reaches the recorder. Right after a raised text, no job run since, a palette that
+    /// waits its pause holds none; right after a raised move by key that asks, it holds the key's, which
+    /// shows that this reads the turn and the slot the view asks in.
+    /// </summary>
+    private static bool TurnHoldsTheHighlight(CommandPaletteView view)
+    {
+        var turn = typeof(CommandPaletteView).GetField("_turn", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(view) as SpeechTurn
+            ?? throw new InvalidOperationException("CommandPaletteView has no SpeechTurn field _turn: the test needs another way to see what the palette asked in a turn.");
+        var slot = typeof(CommandPaletteView).GetField("HighlightSlot", BindingFlags.Static | BindingFlags.NonPublic) is { IsLiteral: true } field
+            && field.GetRawConstantValue() is string name
+                ? name
+                : throw new InvalidOperationException("CommandPaletteView has no string constant HighlightSlot: the test needs another way to name the slot the palette asks in.");
+        return turn.Holds(slot);
+    }
 
     private static ListBoxItem Row(ShellDriver app, string label) =>
         ((ListBox)app.FindByAutomationId(app.PaletteView, "CommandPaletteList")).GetRealizedContainers().OfType<ListBoxItem>().First(item => (item.DataContext as PaletteEntry)?.Label == label);
