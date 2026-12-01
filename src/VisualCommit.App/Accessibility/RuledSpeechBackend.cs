@@ -114,9 +114,12 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>
     /// Looks that found no delivery after a partial consult, in the backend's life, at which partial
     /// consults end a start text at their raise from then on (docs/phase-8a-design.md 15.10.2; D488,
-    /// ruling 125: six, the smallest count above twice the longest partial phase measured, in periods).
+    /// ruling 126: twenty, about 3 s of looks). The first real run of a start whose reader registered
+    /// while the screen showed (2026-12-01) needed five undelivered looks over 792 ms before its title
+    /// was heard, one short of the first bound, six. The bound is a net for a system no record shows,
+    /// a partial consult delivered with no contact, so it stands clear of every measured start.
     /// </summary>
-    public const int UndeliveredConsultLimit = 6;
+    public const int UndeliveredConsultLimit = 20;
 
     /// <summary>Calls after the first <c>GetHostRawElementProvider</c> from which a consulted raise has a delivery's calls (docs/phase-8a-design.md 15.10.2; D488).</summary>
     public const int DeliveryCalls = 3;
