@@ -1806,15 +1806,40 @@ is "In progress" again since 2026-11-29.
   race of itself** (the title "not delivered at try 1" with four calls, delivered 162 ms later,
   heard once); `Cold_first_run` alone, `Cold_first_run_behind` and `Cold_first_run_unconsulted` once
   each. **The bound raised to twenty looks** (the lead had ruled six; one real start needed five).
-  **Under way** (run `wf_08af6e60-c84`): three fresh readers on the round (the rule as built, its
-  facts, the proof), a fixer in each worktree (the bound, the findings), a fresh final check of
-  each. **Then**, the lead: the scratch merge once more with the classes with no window and a short
-  set of the real runs; the two merges into the phase's branch (`start`'s product, then its proof),
-  their classes on the merged code, the push and CI's run; the lagged list once (for the route's
-  merge and this one); then, each announced: phase 8a's real-window part whole, the cold listener
-  whole (twelve facts), the first-run facts' counted runs; the docs pass (15.8 and 15.9 brought up
-  to date with 15.10 and rulings 123 to 126, `docs/architecture.md`, the handoff, the report,
-  CLAUDE.md's rows and counts); the gate again on the final commit.
+  **Ended since** (run `wf_08af6e60-c84`; the next item): three fresh readers on the round (the rule
+  as built, its facts, the proof), a fixer in each worktree (the bound, the findings), a fresh final
+  check of each. **Then**, the lead: the scratch merge once more with the classes with no window and
+  a short set of the real runs; the two merges into the phase's branch (`start`'s product, then its
+  proof), their classes on the merged code, the push and CI's run; the lagged list once (for the
+  route's merge and this one); then, each announced: phase 8a's real-window part whole, the cold
+  listener whole (twelve facts), the first-run facts' counted runs; the docs pass (15.8 and 15.9
+  brought up to date with 15.10 and rulings 123 to 126, `docs/architecture.md`, the handoff, the
+  report, CLAUDE.md's rows and counts); the gate again on the final commit.
+- *`start`, merged* (2026-12-01, 08:00 to 09:30; D486, D487, D488; rulings 123 to 126). **The last
+  round** (run `wf_08af6e60-c84`): the rule as built read against every cell of the design's state
+  table and against the real runs' lines, no finding but notes; the facts' reader's two findings
+  closed with facts (the count read just before a raise made during a wait; only a try's undelivered
+  look counted); the bound built at twenty, its fact changed first; the proof's five findings mended
+  (the front Warning with no exception read; the log rule after the exit names front failures logged
+  after the verdict; notes worded by what they measure from), and the rule tests' samples put in the
+  product's order (run `wf_a709c03c-e0c`, and two last samples by the lead). **Merged by the lead**:
+  the product, `wip/p8a-start-texts` (40 commits, at `5765315`), as `47a9ed6`; the proof,
+  `wip/p8a-start-proof` (25 commits, at `0f87eeb`), as `933d800`. **On the merged code**: 15 class
+  filters of `VisualCommit.App.Tests` (the speech's, the rows', the route's): 261 of 261, 3 min 26
+  s; six of `VisualCommit.VisualTests.Phase8a`: 50 of 50, part U's six pictures the gate's files;
+  the real-window project's classes with no window: 162 of 162 (`ColdListenerRuleTests` 96); and in
+  the real window, the owner told: `Cold_first_run_registering` (four undelivered looks, delivered
+  at try 5 after 693 ms, each text heard once), `Cold_first_run_behind`, and `Cold_rows` then
+  `Cold_first_run`: all passed. The main tree's phase 8a scripted pictures are part U's six alone
+  until the lagged list's whole run of that project writes them again. **Next**, the lead: CI's run
+  of this push and the guide workflow's; the lagged list once (the route's merge and this one);
+  then, each announced: phase 8a's real-window part whole and the cold listener whole (twelve
+  facts); the docs pass; **then back to the owner for the listen with Narrator**, which the owner
+  asked for before anything else ("Fix the issues and get back to me"); the gate again on the final
+  commit follows the owner's answers, since a finding there changes the code once more, and its live
+  command needs GitHub's token made again by the owner. Worktrees left: `C:/vc-wt/p8a-start-texts`
+  and `C:/vc-wt/p8a-start-proof` (merged, to be removed), `C:/vc-wt/p8a-start-try` (scratch) and
+  `C:/vc-wt/p8a-spike-start` (the spike, `59b4640`), neither ever to be merged.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
