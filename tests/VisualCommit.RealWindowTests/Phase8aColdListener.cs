@@ -1931,6 +1931,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         Note(verdict.Length == 0
             ? $"verdict: PASS ({what}): from the app's log alone, the title was not consulted at try 1 and dropped at the wait's limit after its tries, the body dropped with 0 tries, no raise of {U.Activities.GitSetup} consulted, no guard's Warning, and the speech window answered no WM_GETOBJECT."
             : "verdict: FAIL\n" + verdict);
+        AmendForTheExit(code, expectedExit: 0);
         Assert.True(verdict.Length == 0, verdict);
         Assert.True(code == 0, code is { } exit ? string.Create(CultureInfo.InvariantCulture, $"The app exited with code {exit}, not 0.") : "The app could not be closed; run.txt says why.");
     }
@@ -2424,9 +2425,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// (<see cref="ColdHearing.Verdict"/>) and written to run.txt as PASS or FAIL; the listener stopped; the app closed by its
     /// window (or by <paramref name="close"/>), after the verdict, so that a close that fails cannot lose it; then the app's
     /// speech lines copied into run.txt after its exit, the speech windows' "is destroyed" lines among them, and the log rule
-    /// applied again to the whole copy (design 15.8.6): a word found there writes "verdict amended: FAIL" to run.txt before
-    /// the asserts, so that run.txt never says PASS for a fact that fails; then the verdict asserted, then the log rule after
-    /// the exit, then the exit code.
+    /// applied again to the whole copy (design 15.8.6): a word found there, and a close that failed or an exit code other than
+    /// <paramref name="expectedExit"/> (<see cref="AmendForTheExit"/>), write "verdict amended: FAIL" to run.txt before the
+    /// asserts, so that run.txt never says PASS for a fact that fails; then the verdict asserted, then the log rule after the
+    /// exit, then the exit code.
     /// </summary>
     private void EndFact(RealApp app, RealApp.ColdListener ears, string what, List<string> cold, List<string> control, ControlOutcome outcome, ColdVerdictKind kind = ColdVerdictKind.Cold, int expectedExit = 0, Func<int?>? close = null, ColdRoute route = ColdRoute.Backend)
     {
@@ -2450,6 +2452,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             : "verdict: FAIL\n" + verdict);
         var code = close is null ? CloseNoted(app) : close();
         var amended = LogRuleAfterTheExit(app);
+        AmendForTheExit(code, expectedExit);
         Assert.True(verdict.Length == 0, verdict);
         Assert.True(amended.Count == 0, $"The log rule after the exit (D475; design 15.8.6): {string.Join(" | ", amended)}");
         Assert.True(code == expectedExit, code is { } exit ? string.Create(CultureInfo.InvariantCulture, $"The app exited with code {exit}, not {expectedExit}.") : "The app could not be closed; run.txt says why.");
@@ -2474,6 +2477,23 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
 
         return amended;
+    }
+
+    /// <summary>
+    /// After the verdict and the close: a close that failed, or an exit code other than <paramref name="expectedExit"/>, writes
+    /// "verdict amended: FAIL (the exit): …" to run.txt before the fact asserts the code, so that run.txt never says PASS for a
+    /// fact that fails on its exit.
+    /// </summary>
+    private void AmendForTheExit(int? code, int expectedExit)
+    {
+        if (code == expectedExit)
+        {
+            return;
+        }
+
+        Note(code is { } exit
+            ? string.Create(CultureInfo.InvariantCulture, $"verdict amended: FAIL (the exit): the app exited with code {exit}, not {expectedExit}")
+            : "verdict amended: FAIL (the exit): the app could not be closed (the close's note above says why)");
     }
 
     /// <summary>
