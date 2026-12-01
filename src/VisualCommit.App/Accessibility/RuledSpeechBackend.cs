@@ -10,7 +10,8 @@ namespace VisualCommit.App.Accessibility;
 /// first-run screen's requests held for the front; a start text (<see cref="SpeechRequest.SaidUntilConsulted"/>)
 /// whose raise UI Automation did not consult kept and raised again at each try, in order, until a raise
 /// of it is consulted with a delivery's calls, or a partial consult of it is followed by a contact with
-/// the sender, or the wait has had <see cref="ClientWaitLimit"/> of time in front; a refused or failed
+/// the sender, or the bound (<see cref="UndeliveredConsultLimit"/>) is met, or the wait has had
+/// <see cref="ClientWaitLimit"/> of time in front; a refused or failed
 /// raise, or a raiser's answer that throws, latches the backend (<see cref="IsBroken"/>); nothing it
 /// does throws.
 /// </summary>
@@ -42,7 +43,8 @@ namespace VisualCommit.App.Accessibility;
 /// <para>
 /// A raise is consulted when its HRESULT is non-negative and its calls hold
 /// <c>GetHostRawElementProvider</c> (<see cref="RaiseResult.Consulted"/>). A consulted raise ends its
-/// entry, but for a start text's partial consult; so does a raise not consulted of an entry that is not
+/// entry, but for a start text's partial consult made outside the bound's mode, before the guard has
+/// tripped and by a raise other than the last try's; so does a raise not consulted of an entry that is not
 /// a start text, or of any entry once the guard has tripped; a start text's raise not consulted keeps
 /// it and stops the walk, so that no later text is said before an earlier one, and begins the wait when
 /// none is under way. The wait's budget is time in front: every read of the front during the wait adds

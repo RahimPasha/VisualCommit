@@ -35,9 +35,9 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// <see cref="Dispose"/> sets the raiser disposed first, and a disposed raiser's hook raises nothing.
 /// Avalonia keeps every hook of a window as one combined delegate, which it calls once per message:
 /// each hook sees the message and the same <c>handled</c>, and the window gets the last hook's answer.
-/// So a later hook that handles a message must not share <c>WM_NCACTIVATE</c> with this one: where this
-/// hook comes after it in the delegate, the window gets this hook's zero in place of that hook's
-/// answer. The headless tests make no Win32 window, so no test reaches the hook.
+/// So another hook that handles <c>WM_NCACTIVATE</c> must not come before this one in the delegate
+/// (be added before it): there the window would get this hook's zero in place of that hook's answer.
+/// The headless tests make no Win32 window, so no test reaches the hook.
 /// </remarks>
 [SupportedOSPlatform("windows10.0.16299")]
 internal sealed class UiaSpeechRaiser : ISpeechRaiser
