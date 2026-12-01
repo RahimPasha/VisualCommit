@@ -15,7 +15,8 @@ namespace VisualCommit.App.Tests;
 /// <c>GetPropertyValue</c>, <c>get_HostRawElementProvider</c>, UIAutomationCore.h's order). The
 /// provider is made with no window, so it never asks UIAutomationCore.dll for a host, and the facts
 /// need no Windows call; every CI job runs them (15.7.2, item 16: if the generated COM code cannot run
-/// off Windows, CI's first run shows it and the lead decides).
+/// off Windows, CI's first run shows it and the lead decides). Facts 15 to 19 (15.8.5) hold its
+/// counting frames and contacts (15.8.3's 3.6), through the same vtable.
 /// </summary>
 public sealed class SpeechProviderTests
 {
@@ -143,6 +144,158 @@ public sealed class SpeechProviderTests
         Assert.Equal(1, (int)SpeechProcessing.ImportantMostRecent);
         Assert.Equal(2, (int)SpeechProcessing.All);
         Assert.Equal(3, (int)SpeechProcessing.MostRecent);
+    }
+
+    /// <summary>
+    /// Fact 15 (15.8.5; 15.8.3's 3.6): while a counting frame of the provider is the thread's top frame,
+    /// its four members called on that thread through the vtable add their letters, in order (O, P, V,
+    /// H); the same calls from another thread are contacts; a second <c>End</c> answers "".
+    /// </summary>
+    [Fact]
+    public void Its_calls_on_the_counting_thread_are_counted_and_another_threads_are_contacts()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        CallAllFour(provider);
+        RunOnAThreadOfItsOwn(() => CallAllFour(provider));
+
+        Assert.Equal("OPVH", counting.End());
+        Assert.Equal(4, managed.Contacts);
+        Assert.Equal(string.Empty, counting.End());
+    }
+
+    /// <summary>
+    /// Fact 16 (15.8.5; 15.8.3's 3.6 and 3.7): calls made inside the window procedure's scope, nested
+    /// twice, are neither counted nor contacts; the one made after it is counted.
+    /// </summary>
+    [Fact]
+    public void Its_calls_inside_the_window_procedure_are_neither_counted_nor_contacts()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        using (SpeechProvider.InWindowProcedure())
+        {
+            using (SpeechProvider.InWindowProcedure())
+            {
+                provider.Options();
+                provider.Host();
+            }
+
+            provider.Host();
+        }
+
+        provider.Options();
+
+        Assert.Equal("O", counting.End());
+        Assert.Equal(0, managed.Contacts);
+    }
+
+    /// <summary>Fact 17 (15.8.5; 15.8.3's 3.6, "why per provider"): another provider's calls are not counted in this provider's frame; they are that provider's contacts.</summary>
+    [Fact]
+    public void Another_providers_calls_are_not_counted()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var counting = managedA.BeginCounting();
+
+        b.Options();
+        b.Host();
+        a.Options();
+
+        Assert.Equal("O", counting.End());
+        Assert.Equal(2, managedB.Contacts);
+        Assert.Equal(0, managedA.Contacts);
+    }
+
+    /// <summary>
+    /// Fact 18 (15.8.5; 15.8.3's 3.6; the skeptic's F9, the reviewer's R2): frames nest: a frame of
+    /// another provider begun inside one counts its own calls and, while it is on top, the outer
+    /// provider's calls are contacts; once it ends the outer frame counts again, its letters as they
+    /// were.
+    /// </summary>
+    [Fact]
+    public void Counting_frames_nest()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        using (var inner = managedB.BeginCounting())
+        {
+            b.Host();
+            a.Pattern(10000);
+            Assert.Equal("H", inner.End());
+        }
+
+        a.Host();
+
+        Assert.Equal("OH", outer.End());
+        Assert.Equal(1, managedA.Contacts);
+        Assert.Equal(0, managedB.Contacts);
+    }
+
+    /// <summary>Fact 19 (15.8.5; 15.8.3's 3.2): a frame keeps its first sixteen letters and counts the rest, "+{more}".</summary>
+    [Fact]
+    public void Its_letters_stop_at_sixteen_and_count_the_rest()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        for (var call = 0; call < 10; call++)
+        {
+            provider.Options();
+        }
+
+        for (var call = 0; call < 8; call++)
+        {
+            provider.Host();
+        }
+
+        Assert.Equal("OOOOOOOOOOHHHHHH+2", counting.End());
+        Assert.Equal(0, managed.Contacts);
+    }
+
+    /// <summary>Slots 3 to 6, once each: O, P, V, H.</summary>
+    private static void CallAllFour(ProviderObject provider)
+    {
+        provider.Options();
+        provider.Pattern(10000);
+        provider.Property(AutomationIdPropertyId);
+        provider.Host();
+    }
+
+    /// <summary>Runs <paramref name="action"/> on a thread of the fact's own, started and joined here (fact 5's reason), and throws what it threw.</summary>
+    private static void RunOnAThreadOfItsOwn(Action action)
+    {
+        ExceptionDispatchInfo? failure = null;
+        var other = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "SpeechProviderTests: a client's thread",
+        };
+        other.Start();
+        Assert.True(other.Join(TimeSpan.FromSeconds(30)), "The other thread did not end within 30 s.");
+        failure?.Throw();
     }
 
     private static void AssertServerSideWithNoPattern(ProviderObject provider)

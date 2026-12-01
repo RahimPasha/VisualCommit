@@ -50,7 +50,7 @@ public sealed partial class ShellDriver
             var heard = recorder.Since(mark);
             var list = heard.Count == 0
                 ? "nothing"
-                : string.Join("; ", heard.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held" : string.Empty)})"));
+                : string.Join("; ", heard.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held" : string.Empty)}{(request.SaidUntilConsulted ? ", said until consulted" : string.Empty)})"));
             throw new TimeoutException($"Timed out waiting for {what}. Heard since the mark: {list}.", timedOut);
         }
 

@@ -1070,7 +1070,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         var list = requests.ToList();
         return list.Count == 0
             ? "nothing"
-            : string.Join("; ", list.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held for the front" : string.Empty)})"));
+            : string.Join("; ", list.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held for the front" : string.Empty)}{(request.SaidUntilConsulted ? ", said until consulted" : string.Empty)})"));
     }
 
     /// <summary>No focus event of <paramref name="focus"/> onto the graph's row: what takes no focus is announced, and the focus stays where it was (one channel, D474 (2)).</summary>

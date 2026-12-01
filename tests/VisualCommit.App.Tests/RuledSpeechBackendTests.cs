@@ -1,19 +1,23 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using VisualCommit.App.Accessibility;
 using VisualCommit.Core.Logging;
+using VisualCommit.Testing;
 using Xunit;
 
 namespace VisualCommit.App.Tests;
 
 /// <summary>
-/// The Windows backend's rules (D474 (2), D475; docs/phase-8a-design.md 15.1.4, 15.1.8, 15.3.4; the
-/// facts of 15.3.6, numbered as there), held on any system with no window over a fake raiser:
-/// nothing raised while the window is not in front; the first-run
-/// screen's requests held for the front, the newest of their group; a raise under way queues what
-/// comes during it; a refused or failed raise, or a raiser's answer that throws, latches the backend,
-/// which says so (<see cref="ISpeechBackend.IsBroken"/>) and writes one Warning; nothing it does
-/// throws (15.1.9's "As built", (8): <see cref="Speech"/> catches nothing a backend throws); no
-/// announced word reaches the log.
+/// The Windows backend's rules (D474 (2), D475, D486; docs/phase-8a-design.md 15.1.4, 15.1.8, 15.3.4,
+/// 15.8.2; the facts of 15.3.6, numbered as there, and the facts of 15.8.5, "Fact N (15.8.5; …)"),
+/// held on any system with no window over a fake raiser: nothing raised while the window is not in
+/// front; the first-run screen's requests held for the front, the newest of their group; a raise under
+/// way queues what comes during it; a start text whose raise was not consulted kept and raised again at
+/// each try, in order, until a raise of it is consulted or the wait's budget of time in front is spent;
+/// the guard; a refused or failed raise, or a raiser's answer that throws, latches the backend, which
+/// says so (<see cref="ISpeechBackend.IsBroken"/>) and writes one Warning; nothing it does throws
+/// (15.1.9's "As built", (8): <see cref="Speech"/> catches nothing a backend throws); no announced word
+/// reaches the log.
 /// </summary>
 public sealed class RuledSpeechBackendTests
 {
@@ -26,16 +30,22 @@ public sealed class RuledSpeechBackendTests
     /// <summary>The end of each Warning of a latch (15.1.8).</summary>
     private const string LiveRegionsSpeak = "; the window's live regions speak from now on.";
 
+    /// <summary>The calls of a raise UI Automation consulted, as the spike's heard raises made them (15.8.1).</summary>
+    private const string Consulting = "OOHOOO";
+
+    /// <summary>The guard's Warning (15.8.2), with the count of kept texts it dropped.</summary>
+    private const string GuardLine = "speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, {0} kept dropped.";
+
     private static readonly SpeechRequest Fetching = new("Fetching from origin…", SpeechActivities.OperationStatus, SpeechProcessing.MostRecent);
 
     private static readonly SpeechRequest Fetched = new("Fetched from origin", SpeechActivities.OperationStatus, SpeechProcessing.MostRecent);
 
     private static readonly SpeechRequest Pull = new("Pull, Ctrl+Shift+L", SpeechActivities.Palette, SpeechProcessing.ImportantMostRecent);
 
-    /// <summary>G1's title and body (15.1.4): All each, held for the front.</summary>
-    private static readonly SpeechRequest Title = new("VisualCommit needs Git", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true);
+    /// <summary>G1's title and body (15.1.4, 15.8.2): All each, held for the front, said until consulted.</summary>
+    private static readonly SpeechRequest Title = new("VisualCommit needs Git", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
 
-    private static readonly SpeechRequest Body = new("Git was not found on this computer.", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true);
+    private static readonly SpeechRequest Body = new("Git was not found on this computer.", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
 
     /// <summary>G2: a later title of the same screen, MostRecent, held for the front.</summary>
     private static readonly SpeechRequest TooOld = new("Git 2.29.0 is too old", SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true);
@@ -330,7 +340,12 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(1, closingRaiser.Disposes);
     }
 
-    /// <summary>Fact 9 (15.3.6; 15.1.8): no announced word reaches the log, through every outcome; the lines are 15.1.8's, with the activity, the length, the processing and the HRESULT.</summary>
+    /// <summary>
+    /// Fact 9 (15.3.6; 15.1.8, 15.8.2's log): no announced word reaches the log, through every outcome,
+    /// a start text kept, consulted at a later try, dropped at the limit and withdrawn among them; the
+    /// lines are 15.1.8's and 15.8.2's, with the activity, the length, the processing, the HRESULT and
+    /// the calls' letters.
+    /// </summary>
     [Fact]
     public void No_announced_word_reaches_the_log()
     {
@@ -385,6 +400,33 @@ public sealed class RuledSpeechBackendTests
         fronting.CameToFront();
         Assert.True(fronting.IsBroken);
 
+        // Said until consulted (15.8.2), each in a backend of its own on the same log: a start text
+        // kept at its first raise and consulted at the next try; one never consulted, dropped at the
+        // limit; one withdrawn while kept.
+        var kept = new SpeechRequest($"{Marker} needs Git", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
+        var (keeping, keepingRaiser, _, keepingClock) = Timed(log);
+        keepingRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, keeping.Announce(kept));
+        keepingClock.Advance(Speech.RetryPeriod);
+        keeping.TryAgain();
+        Assert.Equal([kept, kept], keepingRaiser.Raised);
+        Assert.False(keeping.IsWaitingForClient);
+
+        var unconsulted = new SpeechRequest($"Git was not found; {Marker} needs it.", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
+        var (dropping, droppingRaiser, _, droppingClock) = Timed(log);
+        NotConsulted(droppingRaiser, 100);
+        Assert.Equal(SpeechOutcome.Held, dropping.Announce(unconsulted));
+        var tries = TryEveryPeriodUntil(dropping, droppingClock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.Equal(1 + tries, droppingRaiser.Raised.Count);
+        Assert.False(dropping.IsWaitingForClient);
+
+        var withdrawn = new SpeechRequest($"{Marker} is too old", SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
+        var (withdrawing, withdrawingRaiser, _, _) = Timed(log);
+        withdrawingRaiser.Calls.Enqueue("OO");
+        Assert.Equal(SpeechOutcome.Held, withdrawing.Announce(withdrawn));
+        withdrawing.Withdraw(SpeechActivities.GitSetup);
+        Assert.False(withdrawing.IsWaitingForClient);
+
         // No line, nor any exception it carries, holds the marker or any word of it.
         Assert.NotEmpty(log.Entries);
         foreach (var entry in log.Entries)
@@ -397,16 +439,22 @@ public sealed class RuledSpeechBackendTests
             }
         }
 
-        // The lines of 15.1.8: the activity, the length, the processing and the HRESULT.
-        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.OperationStatus: raised, {raised.Text.Length} characters, MostRecent, hr=0x00000000.");
-        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.Palette: raised, {raisedFalse.Text.Length} characters, ImportantMostRecent, hr=0x00000001.");
+        // The lines of 15.1.8 and 15.8.2: the activity, the length, the processing, the HRESULT and the calls.
+        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.OperationStatus: raised, {raised.Text.Length} characters, MostRecent, hr=0x00000000, consulted (OOHOOO).");
+        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.Palette: raised, {raisedFalse.Text.Length} characters, ImportantMostRecent, hr=0x00000001, consulted (OOHOOO).");
         AssertLine(log, LogLevel.Debug, "speech: VisualCommit.OperationStatus: not raised, the window is not in front.");
         AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: held until the window is in front, {title.Text.Length} characters.");
         AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: held until the window is in front, {body.Text.Length} characters.");
         AssertLine(log, LogLevel.Debug, "speech: the window is in front; 2 held raised.");
-        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: raised, {title.Text.Length} characters, All, hr=0x00000000.");
-        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: raised, {body.Text.Length} characters, All, hr=0x00000000.");
-        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.OperationStatus: raised, {queued.Text.Length} characters, MostRecent, hr=0x00000000.");
+        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: raised, {title.Text.Length} characters, All, hr=0x00000000, consulted (OOHOOO).");
+        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.GitSetup: raised, {body.Text.Length} characters, All, hr=0x00000000, consulted (OOHOOO).");
+        AssertLine(log, LogLevel.Debug, $"speech: VisualCommit.OperationStatus: raised, {queued.Text.Length} characters, MostRecent, hr=0x00000000, consulted (OOHOOO).");
+        AssertLine(log, LogLevel.Debug, KeptLine(kept, string.Empty));
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(kept, 2, 150));
+        AssertLine(log, LogLevel.Debug, KeptLine(unconsulted, string.Empty));
+        AssertLine(log, LogLevel.Debug, DroppedLine(unconsulted, 10_000, 1 + tries));
+        AssertLine(log, LogLevel.Debug, KeptLine(withdrawn, "OO"));
+        AssertLine(log, LogLevel.Debug, WithdrawnLine(withdrawn, 1));
         AssertLine(log, LogLevel.Warning, $"speech: VisualCommit.OperationStatus: refused, hr=0x80004005{LiveRegionsSpeak}");
         AssertLine(log, LogLevel.Warning, $"speech: VisualCommit.Palette: failed (COMException){LiveRegionsSpeak}");
         AssertLine(log, LogLevel.Warning, $"speech: VisualCommit.GitSetup: refused, hr=0x80004005{LiveRegionsSpeak}");
@@ -608,12 +656,670 @@ public sealed class RuledSpeechBackendTests
         }
     }
 
+    /// <summary>
+    /// Fact 1 (15.8.5; 15.8.2, "Which requests are said again" and "The first raise"): G1's title and
+    /// body raised in front and consulted at their first raise are <see cref="SpeechOutcome.Raised"/>,
+    /// raised once each and never again; no wait, and their lines say "consulted" with the calls, with
+    /// no try.
+    /// </summary>
+    [Fact]
+    public void A_start_text_consulted_at_its_first_raise_is_raised_once_and_never_again()
+    {
+        var (backend, raiser, log, clock) = Timed();
+
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Body));
+        Assert.Equal([Title, Body], raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal([Title, Body], raiser.Raised);
+
+        AssertLine(log, LogLevel.Debug, ConsultedLine(Title));
+        AssertLine(log, LogLevel.Debug, ConsultedLine(Body));
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("at try", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Fact 2 (15.8.5; 15.8.2, "The list" and the log): a start text whose raise is not consulted is
+    /// kept, <see cref="SpeechOutcome.Held"/>, and raised again at each try until a raise of it is
+    /// consulted, then never again; one line at its first raise not consulted, none at the tries not
+    /// consulted after it, and one at the consulted try with the try's number and the clock's time
+    /// since the wait began.
+    /// </summary>
+    [Fact]
+    public void A_start_text_not_consulted_is_raised_again_at_each_try_until_a_raise_is_consulted()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        raiser.Calls.Enqueue(string.Empty);
+        raiser.Calls.Enqueue(Consulting);
+
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.True(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.True(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Title], raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+
+        // Consulted: never raised again.
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(3, raiser.Raised.Count);
+
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), ConsultedAtTryLine(Title, 3, 300)],
+            LinesOf(log, SpeechActivities.GitSetup));
+        Assert.All(log.Entries, entry => Assert.Equal(LogLevel.Debug, entry.Level));
+    }
+
+    /// <summary>
+    /// Fact 3 (15.8.5; 15.8.2, "The list" and "Order among several kept texts"; the reviewer's R1):
+    /// the body asked while the title is kept is held and not raised, and an <c>Announce</c> never
+    /// raises a kept text; at the try the title is raised again and, consulted, the body after it in the
+    /// same call; a body not consulted while its title was is kept and raised again at the next try.
+    /// </summary>
+    [Fact]
+    public void Kept_texts_are_raised_again_in_their_order_and_an_Announce_never_raises_a_kept_text()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        Assert.Equal([Title], raiser.Raised);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Body], raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), ConsultedAtTryLine(Title, 2, 150), ConsultedAtTryLine(Body, 1, 150)],
+            LinesOf(log, SpeechActivities.GitSetup));
+
+        // The title consulted at its first raise, the body not: the body kept and raised again.
+        var (second, secondRaiser, secondLog, secondClock) = Timed();
+        secondRaiser.Calls.Enqueue(Consulting);
+        secondRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Raised, second.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, second.Announce(Body));
+        Assert.Equal([Title, Body], secondRaiser.Raised);
+        Assert.True(second.IsWaitingForClient);
+
+        secondClock.Advance(Speech.RetryPeriod);
+        second.TryAgain();
+        Assert.Equal([Title, Body, Body], secondRaiser.Raised);
+        Assert.False(second.IsWaitingForClient);
+        Assert.Equal(
+            [ConsultedLine(Title), KeptLine(Body, string.Empty), ConsultedAtTryLine(Body, 2, 150)],
+            LinesOf(secondLog, SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// Fact 4 (15.8.5; 15.8.2, "The cap"; 15.8.4): a wait never consulted makes its tries until
+    /// <see cref="RuledSpeechBackend.ClientWaitLimit"/>, 10 s, of time in front; at the try that finds
+    /// the budget spent, one last try, then the title and the body that waited behind it are dropped,
+    /// one line each, and nothing more is tried. A last try that is consulted ends the title, and the
+    /// body is raised in that call.
+    /// </summary>
+    [Fact]
+    public void At_its_limit_the_wait_makes_one_last_try_and_drops_what_is_still_not_consulted()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(10), RuledSpeechBackend.ClientWaitLimit);
+
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 100);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+
+        // Tries to 9,999 ms in front: each raises the title again, and nothing is dropped.
+        TryEveryPeriodUntil(backend, clock, TimeSpan.FromMilliseconds(9_900));
+        clock.Advance(TimeSpan.FromMilliseconds(99));
+        var before = raiser.Raised.Count;
+        backend.TryAgain();
+        Assert.Equal(before + 1, raiser.Raised.Count);
+        Assert.Equal(Title, raiser.Raised[^1]);
+        Assert.True(backend.IsWaitingForClient);
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("dropped", StringComparison.Ordinal));
+
+        // At 10,000 ms: the last try raises the title once more, then both are dropped.
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        backend.TryAgain();
+        Assert.Equal(before + 2, raiser.Raised.Count);
+        Assert.Equal(Title, raiser.Raised[^1]);
+        Assert.DoesNotContain(Body, raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+        var titleTries = raiser.Raised.Count;
+        Assert.Equal(
+            [DroppedLine(Title, 10_000, titleTries), DroppedLine(Body, 10_000, 0)],
+            LinesOf(log, SpeechActivities.GitSetup).Where(line => line.Contains("dropped", StringComparison.Ordinal)));
+
+        // Nothing more is tried.
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(titleTries, raiser.Raised.Count);
+
+        // A last try that is consulted: the title ends, the body is raised in that call.
+        var (consulted, consultedRaiser, consultedLog, consultedClock) = Timed();
+        NotConsulted(consultedRaiser, titleTries - 1);
+        Assert.Equal(SpeechOutcome.Held, consulted.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, consulted.Announce(Body));
+        TryEveryPeriodUntil(consulted, consultedClock, TimeSpan.FromMilliseconds(9_999));
+        Assert.Equal(titleTries - 1, consultedRaiser.Raised.Count);
+        TryEveryPeriodUntil(consulted, consultedClock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.Equal(titleTries + 1, consultedRaiser.Raised.Count);
+        Assert.Equal([Title, Body], consultedRaiser.Raised.TakeLast(2));
+        Assert.False(consulted.IsWaitingForClient);
+        var lines = LinesOf(consultedLog, SpeechActivities.GitSetup);
+        Assert.Contains(ConsultedAtTryLine(Title, titleTries, 10_000), lines);
+        Assert.Contains(ConsultedAtTryLine(Body, 1, 10_000), lines);
+        Assert.DoesNotContain(lines, line => line.Contains("dropped", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Fact 5 (15.8.5; 15.8.2, "Which requests are said again"): a request without the mark is raised
+    /// once whether or not its raise is consulted, the raise not consulted noted at Debug; G3's
+    /// "Checking…", held, at the front raised once, not consulted, and not again.
+    /// </summary>
+    [Fact]
+    public void A_request_without_the_mark_is_raised_once_whether_or_not_it_is_consulted()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
+        AssertLine(log, LogLevel.Debug, NotConsultedLine(Fetching, string.Empty));
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Fetching], raiser.Raised);
+
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        raiser.InFront = true;
+        raiser.Calls.Enqueue(string.Empty);
+        backend.CameToFront();
+        Assert.Equal([Fetching, Checking], raiser.Raised);
+        AssertLine(log, LogLevel.Debug, NotConsultedLine(Checking, string.Empty));
+        Assert.False(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal([Fetching, Checking], raiser.Raised);
+    }
+
+    /// <summary>
+    /// Fact 6 (15.8.5; 15.8.2, "A later request while texts wait"): a request of another activity asked
+    /// while a start text is kept waits behind it, <see cref="SpeechOutcome.Held"/> and not raised, and is
+    /// raised once at the try where the text is consulted; a request of the kept text's activity not of
+    /// processing All takes its place; one of processing All joins behind it.
+    /// </summary>
+    [Fact]
+    public void A_later_request_waits_behind_a_kept_text_and_one_of_its_activity_takes_its_place()
+    {
+        var (backend, raiser, _, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal([Title], raiser.Raised);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Fetched], raiser.Raised);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Fetched], raiser.Raised);
+
+        // G2's title (GitSetup, MostRecent) takes the kept title's place: raised, and nothing waits.
+        var (replaced, replacedRaiser, replacedLog, replacedClock) = Timed();
+        replacedRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, replaced.Announce(Title));
+        Assert.Equal(SpeechOutcome.Raised, replaced.Announce(TooOld));
+        Assert.Equal([Title, TooOld], replacedRaiser.Raised);
+        Assert.False(replaced.IsWaitingForClient);
+        replacedClock.Advance(Speech.RetryPeriod);
+        replaced.TryAgain();
+        Assert.Equal([Title, TooOld], replacedRaiser.Raised);
+        AssertLine(replacedLog, LogLevel.Debug, ConsultedLine(TooOld));
+
+        // A second All of GitSetup joins behind the kept title.
+        var (joined, joinedRaiser, _, joinedClock) = Timed();
+        joinedRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, joined.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, joined.Announce(Body));
+        Assert.Equal([Title], joinedRaiser.Raised);
+        Assert.True(joined.IsWaitingForClient);
+        joinedClock.Advance(Speech.RetryPeriod);
+        joined.TryAgain();
+        Assert.Equal([Title, Title, Body], joinedRaiser.Raised);
+    }
+
+    /// <summary>
+    /// Fact 7 (15.8.5; 15.8.2, "At each raise"; 15.3.4's paths): a try whose raise is refused, or
+    /// throws, latches the backend with its one Warning; nothing more is raised, the body behind is
+    /// dropped, and the backend no longer waits.
+    /// </summary>
+    [Fact]
+    public void A_failed_try_latches_and_drops_what_waits()
+    {
+        foreach (var fails in new[] { "refused", "thrown" })
+        {
+            var (backend, raiser, log, clock) = Timed();
+            raiser.Calls.Enqueue(string.Empty);
+            Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+            Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+            if (fails == "refused")
+            {
+                raiser.Answers.Enqueue(EFail);
+            }
+            else
+            {
+                raiser.ThrowOnRaise = new COMException("The raiser's own message.", EFail);
+            }
+
+            clock.Advance(Speech.RetryPeriod);
+            backend.TryAgain();
+
+            Assert.True(backend.IsBroken);
+            Assert.False(backend.IsWaitingForClient);
+            Assert.Equal([Title, Title], raiser.Raised);
+            var warning = Assert.Single(Warnings(log));
+            Assert.Equal(
+                fails == "refused"
+                    ? $"speech: {SpeechActivities.GitSetup}: refused, hr=0x80004005{LiveRegionsSpeak}"
+                    : $"speech: {SpeechActivities.GitSetup}: failed (COMException){LiveRegionsSpeak}",
+                warning.Message);
+
+            clock.Advance(Speech.RetryPeriod);
+            backend.TryAgain();
+            backend.CameToFront();
+            Assert.Equal([Title, Title], raiser.Raised);
+            AssertAsksNothingMore(backend, raiser, fails == "refused" ? SpeechOutcome.Refused : SpeechOutcome.Failed);
+        }
+    }
+
+    /// <summary>
+    /// Fact 8 (15.8.5; 15.8.2, "The window's close, a drop, Dispose" and the walk; the reviewer's R3):
+    /// a <c>Dispose</c> while texts wait drops them with nothing logged and nothing more is tried; a
+    /// <c>Dispose</c> made from inside the kept title's try-raise, with the body waiting behind it,
+    /// raises nothing more, throws nothing, and disposes the raiser once, after the raise.
+    /// </summary>
+    [Fact]
+    public void Dispose_while_texts_wait_drops_them_and_nothing_more_is_tried()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        var lines = log.Entries.Count;
+
+        backend.Dispose();
+        Assert.Equal(1, raiser.Disposes);
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        backend.Withdraw(SpeechActivities.GitSetup);
+        Assert.Equal([Title], raiser.Raised);
+        Assert.Equal(lines, log.Entries.Count);
+
+        // From inside the kept title's try-raise, which is consulted: the body is not raised after it.
+        var (closing, closingRaiser, _, closingClock) = Timed();
+        closingRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, closing.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, closing.Announce(Body));
+        closingRaiser.DuringNextRaise = closing.Dispose;
+        closingClock.Advance(Speech.RetryPeriod);
+        closing.TryAgain();
+        Assert.Equal([Title, Title], closingRaiser.Raised);
+        Assert.Equal((1, 0), (closingRaiser.Disposes, closingRaiser.DisposesDuringRaise));
+        Assert.Equal(0, closingRaiser.RaisesAfterDispose);
+        Assert.False(closing.IsWaitingForClient);
+        Assert.False(closing.IsBroken);
+    }
+
+    /// <summary>
+    /// Fact 9 (15.8.5; 15.8.2, "The wait and its budget" and "The front lost"; the skeptic's F2): the
+    /// budget is time in front, summed over the wait: a try that finds the window not in front raises
+    /// nothing and puts the kept title back in the hold; twenty seconds behind another window add
+    /// nothing; the front's return raises it again and does not reset the budget, so the last try
+    /// comes once the time in front reaches 10 s in all.
+    /// </summary>
+    [Fact]
+    public void The_budget_is_time_in_front_summed_over_the_wait_and_a_return_to_the_front_does_not_reset_it()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 100);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        var tries = TryEveryPeriodUntil(backend, clock, TimeSpan.FromSeconds(9));
+        Assert.Equal(1 + tries, raiser.Raised.Count);
+
+        // The front lost: the try raises nothing, the title is held again.
+        raiser.InFront = false;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal(1 + tries, raiser.Raised.Count);
+        Assert.False(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, $"speech: {SpeechActivities.GitSetup}: held until the window is in front, {Title.Text.Length} characters.");
+
+        // Twenty seconds behind another window; the front comes back: raised again, not consulted, kept.
+        clock.Advance(TimeSpan.FromSeconds(20));
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal(2 + tries, raiser.Raised.Count);
+        Assert.True(backend.IsWaitingForClient);
+
+        // Half a second later in front, 9.5 s in all: still raised.
+        clock.Advance(TimeSpan.FromMilliseconds(500));
+        backend.TryAgain();
+        Assert.Equal(3 + tries, raiser.Raised.Count);
+        Assert.True(backend.IsWaitingForClient);
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("dropped", StringComparison.Ordinal));
+
+        // To 10 s in front in all: the last try, then the drop, its time in front at least 10,000 ms.
+        var inFront = TimeSpan.FromMilliseconds(9_500);
+        var more = 0;
+        while (inFront < RuledSpeechBackend.ClientWaitLimit)
+        {
+            var step = Speech.RetryPeriod < RuledSpeechBackend.ClientWaitLimit - inFront ? Speech.RetryPeriod : RuledSpeechBackend.ClientWaitLimit - inFront;
+            clock.Advance(step);
+            inFront += step;
+            backend.TryAgain();
+            more++;
+        }
+
+        Assert.Equal(3 + tries + more, raiser.Raised.Count);
+        Assert.False(backend.IsWaitingForClient);
+        var dropped = Assert.Single(LinesOf(log, SpeechActivities.GitSetup), line => line.Contains("dropped", StringComparison.Ordinal));
+        Assert.Equal(DroppedLine(Title, 10_000, raiser.Raised.Count), dropped);
+        Assert.True(clock.Elapsed > TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>
+    /// Fact 10 (15.8.5; 15.8.2, "The window's close, a drop, Dispose", its last sentence): a try that
+    /// comes during a raise (a dispatcher job in a nested message loop) raises nothing inside it; it is
+    /// made by the outer call after its own raise and its queue.
+    /// </summary>
+    [Fact]
+    public void A_try_that_comes_during_a_raise_is_made_after_it()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+
+        var inside = new List<SpeechOutcome>();
+        List<SpeechRequest>? raisedInside = null;
+        raiser.DuringNextRaise = () =>
+        {
+            inside.Add(backend.Announce(Pull));
+            backend.TryAgain();
+
+            // Kept, not asserted here: an assertion thrown inside the raise would latch the backend.
+            raisedInside = raiser.Raised.ToList();
+        };
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+
+        // Inside: nothing raised. After the outer raise (not consulted): its queue, Pull, waits behind
+        // the kept title; then the try made in the raise raises the title, consulted, and Pull.
+        Assert.Equal([Title, Title], raisedInside);
+        Assert.Equal([SpeechOutcome.Held], inside);
+        Assert.Equal([Title, Title, Title, Pull], raiser.Raised);
+        Assert.Equal(0, raiser.NestedRaises);
+        Assert.False(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(Title, 3, 150));
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(Pull, 1, 150));
+    }
+
+    /// <summary>
+    /// Fact 11 (15.8.5; 15.8.2, "The guard"; the skeptic's F7): contacts with the sender before the
+    /// first raise do not trip it; a contact after a raise not consulted, made between two tries or
+    /// during the raise itself, trips it at the next try: nothing raised there, one Warning with the
+    /// count of kept texts dropped, and from then on a raise not consulted ends its text. A backend
+    /// whose first raise was consulted never reads the contacts, and their rise changes nothing.
+    /// </summary>
+    [Fact]
+    public void A_contact_with_the_sender_after_a_raise_not_consulted_trips_the_guard()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.SenderContacts = 3;
+        NotConsulted(raiser, 2);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Empty(Warnings(log));
+
+        raiser.SenderContacts = 4;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Equal(string.Format(CultureInfo.InvariantCulture, GuardLine, 1), Assert.Single(Warnings(log)).Message);
+        Assert.False(backend.IsWaitingForClient);
+        Assert.False(backend.IsBroken);
+
+        // From then on a raise not consulted ends its text.
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Body));
+        AssertLine(log, LogLevel.Debug, NotConsultedLine(Body, string.Empty));
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Body], raiser.Raised);
+        Assert.Single(Warnings(log));
+
+        // A contact made during the raise that is not consulted trips it at the next try.
+        var (during, duringRaiser, duringLog, duringClock) = Timed();
+        duringRaiser.Calls.Enqueue(string.Empty);
+        duringRaiser.DuringNextRaise = () => duringRaiser.SenderContacts = 1;
+        Assert.Equal(SpeechOutcome.Held, during.Announce(Title));
+        duringClock.Advance(Speech.RetryPeriod);
+        during.TryAgain();
+        Assert.Equal([Title], duringRaiser.Raised);
+        Assert.Equal(string.Format(CultureInfo.InvariantCulture, GuardLine, 1), Assert.Single(Warnings(duringLog)).Message);
+        Assert.False(during.IsWaitingForClient);
+
+        // A backend whose first raise was consulted: the guard is off.
+        var (off, offRaiser, offLog, offClock) = Timed();
+        Assert.Equal(SpeechOutcome.Raised, off.Announce(Fetched));
+        offRaiser.Calls.Enqueue(string.Empty);
+        offRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, off.Announce(Title));
+        offRaiser.SenderContacts = 5;
+        offClock.Advance(Speech.RetryPeriod);
+        off.TryAgain();
+        Assert.Equal([Fetched, Title, Title], offRaiser.Raised);
+        Assert.True(off.IsWaitingForClient);
+        Assert.Empty(Warnings(offLog));
+        Assert.Equal(0, offRaiser.SenderContactsReads);
+    }
+
+    /// <summary>
+    /// Fact 12 (15.8.5; 15.8.2, "What consulted is"; the skeptic's F1): a raise is consulted only with
+    /// <c>GetHostRawElementProvider</c> among its calls and a non-negative HRESULT: "OO" keeps the title,
+    /// "OOHO" ends it, each line with its letters.
+    /// </summary>
+    [Fact]
+    public void Consulted_needs_GetHostRawElementProvider_among_the_calls()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.Calls.Enqueue("OO");
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.True(backend.IsWaitingForClient);
+        AssertLine(log, LogLevel.Debug, KeptLine(Title, "OO"));
+
+        var (other, otherRaiser, otherLog, _) = Timed();
+        otherRaiser.Calls.Enqueue("OOHO");
+        Assert.Equal(SpeechOutcome.Raised, other.Announce(Title));
+        Assert.False(other.IsWaitingForClient);
+        AssertLine(otherLog, LogLevel.Debug, ConsultedLine(Title, "OOHO"));
+
+        Assert.False(new RaiseResult(-1, "OOH").Consulted);
+        Assert.False(new RaiseResult(0, "OOOO").Consulted);
+        Assert.True(new RaiseResult(1, "H").Consulted);
+    }
+
+    /// <summary>
+    /// Fact 13 (15.8.5; 15.8.2, "Withdrawn"): <c>Withdraw</c> removes an activity's kept and held texts,
+    /// one line each with its tries, and ends the wait; another activity's entry stays; a
+    /// <c>Withdraw</c> made from inside the kept title's try-raise leaves nothing kept, no wait, and
+    /// nothing more raised.
+    /// </summary>
+    [Fact]
+    public void Withdraw_removes_an_activitys_held_and_kept_texts_and_ends_the_wait()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+
+        backend.Withdraw(SpeechActivities.GitSetup);
+        Assert.Equal([KeptLine(Title, string.Empty), WithdrawnLine(Title, 1), WithdrawnLine(Body, 0)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal([Title], raiser.Raised);
+
+        // Held behind another window: the error line's text withdrawn, the title untouched.
+        var (held, heldRaiser, heldLog, _) = Timed();
+        heldRaiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, held.Announce(Checking));
+        Assert.Equal(SpeechOutcome.Held, held.Announce(Title));
+        held.Withdraw(SpeechActivities.GitSetupError);
+        AssertLine(heldLog, LogLevel.Debug, WithdrawnLine(Checking, 0));
+        heldRaiser.InFront = true;
+        held.CameToFront();
+        Assert.Equal([Title], heldRaiser.Raised);
+
+        // From inside the kept title's try-raise.
+        var (inside, insideRaiser, insideLog, insideClock) = Timed();
+        NotConsulted(insideRaiser, 2);
+        Assert.Equal(SpeechOutcome.Held, inside.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, inside.Announce(Body));
+        insideRaiser.DuringNextRaise = () => inside.Withdraw(SpeechActivities.GitSetup);
+        insideClock.Advance(Speech.RetryPeriod);
+        inside.TryAgain();
+        Assert.Equal([Title, Title], insideRaiser.Raised);
+        Assert.False(inside.IsWaitingForClient);
+        Assert.Equal([KeptLine(Title, string.Empty), WithdrawnLine(Title, 1), WithdrawnLine(Body, 0)], LinesOf(insideLog, SpeechActivities.GitSetup));
+        insideClock.Advance(Speech.RetryPeriod);
+        inside.TryAgain();
+        inside.CameToFront();
+        Assert.Equal([Title, Title], insideRaiser.Raised);
+    }
+
+    /// <summary>
+    /// Fact 14 (15.8.5; 15.8.3's 3.5, its last sentence): a read of the raiser's
+    /// <see cref="ISpeechRaiser.SenderContacts"/> that throws latches the backend,
+    /// <see cref="SpeechOutcome.Failed"/>, with its Warning and the exception; nothing is raised, and the
+    /// raiser is asked nothing more.
+    /// </summary>
+    [Fact]
+    public void A_SenderContacts_read_that_throws_latches_the_backend()
+    {
+        var (backend, raiser, log, _) = Timed();
+        var unreadable = new InvalidOperationException("The raiser could not count.");
+        raiser.ThrowOnSenderContacts = unreadable;
+
+        Assert.Equal(SpeechOutcome.Failed, backend.Announce(Title));
+
+        Assert.True(backend.IsBroken);
+        Assert.Empty(raiser.Raised);
+        var warning = Assert.Single(Warnings(log));
+        Assert.Equal($"speech: the raiser's SenderContacts failed (InvalidOperationException){LiveRegionsSpeak}", warning.Message);
+        Assert.Same(unreadable, warning.Exception);
+        AssertAsksNothingMore(backend, raiser, SpeechOutcome.Failed);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
         var raiser = new FakeSpeechRaiser();
         return (new RuledSpeechBackend(raiser, log), raiser, log);
     }
+
+    /// <summary>A backend whose wait's budget is timed by a <see cref="ManualTimeProvider"/> of the test's.</summary>
+    private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log, ManualTimeProvider Clock) Timed(RecordingLog? log = null)
+    {
+        log ??= new RecordingLog();
+        var raiser = new FakeSpeechRaiser();
+        var clock = new ManualTimeProvider();
+        return (new RuledSpeechBackend(raiser, log, clock), raiser, log, clock);
+    }
+
+    /// <summary>The next <paramref name="raises"/> raises are not consulted: no call at all, as the spike's raises that were not heard (15.8.1).</summary>
+    private static void NotConsulted(FakeSpeechRaiser raiser, int raises)
+    {
+        for (var raise = 0; raise < raises; raise++)
+        {
+            raiser.Calls.Enqueue(string.Empty);
+        }
+    }
+
+    /// <summary>
+    /// Tries as <c>Speech</c> makes them, one per <see cref="Speech.RetryPeriod"/>, the window in front,
+    /// until the clock reaches <paramref name="until"/> (the last step shorter when the period does not
+    /// divide it); answers how many tries were made.
+    /// </summary>
+    private static int TryEveryPeriodUntil(RuledSpeechBackend backend, ManualTimeProvider clock, TimeSpan until)
+    {
+        var tries = 0;
+        while (clock.Elapsed < until)
+        {
+            var left = until - clock.Elapsed;
+            clock.Advance(left < Speech.RetryPeriod ? left : Speech.RetryPeriod);
+            backend.TryAgain();
+            tries++;
+        }
+
+        return tries;
+    }
+
+    /// <summary>The lines of one activity, in order.</summary>
+    private static List<string> LinesOf(RecordingLog log, string activityId) =>
+        log.Entries.Select(entry => entry.Message).Where(message => message.StartsWith($"speech: {activityId}: ", StringComparison.Ordinal)).ToList();
+
+    private static string Letters(string calls) => calls.Length == 0 ? "no call" : calls;
+
+    /// <summary>15.8.2's line of a raise that ends its text, consulted, with no wait under way.</summary>
+    private static string ConsultedLine(SpeechRequest request, string calls = Consulting) =>
+        $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x00000000, consulted ({calls}).";
+
+    /// <summary>15.8.2's line of a raise that ends its text, consulted, with a wait under way.</summary>
+    private static string ConsultedAtTryLine(SpeechRequest request, int tries, int milliseconds, string calls = Consulting) =>
+        string.Create(CultureInfo.InvariantCulture, $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x00000000, consulted ({calls}) at try {tries}, {milliseconds} ms after the wait began.");
+
+    /// <summary>15.8.2's line of a raise that ends its text, not consulted.</summary>
+    private static string NotConsultedLine(SpeechRequest request, string calls) =>
+        $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x00000000, not consulted ({Letters(calls)}).";
+
+    /// <summary>15.8.2's line of a start text's first raise, not consulted.</summary>
+    private static string KeptLine(SpeechRequest request, string calls) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"speech: {request.ActivityId}: not consulted at try 1, {request.Text.Length} characters, {request.Processing}, hr=0x00000000 ({Letters(calls)}); said again until a raise is consulted, for at most {RuledSpeechBackend.ClientWaitLimit.TotalSeconds} s in front.");
+
+    /// <summary>15.8.2's line of a start text dropped at the limit.</summary>
+    private static string DroppedLine(SpeechRequest request, int milliseconds, int tries) =>
+        string.Create(CultureInfo.InvariantCulture, $"speech: {request.ActivityId}: dropped, {request.Text.Length} characters: no raise consulted in {milliseconds} ms in front, {tries} tries.");
+
+    /// <summary>15.8.2's line of a text withdrawn.</summary>
+    private static string WithdrawnLine(SpeechRequest request, int tries) =>
+        $"speech: {request.ActivityId}: withdrawn, {request.Text.Length} characters, {tries} tries.";
 
     /// <summary>
     /// Rule 1 (15.3.4) behind another window as in front: a latched or closed backend answers
@@ -630,7 +1336,10 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(outcome, backend.Announce(Fetching));
         raiser.InFront = true;
         backend.CameToFront();
+        backend.TryAgain();
+        backend.Withdraw(SpeechActivities.GitSetup);
         Assert.Equal(outcome, backend.Announce(Body));
+        Assert.False(backend.IsWaitingForClient);
 
         Assert.Equal(raised, raiser.Raised);
         Assert.Equal(reads, raiser.Reads);
@@ -645,16 +1354,28 @@ public sealed class RuledSpeechBackendTests
             $"No {level} line \"{line}\" among:{Environment.NewLine}{string.Join(Environment.NewLine, log.Entries.Select(entry => $"[{entry.Level}] {entry.Message}"))}");
 
     /// <summary>
-    /// A raiser of the test's: whether the window is in front, settable; the next HRESULTs (S_OK once
-    /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/> or
-    /// <see cref="Dispose"/>; a call back into the backend from inside the next raise; every raise
-    /// recorded, with the raises made inside another and after the <see cref="Dispose"/> counted.
+    /// A raiser of the test's: whether the window is in front and the sender's contacts, settable; the
+    /// next HRESULTs (S_OK once none is queued) and the next raises' calls (<see cref="Consulting"/> once
+    /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/>,
+    /// <see cref="SenderContacts"/> or <see cref="Dispose"/>; a call back into the backend from inside the
+    /// next raise; every raise recorded, with the raises made inside another and after the
+    /// <see cref="Dispose"/> counted.
     /// </summary>
     private sealed class FakeSpeechRaiser : ISpeechRaiser
     {
         private int _raising;
 
+        private int _contacts;
+
         public bool InFront { get; set; } = true;
+
+        /// <summary>The calls' letters of the next raises, in order; <see cref="Consulting"/> once none is left (consulted, as the spike's heard raises).</summary>
+        public Queue<string> Calls { get; } = new();
+
+        public Exception? ThrowOnSenderContacts { get; set; }
+
+        /// <summary>How many times <see cref="SenderContacts"/> was read, a read that threw included; a set is no read.</summary>
+        public int SenderContactsReads { get; private set; }
 
         /// <summary>The answers of the next reads of <see cref="IsInFront"/>, in order; <see cref="InFront"/> once none is left.</summary>
         public Queue<bool> InFrontAnswers { get; } = new();
@@ -686,10 +1407,20 @@ public sealed class RuledSpeechBackendTests
         /// <summary>How many times <see cref="IsInFront"/> was read, a read that threw included.</summary>
         public int InFrontReads { get; private set; }
 
-        /// <summary>The count of reads, to compare before and after the calls that must ask the raiser nothing.</summary>
-        public int Reads => InFrontReads;
+        /// <summary>Both counts of reads, to compare before and after the calls that must ask the raiser nothing.</summary>
+        public (int InFront, int SenderContacts) Reads => (InFrontReads, SenderContactsReads);
 
-        public int SenderContacts => 0;
+        /// <summary>The sender's contacts: a read is counted and may throw (<see cref="ThrowOnSenderContacts"/>); a test sets the value, also from inside a raise.</summary>
+        public int SenderContacts
+        {
+            get
+            {
+                SenderContactsReads++;
+                return ThrowOnSenderContacts is { } exception ? throw exception : _contacts;
+            }
+
+            set => _contacts = value;
+        }
 
         public bool IsInFront
         {
@@ -715,6 +1446,7 @@ public sealed class RuledSpeechBackendTests
             }
 
             Raised.Add(request);
+            var calls = Calls.Count > 0 ? Calls.Dequeue() : Consulting;
             _raising++;
             try
             {
@@ -726,7 +1458,7 @@ public sealed class RuledSpeechBackendTests
                     throw exception;
                 }
 
-                return new RaiseResult(Answers.Count > 0 ? Answers.Dequeue() : SOk, "OOHOOO");
+                return new RaiseResult(Answers.Count > 0 ? Answers.Dequeue() : SOk, calls);
             }
             finally
             {
