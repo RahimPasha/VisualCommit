@@ -1925,9 +1925,11 @@ public class ColdListenerRuleTests
 
     /// <summary>
     /// The speech front's five failure Warnings (D487, design 15.9), "speech: " since D488, each read by its words with an
-    /// exception's type in its brackets and its exception's lines after it, and each a problem wherever a fact reads its
-    /// speech lines, named with its words and its time (<see cref="ColdHearing.FrontFailureProblems"/>); the same words with
-    /// the prefix before D488 are no speech line, and another Warning of the speech is none of the five.
+    /// exception's type in its brackets and its exception's lines after it, and the first also in its form with no
+    /// exception, "(not a Win32 window)", as the raiser writes it for a top level that is not Avalonia's Win32 one (the
+    /// proof round's M1); each a problem wherever a fact reads its speech lines, named with its words and its time
+    /// (<see cref="ColdHearing.FrontFailureProblems"/>); the same words with the prefix before D488 are no speech line, and
+    /// another Warning of the speech is none of the five.
     /// </summary>
     [Fact]
     public void The_fronts_five_failure_Warnings_are_read_by_their_words_and_each_is_a_problem()
@@ -1941,11 +1943,13 @@ public class ColdListenerRuleTests
             "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnWindowMessage()",
             Behind("40.004", "speech: the speech front's handler failed (InvalidOperationException); it is not called again.", "WRN"),
             Behind("40.005", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
+            Behind("40.006", "speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", "WRN"),
         ];
         var read = warnings.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
-        Assert.Equal(5, read.Count);
+        Assert.Equal(6, read.Count);
         Assert.All(read, line => Assert.Equal(ColdSpeechLineKind.FrontFailure, line.Kind));
-        Assert.Equal("speech: the raiser's FrontGained could not be left (ObjectDisposedException).", read[^1].Detail);
+        Assert.Equal("speech: the raiser's FrontGained could not be left (ObjectDisposedException).", read[^2].Detail);
+        Assert.Equal("speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front.", read[^1].Detail);
 
         static string Failure(string millisecond, string words) =>
             $"a failure of the speech front (D487, design 15.9), logged at 2026-12-01 03:19:40.{millisecond} -07:00: \"{words}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
@@ -1956,6 +1960,7 @@ public class ColdListenerRuleTests
                 Failure("003", "speech: the speech front's window hook failed (NullReferenceException); logged once."),
                 Failure("004", "speech: the speech front's handler failed (InvalidOperationException); it is not called again."),
                 Failure("005", "speech: the raiser's FrontGained could not be left (ObjectDisposedException)."),
+                Failure("006", "speech: the speech front's window hook could not be added (not a Win32 window); the window's Activated alone tells the front."),
             ],
             ColdHearing.FrontFailureProblems(ColdHearing.SpeechLines(warnings)));
 
@@ -1964,9 +1969,10 @@ public class ColdListenerRuleTests
             Behind("41.000", "automation: the speech front's window hook failed (COMException); logged once.", "WRN"),
             Behind("41.001", "speech: the raiser's Dispose failed (COMException).", "WRN"),
             Behind("41.002", "speech: the speech front's window hook failed (COMException); logged twice.", "WRN"),
+            Behind("41.003", "speech: the speech front's window hook could not be added (not a Win32 top level); the window's Activated alone tells the front.", "WRN"),
         ];
         Assert.Empty(ColdHearing.FrontFailureProblems(notTheFront));
-        Assert.Equal([notTheFront[1], notTheFront[2]], ColdHearing.SpeechLines(notTheFront));
+        Assert.Equal([notTheFront[1], notTheFront[2], notTheFront[3]], ColdHearing.SpeechLines(notTheFront));
     }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----

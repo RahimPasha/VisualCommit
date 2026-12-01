@@ -286,8 +286,8 @@ public enum ColdSpeechLineKind
 
     /// <summary>
     /// One of the speech front's five failure Warnings (D487, design 15.9; "speech: " since D488): the window hook not
-    /// added, not removed, or failed; the front's handler failed; the raiser's FrontGained not left. Its words are kept in
-    /// <see cref="ColdSpeechLine.Detail"/>.
+    /// added (with an exception's type, or "(not a Win32 window)" with none), not removed, or failed; the front's handler
+    /// failed; the raiser's FrontGained not left. Its words are kept in <see cref="ColdSpeechLine.Detail"/>.
     /// </summary>
     FrontFailure,
 }
@@ -1119,8 +1119,8 @@ public static partial class ColdHearing
             return Number(notDelivered, "tries") is { } tries ? Raise(ColdSpeechLineKind.NotDelivered, notDelivered, at, tries) : null;
         }
 
-        if (FrontHookNotAddedLine().IsMatch(message) || FrontHookNotRemovedLine().IsMatch(message) || FrontHookFailedLine().IsMatch(message)
-            || FrontHandlerFailedLine().IsMatch(message) || FrontNotLeftLine().IsMatch(message))
+        if (FrontHookNotAddedLine().IsMatch(message) || FrontHookNotAddedNotWin32Line().IsMatch(message) || FrontHookNotRemovedLine().IsMatch(message)
+            || FrontHookFailedLine().IsMatch(message) || FrontHandlerFailedLine().IsMatch(message) || FrontNotLeftLine().IsMatch(message))
         {
             return new ColdSpeechLine(ColdSpeechLineKind.FrontFailure, at, Detail: message);
         }
@@ -2255,8 +2255,9 @@ public static partial class ColdHearing
     private static partial Regex DestroyedLine();
 
     // D488's two lines (design 15.10.3), and the speech front's five failure Warnings (D487, design 15.9; their prefix
-    // "speech: " since D488), each matched whole as the table's are. {type} is an exception's type's name
-    // (exception.GetType().Name): letters, digits, '_' and a generic type's '`'.
+    // "speech: " since D488), each matched whole as the table's are; the first in its two forms, with an exception's type
+    // or with "(not a Win32 window)". {type} is an exception's type's name (exception.GetType().Name): letters, digits, '_'
+    // and a generic type's '`'.
 
     /// <summary><see cref="ColdSpeechLineKind.NotDelivered"/>.</summary>
     [GeneratedRegex(ActivityOf + "not delivered at try (?<tries>[0-9]+), " + RaiseOf + @" \(" + CallsOf + @"\); said again\.$", RegexOptions.CultureInvariant)]
@@ -2272,6 +2273,13 @@ public static partial class ColdHearing
     /// <summary><see cref="ColdSpeechLineKind.FrontFailure"/>: the window hook not added.</summary>
     [GeneratedRegex(@"^speech: the speech front's window hook could not be added " + TypeOf + @"; the window's Activated alone tells the front\.$", RegexOptions.CultureInvariant)]
     private static partial Regex FrontHookNotAddedLine();
+
+    /// <summary>
+    /// <see cref="ColdSpeechLineKind.FrontFailure"/>: the window hook not added, the same Warning's other form, written with no
+    /// exception when the top level is not Avalonia's Win32 one (<c>UiaSpeechRaiser.AddFrontHook</c>, its words literal).
+    /// </summary>
+    [GeneratedRegex(@"^speech: the speech front's window hook could not be added \(not a Win32 window\); the window's Activated alone tells the front\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex FrontHookNotAddedNotWin32Line();
 
     /// <summary><see cref="ColdSpeechLineKind.FrontFailure"/>: the window hook not removed.</summary>
     [GeneratedRegex(@"^speech: the speech front's window hook could not be removed " + TypeOf + @"\.$", RegexOptions.CultureInvariant)]
