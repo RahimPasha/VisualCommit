@@ -511,6 +511,17 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46563744808](https://github.com/RahimPasha/VisualCommit/actions/runs/46563744808), for `cd6d96a`
+  (A14's wait for the session's account; tests only): **success in all six jobs**, at its first
+  attempt. `windows-latest`: 9,096 tests, 9,089 passed, 7 skipped, Test step 44 min 50 s of 70.
+  `macos-latest`: 9,093 tests, 9,090 passed, 3 skipped, Test step 29 min 19 s. `ubuntu-latest`:
+  9,093 tests, 9,089 passed, 4 skipped, Test step 6 min 53 s. The floor's job (git 2.34.1): 9,093
+  tests, 9,086 passed, 7 skipped, Test step 6 min 14 s; the two containers 9,093 tests with 7
+  skipped each, Test steps 6 min 3 s with Microsoft's installer and 6 min 21 s with Ubuntu's
+  packages; the keychain steps passed. So proof's headless tests, `PaletteSpeechTests` as mended and
+  method 4 among them, pass on every platform (15.5.5's "Done when" for the classes CI runs), and
+  CI's Windows job compiles the real-window project with the cold listener. The pushes after it,
+  `bab03e2` and `c6ea8e1`, changed only docs. The push changed nothing the guide's workflow watches.
 - [46553082461](https://github.com/RahimPasha/VisualCommit/actions/runs/46553082461), for `ccd0c36`
   (proof merged at `9d469b0`, tests only): **attempt 1 failed in the floor's job on one test;
   attempt 2, that job run again, passed, so all six jobs are green on attempt 2.** Attempt 1: the
@@ -533,7 +544,7 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
   session's account, the later of the two, then reads the file once with no wait, which also holds
   the order, and asserts GitLab's and GitHub's accounts in memory beside it; nothing loosened,
   nothing under `src/`; `Phase7bChecksA` 9 of 9 on the laptop, its 29 pictures the gate's files. The
-  run of that push, 46563744808, is read next. The push changed nothing the guide's workflow
+  run of that push, 46563744808, is green (above). The push changed nothing the guide's workflow
   watches. Phase 7b's report words its part A's rule as "wait for the file, then assert the rest";
   the docs pass corrects it (and phase 7a's report, which says a refusal sets the account first).
 - [46496206533](https://github.com/RahimPasha/VisualCommit/actions/runs/46496206533), for `fd01896`
