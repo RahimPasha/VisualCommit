@@ -1963,6 +1963,18 @@ public sealed class RuledSpeechBackendTests
     private static string WithdrawnLine(SpeechRequest request, int tries) =>
         $"speech: {request.ActivityId}: withdrawn, {request.Text.Length} characters, {tries} tries.";
 
+    /// <summary>15.10.3's line of a try's look that found no delivery after a partial consult: that raise's number and letters.</summary>
+    private static string NotDeliveredLine(SpeechRequest request, int tries, string calls) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"speech: {request.ActivityId}: not delivered at try {tries}, {request.Text.Length} characters, {request.Processing}, hr=0x00000000 ({Letters(calls)}); said again.");
+
+    /// <summary>15.10.3's Warning at the bound, with the bound's number read from the backend.</summary>
+    private static string BoundLine =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"speech: the speech window was not contacted after {RuledSpeechBackend.UndeliveredConsultLimit} consulted raises; a start text ends at its consulted raise from now on.");
+
     /// <summary>
     /// Rule 1 (15.3.4) behind another window as in front: a latched or closed backend answers
     /// <paramref name="outcome"/>, also for a request that would wait for the front, keeps nothing for
@@ -1997,8 +2009,8 @@ public sealed class RuledSpeechBackendTests
 
     /// <summary>
     /// A raiser of the test's: whether the window is in front and the sender's contacts, settable; the
-    /// next HRESULTs (S_OK once none is queued) and the next raises' calls (<see cref="Consulting"/> once
-    /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/>,
+    /// next HRESULTs (S_OK once none is queued), the next raises' calls (<see cref="Consulting"/> once
+    /// none is queued) and whether each is delivered, adding contacts (none once none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/>,
     /// <see cref="SenderContacts"/>, <see cref="Dispose"/> or the removal of a <see cref="FrontGained"/>
     /// handler; a call back into the backend from inside the
     /// next raise; every raise recorded, with the raises made inside another and after the
@@ -2038,6 +2050,16 @@ public sealed class RuledSpeechBackendTests
 
         /// <summary>The calls' letters of the next raises, in order; <see cref="Consulting"/> once none is left (consulted, as the spike's heard raises).</summary>
         public Queue<string> Calls { get; } = new();
+
+        /// <summary>
+        /// Whether each of the next raises is delivered, in order; false once none is left, so that no
+        /// fact sees a contact it did not set (design 15.10.5). A delivered raise whose HRESULT is
+        /// non-negative and whose letters hold H adds <see cref="ContactsPerDelivery"/> to the contacts.
+        /// </summary>
+        public Queue<bool> Delivers { get; } = new();
+
+        /// <summary>The contacts a delivery adds: two, the speech window's two answers per heard raise (15.10.1).</summary>
+        public int ContactsPerDelivery { get; set; } = 2;
 
         public Exception? ThrowOnSenderContacts { get; set; }
 
@@ -2100,6 +2122,13 @@ public sealed class RuledSpeechBackendTests
             }
         }
 
+        /// <summary>
+        /// Raises <paramref name="request"/> (design 15.10.5's order): records it; takes its letters, its
+        /// delivery and runs <see cref="DuringNextRaise"/>; throws if asked (then no contact is added);
+        /// takes its HRESULT, as before the amendment after the nested call; adds
+        /// <see cref="ContactsPerDelivery"/> to the contacts when the HRESULT is non-negative, the
+        /// letters hold H and the raise delivers; answers.
+        /// </summary>
         public RaiseResult Raise(SpeechRequest request)
         {
             if (_raising > 0)
@@ -2114,6 +2143,7 @@ public sealed class RuledSpeechBackendTests
 
             Raised.Add(request);
             var calls = Calls.Count > 0 ? Calls.Dequeue() : Consulting;
+            var delivers = Delivers.Count > 0 && Delivers.Dequeue();
             _raising++;
             try
             {
@@ -2125,7 +2155,14 @@ public sealed class RuledSpeechBackendTests
                     throw exception;
                 }
 
-                return new RaiseResult(Answers.Count > 0 ? Answers.Dequeue() : SOk, calls);
+                var hr = Answers.Count > 0 ? Answers.Dequeue() : SOk;
+                if (hr >= 0 && delivers && calls is not null && calls.Contains('H', StringComparison.Ordinal))
+                {
+                    _contacts += ContactsPerDelivery;
+                }
+
+                // A null set by a test (null!) is answered as it was set (the builder's D5).
+                return new RaiseResult(hr, calls!);
             }
             finally
             {
