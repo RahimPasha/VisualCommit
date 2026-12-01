@@ -162,6 +162,15 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>A handler of <see cref="FrontGained"/> threw: its Warning is written, and nothing is passed on from then on.</summary>
     private bool _frontHandlerFailed;
 
+    /// <summary>The last read of the front found the window in front (15.10.2, 2.6); false before the first read.</summary>
+    private bool _lastReadInFront;
+
+    /// <summary>The looks that found no delivery after a partial consult, in the backend's life (15.10.2, 2.5).</summary>
+    private int _undeliveredLooks;
+
+    /// <summary>The bound is met (15.10.2, 2.5): a partial consult ends a start text at its raise, and no count is read before a raise.</summary>
+    private bool _boundMet;
+
     /// <summary>
     /// A backend over <paramref name="raiser"/>, writing to <paramref name="log"/>; <paramref name="clock"/>
     /// times the wait's budget (<see cref="TimeProvider.System"/> when null). It follows the raiser's
@@ -180,8 +189,12 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>The backend has latched; never false again once true.</summary>
     public bool IsBroken => _latched is not null;
 
-    /// <summary>A wait for a client's consultation is under way and its last read found the window in front (15.8.2); false after <see cref="Dispose"/> or a latch.</summary>
-    public bool IsWaitingForClient => !_disposed && _latched is null && _waitBegan is not null && _frontSince is not null;
+    /// <summary>
+    /// A wait for a client's consultation is under way or a start text awaits the look at its delivery,
+    /// and the last read found the window in front (15.8.2, 15.10.2's 2.6); false after
+    /// <see cref="Dispose"/> or a latch.
+    /// </summary>
+    public bool IsWaitingForClient => !_disposed && _latched is null && _lastReadInFront && (_waitBegan is not null || AnyAwaiting());
 
     /// <summary>
     /// The raiser's <see cref="ISpeechRaiser.FrontGained"/>, passed on while the backend is neither
@@ -259,12 +272,13 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// One try (15.8.2): nothing with no wait under way; not in front, the list back in the hold; in
-    /// front, as <see cref="CameToFront"/> in front, without its line.
+    /// One try (15.8.2, 15.10.2): nothing with neither a wait under way nor a start text awaiting its
+    /// look; not in front, the list back in the hold; in front, the guard, the cap's check and the try's
+    /// walk, which looks at an awaiting text, without <see cref="CameToFront"/>'s line.
     /// </summary>
     public void TryAgain()
     {
-        if (_disposed || _latched is not null || _waitBegan is null)
+        if (_disposed || _latched is not null || (_waitBegan is null && !AnyAwaiting()))
         {
             return;
         }
@@ -323,8 +337,9 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         SettleWait();
 
         // During a raise the walk under way reads the list again after it; a kept entry left keeps the
-        // wait, whose tries reach what waits behind it; an empty list has nothing to raise.
-        if (_raising || _waitBegan is not null || _list.Count == 0)
+        // wait, and an awaiting one its look (15.10.2, 2.8; the reviewer's F4), whose tries reach what
+        // waits behind it; an empty list has nothing to raise.
+        if (_raising || _waitBegan is not null || _list.Count == 0 || AnyAwaiting())
         {
             return;
         }
@@ -333,7 +348,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         {
             if (ReadFront() == true)
             {
-                Walk(raiseKept: false);
+                Walk(WalkKind.Announce);
                 SettleWait();
             }
 
@@ -439,7 +454,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         // Rule 6: at the list's end, the list walked as an Announce walks it.
         var entry = new Entry(request);
         _list.Add(entry);
-        Walk(raiseKept: false);
+        Walk(WalkKind.Announce);
         SettleWait();
         if (_latched is { } latched)
         {
@@ -467,14 +482,17 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return;
         }
 
-        var raises = TryInFront();
+        var raises = TryInFront(WalkKind.Front);
         _log.Debug($"speech: the window is in front; {raises} held raised.");
     }
 
-    /// <summary><see cref="TryAgain"/>'s work, for a try made at once or one that came during a raise: with a wait under way, the window read; in front, the try's walk.</summary>
+    /// <summary>
+    /// <see cref="TryAgain"/>'s work, for a try made at once or one that came during a raise: with a
+    /// wait under way or a start text awaiting its look, the window read; in front, the try's walk.
+    /// </summary>
     private void DoTry()
     {
-        if (_waitBegan is null)
+        if (_waitBegan is null && !AnyAwaiting())
         {
             return;
         }
@@ -484,15 +502,15 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return;
         }
 
-        TryInFront();
+        TryInFront(WalkKind.Try);
     }
 
     /// <summary>
     /// A try or a front in front (15.8.2): the guard; then, with the wait's budget spent, one last try,
     /// the start texts still in the list dropped with a line each, the wait ended and the rest raised once;
-    /// else the try's walk. Answers the raises made.
+    /// else the walk of <paramref name="kind"/>, a try's or a front's. Answers the raises made.
     /// </summary>
-    private int TryInFront()
+    private int TryInFront(WalkKind kind)
     {
         Guard();
         if (_disposed || _latched is not null)
@@ -503,7 +521,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         if (_waitBegan is not null && _spent >= ClientWaitLimit)
         {
             // The last try.
-            var raises = Walk(raiseKept: true);
+            var raises = Walk(WalkKind.LastTry);
             if (_halted)
             {
                 SettleWait();
@@ -511,24 +529,27 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             }
 
             DropAtTheLimit();
-            raises += Walk(raiseKept: true);
+            raises += Walk(WalkKind.LastTry);
             SettleWait();
             return raises;
         }
 
-        var made = Walk(raiseKept: true);
+        var made = Walk(kind);
         SettleWait();
         return made;
     }
 
     /// <summary>
-    /// The list walked from its start (15.8.2), its entries taken by index from the live list and the
-    /// backend's state read again after each raise: an unraised entry is raised; a kept one is raised again
-    /// by a try's walk (<paramref name="raiseKept"/>) and stops an <c>Announce</c>'s unraised. A raise that
-    /// ends its entry goes on to the next one; a kept entry, a <c>Dispose</c>, a latch or a withdrawal made
-    /// during the raise stops the walk. Answers the raises whose HRESULT was non-negative.
+    /// The list walked from its start (15.8.2, 15.10.2), its entries taken by index from the live list
+    /// and the backend's state read again after each raise and each look: an unraised entry is raised; a
+    /// kept one is raised again by a try's or a front's walk and stops an <c>Announce</c>'s unraised; an
+    /// awaiting one stops an <c>Announce</c>'s walk, and is looked at by the others
+    /// (<see cref="LookAt"/>): ended, the walk goes on; found not delivered, it is raised again; else
+    /// the walk stops. A raise that ends its entry goes on to the next one; a kept or awaiting entry, a
+    /// <c>Dispose</c>, a latch or a withdrawal made during the raise stops the walk. Answers the raises
+    /// whose HRESULT was non-negative.
     /// </summary>
-    private int Walk(bool raiseKept)
+    private int Walk(WalkKind kind)
     {
         _halted = false;
         var raises = 0;
@@ -542,12 +563,26 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             }
 
             var entry = _list[index];
-            if (entry.Raises > 0 && !raiseKept)
+            if (entry.Awaiting)
+            {
+                var look = LookAt(entry, kind);
+                if (look == LookOutcome.Ended)
+                {
+                    // The entry left the list: the next one is at its index.
+                    continue;
+                }
+
+                if (look == LookOutcome.Stop)
+                {
+                    break;
+                }
+            }
+            else if (entry.Raises > 0 && kind == WalkKind.Announce)
             {
                 break;
             }
 
-            var (raised, stop) = RaiseEntry(entry);
+            var (raised, stop) = RaiseEntry(entry, kind);
             if (raised)
             {
                 raises++;
@@ -570,14 +605,19 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// One entry's raise and what follows it (15.8.2, "At each raise"): whether a raise answered a
-    /// non-negative HRESULT, and whether the walk stops here.
+    /// One entry's raise and what follows it (15.8.2, "At each raise"; 15.10.2, 2.3): whether a raise
+    /// answered a non-negative HRESULT, and whether the walk stops here. Before a start text's raise,
+    /// while the guard has not tripped and the bound is not met, the sender's contacts are read once:
+    /// the count a look compares with, and the guard's. A start text's partial consult awaits its look,
+    /// with no line, and stops the walk, but in the bound's mode, once the guard has tripped, and at the
+    /// last try, where it ends the text at its raise as built.
     /// </summary>
-    private (bool Raised, bool Stop) RaiseEntry(Entry entry)
+    private (bool Raised, bool Stop) RaiseEntry(Entry entry, WalkKind kind)
     {
         var request = entry.Request;
         var guarded = request.SaidUntilConsulted && !_consultSeen && !_guardTripped;
-        if (guarded)
+        int? contactsBefore = null;
+        if (request.SaidUntilConsulted && !_guardTripped && !_boundMet)
         {
             if (ReadContacts() is not { } contacts)
             {
@@ -586,30 +626,44 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             }
 
             _contactsBefore = contacts;
+            contactsBefore = contacts;
         }
 
         // The wait as it was before the raise: a Dispose made during the raise ends it, and the line of a
         // raise that ended its text at a try of that wait still says so (the rules' reader's N1).
         var waitBegan = _waitBegan;
         var withdrawals = _withdrawals;
+        entry.Awaiting = false;
         if (Raise(request) is not { } result)
         {
             _halted = true;
             return (false, true);
         }
 
+        var raisedAt = _clock.GetTimestamp();
         if (result.Consulted)
         {
             _consultSeen = true;
         }
 
-        var ends = result.Consulted || !request.SaidUntilConsulted || _guardTripped;
+        // As built: a consulted raise ends its text, and so does any raise of a request without the mark
+        // or once the guard has tripped. Amended (15.10.2, 2.1 and 2.3): a start text's partial consult
+        // awaits its look instead, while the guard has not tripped and the bound is not met (the count
+        // before the raise was read), but at the last try, after which no look comes.
+        var endsAsBuilt = result.Consulted || !request.SaidUntilConsulted || _guardTripped;
+        var awaits = request.SaidUntilConsulted
+            && result.Consulted
+            && !HasDeliveryCalls(result.Calls)
+            && contactsBefore is not null
+            && kind != WalkKind.LastTry;
+        var ends = endsAsBuilt && !awaits;
 
         // Closed during the raise (a nested job that closed the window): the list is gone; a raise that
-        // ended its text is said so, and nothing more is raised.
+        // ended its text as built is said so, a partial consult among them (a disposed backend never
+        // looks), and nothing more is raised.
         if (_disposed)
         {
-            if (ends)
+            if (endsAsBuilt)
             {
                 entry.Raises++;
                 entry.EndedByItsRaise = true;
@@ -639,6 +693,20 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return (true, withdrawnDuring);
         }
 
+        // Awaiting (15.10.2, 2.2 and 2.3): a partial consult keeps the count read before it, its end, its
+        // result, and its time after the wait under way as it began, for the look; no line; the walk stops,
+        // so that no later text is said before it.
+        if (awaits)
+        {
+            entry.Awaiting = true;
+            entry.ContactsBefore = contactsBefore.GetValueOrDefault();
+            entry.RaisedAt = raisedAt;
+            entry.Last = result;
+            entry.AfterWaitMs = waitBegan is { } began ? WholeMilliseconds(_clock.GetElapsedTime(began, raisedAt)) : null;
+            _halted = withdrawnDuring;
+            return (true, true);
+        }
+
         // Kept: a start text whose raise was not consulted stops the walk, so that no later text is
         // said before it; the wait begins when none is under way.
         if (guarded)
@@ -655,11 +723,88 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
         if (_waitBegan is null)
         {
-            BeginWait();
+            BeginWait(_clock.GetTimestamp());
         }
 
         _halted = withdrawnDuring;
         return (true, true);
+    }
+
+    /// <summary>
+    /// The look at an awaiting entry (15.10.2, 2.4), by the walk of <paramref name="kind"/>. An
+    /// <c>Announce</c>'s walk never looks. At the last try the entry ends with its consulted line, with no
+    /// read. Else, in front, the entry's stay in the hold ends and the sender's contacts are read once (a
+    /// read that throws latches): above the count read before its raise, its delivery is seen and it
+    /// ends with its raise's line; not above it, at a try's look <see cref="DeliveryWait"/> or more after
+    /// the raise, the look is counted for the bound, which may end the entry; else the "not delivered"
+    /// line, the wait begun, dated at the end of that raise, when none is under way, and the entry kept,
+    /// to be raised again. Otherwise it still awaits.
+    /// </summary>
+    private LookOutcome LookAt(Entry entry, WalkKind kind)
+    {
+        if (kind == WalkKind.Announce)
+        {
+            return LookOutcome.Stop;
+        }
+
+        if (kind == WalkKind.LastTry)
+        {
+            EndAwaiting(entry);
+            return LookOutcome.Ended;
+        }
+
+        entry.Held = false;
+        if (ReadContacts() is not { } contacts)
+        {
+            _halted = true;
+            return LookOutcome.Stop;
+        }
+
+        if (contacts > entry.ContactsBefore)
+        {
+            EndAwaiting(entry);
+            return LookOutcome.Ended;
+        }
+
+        if (kind != WalkKind.Try || _clock.GetElapsedTime(entry.RaisedAt) < DeliveryWait)
+        {
+            return LookOutcome.Stop;
+        }
+
+        _undeliveredLooks++;
+        if (_undeliveredLooks >= UndeliveredConsultLimit)
+        {
+            if (!_boundMet)
+            {
+                _boundMet = true;
+                _log.Warning(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"speech: the speech window was not contacted after {UndeliveredConsultLimit} consulted raises; a start text ends at its consulted raise from now on."));
+            }
+
+            EndAwaiting(entry);
+            return LookOutcome.Ended;
+        }
+
+        var request = entry.Request;
+        _log.Debug(string.Create(
+            CultureInfo.InvariantCulture,
+            $"speech: {request.ActivityId}: not delivered at try {entry.Raises}, {request.Text.Length} characters, {request.Processing}, hr=0x{entry.Last.HResult:X8} ({Letters(entry.Last.Calls)}); said again."));
+        entry.Awaiting = false;
+        if (_waitBegan is null)
+        {
+            BeginWait(entry.RaisedAt);
+        }
+
+        return LookOutcome.RaiseAgain;
+    }
+
+    /// <summary>An awaiting entry ends (15.10.2, 2.4 to 2.6): out of the list, with the line of its stored raise, consulted.</summary>
+    private void EndAwaiting(Entry entry)
+    {
+        _list.Remove(entry);
+        entry.Awaiting = false;
+        WriteEnded(entry.Request, entry.Last, entry.Raises, entry.AfterWaitMs);
     }
 
     /// <summary>
@@ -845,19 +990,31 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>The line of a raise that ended its entry (15.8.2's log): consulted, at a try of the wait under way as the raise began (<paramref name="waitBegan"/>) or with none, or not consulted.</summary>
-    private void LogEnded(Entry entry, RaiseResult result, long? waitBegan)
+    private void LogEnded(Entry entry, RaiseResult result, long? waitBegan) =>
+        WriteEnded(
+            entry.Request,
+            result,
+            entry.Raises,
+            waitBegan is { } began ? WholeMilliseconds(_clock.GetElapsedTime(began)) : null);
+
+    /// <summary>
+    /// The line of a raise that ended its text (15.8.2's log), written at the raise or, for a partial
+    /// consult, at the look that ends it, from the stored raise (15.10.2, 2.4): consulted, at try
+    /// <paramref name="tries"/>, <paramref name="afterWaitMs"/> ms after the wait under way as the raise
+    /// began, or with none; or not consulted.
+    /// </summary>
+    private void WriteEnded(SpeechRequest request, RaiseResult result, int tries, long? afterWaitMs)
     {
-        var request = entry.Request;
         var head = $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x{result.HResult:X8}";
         if (!result.Consulted)
         {
             _log.Debug($"{head}, not consulted ({Letters(result.Calls)}).");
         }
-        else if (waitBegan is { } began)
+        else if (afterWaitMs is { } milliseconds)
         {
             _log.Debug(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{head}, consulted ({Letters(result.Calls)}) at try {entry.Raises}, {WholeMilliseconds(_clock.GetElapsedTime(began))} ms after the wait began."));
+                $"{head}, consulted ({Letters(result.Calls)}) at try {tries}, {milliseconds} ms after the wait began."));
         }
         else
         {
@@ -887,6 +1044,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return null;
         }
 
+        _lastReadInFront = inFront;
         if (inFront)
         {
             if (_waitBegan is not null)
@@ -923,13 +1081,49 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
     }
 
-    /// <summary>The wait begins (15.8.2), at a start text's raise not consulted in front: its budget from naught, the window in front now.</summary>
-    private void BeginWait()
+    /// <summary>
+    /// The wait begins (15.8.2, 15.10.2's 2.6), in front, dated at <paramref name="dated"/>: at a start
+    /// text's raise not consulted, its end; at a try's look that found no delivery, the end of the
+    /// undelivered raise, so that "ms after the wait began" means the same in both. Its budget starts
+    /// from naught and adds time in front from now, the read that found the window in front having just
+    /// been made.
+    /// </summary>
+    private void BeginWait(long dated)
     {
-        var now = _clock.GetTimestamp();
-        _waitBegan = now;
-        _frontSince = now;
+        _waitBegan = dated;
+        _frontSince = _clock.GetTimestamp();
         _spent = TimeSpan.Zero;
+    }
+
+    /// <summary>A start text awaits the look at its delivery (15.10.2, 2.2).</summary>
+    private bool AnyAwaiting() => _list.Exists(entry => entry.Awaiting);
+
+    /// <summary>
+    /// A consulted raise has a delivery's calls (15.10.2, 2.1; ruling 125's 10.2 (a)):
+    /// <see cref="DeliveryCalls"/> calls or more after the first <c>GetHostRawElementProvider</c>,
+    /// "+{more}" counted as that many; fewer is a partial consult.
+    /// </summary>
+    private static bool HasDeliveryCalls(string calls) => CallsAfterFirstHost(calls) >= DeliveryCalls;
+
+    /// <summary>The calls after the first H of <paramref name="calls"/>, the letters and "+{more}"; 0 with no H.</summary>
+    private static long CallsAfterFirstHost(string calls)
+    {
+        var first = calls.IndexOf('H', StringComparison.Ordinal);
+        if (first < 0)
+        {
+            return 0;
+        }
+
+        var after = calls.AsSpan(first + 1);
+        var plus = after.IndexOf('+');
+        if (plus < 0)
+        {
+            return after.Length;
+        }
+
+        return int.TryParse(after[(plus + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var more)
+            ? (long)plus + more
+            : after.Length;
     }
 
     /// <summary>The wait ends when no kept entry is left.</summary>
@@ -1032,12 +1226,45 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
     private static long WholeMilliseconds(TimeSpan span) => (long)span.TotalMilliseconds;
 
-    /// <summary>One request of the list: unraised while <see cref="Raises"/> is 0, kept once raised and not ended.</summary>
+    /// <summary>Which call walks the list (15.10.2, 2.8): what it does at a kept entry and at an awaiting one.</summary>
+    private enum WalkKind
+    {
+        /// <summary>An <c>Announce</c>'s or a withdrawal's walk: a kept or awaiting entry stops it, and it never looks.</summary>
+        Announce,
+
+        /// <summary><see cref="CameToFront"/>'s: a kept entry raised again; at an awaiting one a look that may conclude "delivered" alone.</summary>
+        Front,
+
+        /// <summary>A try's: a kept entry raised again; at an awaiting one a look that may conclude "delivered" or, <see cref="DeliveryWait"/> after its raise, "not delivered".</summary>
+        Try,
+
+        /// <summary>The last try's, at the cap: an awaiting entry ended with its consulted line, with no read; a kept one raised once more, a partial consult ending it at its raise.</summary>
+        LastTry,
+    }
+
+    /// <summary>What a look concluded (15.10.2, 2.4).</summary>
+    private enum LookOutcome
+    {
+        /// <summary>The entry still awaits, or the read threw and latched the backend: the walk stops.</summary>
+        Stop,
+
+        /// <summary>The entry ended and left the list (its delivery seen, the bound met, the cap): the walk goes on.</summary>
+        Ended,
+
+        /// <summary>No delivery: the entry is kept, to be raised again in the same walk.</summary>
+        RaiseAgain,
+    }
+
+    /// <summary>
+    /// One request of the list (15.10.2, 2.2): unraised while <see cref="Raises"/> is 0; awaiting while
+    /// its last raise was a partial consult whose look has not decided it; kept once raised otherwise and
+    /// not ended.
+    /// </summary>
     private sealed class Entry(SpeechRequest request)
     {
         public SpeechRequest Request { get; } = request;
 
-        /// <summary>Its raises so far; a kept entry's tries.</summary>
+        /// <summary>Its raises so far; a kept or awaiting entry's tries.</summary>
         public int Raises { get; set; }
 
         /// <summary>Its "held" line is written for its stay in the hold under way.</summary>
@@ -1045,5 +1272,20 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
         /// <summary>A raise of it ended it (consulted, or raised once).</summary>
         public bool EndedByItsRaise { get; set; }
+
+        /// <summary>Its last raise was a partial consult, and no look has decided it yet (15.10.2, 2.2).</summary>
+        public bool Awaiting { get; set; }
+
+        /// <summary>The sender's contacts read just before its partial consult's raise: the count its look compares with.</summary>
+        public int ContactsBefore { get; set; }
+
+        /// <summary>The end of its partial consult's raise (the clock's timestamp).</summary>
+        public long RaisedAt { get; set; }
+
+        /// <summary>Its partial consult's result: its HRESULT and its letters, for its lines.</summary>
+        public RaiseResult Last { get; set; }
+
+        /// <summary>The clock's milliseconds from the wait's begin to its partial consult's end, when a wait was under way as that raise began; else null.</summary>
+        public long? AfterWaitMs { get; set; }
     }
 }
