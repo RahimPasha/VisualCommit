@@ -272,17 +272,51 @@ public enum ColdSpeechLineKind
 
     /// <summary>The speech window's end (<c>SpeechWindow</c>, unchanged): <c>speech: the speech window 0x{hwnd:X} is destroyed; {n} WM_GETOBJECT answered; disconnect hr=0x{hr:X8}.</c></summary>
     Destroyed,
+
+    /// <summary>
+    /// D488's look that found no delivery after a partial consult of a start text (design 15.10.3), Debug, stamped at the
+    /// look, about one period after the raise it reports: <c>speech: {activity}: not delivered at try {n}, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again.</c>
+    /// </summary>
+    NotDelivered,
+
+    /// <summary>D488's bound (design 15.10.3), a Warning once per backend: <c>speech: the speech window was not contacted after {k} consulted raises; a start text ends at its consulted raise from now on.</c></summary>
+    Bound,
+
+    /// <summary>
+    /// One of the speech front's five failure Warnings (D487, design 15.9; "speech: " since D488): the window hook not
+    /// added, not removed, or failed; the front's handler failed; the raiser's FrontGained not left. Its words are kept in
+    /// <see cref="ColdSpeechLine.Detail"/>.
+    /// </summary>
+    FrontFailure,
 }
 
 /// <summary>
 /// One of the app's speech lines read by its fixed words (<see cref="ColdHearing.ReadSpeechLine"/>): its kind, its entry's time
 /// stamp (null for a line with none), and what its placeholders held: the activity, the length, the processing, the letters
 /// of the calls (<c>no call</c> for none), the tries (<c>at try {n}</c>, <c>{n} tries</c>; 1 for a raise with no try count),
-/// the milliseconds (after the wait began, or in front), and a count (<c>{k} kept dropped</c>, <c>{n} held raised</c>, the
-/// answer's number, <c>{n} WM_GETOBJECT answered</c>).
+/// the milliseconds (after the wait began, or in front), a count (<c>{k} kept dropped</c>, <c>{n} held raised</c>, the
+/// answer's number, <c>{n} WM_GETOBJECT answered</c>, the bound's <c>{k} consulted raises</c>), and, for a failure of the
+/// speech front, the Warning's message as the log holds it (<see cref="Detail"/>; an exception's type, no announced word).
 /// </summary>
 public sealed record ColdSpeechLine(ColdSpeechLineKind Kind, DateTimeOffset? At, string? Activity = null, int? Length = null,
-    string? Processing = null, string? Calls = null, int? Tries = null, int? Ms = null, int? Count = null);
+    string? Processing = null, string? Calls = null, int? Tries = null, int? Ms = null, int? Count = null, string? Detail = null);
+
+/// <summary>
+/// A start text's first line and its partial phase as the app's speech lines tell them (<see cref="ColdHearing.FirstLines"/>;
+/// D488, design 15.10.6), in the order of <see cref="ColdHearing.StartTexts"/>: the kind of the text's first line (a raise that
+/// ended it at its first raise, <see cref="ColdSpeechLineKind.RaisedConsulted"/>, <see cref="ColdSpeechLineKind.RaisedConsultedAfterWait"/>
+/// at try 1 or <see cref="ColdSpeechLineKind.RaisedNotConsulted"/>; <see cref="ColdSpeechLineKind.KeptAtTry1"/>;
+/// <see cref="ColdSpeechLineKind.NotDelivered"/> at try 1; null when the lines hold no raise of the text before its end: never
+/// raised, or its first line not among them), that line's letters (empty with none) and its stamp; and the text's "not
+/// delivered" lines: how many (what D488's bound counts), and the stamps of the first and the last. Each "not delivered" line
+/// is stamped at the look that found no delivery, about one period after the partial consult it reports. Not a property of
+/// <see cref="ColdStartText"/> (design 15.10.6, F8).
+/// </summary>
+public sealed record ColdFirstLine(ColdSpeechLineKind? Kind, string Calls, DateTimeOffset? At, int NotDelivered, DateTimeOffset? FirstNotDeliveredAt, DateTimeOffset? LastNotDeliveredAt)
+{
+    /// <summary>The time from the text's first "not delivered" line to its last (the partial phase as its looks show it); null with none.</summary>
+    public TimeSpan? PartialPhase => FirstNotDeliveredAt is { } first && LastNotDeliveredAt is { } last ? last - first : null;
+}
 
 /// <summary>
 /// A step's events split by <see cref="ColdHearing.SplitTheDialog"/>: those kept and judged, in their order; those left out
@@ -938,6 +972,27 @@ public static partial class ColdHearing
 
     /// <summary><see cref="ColdStartText.Outcome"/> of a text raised once and not consulted, or kept at try 1 and never ended in the lines.</summary>
     public const string NotConsulted = "not consulted";
+
+    /// <summary><see cref="ColdStartText.Outcome"/> of a text whose first line is "not delivered at try 1" and that never ended in the lines (D488).</summary>
+    public const string NotDelivered = "not delivered";
+
+    /// <summary>
+    /// Each start text's first line and its "not delivered" lines (<see cref="ColdFirstLine"/>; D488, design 15.10.6), in the
+    /// order of <see cref="StartTexts"/>, from the same walk of the lines.
+    /// </summary>
+    public static IReadOnlyList<ColdFirstLine> FirstLines(IReadOnlyList<string> speechLines, string activity) =>
+        throw new NotImplementedException("FirstLines is written in the commit after its rule tests.");
+
+    /// <summary>A start text's first line and its partial phase in run.txt's words (<see cref="FirstLines"/>). Lengths and letters only: no announced word.</summary>
+    public static string FirstLineInWords(ColdFirstLine first) =>
+        throw new NotImplementedException("FirstLineInWords is written in the commit after its rule tests.");
+
+    /// <summary>
+    /// A problem for each of the speech front's failure Warnings (<see cref="ColdSpeechLineKind.FrontFailure"/>; D487, design
+    /// 15.9) in <paramref name="speechLines"/>, in their order, named with its words: wherever a fact reads its speech lines.
+    /// </summary>
+    public static IReadOnlyList<string> FrontFailureProblems(IReadOnlyList<string> speechLines) =>
+        throw new NotImplementedException("FrontFailureProblems is written in the commit after its rule tests.");
 
     /// <summary>
     /// The least time in front a start text with no client waits before it is dropped: the app's
