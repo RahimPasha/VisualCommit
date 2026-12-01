@@ -194,14 +194,18 @@ internal sealed unsafe class SpeechWindow : IDisposable
                 {
                     entry.Answered++;
 
+                    // This answer's own count, taken before the answer: the line carries it even if the
+                    // procedure were entered again during the answer.
+                    var answered = entry.Answered;
+
                     // The answer first, then its line (the lead's ruling C): a log that fails never loses an
                     // answer already made.
                     var answer = UiaInterop.UiaReturnRawElementProvider(hwnd, wParam, lParam, entry.Provider);
                     try
                     {
-                        if (entry.Answered <= AnswersLogged)
+                        if (answered <= AnswersLogged)
                         {
-                            entry.Log.Debug($"speech: the speech window 0x{hwnd:X} is asked for its provider ({entry.Answered}).");
+                            entry.Log.Debug($"speech: the speech window 0x{hwnd:X} is asked for its provider ({answered}).");
                         }
                     }
                     catch (Exception)
