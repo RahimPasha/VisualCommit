@@ -1926,6 +1926,7 @@ public sealed class RuledSpeechBackendTests
         backend.TryAgain();
         backend.CameToFront();
         Assert.Equal(3, raiser.Raised.Count);
+        Assert.Equal(3, LinesOf(log, SpeechActivities.GitSetup).Count);
         Assert.Empty(Warnings(log));
     }
 
@@ -1933,7 +1934,7 @@ public sealed class RuledSpeechBackendTests
     /// Fact 2 (15.10.5; 15.10.2, 2.4): a partial consult whose delivery is seen (a contact above the
     /// count read before its raise) ends at the look with the line of its stored raise, and is never
     /// raised again, whatever follows; with a wait under way as that raise began, the line carries
-    /// that raise's try and its time after the wait began, not the look's.
+    /// that raise's try and its time after the wait began, not the look's; and that raise's HRESULT.
     /// </summary>
     [Fact]
     public void A_partial_consult_whose_delivery_is_seen_ends_at_the_look_and_is_never_raised_again()
@@ -1983,6 +1984,26 @@ public sealed class RuledSpeechBackendTests
             LinesOf(waitingLog, SpeechActivities.GitSetup));
         Assert.False(waiting.IsWaitingForClient);
         Assert.Empty(Warnings(waitingLog));
+
+        // (c) Partial consults answered S_FALSE (the facts' reader's F4): the "not delivered" line and the
+        // line written at the look that sees the delivery carry the stored raise's HRESULT.
+        var (sFalse, sFalseRaiser, sFalseLog, sFalseClock) = Timed();
+        sFalseRaiser.Calls.Enqueue(PartialConsult);
+        sFalseRaiser.Calls.Enqueue(PartialConsult);
+        sFalseRaiser.Answers.Enqueue(SFalse);
+        sFalseRaiser.Answers.Enqueue(SFalse);
+        sFalseRaiser.Delivers.Enqueue(false);
+        sFalseRaiser.Delivers.Enqueue(true);
+        Assert.Equal(SpeechOutcome.Held, sFalse.Announce(Title));
+        sFalseClock.Advance(Speech.RetryPeriod);
+        sFalse.TryAgain();
+        sFalseClock.Advance(Speech.RetryPeriod);
+        sFalse.TryAgain();
+        Assert.Equal([Title, Title], sFalseRaiser.Raised);
+        Assert.Equal(
+            [NotDeliveredLine(Title, 1, PartialConsult, SFalse), ConsultedAtTryLine(Title, 2, Period, PartialConsult, SFalse)],
+            LinesOf(sFalseLog, SpeechActivities.GitSetup));
+        Assert.False(sFalse.IsWaitingForClient);
     }
 
     /// <summary>
@@ -2135,9 +2156,12 @@ public sealed class RuledSpeechBackendTests
             [KeptLine(Title, string.Empty), NotDeliveredLine(Title, 2, PartialConsult), ConsultedAtTryLine(Title, 3, (int)clock.Elapsed.TotalMilliseconds)],
             LinesOf(log, SpeechActivities.GitSetup));
 
-        // At the edge: a millisecond short of the delivery wait nothing; at it, "not delivered".
+        // At the edge: a millisecond short of the delivery wait nothing; at it, "not delivered". The wait
+        // counts from the raise's end: a raise that takes half the delivery wait does not shorten it (the
+        // facts' reader's F5), and the wait begun at the look is dated at that end.
         var (edge, edgeRaiser, edgeLog, edgeClock) = Timed();
         edgeRaiser.Calls.Enqueue(PartialConsult);
+        edgeRaiser.DuringNextRaise = () => edgeClock.Advance(RuledSpeechBackend.DeliveryWait / 2);
         Assert.Equal(SpeechOutcome.Held, edge.Announce(Title));
         edgeClock.Advance(RuledSpeechBackend.DeliveryWait - TimeSpan.FromMilliseconds(1));
         edge.TryAgain();
@@ -2776,9 +2800,9 @@ public sealed class RuledSpeechBackendTests
     private static string ConsultedLine(SpeechRequest request, string calls = Consulting) =>
         $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x00000000, consulted ({calls}).";
 
-    /// <summary>15.8.2's line of a raise that ends its text, consulted, with a wait under way.</summary>
-    private static string ConsultedAtTryLine(SpeechRequest request, int tries, int milliseconds, string calls = Consulting) =>
-        string.Create(CultureInfo.InvariantCulture, $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x00000000, consulted ({calls}) at try {tries}, {milliseconds} ms after the wait began.");
+    /// <summary>15.8.2's line of a raise that ends its text, consulted, with a wait under way; its HRESULT S_OK unless given.</summary>
+    private static string ConsultedAtTryLine(SpeechRequest request, int tries, int milliseconds, string calls = Consulting, int hr = SOk) =>
+        string.Create(CultureInfo.InvariantCulture, $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x{hr:X8}, consulted ({calls}) at try {tries}, {milliseconds} ms after the wait began.");
 
     /// <summary>15.8.2's line of a raise that ends its text, not consulted.</summary>
     private static string NotConsultedLine(SpeechRequest request, string calls) =>
@@ -2798,11 +2822,11 @@ public sealed class RuledSpeechBackendTests
     private static string WithdrawnLine(SpeechRequest request, int tries) =>
         $"speech: {request.ActivityId}: withdrawn, {request.Text.Length} characters, {tries} tries.";
 
-    /// <summary>15.10.3's line of a try's look that found no delivery after a partial consult: that raise's number and letters.</summary>
-    private static string NotDeliveredLine(SpeechRequest request, int tries, string calls) =>
+    /// <summary>15.10.3's line of a try's look that found no delivery after a partial consult: that raise's number, letters and HRESULT (S_OK unless given).</summary>
+    private static string NotDeliveredLine(SpeechRequest request, int tries, string calls, int hr = SOk) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"speech: {request.ActivityId}: not delivered at try {tries}, {request.Text.Length} characters, {request.Processing}, hr=0x00000000 ({Letters(calls)}); said again.");
+            $"speech: {request.ActivityId}: not delivered at try {tries}, {request.Text.Length} characters, {request.Processing}, hr=0x{hr:X8} ({Letters(calls)}); said again.");
 
     /// <summary>15.10.3's Warning at the bound, with the bound's number read from the backend.</summary>
     private static string BoundLine =>
