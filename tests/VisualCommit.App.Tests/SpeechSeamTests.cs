@@ -1236,18 +1236,18 @@ public sealed class SpeechSeamTests
 
                     Assert.Equal(0, backend.FrontGainedHandlers);
                     backend.RaiseFrontGained();
-                    RunJobsByStages(stages);
-                    Assert.Empty(backend.CameToFronts);
-                    Assert.Empty(other.CameToFronts);
-
                     if (way == "replaced")
                     {
+                        // In the same turn, the old backend's job still pending when it was: the new
+                        // backend's signal posts its own job.
                         Assert.Equal(1, other.FrontGainedHandlers);
                         other.RaiseFrontGained();
-                        RunJobsByStages(stages);
-                        Assert.Equal(["RunJobs(Background)"], other.CameToFronts);
-                        Assert.Empty(backend.CameToFronts);
                     }
+
+                    RunJobsByStages(stages);
+                    Assert.Empty(backend.CameToFronts);
+                    Assert.Equal(way == "replaced" ? ["RunJobs(Background)"] : [], other.CameToFronts);
+                    Assert.Equal(way == "replaced" ? 1 : 0, other.FrontGainedHandlers);
                 }
                 finally
                 {
