@@ -1628,10 +1628,18 @@ is "In progress" again since 2026-11-29.
   on the tests' commit without the repair; the fresh check said ready, five notes, accepted. On the
   merged code the lead ran 26 class filters of `VisualCommit.App.Tests` in one command (the
   repair's, the builder's and the review's note N5's): 472 of 472, 9 min 51 s, with the two builders
-  of `start` at work beside it. Still to come for it: CI's run of the push, the lagged list (once,
-  with `start`'s merge), launch 13's next real run, which is its proof in the real window, and its
-  section in the design, `docs/architecture.md` and the handoff's Known issues (the docs pass). The
-  worktree `C:/vc-wt/p8a-resolver-focus` and its branch are no longer needed.
+  of `start` at work beside it. **Launch 13 alone in the real window**
+  (`Check_U_graph_row_and_names`, 2026-12-01 00:33, the owner told in the chat; 1 min 8 s, with the
+  two builders at work beside it; its record outside the repository,
+  `…/gate/narrator/route-merge/launch13.run.txt`): passed. At the resolver's close by a real click
+  exactly one focus event came onto `GraphSelectedRow`, "Working changes, 1 conflict", 582 ms after
+  the click, and UI Automation's focused element after it is that row, with the event's runtime id;
+  the click and the three moves before it gave four focus events onto the row, one each. So the
+  repair holds in the real window, and what was inferred of UI Automation (no event for an element
+  without a fragment root) fits what was seen. Still to come for it: CI's run of the push, the
+  lagged list (once, with `start`'s merge), phase 8a's real-window part whole again, and its section
+  in the design, `docs/architecture.md` and the handoff's Known issues (the docs pass). The worktree
+  `C:/vc-wt/p8a-resolver-focus` and its branch are no longer needed.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
