@@ -2164,7 +2164,7 @@ public sealed class RuledSpeechBackendTests
     }
 
     /// <summary>
-    /// Fact 8 (15.10.5; 15.10.2, 2.5; ruling 125's 10.3, the bound six): the backend counts, for its
+    /// Fact 8 (15.10.5; 15.10.2, 2.5; ruling 126's 10.3, the bound twenty): the backend counts, for its
     /// life, the looks that found no delivery; one fewer than
     /// <see cref="RuledSpeechBackend.UndeliveredConsultLimit"/> writes no Warning; the look that meets
     /// it writes the Warning, ends the text with its last raise's consulted line, and from then on a
@@ -2172,10 +2172,10 @@ public sealed class RuledSpeechBackendTests
     /// is laid out from the constant.
     /// </summary>
     [Fact]
-    public void The_bound_is_met_at_the_sixth_undelivered_look_in_the_backends_life()
+    public void The_bound_is_met_at_the_twentieth_undelivered_look_in_the_backends_life()
     {
         const int Limit = RuledSpeechBackend.UndeliveredConsultLimit;
-        Assert.Equal(6, Limit);
+        Assert.Equal(20, Limit);
 
         // (a) One undelivered look fewer than the bound, then a full consult: no Warning.
         var (below, belowRaiser, belowLog, belowClock) = Timed();
