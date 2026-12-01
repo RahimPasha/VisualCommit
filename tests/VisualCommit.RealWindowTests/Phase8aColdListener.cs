@@ -1,7 +1,7 @@
 // The cold listener (D474 (3), D477; docs/phase-8a-design.md 15.4; docs/test-reports/phase-8a.md, "The real window (part U)"):
-// ten real-window launches; nine listen to the app as a screen reader that never reads below what UI Automation hands it,
-// which is how the owner's Narrator met the graph on 2026-11-29 and heard none of its rows (the tenth, with no listener,
-// reads the first-run screen's start texts from the app's log alone). A screen reader hears events:
+// eleven real-window launches; ten listen to the app as a screen reader that never reads below what UI Automation hands it,
+// which is how the owner's Narrator met the graph on 2026-11-29 and heard none of its rows (Cold_first_run_unconsulted, with
+// no listener, reads the first-run screen's start texts from the app's log alone). A screen reader hears events:
 // a focus change, a notification, a live region's change. It reads the sender an event hands it, and the focused element,
 // and nothing below them. A check that reads an element before it listens makes the bridge build that element's node,
 // after which events arrive that such a reader would never get: it proves nothing. So every fact keeps that discipline,
@@ -14,23 +14,28 @@
 // app's speech window, with its activity and processing (design 15.1.4), and no focus event of the app's within U.EventWait
 // after it; no live region's event (L) from the app anywhere. Fallback_live_regions alone runs without the backend
 // (VISUALCOMMIT_SPEECH=off) and requires an (L) where the others require an (N) (ColdRoute.LiveRegions). Each fact but the
-// fallback's ends with a one-channel control (design 15.4.5): the element read on purpose, its live setting Off, the same
-// move once more, exactly one event of the expected kind and no (L). Each fact copies the app's "speech: " log lines into
-// run.txt after the app's exit, and none may hold a word the fact expected (D475's log rule, checked before the verdict and
-// again on the whole copy). Cold_first_run also reads, from those lines, how each start text ended (D486; design 15.8.6).
+// fallback's and the start kept behind's ends with a one-channel control (design 15.4.5): the element read on purpose, its
+// live setting Off, the same move once more, exactly one event of the expected kind and no (L). Each fact copies the app's
+// "speech: " log lines into run.txt after the app's exit, and none may hold a word the fact expected (D475's log rule,
+// checked before the verdict and again on the whole copy). Cold_first_run and Cold_first_run_behind also read, from those
+// lines, how each start text ended (D486; design 15.8.6). The three first-run facts start the app in one of the lead's two
+// kinds (RealApp.FrontStart, RealApp.Front.cs; the ruling R1 of D487): in front as soon as the window exists, or kept
+// behind at the start, by Win32 alone before any UI Automation call of the test's.
 //
 // The facts, in Phase8aColdOrder's order (ColdHearing.FactOrder; design 15.4.4's table): Cold_rows (the walk-through's steps
 // 1 to 9 and 12, two and five Downs in one input; the listener registered before the start), Cold_tab_switch (R4),
 // Cold_row_elsewhere (step 15), Cold_ref_click (step 10, by the real mouse: not cold, the rows found through UI
 // Automation), Cold_status_bar (step 14), Cold_palette (step 16), Cold_first_run (steps 20 to 21a; the listener registered
-// before the start; Choose confirms Windows' Open dialog, found through UI Automation), Cold_first_run_unconsulted (design
-// 15.8.6: the first-run screen's start texts with no listener at all, read from the app's log alone), Cold_notice_status
-// (the notice's status after an unanswered try; the listener registered before the start) and Fallback_live_regions (warm
-// by design).
+// before the start; the start in front; Choose confirms Windows' Open dialog, found through UI Automation),
+// Cold_first_run_unconsulted (design 15.8.6: the first-run screen's start texts with no listener at all, read from the app's
+// log alone; the start in front), Cold_first_run_behind (D475's release at the front: the start kept behind, its texts held,
+// then released at a click on the title bar; the listener registered before the start; no control of its own, D487),
+// Cold_notice_status (the notice's status after an unanswered try; the listener registered before the start) and
+// Fallback_live_regions (warm by design).
 //
 // In every real-window pass: the class runs whenever tests/VisualCommit.RealWindowTests runs whole, as a class of its own
 // outside Phase8aOrder; no variable turns it on or off (D477: a gate check that skips unless a variable is set can pass a
-// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app ten times, about 5 to 6
+// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app eleven times, about 5 to 6
 // minutes by the builders' estimate, not yet measured; the first run's time is to be written here):
 //   bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"
 // one fact alone with --filter-method "*Phase8aColdListener.Cold_rows". Its run.txt lands in
@@ -50,6 +55,10 @@
 //   GetMainWindow, which waits for Process.MainWindowHandle and calls UIA3Automation.FromHandle on it; the window's
 //   NativeWindowHandle and AutomationId read (its own properties); SetWindowPos (Win32); WaitUntilIdle. No search, no walk.
 // - SetClientSize, NoteDisplay, HighContrastIsOn, ForegroundIsThis, ClickTitleBar, SetPointerOnTitleBar: Win32 alone.
+// - A start of the two kinds (RealApp.FrontStart), inside the launch before FlaUI: Process.MainWindowHandle polled,
+//   SetWindowPos without activation, GetForegroundWindow and GetAncestor, GetClassName, GetWindowThreadProcessId,
+//   WindowFromPoint, LockSetForegroundWindow, SetCursorPos and SendInput (FlaUI's Mouse), the app's log file: Win32 alone;
+//   ClickTitleBarTimed the same.
 // - The waits for a repository, a fetch's end and a search: the app's log file (WaitForLogLine, LogLines).
 // - Keys: SendInput by FlaUI's Keyboard (PressKeys, Keyboard.Type) and RealApp.PressInOneInput, each only while the window
 //   is the foreground window.
@@ -138,7 +147,7 @@ public sealed class Phase8aColdOrder : ITestCaseOrderer
 }
 
 /// <summary>
-/// The cold listener's ten launches (the file's head says what each requires, how it is run, how a pass is read and why
+/// The cold listener's eleven launches (the file's head says what each requires, how it is run, how a pass is read and why
 /// each call is cold; design 15.4.4). Each fact is a fresh process; it collects its problems, writes each to run.txt as it
 /// is found, and asserts them at its end, so that run.txt holds every step, the control runs after a cold part that failed,
 /// and the verdict says what the cold part and the control heard (<see cref="ColdHearing.Verdict"/>).
@@ -766,6 +775,79 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         {
             NoteStopped(ex);
             throw;
+        }
+    }
+
+    // ---- 7, kept behind: Cold_first_run_behind (D475's release at the front; the lead's ruling R2 of D487) ----
+
+    /// <summary>
+    /// D475's release at the front, never proven before (the lead's ruling R2 of D487): the first-run screen's start texts
+    /// held while the window is not the foreground window, and released when a click on its title bar brings it in front.
+    /// The stand-in <c>none</c>, one restored tab, a copy of "ops"; the listener registered before the start, Attach right
+    /// after the launch, as in <c>Cold_first_run</c>; the start kept behind (<see cref="RealApp.StartKind.KeptBehind"/>:
+    /// LockSetForegroundWindow(LSFW_LOCK) before Process.Start, the window made topmost without activation at its first
+    /// sight, no click, the foreground read at its first sight and at +100, +500, +1,000 and +3,000 ms, the app's log read at
+    /// the last), the window not sized. The start's condition (<see cref="ColdHearing.BehindConditionProblems"/>, with the
+    /// foreground and the log read once more just before the click, and no notification from the app heard before it): the
+    /// window not the foreground window at any read, and at +3,000 ms the app's log holding the two "held until the window
+    /// is in front" lines of <c>GitSetup</c> and no line that says a start text was raised or the window in front; a
+    /// condition not met fails the fact with problems that say so and what was read, and nothing is clicked. Then one real
+    /// click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>, the class's check of the point); within the load's
+    /// time (<see cref="LoadTimeout"/>, as <c>Cold_first_run</c>'s start) one channel (N) <c>GitSetup</c>, <c>All</c>, the
+    /// title, and one with the body, the title's first, each once, no other notification of the app's, after the click and
+    /// after the activation's focus event when one came (<see cref="TextsAfterTheActivation"/>), and no focus event of the
+    /// app's within <c>U.EventWait</c> after the body's. From the app's speech lines after the listen
+    /// (<see cref="ColdHearing.BehindStartProblems"/>): the release's "the window is in front; 2 held raised." once after the
+    /// click (1 when the title was kept at try 1, then a later one allowed), each text ended by a consulted raise, none
+    /// dropped or withdrawn, no guard's Warning; the milliseconds from the click's end to that line noted. No control of its
+    /// own (<see cref="ColdVerdictKind.ColdWithoutControl"/>). In a finally at its end, whatever happened,
+    /// LockSetForegroundWindow(LSFW_UNLOCK), its result noted (<see cref="RealApp.FrontStart.Release"/>).
+    /// </summary>
+    [Fact]
+    public async Task Cold_first_run_behind()
+    {
+        using var notes = Begin(nameof(Cold_first_run_behind));
+        using var start = new RealApp.FrontStart(RealApp.StartKind.KeptBehind);
+        try
+        {
+            using var repo = await Scenarios.OperationsAsync();
+            Note($"one restored tab, on {repo.Path}; the stand-in {F.MissingLaunchStandIn}; the start kept behind (LockSetForegroundWindow(LSFW_LOCK) before Process.Start, the window made topmost without activation at its first sight, no click until the start's condition is read)");
+            using var ears = RealApp.ColdListener.BeforeLaunch();
+            Note($"the listener registered before the start: {string.Join("; ", ears.Registered)}");
+            using var app = LaunchHeard(ears, Run.NewDataDirectory(), OneTab(repo.Path), RealApp.StandInEnvironment(F.MissingLaunchStandIn), start);
+
+            // Attach right after the launch, as in Cold_first_run, its span noted.
+            var attachBegan = DateTimeOffset.Now;
+            ears.Attach(app);
+            var attach = new AttachSpan(attachBegan, DateTimeOffset.Now);
+            Note(string.Create(CultureInfo.InvariantCulture, $"Attach (the window's record-only events registered on its subtree): from {attach.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} to {attach.Ended.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {(attach.Ended - attach.Began).TotalMilliseconds:0} ms, on the wall clock the app's log's time stamps are on"));
+            NoteListening(app, ears);
+
+            var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.All);
+            var body = Said(F.MissingBodyWindows, U.Activities.GitSetup, U.Processings.All);
+            Remember(title);
+            Remember(body);
+
+            List<string> cold = [];
+            TryPart(cold, "the cold part", () => ReleasedAtTheClick(app, ears, cold, start, title, body, attach));
+            ProblemsOf(cold, WarmClientsNow("at the end of the cold part"));
+            EndFact(
+                app,
+                ears,
+                "the first-run screen's start texts held behind and released at the click on the title bar",
+                cold,
+                [],
+                new ControlOutcome("the release at the click happens once per start, and a control would run after a client had reached the app; Cold_first_run's control, in the same class, is the listener's hearing of the first-run screen's notifications.", null),
+                ColdVerdictKind.ColdWithoutControl);
+        }
+        catch (Exception ex) when (!_verdictNoted)
+        {
+            NoteStopped(ex);
+            throw;
+        }
+        finally
+        {
+            Note(start.Release());
         }
     }
 
@@ -1967,6 +2049,116 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
     }
 
+    // ---- Cold_first_run_behind's steps ----
+
+    /// <summary>
+    /// <c>Cold_first_run_behind</c>'s cold part (the lead's ruling R2 of D487). The events from the start to the click taken
+    /// and noted, not judged by the one-channel rule. The start's condition, read before the click: the foreground once more
+    /// (<see cref="RealApp.FrontStart.ReadForeground"/>, kept with the start's reads), the app's log now, and
+    /// <see cref="ColdHearing.BehindConditionProblems"/> over the start's reads, its log at +3,000 ms and the log now, with a
+    /// notification from the app heard before the click breaking it too; not met, its problems are written and nothing is
+    /// clicked. Met: one real click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>), then, from the listener's
+    /// clock just before the button's down, within <see cref="LoadTimeout"/>: one channel (N) of the title and one of the
+    /// body, the title's first, no other notification of the app's, both after the activation's focus event when one came
+    /// (<see cref="TextsAfterTheActivation"/>; a focus event of the app's after the body's (N) within <c>U.EventWait</c> is
+    /// the one-channel rule's); then the app's speech lines (<see cref="StartTextsHeard"/>, judged by
+    /// <see cref="ColdHearing.BehindStartProblems"/> at the click's begin) and the release noted (<see cref="NoteTheRelease"/>).
+    /// </summary>
+    private void ReleasedAtTheClick(RealApp app, RealApp.ColdListener ears, List<string> problems, RealApp.FrontStart start, ColdExpectation title, ColdExpectation body, AttachSpan attach)
+    {
+        const string label = "at the click";
+        var before = TakeHeard(ears);
+        NoteEvents("from the start to the click", before, TimeSpan.Zero, []);
+        NoteHeardFromTheStart("from the start to the click", before);
+
+        // The start's condition, read before the click: the foreground once more, then the app's log.
+        start.ReadForeground("just before the click");
+        var last = start.Reads[^1];
+        Note(string.Create(CultureInfo.InvariantCulture, $"the foreground read just before the click, {last.AfterFirstSeenMs:0.0} ms after the window was first seen: {last.Foreground}, front={last.InFront}"));
+        IReadOnlyList<string> logNow;
+        try
+        {
+            logNow = app.LogLines();
+        }
+        catch (IOException ex)
+        {
+            Problem(problems, $"{ColdHearing.BehindConditionNotMet}the app's log could not be read just before the click: {ex.Message}");
+            Note("nothing was clicked: the start's condition could not be read, so the release at the click is not judged");
+            return;
+        }
+
+        if (start.LogAtLastRead is not { } atThree)
+        {
+            Problem(problems, $"{ColdHearing.BehindConditionNotMet}the app's log was not read at +3,000 ms: {start.LogReadFailure ?? "the start's steps stopped before that read"}.");
+            Note("nothing was clicked: the start's condition could not be read, so the release at the click is not judged");
+            return;
+        }
+
+        List<string> condition = [.. ColdHearing.BehindConditionProblems(start.Reads, atThree, logNow, U.Activities.GitSetup)];
+        var early = before.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification).ToList();
+        if (early.Count > 0)
+        {
+            condition.Add(string.Create(CultureInfo.InvariantCulture, $"{ColdHearing.BehindConditionNotMet}the listener heard {early.Count} notification(s) from the app before the click: {ColdHearing.Briefly(early)}."));
+        }
+
+        if (condition.Count > 0)
+        {
+            ProblemsOf(problems, condition);
+            Note("nothing was clicked: with the start's condition not met, the release at the click is not judged");
+            return;
+        }
+
+        Note(string.Create(CultureInfo.InvariantCulture, $"the start's condition met: the app's window not the foreground window at any of the {start.Reads.Count} reads after it was first seen, the last just before the click; at +3,000 ms the app's log held the two \"held until the window is in front\" lines of {U.Activities.GitSetup} and no line that says a start text was raised or the window in front, and just before the click neither; no notification from the app heard"));
+
+        // The click: the class's check of the point, no wait after it, its times kept.
+        var click = app.ClickTitleBarTimed(ears);
+        if (click.Refused is { } refused)
+        {
+            Problem(problems, $"{label}: the click on the title bar was refused: {refused}.");
+            return;
+        }
+
+        var clickAt = click.HeardAt ?? ears.Now;
+        var sinceFirstSeen = start.FirstSeenAt is { } seen ? string.Create(CultureInfo.InvariantCulture, $", {(click.Began - seen).TotalMilliseconds:0} ms after the window was first seen") : string.Empty;
+        Note(string.Create(CultureInfo.InvariantCulture, $"{label}: one real click on the title bar's middle at ({click.X}, {click.Y}): the left button's down about to be sent at {click.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}{sinceFirstSeen}, the listener's clock {clickAt.TotalMilliseconds:0} ms; its up sent at {click.Ended.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, the click's end"));
+
+        var heard = Listen(app, ears, clickAt, AllHeard(ColdRoute.Backend, title, body), LoadTimeout, holdUntil: PastNotifications(title, body));
+        NoteStep(problems, label, heard, [title, body], []);
+        Judge(problems, $"{label}, the title", heard.Events, title, []);
+        Judge(problems, $"{label}, the body", heard.Events, body, []);
+        Order(problems, label, heard.Events, title, body);
+        OthersSaid(problems, label, heard.Events, [title, body], []);
+        TextsAfterTheActivation(problems, label, heard, title, body, clickAt);
+        Note($"{label}: the app's window the foreground window after the listen: {app.ForegroundIsThis}");
+        var speech = StartTextsHeard(app, problems, label, heard, title, body, attach, lines => ColdHearing.BehindStartProblems(lines, U.Activities.GitSetup, click.Began));
+        if (speech is not null)
+        {
+            NoteTheRelease(speech, click, label);
+        }
+    }
+
+    /// <summary>
+    /// run.txt's note of the release at the click (the lead's ruling R2 of D487): the app's "the window is in front; {n} held
+    /// raised." lines stamped at or after the click's begin (cut to whole milliseconds, as the log cuts its stamps), and the
+    /// milliseconds from the click's end to the first of them. Noted, not judged (<see cref="ColdHearing.BehindStartProblems"/>
+    /// judges them).
+    /// </summary>
+    private void NoteTheRelease(IReadOnlyList<string> speech, RealApp.TitleBarClick click, string label)
+    {
+        var clickMark = click.Began.AddTicks(-(click.Began.Ticks % TimeSpan.TicksPerMillisecond));
+        var fronts = speech.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>()
+            .Where(line => line.Kind == ColdSpeechLineKind.FrontRaised && line.At is { } at && at >= clickMark)
+            .ToList();
+        if (fronts.Count == 0)
+        {
+            Note($"{label}: the release: no \"the window is in front; {{n}} held raised.\" line stamped at or after the click's begin");
+            return;
+        }
+
+        var first = fronts[0];
+        Note(string.Create(CultureInfo.InvariantCulture, $"{label}: the release: {fronts.Count} \"the window is in front\" line(s) stamped at or after the click's begin; the first, \"{first.Count} held raised.\", logged at {first.At!.Value.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {(first.At!.Value - click.Ended).TotalMilliseconds:0} ms after the click's end (the log cuts its stamps to whole milliseconds)"));
+    }
+
     // ---- Cold_first_run_unconsulted's wait and end ----
 
     /// <summary>Whether the app's log holds a "dropped" line of <c>GitSetup</c> of <paramref name="bodyLength"/> characters, the body's (design 15.8.2's table).</summary>
@@ -2520,7 +2712,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// </summary>
     private void EndFact(RealApp app, RealApp.ColdListener ears, string what, List<string> cold, List<string> control, ControlOutcome outcome, ColdVerdictKind kind = ColdVerdictKind.Cold, int expectedExit = 0, Func<int?>? close = null, ColdRoute route = ColdRoute.Backend)
     {
-        AfterTheLastStep(ears, kind != ColdVerdictKind.WarmWithoutControl && outcome.NotRun is null ? control : cold, route);
+        AfterTheLastStep(ears, kind is not (ColdVerdictKind.WarmWithoutControl or ColdVerdictKind.ColdWithoutControl) && outcome.NotRun is null ? control : cold, route);
         LogRule(app, cold, route);
         var verdict = ColdHearing.Verdict(what, cold, control, outcome.Held, outcome.NotRun, kind);
         ears.Dispose();
@@ -2534,6 +2726,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             ? kind switch
             {
                 ColdVerdictKind.WarmWithoutControl => $"verdict: PASS ({what}): every step was heard on exactly one channel, its steps warm by design; no control of its own: {outcome.Held}",
+                ColdVerdictKind.ColdWithoutControl => $"verdict: PASS ({what}): every step was heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it; no control of its own: {outcome.Held}",
                 ColdVerdictKind.WarmStepsWithControl => $"verdict: PASS ({what}): every step was heard on exactly one channel, its steps not cold by design, and the control held: {outcome.Held}",
                 _ => $"verdict: PASS ({what}): every step was heard on exactly one channel, as a screen reader that never reads below what it is handed would hear it, and the control held: {outcome.Held}",
             }
