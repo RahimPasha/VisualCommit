@@ -1975,6 +1975,47 @@ public class ColdListenerRuleTests
         Assert.Equal([notTheFront[1], notTheFront[2], notTheFront[3]], ColdHearing.SpeechLines(notTheFront));
     }
 
+    /// <summary>
+    /// The log rule after the exit names the failures of the speech front logged after the verdict (the proof round's M2;
+    /// <see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>): the hook's removal and the leave of the raiser's FrontGained,
+    /// both written at the backend's Dispose, which the window's close makes, are named from the whole copy; one named on
+    /// the log before the verdict is not named again, each taken away once (the same Warning logged twice in one millisecond,
+    /// named once before, is named once after); a copy with no failure but those named before names none, and with none
+    /// named before every one in the copy is named, in its order.
+    /// </summary>
+    [Fact]
+    public void FrontFailuresAfterTheVerdict_names_the_failures_logged_since_the_verdict()
+    {
+        string[] beforeTheVerdict =
+        [
+            Behind("40.003", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.", "WRN"),
+            "   at VisualCommit.App.Accessibility.Win32.UiaSpeechRaiser.OnWindowMessage()",
+        ];
+        string[] atTheClose =
+        [
+            Behind("45.100", "speech: the speech front's window hook could not be removed (InvalidOperationException).", "WRN"),
+            "System.InvalidOperationException: Operation is not valid due to the current state of the object.",
+            Behind("45.101", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).", "WRN"),
+            Behind("45.102", "speech: the speech window 0x2A0C14 is destroyed; 1 WM_GETOBJECT answered; disconnect hr=0x00000000."),
+        ];
+        string[] copy = [.. beforeTheVerdict, .. atTheClose];
+        var namedBefore = ColdHearing.FrontFailureProblems(ColdHearing.SpeechLines(beforeTheVerdict));
+
+        static string Failure(string secondAndMillisecond, string words) =>
+            $"a failure of the speech front (D487, design 15.9), logged at 2026-12-01 03:19:{secondAndMillisecond} -07:00: \"{words}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
+        var failed = Failure("40.010", "speech: the speech front's window hook failed (NullReferenceException); logged once.");
+        var notRemoved = Failure("45.100", "speech: the speech front's window hook could not be removed (InvalidOperationException).");
+        var notLeft = Failure("45.101", "speech: the raiser's FrontGained could not be left (ObjectDisposedException).");
+        Assert.Equal([failed], namedBefore);
+        Assert.Equal([notRemoved, notLeft], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), namedBefore));
+        Assert.Empty(ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(beforeTheVerdict), namedBefore));
+        Assert.Equal([failed, notRemoved, notLeft], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(copy), []));
+
+        string[] twice = [.. beforeTheVerdict, beforeTheVerdict[1]];
+        Assert.Equal([failed], ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(twice), namedBefore));
+    }
+
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
 
     [Fact]

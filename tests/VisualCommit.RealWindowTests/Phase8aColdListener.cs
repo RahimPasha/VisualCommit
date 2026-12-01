@@ -233,6 +233,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// </summary>
     private bool _startTextsJudged;
 
+    /// <summary>
+    /// The failures of the speech front the log rule named before the verdict (<see cref="LogRule"/>): the log rule after the
+    /// exit names only the others (<see cref="LogRuleAfterTheExit"/>, <see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>).
+    /// </summary>
+    private IReadOnlyList<string> _frontFailuresBeforeTheVerdict = [];
+
     private RealWindowRun Run => fixture.Run;
 
     // ---- 1. Cold_rows ----
@@ -2985,7 +2991,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// (<see cref="ColdHearing.Verdict"/>) and written to run.txt as PASS or FAIL; the listener stopped; the app closed by its
     /// window (or by <paramref name="close"/>), after the verdict, so that a close that fails cannot lose it; then the app's
     /// speech lines copied into run.txt after its exit, the speech windows' "is destroyed" lines among them, and the log rule
-    /// applied again to the whole copy (design 15.8.6): a word found there, and a close that failed or an exit code other than
+    /// applied again to the whole copy (design 15.8.6): a word found there, a failure of the speech front not named before
+    /// the verdict (<see cref="LogRuleAfterTheExit"/>), and a close that failed or an exit code other than
     /// <paramref name="expectedExit"/> (<see cref="AmendForTheExit"/>), write "verdict amended: FAIL" to run.txt before the
     /// asserts, so that run.txt never says PASS for a fact that fails; then the verdict asserted, then the log rule after the
     /// exit, then the exit code.
@@ -3022,16 +3029,18 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>
     /// After the close (design 15.8.6): the app's speech lines copied into run.txt, every one, under "the app's speech lines
     /// after its exit ({n}):", or, when the app has not exited, "the app has not exited; its speech lines as they are now:"
-    /// (<see cref="CopySpeechLines"/>); then the log rule (D475) applied again to the whole copy. Each line found with an
-    /// expected word, or the log unread, writes "verdict amended: FAIL (the log rule after the exit): …" to run.txt, and is
-    /// returned for the fact to assert.
+    /// (<see cref="CopySpeechLines"/>); then the log rule (D475) applied again to the whole copy: no expected word, and no
+    /// failure of the speech front but those named before the verdict (<see cref="ColdHearing.FrontFailuresAfterTheVerdict"/>:
+    /// the hook's removal and the leave of the raiser's FrontGained are written at the backend's Dispose, which the window's
+    /// close makes; the proof round's M2). Each line found with an expected word, each such failure, or the log unread,
+    /// writes "verdict amended: FAIL (the log rule after the exit): …" to run.txt, and is returned for the fact to assert.
     /// </summary>
     private List<string> LogRuleAfterTheExit(RealApp app)
     {
         var lines = CopySpeechLines(app);
         List<string> amended = lines is null
             ? ["the app's log could not be read after the close, so the rule could not be applied to the whole copy"]
-            : [.. ColdHearing.WordsInLog(lines, _expectedWords)];
+            : [.. ColdHearing.WordsInLog(lines, _expectedWords), .. ColdHearing.FrontFailuresAfterTheVerdict(ColdHearing.SpeechLines(lines), _frontFailuresBeforeTheVerdict)];
         foreach (var line in amended)
         {
             Note($"verdict amended: FAIL (the log rule after the exit): {line}");
@@ -3135,7 +3144,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// of the speech front (<see cref="ColdHearing.FrontFailureProblems"/>; D487) is a problem, and so is the bound's Warning
     /// (D488) in a fact that judged no start text (one that did names it among its start texts' problems). The lines
     /// themselves are copied into run.txt after the app's exit (<see cref="LogRuleAfterTheExit"/>), where the word rule is
-    /// applied again to the whole copy.
+    /// applied again to the whole copy, and so is the front's, for the failures logged since.
     /// </summary>
     private void LogRule(RealApp app, List<string> problems, ColdRoute route)
     {
@@ -3158,8 +3167,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
 
         // The speech front's failures (D487) and, where the fact judged no start text, the bound's Warning (D488): problems
-        // wherever a fact reads its speech lines.
-        ProblemsOf(problems, ColdHearing.FrontFailureProblems(speech));
+        // wherever a fact reads its speech lines. Those named here are kept, so that the log rule after the exit names only
+        // the ones logged since (the backend's Dispose at the window's close writes two of them).
+        _frontFailuresBeforeTheVerdict = ColdHearing.FrontFailureProblems(speech);
+        ProblemsOf(problems, _frontFailuresBeforeTheVerdict);
         if (!_startTextsJudged)
         {
             foreach (var bound in speech.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => line.Kind == ColdSpeechLineKind.Bound))

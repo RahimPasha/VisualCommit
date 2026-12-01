@@ -1023,6 +1023,21 @@ public static partial class ColdHearing
         return [.. speechLines.Select(ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => line.Kind == ColdSpeechLineKind.FrontFailure).Select(FrontFailureInWords)];
     }
 
+    /// <summary>
+    /// The failures of the speech front in <paramref name="speechLines"/>, the whole copy of the app's speech lines after its
+    /// exit (<see cref="FrontFailureProblems"/>), less those <paramref name="namedBefore"/> holds, the problems named on the
+    /// log as it was before the verdict, each taken away once: so that a Warning logged after the verdict is a problem of the
+    /// fact, the hook's removal and the leave of the raiser's FrontGained among them (both written at the backend's
+    /// <c>Dispose</c>, which the window's close makes; the proof round's M2), and one named before the verdict is not named
+    /// twice. In the copy's order.
+    /// </summary>
+    public static IReadOnlyList<string> FrontFailuresAfterTheVerdict(IReadOnlyList<string> speechLines, IReadOnlyList<string> namedBefore)
+    {
+        ArgumentNullException.ThrowIfNull(namedBefore);
+        var named = namedBefore.ToList();
+        return [.. FrontFailureProblems(speechLines).Where(problem => !named.Remove(problem))];
+    }
+
     /// <summary>A failure of the speech front as a problem's words: its Warning's words, its time, and what it leaves unvouched for.</summary>
     private static string FrontFailureInWords(ColdSpeechLine line) =>
         $"a failure of the speech front (D487, design 15.9), logged at {When(line)}: \"{line.Detail}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
