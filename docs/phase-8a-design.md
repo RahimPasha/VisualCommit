@@ -8490,6 +8490,66 @@ D487 (design 15.9).
 - *For the agents*: no agent uses a browser tool; the owner's browser window was in front that
   night, and whatever is in front decides who gets the foreground at a start.
 
+**The front in the real window, the race met, and a ruling of the lead's own shown wrong (the lead,
+2026-12-01).** 125. With the front built on both sides (run `wf_1b7bd45d-bf3`; the product at
+`331f672`, the proof at `e4b46b8`), the lead ran the first-run facts on a scratch merge, the owner
+told each time (03:40 to 05:00; the records in `…/gate/narrator/start/try2/`).
+- *What passed.* The classes with no window, 150 of 150. `Cold_first_run_behind`: the window behind
+  at six reads, both texts held, one click, "the window is in front; 2 held raised." 97 ms after it,
+  each text consulted with six calls, the speech window asked for its provider after each, each
+  heard once, the title first: D475's release works, for the first time in a real window, by D487's
+  signal. `Cold_first_run_unconsulted`: with no client the title's raise on the UI thread made no
+  call (what the spike had shown for a worker thread alone), it was raised 67 times in 10,136 ms in
+  front and dropped, the body dropped unraised, the speech window asked for nothing.
+  `Cold_first_run` alone, three times: the window clicked to the front 46 ms after its first sight,
+  the texts raised 735 to 771 ms after that first sight, consulted at their first raise and heard
+  once; the tries were not needed.
+- *The race.* It came only when the app took the front by itself, which it does when another fact
+  ran before it in the same test process and left that process the right to the foreground:
+  `Cold_rows` then `Cold_first_run`, three times. Two passed, the texts raised 757 and 834 ms after
+  the window's first sight with six calls. **One failed**: its texts were raised 920 ms after the
+  first sight, the latest of the six starts, in a start whose UI thread did not answer a sent
+  message for about half a second after the window showed; **both were consulted with four calls,
+  `OOHO`, the speech window was never asked for its provider after them, and neither was heard**.
+  The rule counted them consulted and ended them. (The lead first recorded those texts as raised 416
+  ms after the window was in front; the proof's reader showed that the note measured from a read
+  made after a call that had waited 504 ms for the app, so the number said nothing of the kind. The
+  status of that hour is corrected.)
+- *What it means.* A consult of four calls marks a client that has reached the process and does not
+  yet take the event; the spike's three such raises, made while a listener registered, were lost the
+  same way. D486 took any consult for the end of a text. On 2026-11-30 the designer's skeptic had
+  asked that a text end only when a contact with the sender follows its consulted raise (15.8.10's
+  10.2, option b), and the lead ruled for (a), a consulted raise ends the text, because (b) could
+  say a text twice. **That ruling was wrong for the consult of four calls**, and the first real
+  start that met the race showed it.
+- *The amendment, D488* (design 15.10; run `wf_10ec5c5e-3a6` designed, attacked and revised it). The
+  skeptic of this round showed in the records that the lead's first direction, a look for a contact
+  after every consulted raise, would say a text twice whenever the client still had earlier
+  deliveries to take (a client asks for one delivery at a time: a raise answered 152.9 ms after it
+  was made, behind a queue). So the calls decide where they can and the contact where it must: a
+  raise with a delivery's calls (three or more after H) ends the text at once, as before; a raise
+  with fewer awaits a look at the next try, ends when the speech window was contacted since just
+  before it, and is raised again when it was not; six looks without a delivery in a backend's life
+  turn the rule back to D486's, with one Warning. In every record a consult of four calls was never
+  delivered (5 of 5) and a raise with six was delivered but behind a hold of the UI thread of 2.5 s
+  or more (4 of about 2,430), which stays a limit.
+- *The front's review* (the same run; two fresh readers). The product's side: one minor finding,
+  ruled: its five new failure Warnings start "speech: " like every line of the speech code (15.1.8),
+  not "automation: ", so that the proof's copy of the speech lines holds them; notes taken: the hook
+  is not removed at a window's close (Avalonia has cleared the window's platform by then; harmless,
+  said in the docs), the two Warnings of the hook's adding and removing guarded like the hook's own.
+  The proof's side: four minor findings, ruled: the start in front marks the topmost call's begin
+  and end and reads the foreground at the first sight, and every time a note gives says what it is
+  measured from; the unlock is called only after a lock that succeeded; the unconsulted fact's wait
+  is timed from the window's coming to the front; and the kept-behind start waits for the two held
+  lines up to 15 s where it read the log once at 3 s. 15.9.2 said the front's job is posted after
+  two rounds at `Background`; it is two rounds at `Loaded` and then a job at `Background`, as the
+  activation's always was, and says so now.
+- *What the real proof holds now.* `Cold_first_run` alone meets no race (the click at the first
+  sight has the listener connected before the texts are asked); the race is met on purpose by a fact
+  before it in the same process (one start of three so far), and by construction in the twelfth
+  fact, `Cold_first_run_registering`, whose listener registers at the window's first sight.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -15537,12 +15597,12 @@ start were released only by a later `WM_ACTIVATE`, 75 s on, when a dialog closed
 
 On Windows the sender learns that its window has come to the front in two ways: Avalonia's
 `Activated`, as before, and the top-level window's `WM_NCACTIVATE` with a wParam that is not zero.
-Either one posts the same job, the backend's `CameToFront`, after two rounds at `Background` as the
-activation's job is posted today; while a posted job of the window has not run, another signal posts
-nothing. `CameToFront` reads the foreground itself (`IsInFront`) and puts the list back in the hold
-when the window is not in front, so a signal too many costs one read: the message also comes at a
-start in front, beside `Activated`, and twice at a click. Nothing else changes: what is held, what
-is raised, the wait and its tries are 15.8's.
+Either one posts the same job, the backend's `CameToFront`, after two rounds at `Loaded` and then a
+job at `Background`, as the activation's job is posted today; while a posted job of the window has
+not run, another signal posts nothing. `CameToFront` reads the foreground itself (`IsInFront`) and
+puts the list back in the hold when the window is not in front, so a signal too many costs one read:
+the message also comes at a start in front, beside `Activated`, and twice at a click. Nothing else
+changes: what is held, what is raised, the wait and its tries are 15.8's.
 
 #### 15.9.3 The contracts
 
@@ -15609,3 +15669,725 @@ under test:
 - The first seconds of the proof's starts are no longer a user's own: a window clicked to the front
   at its first sight gets the click's messages during its start. The texts' path is the product's
   all the same; the owner's own start, from a console in front, is the unassisted case.
+
+### 15.10 delivery: a start text ends at a full consult, or when a contact follows a partial one (D488)
+
+Written on 2026-12-01, before its code, after the real window had shown D486's rule to lose a start
+(13.1's ruling 125). With the front built (15.9), the lead ran the first-run facts on a scratch
+merge: each passed, and the race itself came only when the app took the front by itself, which it
+does when another fact ran before it in the same test process. One such start of three raised both
+texts into a connection half made: UI Automation made four calls where every heard raise has six,
+D486's rule counted them consulted and ended them, the speech window was never asked for its
+provider after them, and neither was heard. A designer wrote this section from the spike's records
+and those runs, a skeptic (S1 to S7) and a design reviewer (F1 to F16) read it, the designer revised
+it, and the lead ruled on what was left (15.10.9). "Read" is a file and line the designer read,
+"ran" the designer's own command, "measured" a count the designer's or a reader's script made from
+the raw records, "inferred" reasoning. A bare "N." or "N.M" in this section names the designer's own
+part: 1. to 4. are 15.10.1 to 15.10.4, 5. is 15.10.4's second half, 6. is 15.10.5, 7. is 15.10.6, 8.
+is 15.10.7, 9. is 15.10.8, and 10.M is the open point M, ruled in 15.10.9. **The bound's number is
+six by the lead's ruling (10.3): wherever this section says four for it, "the fourth look",
+`UndeliveredConsultLimit` 4 or lays a sequence out by that number, read six.** The records, the
+designer's and the readers' scripts and the drafts are outside the repository, on the laptop under
+`D:/Projects/Personal/phase8-work/gate/narrator/start/` (`try2/`, the product's runs; `run/` and
+`analysis/`, the spike's; `delivery-design/`, this design's); the line numbers cited are those of
+`wip/p8a-start-texts` at `331f672` and of `wip/p8a-start-proof` at `e4b46b8`.
+
+**The readers' findings and what was done** (the designer's table; S the skeptic's, F the design
+reviewer's)
+
+| Id | The finding, in short | Verified | Done |
+|---|---|---|---|
+| S1 (major) | A single look one period after a raise takes a delivery still queued in the client for "not delivered": said twice | **Yes.** READ the skeptic's `out/spike.md` §4, §5 and cross-checked against an earlier reader's independent tables: S2-1's probes 062 to 091, raised during the 3 s stall, arrived one by one 6.8 to 47.0 ms after its end (`analysis/equivalence/delivery.md:361`), probe 090's own first answer 152.9 ms after its raise (`spike.md:82`; its arrival 154.3 ms, `delivery.md:357`), a try at +150 ms would have missed it; N-1's 007 heard 206.9 ms after its raise (`analysis/timeline/out/probes-N-1.txt:8`), its own answer 9.0 ms after the busy chunk's end, behind 006's delivery (`spike.md:49`). In the product: `rows-then-first-run-02.run.txt:563-569` (READ): "Checking…" raised at 04:49:22.244, its two answers at 22.378 and 22.379 (134 ms), the next raise at 22.341 between. NVDA's `UIAHandler` builds the sender's object inside its event callbacks (READ through WebFetch, `nvaccess/nvda` master, `source/UIAHandler/__init__.py`), so a real reader can have such a queue | **Adopted, in the form of the skeptic's alternative mend, narrowed** (2.): a raise with a delivery's calls is never looked at and ends as built; only a partial consult awaits a look, and one look suffices because a partial consult was never delivered (1.4). The skeptic's two-look mend and the "trust unless held" mend are 10.1's options C and B |
+| S2 | The bound's four looks cover a partial state of only 450 to 600 ms, unmeasured at a start | **Yes.** RAN `switch.py`: in the 14 records whose listener registered before the start the switch went from "no call" straight to a heard `OOHOOO`, no partial consult caught; C-1 (registering at the show) alone had three, at +797.7, +903.6, +998.3 ms (READ draft 1.3; `delivery.md:180-182`) | **Adopted**: the bound's number is provisional (10.3) until `Cold_first_run_registering` (10.9) has measured the partial phase; the new "not delivered" line (3.) makes that phase readable in every run |
+| S3 | A product that takes `OOHO` for "not consulted" passes every real check | **Yes**, INFERRED: on the measured system it behaves as the revised rule does; the two differ only where a partial consult is delivered | **Adopted**: 7. says that the real proof holds the partial path, and the headless facts hold the contact path and the bound. No stall switch: the revised rule has no hold path (10.1's B would need one) |
+| S4 | The proof's listener has no queue when the start texts come, so "heard exactly once" is not tested where it can fail | **Yes.** READ `rows-then-first-run-02.run.txt:231` (FocusChanged, LiveRegionChanged, Notification before the start) and `:240` (Structure and Property with Attach, after the texts) | **Adopted in part**: `Cold_first_run_busy` is offered (10.10). Under the revised rule no raise with a delivery's calls is looked at, so a queue cannot make the rule say a text twice; the fact would measure the queue for the record |
+| S5 | Some delays in 1.2 mix up deliveries | **Yes.** READ `probes-N-1.txt:7-9` (006 296.3, 007 206.9, 008 99.2 ms heard) against the draft's "first contact of any delivery" | **Adopted**: 1.2's table now gives each raise's own delivery; limit 1 rewritten; Z-1's three fresh raises added to the raises not consulted |
+| S6 | NVDA contacts the sender before deciding to speak; the "twice the six-call raises" reopen criterion would fire with NVDA | **In part.** READ the `UIAHandler` summary: `HandleNotificationEvent` asks the app module and builds the object; D486's row already records NVDA's focus filter (READ `docs/decisions.md:493`) | **Adopted**: that criterion is limited to the test's listener (8.); the owner's listen reads each text's lines (8.) |
+| S7 | Side effects of waiting for the look (the bound switched off by doubles; texts held behind; the kept line's words) | Yes for the draft | **Adopted in part**: nothing awaits at a start with a connected reader any more, so the body and later texts wait only at the race; the bound counts partial consults only; a partial consult gets a line of its own (3.), so "not consulted at try 1" keeps its meaning as built |
+| F1 | The body's baseline is read in the walk that ended the title, so the title's late contacts can end the body | Yes for the draft (READ `RuledSpeechBackend.cs:548-553`, the walk goes on after an end) | **Adopted as a limit** (8., limit 3): a contact now decides only after a partial consult; for a false end of the body, the title must be delivered after a partial consult and the body raised partial right after it, which no record shows. The mend (the next start text at the next try) is not taken |
+| F2 | A try armed before a `CameToFront` raise can conclude "not delivered" before the client's request is answered | **Yes** (READ `Speech.cs:321-324`: an armed timer is kept) | **Adopted as a limit** (8., limit 4): it can only raise a partial consult again, which was never delivered on the measured system; the mend is 10.8, recommended only with 10.1's B |
+| F3 | A `Dispose` during a consulted raise of a start text is undefined | **Yes** (READ `RuledSpeechBackend.cs:597-608`, `RuledSpeechBackendTests.cs:983-997`) | **Adopted**: as built, the raise's line, partial consults included; a disposed backend never looks (2.9). Fact 8 unchanged |
+| F4 | A withdrawal now reads the front past an awaiting text | **Yes** (READ `:314`, `:532-535`) | **Adopted**: a withdrawal walks only with no wait under way and no text awaiting (2.8); new fact 11 holds it |
+| F5 | The bound's `{k}` when both counts meet | Yes for the draft | **Moot**: one count, `{k}` is always 4. For 10.1's B the full count wins |
+| F6 | The reads at the last try and in the bound's mode are undefined | Yes | **Adopted**: 2.3 and 2.6 state every read |
+| F7 | The changed-facts list has errors | **Yes** (READ `:413-416`, `:464`, `:900-908`, `:1319-1328`) | **Superseded**: under the revised rule two existing facts change, both named in 6.; F7's corrected list applies if the lead takes 10.1's B |
+| F8 | More parser tests change than 7. lists; `ColdStartText` gains a property that breaks record equality | Yes for the draft | **Adopted in part**: no property is added to `ColdStartText`; the notes read the first lines through a helper; 7. and 11. list the samples |
+| F9 | `ReleaseProblems` breaks on a consulted first raise that awaits | Yes for the draft (READ `ColdHearing.cs:1321-1347`) | **Adopted in its narrowed form**: with a delivery's calls nothing changes ("2 held raised"); a partial consult at the release gives "1 held raised" and a "not delivered at try 1" line, which the existing rule for a kept first raise (`:1331`, `:1341`) is extended to |
+| F10 | `ColdStartText` needs its "asked for" lines' count and times | Yes for the draft | **Moot**: ending lines stay at the raise for a delivery's calls, so `AskedForAfter` is right as it is; the one exception, a partial consult whose delivery is seen at its look, is noted (8., limit 7) |
+| F11 | The cap's exemption cannot be built; two problem texts become false | **Yes** (READ `ColdHearing.cs:1392-1411`) | **Adopted**: no exemption; the "withdrawn" problem's words amended (7.) |
+| F12 | The docs list is incomplete and quotes planned text | **Yes** (RAN `grep -c consult`: 0 in `docs/architecture.md` and `CLAUDE.md`; READ the design's lines 14547 to 15596 and D486's row) | **Adopted**: 9. lists each sentence and its change |
+| F13 | No line carries a start text's raise time any more | Yes for the draft | **Adopted in part**: only the "not delivered" line is the look's; `NoteFrontAgainstTheLog` says so when it is the first line |
+| F14 | The bound's backstop can end the title as built in the very race | Yes | **Adopted**: as S2 |
+| F15 | The "held" line is written once per stay, and a look does not end a stay | **Yes** (READ `:616-618`, `:716-720`) | **Adopted**: a look made in front ends the stay (2.8) |
+| F16 | The fake's order, fact 3's clause, step 2's claims | Yes | **Adopted**: 6. and 11. |
+
+**In short**
+
+A start text (G1's title and body, `SaidUntilConsulted`) is raised as built. A raise not consulted
+keeps it, as built. A raise **with a delivery's calls** (H followed by three calls or more, `OOHOOO`
+in every heard raise) ends it at once, as built. A raise **with fewer** (a **partial consult**,
+`OOHO` in the race) no longer ends it: the text **awaits its look**, and nothing behind it is
+raised. Before each raise of a start text the backend reads `ISpeechRaiser.SenderContacts`; a try's
+or `CameToFront`'s walk that finds the count higher has **seen the delivery** and ends the text with
+the line the rule as built writes. **Only a try concludes "not delivered"**, at least
+`DeliveryWait`, 100 ms, after the raise: a new Debug line says so, and the text is raised again in
+the same walk. A **bound** of four undelivered looks per backend turns partial consults back to the
+rule as built, with one new Warning. Everything else stays. Against the records: the failing start
+(`rows-then-first-run-02`, `OOHO` twice, no contact for 74 s) would have had its title raised again
+150 ms later; every other start of `try2/` would have run exactly as it did; no raise of the spike
+or `try2/` would have been said twice.
+
+#### 15.10.1 What the records show (the designer's 1.)
+
+**1.1 The contact that shows a delivery**
+
+The product counts two kinds of contact in `SenderContacts` (READ: `UiaSpeechRaiser.cs:82`,
+`window.Answered + window.Provider.Contacts`): the speech window's answers to `WM_GETOBJECT` for UI
+Automation's root object (`SpeechWindow.cs:189-216`), and the provider's calls on any thread outside
+a counting frame and outside the window procedure's barrier (`SpeechProvider.cs:193-208`).
+`designer/contacts.py` rebuilt it for every speech window of the spike (the barrier taken as "a
+UI-thread call within 5 ms after that window's answered `WM_GETOBJECT(-25)` or a destroy message").
+
+- **Two answers per delivery** (MEASURED, `designer/out/contacts.md` sections E to G; confirmed by
+  the skeptic, `spike.md:29`): 4,848 answers for 2,424 heard raises in the 15 records with a
+  listener; in `try2/` two per raise with six calls (READ e.g.
+  `rows-then-first-run-02.run.txt:557-571`: 8 answers for the four `OOHOOO` raises, none for the two
+  `OOHO`).
+- **No contact without a delivery**: no contact that a heard raise does not explain, but Z-1's three
+  calls inside `WM_DESTROY`, which the product's barrier excludes (READ `Z-1.txt:426-433`); none
+  after a lost raise (0 of 345), none at a client's registration (C-1), none at the test's own reads
+  (rows-then-first-run-02).
+- **The sign**: `SenderContacts` above the value read just before the raise, by one or more (10.12).
+
+**1.2 When the contact comes: each raise's own delivery (S5)**
+
+| Raises | Heard | Own first answer after the raise's end, the UI thread free | Behind a busy UI thread or a queue in the client |
+|---|---|---|---|
+| Probes from a worker thread (spike) | 2,375 | median 0.45, p95 0.75, p99 2.14 ms, max 41.3 ms (A-1's 009, raised while the UI thread raised the product's texts); MEASURED by the skeptic (`spike.md:39`) | N-1's 006, 007, 008 heard 296.3, 206.9, 99.2 ms after their raises, each behind the one before (`probes-N-1.txt:7-9`; 007's answer 9.0 ms after the chunk's end, `spike.md:49`); after S2's and S3's stalls the queued deliveries came one by one, 2 to 56 ms after the stall's end; S2-1's 090 at 152.9 ms, S2-2's at 168.3 ms, after a try at +150 ms would have run (`spike.md:206`, `:234`) |
+| Fresh windows' raises on the UI thread (spike) | 47 | min 1.28, median 1.71, max 2.87 ms (`spike.md:41`) | S2's fresh 1 to 3, raised at the stall's end behind its queue: 44.7 to 62.1 ms (`spike.md:84-86`) |
+| The product's raises with six calls in `try2/` | 24 | the first "asked for" line 2 to 25 ms after the raise (READ `skeptic/out/try2.md`; `designer/out/asked.md`) | "Checking…" at 04:49:22.244: 134 ms, the next raise made 97 ms after it (READ `rows-then-first-run-02.run.txt:563-569`) |
+
+So the client asks for a delivery's provider only after it has done with the deliveries before it
+(INFERRED from the order above: never two requests of one window pending at once in the records). A
+look made at a fixed time after a raise can therefore always meet a delivery that is still queued:
+the time a client needs depends on what it did before, which the app does not see (S1). The
+dispatcher's order (the draft's 1.2, READ through WebFetch at `12.1.3`: a Background job yields to a
+posted message, and `GetMessage` answers sent messages first) still holds: a try sees every contact
+whose request was **sent** before the try's job was posted. It does not help with a request not yet
+sent.
+
+**1.3 The failing start, read again**
+
+rows-then-first-run-02 (READ `.run.txt:235-262`, `:555-571`): the window came to the front by itself
+at 04:47:56.947; the title was raised at 04:47:57.363 with `OOHO`, the body 3 ms after it with
+`OOHO`; Attach's registrations came at 04:47:58.439 to .453; no "asked for" line until 04:49:11.862,
+after the next raise; the speech window answered 8 at its close, two for each of the four later
+`OOHOOO` raises and none for the two `OOHO`; neither text was heard. It was also the slowest start
+of the six: the window first seen 4,717.5 ms after `Process.Start` (READ `:235`), against 2,916 to
+3,379 ms in the others (the skeptic's reading of their `run.txt`).
+
+**1.4 The calls as a second sign, and where each sign fails**
+
+- **A partial consult was never delivered**: C-1's 009 to 011 (`OOHO`) and rows-then-first-run-02's
+  two: 5 of 5 lost, and no answer came for them at any later time (C-1's windows answered 324 for
+  162 heard raises, MEASURED in `designer/out/contacts.md`; its main window's 159 heard probes each
+  had their two answers, `delivery.md:21`; rows-02's window answered 8 for its four six-call raises,
+  READ `rows-then-first-run-02.run.txt:571`). In the 14 spike records whose listener registered
+  before the start, no partial consult was caught at all (RAN `switch.py`,
+  `designer-revision/switch.txt`: "none none none `OOHOOO`*" in each); C-1's three came while its
+  listener was still registering. INFERRED: `OOHO` is UI Automation checking the event against a
+  client's registrations and finding none that takes a notification.
+- **A raise with a delivery's calls was delivered** but four times in about 2,430: S2's 061 and S3's
+  141 in both their runs, each raised 0.1 to 1.1 ms before a UI-thread stall of 2.5 or 3 s, their
+  requests never answered (`delivery.md:319-328`), while every delivery behind a hold of up to 296
+  ms came (N arms). UI Automation's `ConnectionTimeout` is "the length of time that UI Automation
+  will wait for a provider to respond to a client request for an automation element … The default
+  connection timeout value is two seconds" (READ through WebFetch,
+  `learn.microsoft.com/…/nf-uiautomationclient-iuiautomation2-get_connectiontimeout`); NVDA's
+  `UIAHandler` does not set it (READ through WebFetch). INFERRED: such a raise is lost when the UI
+  thread holds the client's request for more than its time-out, 2 s by default.
+- **So**: the calls fail only after a long hold of the UI thread; the contact fails whenever the
+  client is busy. The revised rule takes each where it holds: the calls for a raise with a
+  delivery's calls, the contact for a partial consult, which is never delivered and so cannot be
+  queued. The stall's loss stays a limit (8., limit 1); 10.1's B would cover it at the cost of a
+  look at every start text.
+
+#### 15.10.2 The rule (the designer's 2.)
+
+**2.1 Three kinds of raise**
+
+For a request with `SaidUntilConsulted` (a **start text**: G1's title and body, at every showing), a
+raise whose HRESULT is non-negative is, by its letters (READ: `ISpeechRaiser.cs`: O, P, V, H, the
+first 16, then `+{more}`):
+- **not consulted**: no H, as built (`RaiseResult.Consulted` false);
+- **consulted with a delivery's calls** (a **full consult**): H, then three calls or more after the
+  first H, `+{more}` counted as that many;
+- **a partial consult**: H, then fewer than three calls after the first H (`H`, `OOH`, `OOHO`,
+  `OOHOO`).
+
+`RaiseResult.Consulted` does not change: a partial consult is consulted, as built, for every rule
+but the start text's end (the guard's switch among them, 2.7). Every request without the mark is
+raised once, as built.
+
+**2.2 The entry's states**
+
+- **Unraised**: never raised (held for the front, D475; or behind an entry that stops the walk).
+- **Kept**: its last raise was not consulted, or its last raise was a partial consult found not
+  delivered and it has not been raised since (inside one try's walk this lasts only until the raise
+  that follows).
+- **Awaiting** (new): its last raise was a partial consult whose look has not decided it. It keeps
+  the baseline read before that raise, the raise's end (the clock's timestamp), its `RaiseResult`,
+  its number (its raises so far), and, when a wait was under way as the raise began, the clock's
+  milliseconds from the wait's begin to the raise's end.
+- **Ended**: no longer in the list, as built (a full consult; its delivery seen; the guard's, the
+  bound's or the cap's end; a request without the mark; withdrawn; rule 4; `Dispose`, a latch, the
+  close; the front lost for one that does not wait for it; `HeldLimit`).
+
+An awaiting entry counts as raised wherever the rule as built asks (`Raises > 0`): it stops an
+`Announce`'s walk, keeps a wait under way, goes back to the hold, and is removed by rule 4, a
+withdrawal, `Dispose`, a latch or `HeldLimit`.
+
+**2.3 A raise of a start text**
+
+As built (READ `RuledSpeechBackend.cs:563-650`), with:
+- **Before the raise**, while the guard has not tripped and the bound is not met, `SenderContacts`
+  is read once (the baseline; today read only while no raise has been consulted, `:566-576`). The
+  same read serves the guard as today. A read that throws latches, as today.
+- **Not consulted**: kept, as built (the "not consulted at try 1" line at its first raise; the wait
+  begins).
+- **Full consult**: ends the text with its line, as built; the walk goes on.
+- **Partial consult**, the bound not met: the entry **awaits**; no line; the walk stops. In the
+  bound's mode: ends the text with its line, as built.
+- A failing raise, a `Dispose` during the raise (the line as built for a consulted raise, partial or
+  full: a disposed backend never looks), a withdrawal during it: as built.
+
+So a title consulted partially in an `Announce` answers `Held` (today `Raised`); nothing in the
+product reads it (RAN for the draft: `grep -rn "SpeechOutcome\.\(Raised\|Held\)" src/`, the backend
+left out: `SpeechRequest.cs`'s comments alone).
+
+**2.4 The look**
+
+A **look** reads `SenderContacts` at an awaiting entry; a read that throws latches with today's
+Warning (READ `:900-911`).
+- **Delivered**: the count is above the entry's baseline. A try's or `CameToFront`'s walk concludes
+  it at any age. The entry ends and its line is written now from the stored raise: "raised, …,
+  consulted ({calls})." with no wait under way as that raise began, else "… consulted ({calls}) at
+  try {n}, {ms} ms after the wait began.". The walk goes on.
+- **Not delivered**: the count is not above it, the walk is a try's (not the last try's, 2.6), and
+  the raise ended `DeliveryWait` or more before. Then, in order: the look is counted for the bound
+  (2.5), which may end the entry; else the line "not delivered at try {n}, …" (3.) with that raise's
+  number, HRESULT and letters; when no wait is under way, the wait begins, **dated at the end of
+  that raise**; the entry is raised again in the same walk (2.3).
+- **Otherwise** the entry still awaits and the walk stops.
+- A look made in front ends the entry's stay in the hold (`Held = false`), as a raise does (F15).
+
+`CameToFront` never concludes "not delivered": its job may have been posted before the raise (the
+draft's 1.2). An `Announce` and a withdrawal never look: a request right after a raise would find no
+contact yet.
+
+**2.5 The bound**
+
+It holds a system where a partial consult is delivered and no contact follows it, where without it
+the text would be heard at every try for 10 s.
+- The backend counts, for its life, the looks that found no delivery (2.4).
+- **At the fourth** (`UndeliveredConsultLimit`, 4; provisional, 10.3): one Warning (3.); the entry
+  ends with its consulted line ("… consulted ({calls}) at try {n}, {ms} …", its raise was
+  consulted); from then on a partial consult ends a start text at its raise, as built. No baseline
+  is read in that mode.
+- On the measured system it is never met (MEASURED: at most three partial consults in a row, C-1;
+  INFERRED with the period of 150 ms: three looks span 450 ms, against C-1's partial phase of 200.6
+  to 394.2 ms). A partial phase longer than three periods meets it, and the title ends as built,
+  maybe unheard (8., limit 2).
+
+**2.6 The wait, its budget, the tries and the cap**
+
+- **The wait** begins, when none is under way, at a start text's raise not consulted (as built, at
+  the raise's end) or at a try's look that finds no delivery (dated at the end of the undelivered
+  raise, so that "ms after the wait began" means the same in both). Its budget (`_spent`) starts
+  from naught and adds time in front from then on. It ends when no entry with raises is left
+  (`SettleWait`, unchanged: an awaiting entry keeps it).
+- **The budget**, 10 s of time in front summed over the wait (`ClientWaitLimit`): unchanged.
+- **`IsWaitingForClient`**: not disposed, not latched, **the last read of the front found the window
+  in front**, and **a wait is under way or an entry awaits its look** (a new field keeps the last
+  read's answer; today `_frontSince` is kept only during a wait, `:877-893`). So `Speech`'s timer
+  runs while a text awaits (READ `Speech.cs:308-332`).
+- **`TryAgain`** does nothing after `Dispose`, a latch, or with neither a wait nor an awaiting
+  entry.
+- **The cap** (the last try, as built, `:490-504`): an awaiting entry ends with its consulted line,
+  **with no read** (both answers of a look would write the same line); then kept entries are raised
+  once more, start texts still in the list are dropped with the "dropped" line and the rest is
+  raised once, as built. Whether the cap comes at a try or at a `CameToFront`, as built.
+
+**2.7 The guard**
+
+Kept as built (READ `:652-676`): while no raise has been consulted and a wait is under way, a
+contact after a raise not consulted trips it at a try or a `CameToFront`. A partial consult sets the
+consulted switch (`_consultSeen`) as built, so the guard is off after it. The look watches a partial
+consult without a delivery; the guard watches a delivery without a consult.
+
+**2.8 Everything else**
+
+- **Rule 3, rule 4, `Withdraw`, the front lost, `Dispose`, the latch, `HeldLimit`, `FrontGained`**:
+  as built, an awaiting entry taken as a kept one ("withdrawn, … {raises} tries"; back to the hold
+  with the "held" line once per stay; dropped with no line at a `Dispose`, a latch, the close or
+  `HeldLimit`).
+- **A withdrawal's walk** (F4): only when no wait is under way **and no entry awaits** (today: no
+  wait, `:314`), the list not empty, between calls.
+- **`CameToFront`**: as built (READ `:445-459`, `:482-509`: the guard, the cap's check, the try's
+  walk that raises kept texts again), but at an awaiting entry its walk makes a look that may
+  conclude "delivered" alone, and stops otherwise. Its line "the window is in front; {n} held
+  raised." counts the raises made, as built.
+- **A later request** of another activity waits behind an awaiting text and is raised once when a
+  walk passes it.
+- **`VISUALCOMMIT_SPEECH=off`, macOS, Linux, the headless window**: no backend, nothing of this
+  runs.
+
+**2.9 The state table**
+
+| Event | Unraised | Awaiting (new) | Kept |
+|---|---|---|---|
+| `Announce` in front, the walk reaching it | raised (2.3) | walk stops | walk stops |
+| `Announce` behind another window | stays if it waits for the front, else dropped | to the hold ("held" once per stay) or dropped | to the hold or dropped |
+| Rule 4 | removed, no line | removed, no line | removed, no line |
+| A try or `CameToFront`, not in front | to the hold or dropped | to the hold or dropped | to the hold or dropped |
+| A try in front, budget left, the walk reaching it | raised | look: delivered, ended; not delivered (`DeliveryWait` passed), counted, "not delivered" line, raised again; else walk stops | raised again |
+| The last try | raised as built | ended with its consulted line, no read | raised again as built, then dropped if still kept |
+| `CameToFront` in front, the walk reaching it | raised | look: delivered, ended; else walk stops | raised again (as built) |
+| `Withdraw` of its activity | "withdrawn, 0 tries" | "withdrawn, {raises} tries" | "withdrawn, {raises} tries" |
+| A withdrawal's walk (no wait, nothing awaiting, in front) | raised | (none by condition) | (none by condition) |
+| The bound met at its look | — | ended (consulted line); the rule as built from then on | — |
+| The guard trips | — | (none: the guard trips only before any consult) | dropped, counted in the Warning |
+| `Dispose`, latch, close | dropped, no line | dropped, no line | dropped, no line |
+| `HeldLimit` | the oldest dropped, no line | likewise | likewise |
+
+**When `SenderContacts` is read**: once before each raise of a start text while the guard has not
+tripped and the bound is not met; once per look (none at the last try); at the guard's check, as
+built. Never in the bound's mode or after the guard has tripped, but for the guard's own reads as
+built.
+
+**2.10 The rule against every record (INFERRED from the records and 2.1 to 2.9)**
+
+- **first-run-01 to 03, rows-then-first-run-01 and 03, behind-01** (READ `try2/`): every G1 raise
+  `OOHOOO`, so every text ends at its raise with its line as today; "the window is in front; 2 held
+  raised." in behind-01 as today; the same lines, the same reads but one per raise.
+- **rows-then-first-run-02**: the title `OOHO` awaits; the body's `Announce` 3 ms later is held
+  behind it; the try at about +150 ms finds no contact: "not delivered at try 1, 22 characters, All,
+  hr=0x00000000 (OOHO); said again.", the wait begins dated at the raise, the title is raised again.
+  If the client has finished connecting by then (in 14 of 14 records with a listener registered
+  before the start the switch took under one probe interval, about 100 ms), the raise is `OOHOOO`:
+  "… consulted (OOHOOO) at try 2, 150 ms after the wait began.", and the body is raised in the same
+  walk: "… consulted (OOHOOO) at try 1, 150 ms after the wait began.". Each heard once, instead of
+  lost.
+- **unconsulted-01**: no call at every raise: unchanged, the same lines, 0 answers.
+- **C-1's pattern** (a reader registering while the screen shows): kept while no call, then up to
+  three partial consults each looked at and raised again, then a full consult that ends it. Heard
+  once.
+- **S2, S3** (a full consult, then a 2.5 or 3 s stall): ended at the raise and lost, as today (limit
+  1).
+- **N-1, N-2, S2's queue after the stall, the 134 ms "Checking…"**: full consults, ended at the
+  raise, delivered late, heard once. The draft's look would have said S2's 090 twice.
+
+#### 15.10.3 The lines (the designer's 3.)
+
+No existing line changes its words, and none changes when it is written for a raise not consulted or
+a full consult. Two lines are added. 15.8.2's table, with when each line is written now:
+
+| Line | Format | Written |
+|---|---|---|
+| `speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}).` | unchanged | As built at a consulted raise with no wait under way (requests without the mark; a start text's full consult; a partial consult in the bound's mode). **New case**: at the look that sees a partial consult's delivery, when no wait was under way as that raise began, from the stored raise |
+| `… consulted ({calls}) at try {n}, {ms} ms after the wait began.` | unchanged | As built with a wait under way. **New cases**: at the look that sees a partial consult's delivery with a wait under way as that raise began; at the bound's meeting; at the last try for an awaiting text; `{n}` and `{ms}` the stored raise's |
+| `… not consulted ({calls}).` | unchanged | Unchanged |
+| `speech: {activity}: not consulted at try 1, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again until a raise is consulted, for at most {limit} s in front.` | unchanged | Unchanged: a start text's first raise **not consulted**, at the raise. Never for a partial consult (10.4) |
+| **`speech: {activity}: not delivered at try {n}, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again.`** | **new**, Debug | At a try's look that finds no delivery after a partial consult, the bound not met; `{n}` that raise's number, `{calls}` its letters. Stamped at the look, about one period after the raise |
+| `speech: {activity}: dropped, {length} characters: no raise consulted in {ms} ms in front, {n} tries.` | unchanged | Unchanged: at the cap, a start text still kept or never raised. A text whose history holds a partial consult and whose last raise was not consulted keeps these words; its "not delivered" lines show the history (8., limit 6) |
+| `speech: {activity}: withdrawn, {length} characters, {n} tries.` | unchanged | Unchanged; `{n}` an awaiting text's raises included |
+| The guard's Warning | unchanged | Unchanged |
+| **`speech: the speech window was not contacted after {k} consulted raises; a start text ends at its consulted raise from now on.`** | **new**, Warning, once per backend | At the look that meets the bound; `{k}` is 4 |
+| `… held until the window is in front, …` / `… not raised, the window is not in front.` | unchanged | Unchanged; an awaiting text gets "held" once per stay, a stay ending at a raise or a look in front |
+| `speech: the window is in front; {n} held raised.` | unchanged | Unchanged; at a release whose title is a partial consult it says 1 (the body waits behind it) |
+| `speech: the speech window 0x{hwnd:X} is asked for its provider ({n}).` and the speech window's other lines | unchanged | Unchanged |
+
+**Why a line of its own for a partial consult** (10.4): it keeps "not consulted at try 1" true as
+built, gives the proof a first line it can tell apart, and shows the partial phase in every run,
+which the bound's number waits for (S2, F14). One line per look, at most three per backend before
+the bound.
+
+**What `LogCounts`' "raised (consulted, not consulted)" counts**: unchanged, the lines that end a
+text; the proof adds a count of "not delivered" lines (7.).
+
+#### 15.10.4 The contracts, and who notices what (the designer's 4. and 5.)
+
+**`Accessibility/RuledSpeechBackend.cs`**
+```csharp
+public sealed class RuledSpeechBackend : ISpeechBackend
+{
+    public const int HeldLimit = 8;                                                   // unchanged
+    public static readonly TimeSpan ClientWaitLimit = TimeSpan.FromSeconds(10);       // unchanged
+    /// The least time after a partial consult of a start text before a try may take no contact as no delivery (15.10.2, 2.4).
+    public static readonly TimeSpan DeliveryWait = TimeSpan.FromMilliseconds(100);
+    /// Looks that found no delivery after a partial consult, in the backend's life, at which partial consults end a
+    /// start text at their raise from then on (15.10.2, 2.5).
+    public const int UndeliveredConsultLimit = 4;
+    /// Calls after the first GetHostRawElementProvider from which a consulted raise has a delivery's calls (15.10.2, 2.1).
+    public const int DeliveryCalls = 3;
+    public bool IsWaitingForClient { get; }  // !disposed, not latched, the last front read in front, and a wait or an awaiting entry
+    // Announce, CameToFront, TryAgain, Withdraw, Dispose, FrontGained, IsBroken: signatures unchanged.
+}
+```
+State added: the last front read's answer; the count of undelivered looks and the bound's flag; on
+`Entry`: `Awaiting`, `ContactsBefore`, `RaisedAt` (timestamp), `Last` (`RaiseResult`), `AfterWaitMs`
+(`long?`). The walk takes its kind (an `Announce`'s or a withdrawal's; `CameToFront`'s; a try's; the
+last try's) in place of `raiseKept` (READ `:518`). `LogEnded` (`:835-853`) gains an overload that
+writes from the stored raise. A helper counts the calls after the first H (`+{more}` as that many).
+`BeginWait` takes the timestamp it is dated at. The remarks (`:6-81`) say the amended rule. Nothing
+throws, as today.
+
+**`Accessibility/ISpeechRaiser.cs`**: no member changes. `SenderContacts`' summary: "Read for the
+guard and for the looks at a start text's partial consult (15.8.2, 15.10.2)".
+`RaiseResult.Consulted`'s remark: "necessary, not sufficient: a start text ends at a consulted raise
+with a delivery's calls, or when a contact follows a partial one".
+
+**`Accessibility/ISpeechBackend.cs`**: no member changes. `IsWaitingForClient`: "a wait is under way
+or a start text awaits the look at its delivery, and the last read found the window in front";
+`TryAgain`: "nothing with neither".
+
+**`Accessibility/SpeechRequest.cs`**: `SaidUntilConsulted` keeps its name; its summary adds "a raise
+consulted with fewer calls than a delivery's ends it only when a contact with the sender follows
+(15.10.2)". `SpeechOutcome.Held`'s comment adds "or awaiting the look at its delivery".
+
+**`Speech.cs`, `Win32/*`, `GitSetupView`, `SpeechTurn`, `RecordingSpeech`**: no change.
+
+**5. Who notices what** (inferred from 2.)
+
+- **No screen reader**: no raise is consulted; as today, plus one read of two integers before each
+  raise of a start text.
+- **A reader running before the app** (the usual case): full consults, as today, line for line.
+- **The same, at a start that meets the half-made connection** (rows-then-first-run-02): the title
+  raised again one period later and heard once instead of lost; the body raised with it, about 150
+  ms later than today, while the title is still being spoken (processing `All` queues it).
+- **A reader started while the screen shows** (15.8's limit 1): no call, then partial consults
+  raised again, then a full consult: heard once, within the bound.
+- **A tool that takes focus events and no notification** (a magnifier, say), with no reader: if such
+  a client makes every raise a partial consult (INFERRED from C-1: `OOHO` while its listener had not
+  yet registered for notifications), four looks in about 600 ms, then the bound's Warning once per
+  process and the rule as built.
+- **Texts that are no start texts**: raised once, as today; one asked while a start text awaits
+  waits one period or two.
+
+#### 15.10.5 The tests, written first (the designer's 6.)
+
+All headless, in `tests/VisualCommit.App.Tests/RuledSpeechBackendTests.cs`; each new summary begins
+"Fact N (15.10.5; …)".
+
+**The fake raiser** (`FakeSpeechRaiser`, READ `:1977-2110`) gains `Delivers`, a queue of booleans
+for the next raises, **false once none is left** (so no existing fact sees a contact it did not
+set), and `ContactsPerDelivery` (2). Inside `Raise`, in this order (F16): record the request; take
+the letters and the HRESULT as today; take the next `Delivers`; run `DuringNextRaise`; throw if
+asked (then nothing is added); add `ContactsPerDelivery` to the contacts when the HRESULT is
+non-negative, the letters hold H and `Delivers` was true; answer. `DeliveryWait` and
+`UndeliveredConsultLimit` are read from the backend, never written as numbers. A helper
+`NotDeliveredLine(request, tries, calls)` and `BoundLine` (the Warning with 4) join `KeptLine` and
+its neighbours.
+
+**New facts** (the period is `Speech.RetryPeriod`, 150 ms; the clock a `ManualTimeProvider`):
+1. `A_partial_consult_awaits_its_look_and_is_raised_again_when_no_contact_follows`: calls `OOHO`,
+   then the default. `Announce(Title)` `Held`, `Raised` `[Title]`, waiting true, no GitSetup line;
+   `Announce(Body)` `Held`, `Raised` `[Title]`; one period, `TryAgain`: `Raised` `[Title, Title,
+   Body]`, lines `[NotDeliveredLine(Title, 1, "OOHO"), ConsultedAtTryLine(Title, 2, 150),
+   ConsultedAtTryLine(Body, 1, 150)]`, waiting false; one period, `TryAgain`, `CameToFront`: nothing
+   more. Catches: the rule as built (rows-then-first-run-02's loss); the body raised before the
+   title's look; the wait dated at the look (0 ms).
+2. `A_partial_consult_whose_delivery_is_seen_ends_at_the_look_and_is_never_raised_again`: (a) calls
+   `OOHO`, `Delivers` `[true]`: `Announce(Title)` `Held`, `Body` `Held`; one period, `TryAgain`:
+   `Raised` `[Title, Body]`, lines `[ConsultedLine(Title, "OOHO"), ConsultedLine(Body)]`; then
+   contacts rising, two tries, a `CameToFront`, an `Announce(Fetched)`: Title and Body never again.
+   (b) a wait under way: calls `""`, `OOHO`; the try raises it again (partial, awaits); contacts +1;
+   the next try: `ConsultedAtTryLine(Title, 2, 150, "OOHO")`. Catches: a delivered partial consult
+   raised again (said twice); the line written from the look's time instead of the stored raise.
+3. `A_contact_made_before_the_raise_is_no_delivery`: (a) `SenderContacts` 5 before
+   `Announce(Title)`, calls `OOHO` twice: the try raises it again; (b) `Fetched` raised first with
+   `Delivers` `[true]` (contacts 2, its own delivery), then `Title` `OOHO` with no further contact:
+   the try raises it again. Catches: a baseline read at the backend's making, at 0, or at the wait's
+   begin.
+4. `A_full_consult_ends_a_start_text_at_its_raise_whatever_follows`: default letters, `Delivers`
+   false: `Announce(Title)` and `Announce(Body)` `Raised`, their lines at once, waiting false; no
+   contact ever, tries for 1 s, a `CameToFront`: nothing more raised. Catches: a look at a full
+   consult (S1: said twice behind a client's queue).
+5. `A_delivery_needs_three_calls_after_the_first_GetHostRawElementProvider`: each in a backend of
+   its own: `H`, `OOH`, `OOHO`, `OOHOO`, `OOOOOOOOOOOOOOOH+2` answer `Held` (await); `OOHOOO`,
+   `OHOOHO`, `OOHOOOO`, `OOOOOOOOOOOOOOOH+3` answer `Raised`. Catches: a delivery's calls counted as
+   exactly six, from the last H, or without `+{more}`.
+6. `No_look_concludes_no_delivery_within_the_delivery_wait_and_CameToFront_never_does`: calls `""`,
+   `OOHO`: the try at 150 ms raises the title partially (awaits). 60 ms on, `TryAgain`: nothing
+   raised, no line. 500 ms on, `CameToFront` in front: nothing raised, "the window is in front; 0
+   held raised."; then `TryAgain`: `NotDeliveredLine(Title, 2, "OOHO")` and raised again. A second
+   backend: calls `OOHO`; at `DeliveryWait` less 1 ms `TryAgain` raises nothing, at `DeliveryWait`
+   it raises again. Catches: a look that concludes too soon; `CameToFront` concluding "not
+   delivered".
+7. `CameToFront_ends_a_delivered_awaiting_text_and_raises_what_waited_behind_it`: Title and Body
+   held behind another window; in front, calls `OOHO`: `CameToFront` raises Title alone, "… 1 held
+   raised."; a second `CameToFront` with no contact: nothing, "… 0 held raised."; contacts +1,
+   `CameToFront`: `ConsultedLine(Title, "OOHO")`, Body raised and its line, "… 1 held raised.".
+   Catches: the release raising the body behind an awaiting title.
+8. `The_bound_is_met_at_the_fourth_undelivered_look_in_the_backends_life`: (a) `OOHO` three times,
+   then the default: no Warning, lines `[NotDeliveredLine(Title, 1, …), NotDeliveredLine(Title, 2,
+   …), NotDeliveredLine(Title, 3, …), ConsultedAtTryLine(Title, 4, 450)]`; (b) `OOHO` for the next
+   five raises: at the look at 600 ms the Warning, then `ConsultedAtTryLine(Title, 4, 450, "OOHO")`,
+   Body raised `OOHO` and ended at once: `ConsultedAtTryLine(Body, 1, 600, "OOHO")`; a later
+   showing: `Announce(Title)` with `OOHO` answers `Raised`; (c) two showings in one backend, each
+   with two undelivered looks and then a delivery seen: the Warning at the fourth. Catches: no bound
+   (heard every try for 10 s where a partial consult is delivered without contact); a bound met by
+   C-1's three; a bound per text or per showing.
+9. `IsWaitingForClient_holds_while_a_text_awaits_its_look_in_front`: true after a partial consult in
+   an `Announce` (no wait under way); false after a read not in front (an `Announce` of `Fetching`
+   behind another window); true after `CameToFront` in front with the text still awaiting; false
+   once it ends. Catches: the timer not armed or not stopped.
+10. `An_awaiting_text_back_in_the_hold_is_looked_at_when_the_front_returns`: a partial consult; the
+    try finds the window not in front: "held …" once; contacts +1 behind; `CameToFront` in front:
+    its line, not raised again. A second part: no contact at that `CameToFront` (a look in front,
+    the stay ended), the front lost again: a second "held" line.
+11. `Withdrawals_and_a_newer_request_remove_an_awaiting_text_and_a_withdrawal_does_not_walk_past_it`:
+    `Withdraw` of GitSetup: `WithdrawnLine(Title, 1)`, `WithdrawnLine(Body, 0)`, waiting false;
+    `TooOld` (rule 4) removes it with no line; a `Withdraw` of GitSetupError while Title awaits:
+    `raiser.Reads` unchanged, nothing raised (F4).
+12. `A_request_of_another_activity_waits_behind_an_awaiting_text_and_is_raised_once_after_it`:
+    `Fetched` `Held` behind Title (`OOHO`, `Delivers` `[true]`); at the try Title ends and Fetched
+    is raised, once.
+13. `Contacts_are_read_before_each_start_texts_raise_and_at_each_look`: `SenderContactsReads` after:
+    `Fetched` 0; a partial Title's `Announce` 1; its try 3 (the look and the baseline before the
+    raise again); a full Title in a backend whose guard is off (a consult seen) 1 per raise; after
+    the bound, 0 more; the last try with an awaiting text, 0 more.
+14. `A_look_whose_SenderContacts_read_throws_latches_the_backend`: `ThrowOnSenderContacts` set after
+    a partial consult's `Announce`: the try answers nothing, `IsBroken`, the Warning "the raiser's
+    SenderContacts failed (…)", nothing more raised (`AssertAsksNothingMore`).
+15. `At_the_cap_an_awaiting_text_ends_with_its_consulted_line_and_a_kept_one_is_dropped`: no call
+    until 9,900 ms in front, then `OOHO` at the try of 9,900 ms; at 10,000 ms the last try:
+    `ConsultedAtTryLine(Title, n, 9_900, "OOHO")`, no read at that try, no "dropped" line for Title;
+    a second backend where the last raise is not consulted: "dropped", as built.
+16. `A_Dispose_during_a_partial_consults_raise_writes_its_consulted_line_and_nothing_more`:
+    `DuringNextRaise = Dispose` with `OOHO` at a try: `ConsultedAtTryLine(Title, 2, 150, "OOHO")`,
+    nothing more raised, no read after.
+
+**Changed facts** (READ the file's 45 facts; INFERRED under the revised rule; every fact not named
+here passes as it stands, because the fake's default letters are a full consult and its default
+`Delivers` is false):
+- 15.8.5's fact 11, `A_contact_with_the_sender_after_a_raise_not_consulted_trips_the_guard`
+  (`:1103-1171`): part "off": `Assert.Equal(0, offRaiser.SenderContactsReads)` becomes 2 (the
+  baselines before the title's two raises; the guard itself reads nothing, its summary says so);
+  part "marked": 1 becomes 3 (the title's raise, the body's `Announce`, the body's raise at the
+  try).
+- 15.8.5's fact 12, `Consulted_needs_GetHostRawElementProvider_among_the_calls` (`:1179-1209`): the
+  `OOHO` part answers `Held`, waiting true, no line; one period on, `TryAgain`:
+  `NotDeliveredLine(Title, 1, "OOHO")`. Its summary: "`OOHO` makes the title await its look"; the
+  `RaiseResult` asserts are unchanged.
+
+**Other classes**: `SpeechSeamTests`, `SpeechProviderTests`, `SpeechTurnTests` (App.Tests) and
+`GitSetupSpeechTests` (`tests/VisualCommit.VisualTests.Phase8a`): no change (they use a scripted
+backend or `RecordingSpeech`; no test outside `RuledSpeechBackendTests` makes the backend, the
+reviewer RAN the grep).
+
+**Step 2's commit** (the new facts and the two changed ones, before the code; run alone): at
+`331f672` facts 1, 2, 3, 5 to 15 fail (today a partial consult ends at its raise, nothing awaits,
+there is no look, no bound, no new line) and so do the two changed facts; facts 4 and 16 pass (they
+hold what does not change). The builder reports each result.
+
+#### 15.10.6 The real proof (the designer's 7.)
+
+**What it holds, and what it cannot** (S3): on the measured system the revised rule acts only at the
+race, where a partial consult is never delivered. So the real proof holds the partial path (the
+title raised again and heard once) and that nothing changes elsewhere; the look that **sees** a
+delivery after a partial consult, the bound and `DeliveryWait` are held headlessly (6.), since no
+record shows a partial consult delivered.
+
+**What the facts hold**, in addition to 15.8.6 and 15.9.4:
+- **`Cold_first_run`**: each G1 text heard exactly once, title first; from the app's lines, two
+  `GitSetup` texts ended `consulted`, no "dropped", no "withdrawn", no raise not consulted, no
+  guard's Warning, **no bound's Warning**. A note per text: its first line (delivered at its first
+  raise; not consulted at try 1 with its letters; **not delivered at try 1** with its letters), the
+  number of its "not delivered" lines and the time from the first to the last (the partial phase),
+  the try at which it ended, its letters.
+- **`Cold_first_run_behind`**: as today; at a release whose title is a partial consult the first
+  in-front line says 1 and a "not delivered at try 1" line follows (the existing rule for a kept
+  first raise, extended).
+- **`Cold_first_run_unconsulted`**: as today, plus no "not delivered" line and no bound's Warning.
+- **The fix exercised** (15.8.10's 10.5, kept): texts whose first line is "not consulted at try 1",
+  ended consulted later. **The amendment exercised**: texts with a "not delivered" line, ended
+  consulted later and heard once. Both counted across the runs.
+
+**What `ColdHearing` reads differently** (READ `ColdHearing.cs:237-262`, `:1018-1020`, `:1321-1347`,
+`:1369-1461`, `:1990-2057`):
+- Two new `ColdSpeechLineKind`s and their regexes: `NotDelivered` (`activity`, `tries`, `length`,
+  `calls`), its regex `ActivityOf + "not delivered at try (?<tries>[0-9]+), " + RaiseOf + @" \(" +
+  CallsOf + @"\); said again\.$"`; and `Bound` (`count`), `^speech: the speech window was not
+  contacted after (?<count>[0-9]+) consulted raises; a start text ends at its consulted raise from
+  now on\.$`.
+- `WalkStartTexts`: a `NotDelivered` line at try 1 opens a pair as `KeptAtTry1` does; at a later try
+  it is a note of the open text (no pair); a `Bound` line is a problem worded as the guard's ("the
+  bound's Warning: … design 15.10.2"). `UnconsultedStartProblems`: a `NotDelivered` or `Bound` line
+  is a problem (no client consults).
+- `ReleaseProblems`: the first in-front line may say 1 when the activity's first raise line after
+  the click is `KeptAtTry1` **or `NotDelivered` at try 1**; later in-front lines are allowed when
+  either exists.
+- The "withdrawn" problem's words: "the screen hid before a raise of it was consulted with a
+  delivery's calls or seen delivered" (F11). No cap exemption anywhere: a text ended `consulted` and
+  not heard is a problem whatever ended it.
+- A new helper `ColdHearing.FirstLines(speechLines, activity)`: each start text's first line kind,
+  letters and the count and times of its `NotDelivered` lines, in the texts' order (F8: no property
+  added to `ColdStartText`, so no record expectation changes).
+- `AskedForAfter`, `ColdStartText`, `StartTextInWords`: unchanged.
+
+**`Phase8aColdListener`** (READ `:1711-1791`, `:2894-2906`): `StartTextsHeard`'s notes from
+`FirstLines`; the exercised count split in two; `LogCounts` adds "{n} not delivered";
+`NoteFrontAgainstTheLog` says, when the activity's first line is `NotDelivered`, that its stamp is
+the look's, about one period after the raise (F13).
+
+**`ColdListenerRuleTests`** (no window):
+`ReadSpeechLine_reads_the_not_delivered_line_and_the_bounds_Warning`;
+`StartTexts_pairs_a_not_delivered_first_line_with_its_consulted_line` (lines: `NotDelivered` try 1
+`OOHO`, try 2, then "consulted (OOHOOO) at try 3, 300 ms …");
+`StartTextProblems_names_the_bounds_Warning`; `UnconsultedStartProblems_names_a_not_delivered_line`;
+`BehindStartProblems_allows_one_held_raised_before_a_not_delivered_first_line`;
+`FirstLines_reads_each_texts_first_line_and_its_partial_phase`; the existing
+`The_apps_speech_lines_are_read_by_their_fixed_words…` (`:1140-1195`) gains the two lines. No other
+rule test changes.
+
+**How the lead exercises the race** (READ `try2/*.run.txt`):
+1. `Cold_first_run` alone, ten times: expected unchanged from `try2/` (full consults, heard once).
+2. `Cold_rows` then `Cold_first_run` in one test process, ten times: the app comes to the front by
+   itself, as at a user's start; one of three met the race on 2026-12-01. Pass: no text heard twice,
+   none lost; across the runs at least one text with a "not delivered" line, ended consulted later
+   and heard once; if none in ten, ten more; if still none, the lead records "the amendment not
+   exercised at the race".
+3. Proposed (10.9): **`Cold_first_run_registering`**, the listener registered at the window's first
+   sight, as the spike's arm C did: the race by construction; its notes give the partial phase per
+   text, which fixes 10.3.
+4. Optional (10.10): **`Cold_first_run_busy`**, the listener also registered for `StructureChanged`
+   and `PropertyChanged` (Name, HelpText) on the desktop's subtree before the start, its handler
+   holding 300 ms once at the app's first such event: each G1 text heard exactly once; notes: the
+   "asked for" lines' delay after each raise.
+5. `Cold_first_run_behind` and `Cold_first_run_unconsulted` three times each; `Phase8aColdListener`
+   whole once.
+
+#### 15.10.7 The limits, and what would reopen the design (the designer's 8.)
+
+1. **A full consult lost to a hold** (S2's and S3's): a raise with a delivery's calls followed by a
+   UI-thread hold longer than the client's `ConnectionTimeout` (2 s by default, READ) ends at its
+   raise and is lost, as today. 10.1's B covers it at the cost of a look at every start text.
+2. **The bound in a long race**: a partial phase longer than three periods (450 to 600 ms) meets the
+   bound at the fourth look and the title ends as built, maybe unheard; rows-then-first-run-02's
+   partial phase lasted at least 3 ms and its length is not in the record. 10.3 waits for
+   `Cold_first_run_registering`.
+3. **A false contact after a partial consult** (F1): a contact that is no delivery, made between a
+   partial consult's baseline and its look, ends it unheard. At a start the title is the backend's
+   first raise; the body is raised after the title has ended. A false end of the body needs the
+   title's late contacts (a reader reading its sender later) and a partial consult of the body,
+   which no record shows (after a heard title every raise was a full consult).
+4. **An early try** (F2): a try armed before a `CameToFront` raise may run `DeliveryWait` after it
+   with no `GetMessage` between the client's request and the look, and raise a partial consult
+   again: harmless where a partial consult is never delivered; said twice where one is. 10.8.
+5. **A system where a partial consult is delivered without contact**: heard up to four times, once
+   per backend.
+6. **The words of "dropped" in a mixed history**: a text whose partial consults were not delivered
+   and whose last raise was not consulted is "dropped … no raise consulted"; its "not delivered"
+   lines tell the history.
+7. **A partial consult whose delivery is seen**: its line is the look's, after the "asked for"
+   lines, so the proof's `AskedForAfter` reads "no asked for line within 500 ms after it" for it; no
+   record shows one.
+8. **The letters are UI Automation's undocumented work** (15.8's limit 6): "three calls after H" is
+   the measured `OOHOOO` against the measured `OOHO`; another build may differ. Where a delivered
+   raise has fewer calls, it awaits its look and its contact ends it (the look's purpose); where an
+   undelivered raise has six, it is lost as today.
+9. **Consulted is not spoken, and seen is not spoken** (15.8's limit 10, S6): NVDA builds the
+   sender's object before its focus filter drops a notification.
+10. **The log shows the first eight answers only**.
+11. **Measured on one machine and build**; the race met once in nine starts with a listener;
+    Narrator, NVDA and JAWS not heard.
+
+**What would reopen it**: a G1 text heard twice in any run; a G1 text ended `consulted` and not
+heard, its "asked for" lines outside Attach; the bound's Warning in a run where a reader ran before
+the app; a partial consult heard, or followed by an "asked for" line, in any record; a full consult
+not heard in a run with no UI-thread hold over 1 s; a change of Avalonia's dispatcher. For the
+test's listener alone (S6): a speech window whose "destroyed" count is not twice its full consults.
+At the owner's listen, the owner reads for each G1 text its ending line, the "not delivered" and
+"asked for" lines before it, and whether the reader spoke it once, twice or not at all; a text that
+ended with "asked for" lines and was never spoken is NVDA's focus filter or a dropped event, not the
+sign.
+
+#### 15.10.8 The docs (the designer's 9.; the lead's step, never a builder's)
+
+**D488** (new row): the rule of 0., the measurements of 1.4, the bound, the two lines; it **amends
+D486** in three statements (READ `docs/decisions.md:493`): "a text whose raise was consulted is
+never raised again" becomes "… whose raise was consulted with a delivery's calls, or whose delivery
+was seen after a partial consult …"; "a consulted raise is never repeated, so on the measured system
+the rule never says a text twice" becomes "a partial consult with no contact after it is repeated;
+on the measured system none was ever delivered (5 of 5), so the rule still never says a text twice
+there"; the rejection of "repeating a consulted raise (said twice)" is kept for a full consult and
+lifted for a partial one. Rejected in D488: a look at every consulted raise (S1: said twice behind a
+client's queue); two looks; a time bound; answers alone as the sign; the stall's hold path (10.1's
+B), unless the lead takes it.
+
+**Design 15.10** (this draft), and in 15.8 (READ, main tree; each marked "amended by 15.10"):
+- 15.8.2: `:14547` "kept (… each raise not consulted)" gains "awaiting"; `:14552-14553` the try's
+  and `CameToFront`'s walks "look at an awaiting one"; `:14556` "a consulted raise ends the entry"
+  becomes "a consulted raise with a delivery's calls ends the entry; a partial consult awaits its
+  look"; `:14565-14566` "a kept text is raised again only by a try or at a return to the front; an
+  awaiting one only by a try that finds no delivery"; `:14568-14570` the wait also begins at a look
+  that finds no delivery, dated at that raise; `:14576` "The period. While a wait is under way or a
+  text awaits its look …"; `:14582` "The cap" ends an awaiting text with its consulted line;
+  `:14590` and `:14609` unchanged for a full consult, with a clause for a partial one; the log table
+  gains the two lines; `:14661-14662` "within 500 ms after it is C-1's pattern" becomes "C-1's
+  pattern now writes a not delivered line".
+- 15.8.3: 3.1 `SaidUntilConsulted`'s summary and `SpeechOutcome.Held`'s comment; 3.2
+  `RaiseResult.Consulted`'s remark and `SenderContacts`' "Read for the guard alone"
+  (`:14700-14712`); 3.3 and 3.5 `IsWaitingForClient`, `TryAgain` and the state list (`:14732-14733`,
+  `:14800-14829`).
+- 15.8.4: `DeliveryWait`, `UndeliveredConsultLimit`, `DeliveryCalls` and their reasons;
+  `:14975-14976` "with a client connected the first raise is consulted and nothing is said again"
+  gains "with a delivery's calls".
+- 15.8.5: a pointer to 15.10.5's facts and the two changed ones.
+- 15.8.6: `:15147-15153` the notes' first-line kinds and the partial phase; `:15218-15222` the pass
+  condition's amendment exercised.
+- 15.8.7: its **planned** sentences for `docs/architecture.md` (`:15283-15295`) and `CLAUDE.md`
+  (`:15321-15328`), which neither file holds yet (RAN `grep -c consult`: 0 and 0), amended: "until
+  UI Automation consults that window's provider during a raise" becomes "until a raise of it is
+  consulted with a delivery's calls, or a contact follows a partial consult".
+- 15.8.8: limit 1 (`:15340`, a registration under way) is now handled, the bound's limit replaces
+  it; the reopen line at `:15393-15398` gains the partial case.
+- 15.9.4: `:15596-15597` "2 held raised" once becomes "2, or 1 when the title's raise at the release
+  is a partial consult, followed by its not delivered line".
+- 15.1.8's log table: the two lines. The handoff's Known issues: 8.'s limits 1, 2 and 5. 13.1:
+  ruling 125.
+
+
+#### 15.10.9 The open points, as the lead ruled them (2026-12-01)
+
+- **10.1 Which consulted raises of a start text await a look.** (A): a partial consult alone. A full
+  consult ends the text at its raise, as built: a look at every consulted raise can meet a delivery
+  still queued in the client and would then say the text twice (the skeptic's S1, shown in the
+  records). The loss of a full consult behind a hold of the UI thread longer than the client's
+  time-out stays a limit; (B) is the mend if a listen or a run loses one.
+- **10.2 A delivery's calls.** Three calls or more after the first H.
+- **10.3 The bound.** **Six** undelivered looks in a backend's life, not four: the designer's own
+  rule, the smallest count above twice the longest measured partial phase in periods, with the phase
+  the spike's arm C measured, 394.2 ms, 2.63 periods. Where a partial consult is delivered without a
+  contact, a start text is then heard up to six times, once in a process; without a bound it would
+  be heard at every try for ten seconds.
+- **10.4 The line of an undelivered partial consult.** A line of its own, "not delivered at try {n}
+  …".
+- **10.5 The guard.** Kept as built.
+- **10.6 The cap.** An awaiting text ends with its consulted line, with no read.
+- **10.7 `DeliveryWait`.** 100 ms.
+- **10.8 The skeptic's mend for a try armed before a release's raise.** Not built; a limit.
+- **10.9 `Cold_first_run_registering`.** Taken, the twelfth fact: the listener registers at the
+  window's first sight, so the start texts are raised while a client registers, the race by
+  construction; it is the one real run that exercises the amendment at every run.
+- **10.10 `Cold_first_run_busy`.** Not taken.
+- **10.11 Numbers and the mark's name.** D488, ruling 125, 15.10; `SaidUntilConsulted` keeps its
+  name.
+- **10.12 The sign.** `SenderContacts` above the baseline by one or more.
+
+**The build as the lead started it** (2026-12-01, 06:30): two builders side by side, the product's
+on `wip/p8a-start-texts` from `331f672` (the front's review findings first, then this amendment, its
+facts written first) and the proof's on `wip/p8a-start-proof` from `e4b46b8` (the front's findings,
+the amendment's reads and notes, the twelfth fact); then the lead's runs on a scratch merge, fresh
+readers, a fixer and a final check.

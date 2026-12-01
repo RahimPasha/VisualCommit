@@ -1754,26 +1754,47 @@ is "In progress" again since 2026-11-29.
   passed**: with no client the title's raise on the UI thread made no call, it was raised 67 times
   in 10,136 ms in front and dropped, the body dropped unraised, the speech window asked for nothing;
   **`Cold_first_run` alone, three times, passed**: the window clicked to the front 46 ms after its
-  first sight, the texts raised about 600 ms later, consulted at their first raise and heard once.
-  **The race itself came only when the app took the front by itself**, which it does when another
-  fact ran before it in the same test process: `Cold_rows` then `Cold_first_run`, three times. Two
-  passed (raised 659 and 703 ms after the window was in front, the six calls `OOHOOO`, heard). **One
-  failed**: the texts were raised 416 ms after the window was in front, **both consulted with four
-  calls, `OOHO`, neither followed by any request to the speech window, and neither heard**; the rule
-  counted them consulted and ended them. This is the start the package is for, and D486's rule loses
-  it: a consult of four calls marks a client that has reached the process and does not yet take the
-  event (the spike's three such raises, while a listener registered, were lost the same way). In
-  every record of the spike and of these runs a raise was heard exactly when the speech window was
-  asked for its provider after it. The designer's skeptic had asked on 2026-11-30 that a text end
-  only when such a contact follows its consulted raise (15.8.10's 10.2, option b); the lead ruled
-  against it, and the real run shows that ruling wrong. **Under way** (run `wf_10ec5c5e-3a6`, read
-  only): the rule "a start text ends when its delivery is seen" designed from the records, attacked
-  by a skeptic and a design reviewer and revised, with the bound it needs against a system whose
-  deliveries make no contact; and two fresh readers on the front's two builds. **Then**: the lead
-  rules; one more build on each worktree, tests first, with the front's findings; the same real runs
-  again, with the race met on purpose (a fact before `Cold_first_run` in the same process), each
-  announced; fresh readers, a fixer, a final check; then the merges and what follows them, as the
-  item above lists.
+  first sight, the texts raised 735 to 771 ms after that first sight, consulted at their first raise
+  and heard once. **The race itself came only when the app took the front by itself**, which it does
+  when another fact ran before it in the same test process: `Cold_rows` then `Cold_first_run`, three
+  times. Two passed (raised 757 and 834 ms after the window's first sight, the six calls `OOHOOO`,
+  heard). **One failed**: the texts were raised 920 ms after the first sight, the latest of the six
+  starts (the lead first wrote "416 ms after the window was in front" here, from a note that
+  measured from a read made after a call that had waited 504 ms for the app; corrected by the
+  proof's reader), **both consulted with four calls, `OOHO`, neither followed by any request to the
+  speech window, and neither heard**; the rule counted them consulted and ended them. This is the
+  start the package is for, and D486's rule loses it: a consult of four calls marks a client that
+  has reached the process and does not yet take the event (the spike's three such raises, while a
+  listener registered, were lost the same way). In every record of the spike and of these runs a
+  raise was heard exactly when the speech window was asked for its provider after it. The designer's
+  skeptic had asked on 2026-11-30 that a text end only when such a contact follows its consulted
+  raise (15.8.10's 10.2, option b); the lead ruled against it, and the real run shows that ruling
+  wrong. **Ended since** (run `wf_10ec5c5e-3a6`, read only; the next item): the rule "a start text
+  ends when its delivery is seen" designed from the records, attacked by a skeptic and a design
+  reviewer and revised, with the bound it needs against a system whose deliveries make no contact;
+  and two fresh readers on the front's two builds. **Then**: the lead rules; one more build on each
+  worktree, tests first, with the front's findings; the same real runs again, with the race met on
+  purpose (a fact before `Cold_first_run` in the same process), each announced; fresh readers, a
+  fixer, a final check; then the merges and what follows them, as the item above lists.
+- *The amendment, D488, and the front's review* (2026-12-01, 05:00 to 06:40; design 15.10, 13.1's
+  ruling 125). The designer's first rule, a look for a contact after every consulted raise, was
+  shown by the skeptic to say a text twice whenever the client still had earlier deliveries to take;
+  revised, **the calls decide where they can and the contact where it must**: a raise with a
+  delivery's calls (three or more after H, `OOHOOO`) ends a start text at once, as before; a raise
+  with fewer (`OOHO`) awaits a look at the next try and is raised again when the speech window was
+  not contacted since just before it; six such looks in a backend's life turn the rule back, with a
+  Warning. The lead ruled the open points (15.10.9: the bound six, the twelfth fact
+  `Cold_first_run_registering` taken). **The front's review**: no major finding on either side; the
+  product's failure Warnings take the prefix "speech: "; the proof's start in front marks what its
+  times are measured from, the unlock follows only a lock that succeeded, and the kept-behind start
+  waits for its held lines. **Under way** (run `wf_d9172817-9dd`): two builders, tests first, the
+  product on `wip/p8a-start-texts` from `331f672` and the proof on `wip/p8a-start-proof` from
+  `e4b46b8`. **Then**, the lead: a fresh scratch merge; the classes with no window; in the real
+  window, each announced: `Cold_first_run_registering`, `Cold_first_run_behind`,
+  `Cold_first_run_unconsulted`, `Cold_first_run` alone, and `Cold_rows` then `Cold_first_run` in one
+  process until the race has been met (a "not delivered" line) and heard once; fresh readers on the
+  round, a fixer, a final check; then the two merges into the phase's branch and what follows them,
+  as the item "The front" lists.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
