@@ -4,8 +4,9 @@
 // focus in the graph by one focus event onto the row's list item, a text that takes no focus by one notification from
 // the app's speech window, no live region's event anywhere) and its mode without the backend (ColdRoute.LiveRegions,
 // the fallback fact's); what is judged after a fact's last step; Windows' Open dialog's own events left out of Choose's
-// step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the Windows the notifications
-// need; the class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a
+// step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the app's speech lines of D486
+// read by their fixed words, the start texts they tell and what Cold_first_run and Cold_first_run_unconsulted hold of
+// them (design 15.8.6); the Windows the notifications need; the class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a
 // commit's words are built from; the report's words of the two rows part U does not name; and the words of run.txt and
 // of a fact's verdict. Pure: no window, no app, no UI Automation call, no clock; ColdListenerRuleTests holds every rule
 // with made-up events.
@@ -148,20 +149,94 @@ public sealed record ColdEvent
 /// <summary>
 /// How a fact's verdict words its parts (<see cref="ColdHearing.Verdict"/>): <see cref="Cold"/>, cold steps and a
 /// one-channel control that hears the element; <see cref="ColdWithSilentControl"/>, cold steps and a control that expects no
-/// event (the notice's second try), which does not show that the listener hears the element; <see cref="WarmStepsWithControl"/>,
-/// steps not cold by design (the rows found through UI Automation) and a one-channel control; <see cref="WarmWithoutControl"/>,
-/// warm by design with no control of its own (the fallback's), the held line saying why.
+/// event (the notice's second try), which does not show that the listener hears the element; <see cref="ColdWithLateControl"/>,
+/// cold steps and a one-channel control that ran after a client had reached the app (<c>Cold_first_run</c>: the control
+/// reads the screen long after its start texts), so a held control does not say whose a failure at the start is (design
+/// 15.8.6; D486); <see cref="WarmStepsWithControl"/>, steps not cold by design (the rows found through UI Automation) and a
+/// one-channel control; <see cref="WarmWithoutControl"/>, warm by design with no control of its own (the fallback's), the
+/// held line saying why.
 /// </summary>
 public enum ColdVerdictKind
 {
     Cold,
     ColdWithSilentControl,
+    ColdWithLateControl,
     WarmStepsWithControl,
     WarmWithoutControl,
 }
 
 /// <summary>One move of part U's Narrator walk-through: its step (3 to 8), its key, and the display row it lands on; null when it moves nothing.</summary>
 public sealed record ColdMove(int Step, string Key, int? Row);
+
+/// <summary>
+/// One start text of an activity as the app's speech lines tell it (<see cref="ColdHearing.StartTexts"/>; design 15.8.6, D486):
+/// its length; how it ended (<see cref="Outcome"/>: <c>consulted</c>, a raise of it consulted; <c>dropped</c>, at the wait's
+/// limit; <c>withdrawn</c>, at the screen's hide; <c>not consulted</c>, raised once and not consulted, or kept at try 1 and
+/// never ended in the lines); the try at which it ended (its raises, the last included; 0 for one dropped or withdrawn while
+/// it waited behind a kept text); for one consulted while a wait was under way, the milliseconds after the wait began; the
+/// letters of its last raise known (the ending raise's, else its first raise's, <c>no call</c> for one with no call, empty
+/// for one never raised); and whether an "is asked for its provider" line followed its consulted raise within
+/// <see cref="ColdHearing.AskedForWithin"/>. Its first raise was consulted when it ended <c>consulted</c> at try 1.
+/// </summary>
+public sealed record ColdStartText(int Length, string Outcome, int Tries, int? AfterWaitMs, string Calls, bool AskedForAfter)
+{
+    /// <summary>
+    /// The time stamp of the line that ended the text (its consulted raise, its drop, its withdrawal, its one raise not
+    /// consulted), or of its "not consulted at try 1" line when nothing ended it; null for a line with no time. Not one of
+    /// design 15.8.6's six fields: <c>Cold_first_run</c> needs it to tell whether a consulted raise fell inside Attach's span.
+    /// </summary>
+    public DateTimeOffset? EndedAt { get; init; }
+}
+
+/// <summary>The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log"; <see cref="ColdHearing.ReadSpeechLine"/>).</summary>
+public enum ColdSpeechLineKind
+{
+    /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}).</c></summary>
+    RaisedConsulted,
+
+    /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}) at try {n}, {ms} ms after the wait began.</c></summary>
+    RaisedConsultedAfterWait,
+
+    /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, not consulted ({calls}).</c></summary>
+    RaisedNotConsulted,
+
+    /// <summary><c>speech: {activity}: not consulted at try 1, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again until a raise is consulted, for at most {limit} s in front.</c></summary>
+    KeptAtTry1,
+
+    /// <summary><c>speech: {activity}: dropped, {length} characters: no raise consulted in {ms} ms in front, {n} tries.</c></summary>
+    Dropped,
+
+    /// <summary><c>speech: {activity}: withdrawn, {length} characters, {n} tries.</c></summary>
+    Withdrawn,
+
+    /// <summary>The guard's Warning: <c>speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, {k} kept dropped.</c></summary>
+    Guard,
+
+    /// <summary><c>speech: {activity}: held until the window is in front, {length} characters.</c></summary>
+    Held,
+
+    /// <summary><c>speech: {activity}: not raised, the window is not in front.</c></summary>
+    NotRaised,
+
+    /// <summary><c>speech: the window is in front; {n} held raised.</c></summary>
+    FrontRaised,
+
+    /// <summary>The speech window's first eight answers: <c>speech: the speech window 0x{hwnd:X} is asked for its provider ({n}).</c></summary>
+    AskedFor,
+
+    /// <summary>The speech window's end (<c>SpeechWindow</c>, unchanged): <c>speech: the speech window 0x{hwnd:X} is destroyed; {n} WM_GETOBJECT answered; disconnect hr=0x{hr:X8}.</c></summary>
+    Destroyed,
+}
+
+/// <summary>
+/// One of the app's speech lines read by its fixed words (<see cref="ColdHearing.ReadSpeechLine"/>): its kind, its entry's time
+/// stamp (null for a line with none), and what its placeholders held: the activity, the length, the processing, the letters
+/// of the calls (<c>no call</c> for none), the tries (<c>at try {n}</c>, <c>{n} tries</c>; 1 for a raise with no try count),
+/// the milliseconds (after the wait began, or in front), and a count (<c>{k} kept dropped</c>, <c>{n} held raised</c>, the
+/// answer's number, <c>{n} WM_GETOBJECT answered</c>).
+/// </summary>
+public sealed record ColdSpeechLine(ColdSpeechLineKind Kind, DateTimeOffset? At, string? Activity = null, int? Length = null,
+    string? Processing = null, string? Calls = null, int? Tries = null, int? Ms = null, int? Count = null);
 
 /// <summary>
 /// A step's events split by <see cref="ColdHearing.SplitTheDialog"/>: those kept and judged, in their order; those left out
@@ -210,6 +285,20 @@ public static partial class ColdHearing
     /// passed on a log that holds no speech line at all.
     /// </summary>
     public const string BackendLine = "speech: notifications for the window 0x";
+
+    /// <summary>
+    /// What a held control adds to a failed cold part in <see cref="ColdVerdictKind.ColdWithLateControl"/>'s verdict (design
+    /// 15.8.6), in place of "so the failure above is the app's, not the listener's": <c>Cold_first_run</c>'s control reads
+    /// the screen long after its start, when a client has reached the app, so it cannot tell a failure at the start apart.
+    /// </summary>
+    public const string LateControlHeld = "The control ran after a client had reached the app, so it does not say whose a failure at the start is.";
+
+    /// <summary>
+    /// How long after a consulted raise an "is asked for its provider" line of the speech window shows that a client reached
+    /// the sender (design 15.8.2, the text under "The log"): a consulted start text with no such line within this time is
+    /// C-1's pattern, limit 1 of 15.8.8.
+    /// </summary>
+    public static TimeSpan AskedForWithin { get; } = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
     /// Why the class cannot run before Windows 10 1709 (design 15.4.3): it fails, not skips, with these words and the
@@ -786,6 +875,352 @@ public static partial class ColdHearing
         return [.. SpeechLines(logLines).Where(line => wanted.Any(word => MessageOf(line).Contains(word, StringComparison.Ordinal)))];
     }
 
+    // ---- The app's speech lines of D486 (design 15.8.2's table, "The log"; 15.8.6) ----
+
+    /// <summary><see cref="ColdStartText.Outcome"/> of a text a raise of which was consulted.</summary>
+    public const string Consulted = "consulted";
+
+    /// <summary><see cref="ColdStartText.Outcome"/> of a text dropped at the wait's limit.</summary>
+    public const string Dropped = "dropped";
+
+    /// <summary><see cref="ColdStartText.Outcome"/> of a text withdrawn at its screen's hide.</summary>
+    public const string Withdrawn = "withdrawn";
+
+    /// <summary><see cref="ColdStartText.Outcome"/> of a text raised once and not consulted, or kept at try 1 and never ended in the lines.</summary>
+    public const string NotConsulted = "not consulted";
+
+    /// <summary>
+    /// The least time in front a start text with no client waits before it is dropped: the app's
+    /// <c>RuledSpeechBackend.ClientWaitLimit</c>, 10 s (design 15.8.4), as <c>Cold_first_run_unconsulted</c> requires of the
+    /// title's "dropped" line (design 15.8.6). Written here, not read from the app: the listener tests the app's lines.
+    /// </summary>
+    public const int ClientWaitLimitMs = 10_000;
+
+    /// <summary>The least tries of the title's "dropped" line at a start with no client (design 15.8.6): its first raise and its last try.</summary>
+    public const int LeastTriesWithNoClient = 2;
+
+    /// <summary>
+    /// One of the app's speech lines read by its fixed words (design 15.8.2's table, "The log", as <see cref="ColdSpeechLineKind"/>
+    /// lists them): a log entry's line (its time stamp read), or a line that starts with <see cref="SpeechLinePrefix"/>; null
+    /// for any other line, an exception's lines and a speech line in no form of the table among them. Each form is matched
+    /// whole, character for character, tolerant only where the table has a placeholder.
+    /// </summary>
+    public static ColdSpeechLine? ReadSpeechLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var message = MessageOf(line);
+        if (!message.StartsWith(SpeechLinePrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var at = TimeOf(line);
+        if (RaisedConsultedLine().Match(message) is { Success: true } consulted)
+        {
+            return Raise(ColdSpeechLineKind.RaisedConsulted, consulted, at, tries: 1);
+        }
+
+        if (RaisedConsultedAfterWaitLine().Match(message) is { Success: true } afterWait)
+        {
+            return Number(afterWait, "tries") is { } tries && Number(afterWait, "ms") is { } ms
+                && Raise(ColdSpeechLineKind.RaisedConsultedAfterWait, afterWait, at, tries) is { } raise
+                ? raise with { Ms = ms }
+                : null;
+        }
+
+        if (RaisedNotConsultedLine().Match(message) is { Success: true } notConsulted)
+        {
+            return Raise(ColdSpeechLineKind.RaisedNotConsulted, notConsulted, at, tries: 1);
+        }
+
+        if (KeptAtTry1Line().Match(message) is { Success: true } kept)
+        {
+            return Raise(ColdSpeechLineKind.KeptAtTry1, kept, at, tries: 1);
+        }
+
+        if (DroppedLine().Match(message) is { Success: true } dropped)
+        {
+            return Number(dropped, "length") is { } length && Number(dropped, "tries") is { } tries && Number(dropped, "ms") is { } ms
+                ? new ColdSpeechLine(ColdSpeechLineKind.Dropped, at, dropped.Groups["activity"].Value, length, Tries: tries, Ms: ms)
+                : null;
+        }
+
+        if (WithdrawnLine().Match(message) is { Success: true } withdrawn)
+        {
+            return Number(withdrawn, "length") is { } length && Number(withdrawn, "tries") is { } tries
+                ? new ColdSpeechLine(ColdSpeechLineKind.Withdrawn, at, withdrawn.Groups["activity"].Value, length, Tries: tries)
+                : null;
+        }
+
+        if (HeldLine().Match(message) is { Success: true } held)
+        {
+            return Number(held, "length") is { } length ? new ColdSpeechLine(ColdSpeechLineKind.Held, at, held.Groups["activity"].Value, length) : null;
+        }
+
+        if (NotRaisedLine().Match(message) is { Success: true } notRaised)
+        {
+            return new ColdSpeechLine(ColdSpeechLineKind.NotRaised, at, notRaised.Groups["activity"].Value);
+        }
+
+        (Regex Pattern, ColdSpeechLineKind Kind)[] counted =
+        [
+            (GuardLine(), ColdSpeechLineKind.Guard),
+            (FrontRaisedLine(), ColdSpeechLineKind.FrontRaised),
+            (AskedForLine(), ColdSpeechLineKind.AskedFor),
+            (DestroyedLine(), ColdSpeechLineKind.Destroyed),
+        ];
+        foreach (var (pattern, kind) in counted)
+        {
+            if (pattern.Match(message) is { Success: true } match)
+            {
+                return Number(match, "count") is { } count ? new ColdSpeechLine(kind, at, Count: count) : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The start texts of <paramref name="activity"/> in <paramref name="speechLines"/> (<see cref="SpeechLines"/>' lines, or
+    /// any log lines; design 15.8.6, D486), in the order of each text's first line. The lines are paired in order (R14): each
+    /// ending line of the activity (a consulted raise at try 2 or later, a "dropped" or a "withdrawn" line with 1 try or more)
+    /// takes the next unpaired "not consulted at try 1" line; a consulted raise at try 1, a raise not consulted, and a "dropped"
+    /// or "withdrawn" line with 0 tries are a text of their own; a "not consulted at try 1" line left unpaired is a text
+    /// <see cref="NotConsulted"/> at try 1. The pairing goes by order alone, never by length: a length that differs within a
+    /// pair, and a line left unpaired, are problems (<see cref="StartTextProblems"/>).
+    /// </summary>
+    public static IReadOnlyList<ColdStartText> StartTexts(IReadOnlyList<string> speechLines, string activity) =>
+        WalkStartTexts(speechLines, activity).Texts;
+
+    /// <summary>
+    /// What <c>Cold_first_run</c> holds of <paramref name="activity"/>'s start texts in the app's speech lines (design 15.8.6):
+    /// a problem when not exactly <paramref name="expected"/> texts ended by a consulted raise (<see cref="StartTexts"/>), then,
+    /// in the lines' order, one for each "dropped" and each "withdrawn" line of the activity, each raise of it not consulted,
+    /// each guard's Warning (of any activity: the guard is the window's backend's), and each pair whose lengths differ or
+    /// ending line with no "not consulted at try 1" line before it; last, one for each "not consulted at try 1" line left
+    /// unpaired. Lengths only: no announced word.
+    /// </summary>
+    public static IReadOnlyList<string> StartTextProblems(IReadOnlyList<string> speechLines, string activity, int expected)
+    {
+        var (texts, problems) = WalkStartTexts(speechLines, activity);
+        var consulted = texts.Count(text => text.Outcome == Consulted);
+        if (consulted == expected)
+        {
+            return problems;
+        }
+
+        return
+        [
+            string.Create(CultureInfo.InvariantCulture, $"{activity}: {consulted} text(s) ended by a consulted raise, not {expected} (design 15.8.6): {(texts.Count == 0 ? "no start text in the app's speech lines" : string.Join("; ", texts.Select(StartTextInWords)))}."),
+            .. problems,
+        ];
+    }
+
+    /// <summary>
+    /// A start text in run.txt's words: its length, how it ended and at which try (or after how many tries), the
+    /// milliseconds after the wait began where it has them, the letters, and for one consulted whether an "is asked for its
+    /// provider" line followed within <see cref="AskedForWithin"/>.
+    /// </summary>
+    public static string StartTextInWords(ColdStartText text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var ended = text.Outcome is Consulted or NotConsulted
+            ? string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} at try {text.Tries}")
+            : string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} after {text.Tries} tries");
+        var wait = text.AfterWaitMs is { } ms ? string.Create(CultureInfo.InvariantCulture, $", {ms} ms after the wait began") : string.Empty;
+        var calls = text.Calls.Length == 0 ? " (never raised)" : $" ({text.Calls})";
+        var asked = text.Outcome != Consulted
+            ? string.Empty
+            : text.AskedForAfter
+                ? string.Create(CultureInfo.InvariantCulture, $", an \"asked for\" line within {AskedForWithin.TotalMilliseconds:0} ms after it")
+                : string.Create(CultureInfo.InvariantCulture, $", no \"asked for\" line within {AskedForWithin.TotalMilliseconds:0} ms after it");
+        return string.Create(CultureInfo.InvariantCulture, $"{text.Length} characters, {ended}{wait}{calls}{asked}");
+    }
+
+    /// <summary>
+    /// What <c>Cold_first_run_unconsulted</c> holds of the app's speech lines after its exit, from the log alone, at a start
+    /// with no client (design 15.8.6, ruling 10.4): <paramref name="activity"/>'s title (<paramref name="titleLength"/>
+    /// characters) "not consulted at try 1", then its "dropped" line with at least <see cref="ClientWaitLimitMs"/> ms in front
+    /// and <see cref="LeastTriesWithNoClient"/> tries; the body (<paramref name="bodyLength"/> characters) "dropped" with 0
+    /// tries; no raise of the activity consulted; no guard's Warning; and at least one "is destroyed" line of a speech window,
+    /// each with 0 WM_GETOBJECT answered. Each broken rule is one problem, in the lines' order where a line breaks it. Lengths
+    /// only: no announced word.
+    /// </summary>
+    public static IReadOnlyList<string> UnconsultedStartProblems(IReadOnlyList<string> speechLines, string activity, int titleLength, int bodyLength)
+    {
+        ArgumentNullException.ThrowIfNull(speechLines);
+        ArgumentException.ThrowIfNullOrEmpty(activity);
+        var read = speechLines.Select(ReadSpeechLine).ToList();
+        List<string> problems = [];
+        var kept = read.FindIndex(line => line is { Kind: ColdSpeechLineKind.KeptAtTry1 } && line.Activity == activity && line.Length == titleLength);
+        if (kept < 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"not consulted at try 1\" line of the title ({titleLength} characters): with no client its first raise in front is not consulted (design 15.8.6)."));
+        }
+
+        var titleDropped = read.FindIndex(Math.Max(kept, 0), line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == titleLength);
+        if (titleDropped < 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the title ({titleLength} characters){(kept < 0 ? string.Empty : " after its \"not consulted at try 1\" line")}: with no client the wait's limit drops it (design 15.8.2's cap)."));
+        }
+        else
+        {
+            var dropped = read[titleDropped]!;
+            if (dropped.Ms < ClientWaitLimitMs)
+            {
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: the title ({titleLength} characters) was dropped after {dropped.Ms} ms in front, less than the limit's {ClientWaitLimitMs} ms (design 15.8.4)."));
+            }
+
+            if (dropped.Tries < LeastTriesWithNoClient)
+            {
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: the title ({titleLength} characters) was dropped after {dropped.Tries} tries, fewer than {LeastTriesWithNoClient}: no try was made after its first raise (design 15.8.2's period and last try)."));
+            }
+        }
+
+        var bodies = read.Where(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == bodyLength).ToList();
+        if (!bodies.Any(line => line!.Tries == 0))
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the body ({bodyLength} characters) with 0 tries{(bodies.Count == 0 ? string.Empty : $"; its \"dropped\" lines have {string.Join(" and ", bodies.Select(line => line!.Tries))} tries")}: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2)."));
+        }
+
+        foreach (var line in read)
+        {
+            switch (line)
+            {
+                case ColdSpeechLine { Kind: ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait } raise when raise.Activity == activity:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a raise of {raise.Length} characters was consulted ({raise.Calls}) with no client: a client that only reads (the harness's own UI Automation calls) makes raises consulted, which reopens limit 3 (design 15.8.6, 15.8.8)."));
+                    break;
+                case ColdSpeechLine { Kind: ColdSpeechLineKind.Guard } guard:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"the guard's Warning with no client ({guard.Count} kept dropped): the speech window was contacted after a raise that was not consulted (design 15.8.2)."));
+                    break;
+                case ColdSpeechLine { Kind: ColdSpeechLineKind.Destroyed } destroyed when destroyed.Count != 0:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"a speech window answered {destroyed.Count} WM_GETOBJECT with no client, not 0 (design 15.8.6)."));
+                    break;
+            }
+        }
+
+        if (!read.Any(line => line is { Kind: ColdSpeechLineKind.Destroyed }))
+        {
+            problems.Add("no speech window's \"is destroyed\" line: the app had not exited when its lines were read, or its speech window was never made.");
+        }
+
+        return problems;
+    }
+
+    /// <summary>The walk of <see cref="StartTexts"/> and <see cref="StartTextProblems"/>: the texts in the order of their first lines, and the problems of the lines in their order, the unpaired lines' last.</summary>
+    private static (IReadOnlyList<ColdStartText> Texts, List<string> Problems) WalkStartTexts(IReadOnlyList<string> speechLines, string activity)
+    {
+        ArgumentNullException.ThrowIfNull(speechLines);
+        ArgumentException.ThrowIfNullOrEmpty(activity);
+        var read = speechLines.Select(ReadSpeechLine).ToList();
+        List<(int First, ColdStartText Text)> texts = [];
+        List<string> problems = [];
+        var open = new Queue<int>();
+        for (var index = 0; index < read.Count; index++)
+        {
+            var line = read[index];
+            if (line is { Kind: ColdSpeechLineKind.Guard })
+            {
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"the guard's Warning: the speech window was contacted after a raise that was not consulted, {line.Count} kept text(s) dropped, and each text is raised once from then on (design 15.8.2)."));
+                continue;
+            }
+
+            if (line is null || line.Activity != activity || line.Length is not { } length)
+            {
+                continue;
+            }
+
+            var tries = line.Tries ?? 1;
+            switch (line.Kind)
+            {
+                case ColdSpeechLineKind.KeptAtTry1:
+                    open.Enqueue(index);
+                    continue;
+                case ColdSpeechLineKind.RaisedNotConsulted:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was raised once and not consulted ({line.Calls}): a start text is said again until a raise of it is consulted, unless the guard has turned the tries off (design 15.8.2)."));
+                    break;
+                case ColdSpeechLineKind.Dropped:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was dropped after {tries} tries, no raise of it consulted in {line.Ms} ms in front: no client was reached within the wait's limit (design 15.8.2's cap)."));
+                    break;
+                case ColdSpeechLineKind.Withdrawn:
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was withdrawn after {tries} tries: the screen hid before a raise of it was consulted (design 15.8.2)."));
+                    break;
+                case ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait:
+                    break;
+                default:
+                    // Held, not raised: no text's end.
+                    continue;
+            }
+
+            var outcome = line.Kind switch
+            {
+                ColdSpeechLineKind.Dropped => Dropped,
+                ColdSpeechLineKind.Withdrawn => Withdrawn,
+                ColdSpeechLineKind.RaisedNotConsulted => NotConsulted,
+                _ => Consulted,
+            };
+            var paired = line.Kind is ColdSpeechLineKind.Dropped or ColdSpeechLineKind.Withdrawn ? tries >= 1 : tries > 1;
+            var first = index;
+            var calls = line.Calls;
+            if (paired)
+            {
+                var ending = outcome == Consulted
+                    ? string.Create(CultureInfo.InvariantCulture, $"a \"{outcome}\" line of {length} characters at try {tries}")
+                    : string.Create(CultureInfo.InvariantCulture, $"a \"{outcome}\" line of {length} characters after {tries} tries");
+                if (open.TryDequeue(out var start))
+                {
+                    first = start;
+                    var kept = read[start]!;
+                    calls ??= kept.Calls;
+                    if (kept.Length != length)
+                    {
+                        problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not consulted at try 1\" line of {kept.Length} characters is paired, in order, with {ending}: the lengths differ, so the texts' lines are not in the order asked (design 15.8.6)."));
+                    }
+                }
+                else
+                {
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: {ending} has no \"not consulted at try 1\" line before it to pair with (design 15.8.6)."));
+                }
+            }
+
+            var asked = outcome == Consulted && line.At is { } raisedAt && read.Skip(index + 1).Any(later =>
+                later is { Kind: ColdSpeechLineKind.AskedFor, At: { } askedAt } && askedAt >= raisedAt && askedAt - raisedAt <= AskedForWithin);
+            texts.Add((first, new ColdStartText(length, outcome, tries, line.Kind == ColdSpeechLineKind.RaisedConsultedAfterWait ? line.Ms : null, calls ?? string.Empty, asked) { EndedAt = line.At }));
+        }
+
+        foreach (var start in open)
+        {
+            var kept = read[start]!;
+            texts.Add((start, new ColdStartText(kept.Length ?? 0, NotConsulted, 1, null, kept.Calls ?? string.Empty, AskedForAfter: false) { EndedAt = kept.At }));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not consulted at try 1\" line of {kept.Length} characters ({kept.Calls}) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, or the app's end while it waited)."));
+        }
+
+        return ([.. texts.OrderBy(text => text.First).Select(text => text.Text)], problems);
+    }
+
+    /// <summary>A raise's line (<see cref="ColdSpeechLineKind.RaisedConsulted"/> and the three like it) from its match; null when a number does not read.</summary>
+    private static ColdSpeechLine? Raise(ColdSpeechLineKind kind, Match match, DateTimeOffset? at, int tries) =>
+        Number(match, "length") is { } length
+            ? new ColdSpeechLine(kind, at, match.Groups["activity"].Value, length, match.Groups["processing"].Value, match.Groups["calls"].Value, tries)
+            : null;
+
+    /// <summary>A whole number a match's group holds, null when it does not read as an <see cref="int"/>.</summary>
+    private static int? Number(Match match, string group) =>
+        int.TryParse(match.Groups[group].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>A log entry's time stamp (<c>yyyy-MM-dd HH:mm:ss.fff zzz</c>, the wall clock of the app's machine, as <c>FileAppLog</c> writes it), or null when the line is no entry's first line.</summary>
+    public static DateTimeOffset? TimeOf(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var entry = EntryStart().Match(line);
+        return entry.Success && DateTimeOffset.TryParseExact(entry.Groups["time"].Value, LogTimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
+            ? time
+            : null;
+    }
+
+    /// <summary>The format of a log entry's time stamp (<c>FileAppLog</c>), which run.txt also writes Attach's span in.</summary>
+    public const string LogTimeFormat = "yyyy-MM-dd HH:mm:ss.fff zzz";
+
     /// <summary>The short letter of a counted kind, as run.txt and found-prove.md write it: F, N, L.</summary>
     public static string Letter(ColdHeard heard) => heard switch
     {
@@ -1020,7 +1455,9 @@ public static partial class ColdHearing
     /// twice, or not at all. A control that could not be run (<paramref name="warmNotRun"/>, its reason), or that gave no
     /// held line and no problem (an empty <paramref name="warmHeard"/>), fails the verdict too, whatever the cold part did:
     /// without it the cold part's result cannot be weighed. <paramref name="kind"/> words the parts for a fact that is not
-    /// cold by design, or whose control expects no event, or that has no control of its own (then
+    /// cold by design, or whose control expects no event, or whose control ran after a client had reached the app
+    /// (<see cref="ColdVerdictKind.ColdWithLateControl"/>: its held control adds <see cref="LateControlHeld"/> where the cold
+    /// part failed, in place of the sentence that makes the failure the app's), or that has no control of its own (then
     /// <paramref name="warmHeard"/> says why).
     /// </summary>
     public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard, string? warmNotRun = null, ColdVerdictKind kind = ColdVerdictKind.Cold)
@@ -1039,7 +1476,7 @@ public static partial class ColdHearing
             return string.Empty;
         }
 
-        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl;
+        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl or ColdVerdictKind.ColdWithLateControl;
         var lines = new List<string>
         {
             (coldSteps, cold.Count == 0) switch
@@ -1064,7 +1501,11 @@ public static partial class ColdHearing
         else if (warm.Count == 0)
         {
             lines.Add($"CONTROL (one channel): held: {warmHeard}"
-                + (cold.Count == 0 || kind == ColdVerdictKind.ColdWithSilentControl ? string.Empty : " The listener hears the element on one channel once it has been read, so the failure above is the app's, not the listener's."));
+                + (cold.Count == 0 || kind == ColdVerdictKind.ColdWithSilentControl
+                    ? string.Empty
+                    : kind == ColdVerdictKind.ColdWithLateControl
+                        ? " " + LateControlHeld
+                        : " The listener hears the element on one channel once it has been read, so the failure above is the app's, not the listener's."));
         }
         else
         {
@@ -1268,7 +1709,71 @@ public static partial class ColdHearing
         return entry.Success ? line[entry.Length..] : line;
     }
 
-    /// <summary>The start of a log entry's line (<c>FileAppLog</c>): <c>yyyy-MM-dd HH:mm:ss.fff zzz [LVL] </c>.</summary>
-    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2} \[[A-Z]{3}\] ", RegexOptions.CultureInvariant)]
+    /// <summary>The start of a log entry's line (<c>FileAppLog</c>): <c>yyyy-MM-dd HH:mm:ss.fff zzz [LVL] </c>, its time stamp the group <c>time</c>.</summary>
+    [GeneratedRegex(@"^(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}) \[[A-Z]{3}\] ", RegexOptions.CultureInvariant)]
     private static partial Regex EntryStart();
+
+    // The speech lines of design 15.8.2's table, each matched whole against a line's message (the line after its time
+    // stamp and level). The fixed words are the table's, character for character; each placeholder is a group or a class:
+    // {activity} a run of characters with no white space and no colon (SpeechActivities' ids, "VisualCommit.GitSetup");
+    // {length}, {n}, {ms}, {k} ASCII digits; {processing} letters (SpeechProcessing's names); {hr:X8} eight upper-case hex
+    // digits; {hwnd:X} upper-case hex digits; {limit} digits with an optional fraction; {calls} "no call", or the letters
+    // O, P, V and H (at most 16 are written) with "+{more}" after them (design 15.8.3's RaiseResult).
+
+    /// <summary>{activity}'s part of a line, after <c>speech: </c>.</summary>
+    private const string ActivityOf = @"^speech: (?<activity>[^\s:]+): ";
+
+    /// <summary>A raise's length, processing and HRESULT: <c>{length} characters, {processing}, hr=0x{hr:X8}</c>.</summary>
+    private const string RaiseOf = @"(?<length>[0-9]+) characters, (?<processing>[A-Za-z]+), hr=0x[0-9A-F]{8}";
+
+    /// <summary>{calls}: <c>no call</c>, or the letters with <c>+{more}</c> after the sixteenth.</summary>
+    private const string CallsOf = @"(?<calls>no call|[OPVH]+(?:\+[0-9]+)?)";
+
+    /// <summary><see cref="ColdSpeechLineKind.RaisedConsulted"/>.</summary>
+    [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", consulted \(" + CallsOf + @"\)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex RaisedConsultedLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.RaisedConsultedAfterWait"/>.</summary>
+    [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", consulted \(" + CallsOf + @"\) at try (?<tries>[0-9]+), (?<ms>[0-9]+) ms after the wait began\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex RaisedConsultedAfterWaitLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.RaisedNotConsulted"/>.</summary>
+    [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", not consulted \(" + CallsOf + @"\)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex RaisedNotConsultedLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.KeptAtTry1"/>.</summary>
+    [GeneratedRegex(ActivityOf + "not consulted at try 1, " + RaiseOf + @" \(" + CallsOf + @"\); said again until a raise is consulted, for at most [0-9]+(?:\.[0-9]+)? s in front\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex KeptAtTry1Line();
+
+    /// <summary><see cref="ColdSpeechLineKind.Dropped"/>.</summary>
+    [GeneratedRegex(ActivityOf + @"dropped, (?<length>[0-9]+) characters: no raise consulted in (?<ms>[0-9]+) ms in front, (?<tries>[0-9]+) tries\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex DroppedLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.Withdrawn"/>.</summary>
+    [GeneratedRegex(ActivityOf + @"withdrawn, (?<length>[0-9]+) characters, (?<tries>[0-9]+) tries\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex WithdrawnLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.Guard"/>.</summary>
+    [GeneratedRegex(@"^speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, (?<count>[0-9]+) kept dropped\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex GuardLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.Held"/>.</summary>
+    [GeneratedRegex(ActivityOf + @"held until the window is in front, (?<length>[0-9]+) characters\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex HeldLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.NotRaised"/>.</summary>
+    [GeneratedRegex(ActivityOf + @"not raised, the window is not in front\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex NotRaisedLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.FrontRaised"/>.</summary>
+    [GeneratedRegex(@"^speech: the window is in front; (?<count>[0-9]+) held raised\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex FrontRaisedLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.AskedFor"/>.</summary>
+    [GeneratedRegex(@"^speech: the speech window 0x[0-9A-F]+ is asked for its provider \((?<count>[0-9]+)\)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex AskedForLine();
+
+    /// <summary><see cref="ColdSpeechLineKind.Destroyed"/>: <c>SpeechWindow</c>'s line at <c>WM_DESTROY</c>, as it stands.</summary>
+    [GeneratedRegex(@"^speech: the speech window 0x[0-9A-F]+ is destroyed; (?<count>[0-9]+) WM_GETOBJECT answered; disconnect hr=0x[0-9A-F]{8}\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex DestroyedLine();
 }
