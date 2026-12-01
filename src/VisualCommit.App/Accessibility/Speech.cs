@@ -50,8 +50,14 @@ namespace VisualCommit.App.Accessibility;
 /// procedure's <c>WM_ACTIVATE</c>, before it gives the remembered focus back. The backend's
 /// <see cref="ISpeechBackend.CameToFront"/> is posted instead, after two rounds at
 /// <see cref="DispatcherPriority.Loaded"/> (as <c>FocusReturn.WhenActive</c> waits for the remembered
-/// focus) and then a job at <see cref="DispatcherPriority.Background"/>, one per activation, dropped
-/// when the window has closed or its backend has been dropped or replaced by then.
+/// focus) and then a job at <see cref="DispatcherPriority.Background"/>, dropped when the window has
+/// closed or its backend has been dropped or replaced by then. The backend's
+/// <see cref="ISpeechBackend.FrontGained"/> (D487: on Windows the window's <c>WM_NCACTIVATE</c> with a
+/// non-zero wParam, which comes also where Avalonia raises no <c>Activated</c>, as at a click on the
+/// title bar of a window that started behind another) posts the same job by the same path. The window
+/// follows the signal of its backend alone, from the backend's coming in to its leaving (a drop, a
+/// replacement, the close), and has one such job at a time: while the job posted for its backend has
+/// not run, another activation or signal posts nothing.
 /// </para>
 /// </remarks>
 public static class Speech
@@ -394,8 +400,14 @@ public static class Speech
         }
     }
 
+    /// <summary>
+    /// The window's handlers on, for its backend: the front's on that backend's
+    /// <see cref="ISpeechBackend.FrontGained"/> alone (D487), and, once, its <c>Activated</c> and
+    /// <c>Closed</c>.
+    /// </summary>
     private static void AttachHandlers(WindowSpeech window)
     {
+        FollowFront(window, window.Backend);
         if (window.HandlersAttached)
         {
             return;
@@ -410,8 +422,10 @@ public static class Speech
         window.TopLevel.Closed += window.OnClosed;
     }
 
+    /// <summary>The window's handlers off: the front's on the backend it followed (D487), and its <c>Activated</c> and <c>Closed</c>.</summary>
     private static void DetachHandlers(WindowSpeech window)
     {
+        FollowFront(window, null);
         if (!window.HandlersAttached)
         {
             return;
@@ -427,16 +441,42 @@ public static class Speech
     }
 
     /// <summary>
-    /// The window was activated: its backend's <see cref="ISpeechBackend.CameToFront"/> is posted
-    /// after two rounds at Loaded and then a job at Background, never called here.
+    /// The window's front handler on <paramref name="backend"/>'s <see cref="ISpeechBackend.FrontGained"/>
+    /// alone, taken off the backend it was on before; on none for null (D487).
     /// </summary>
-    private static void OnWindowActivated(WindowSpeech window)
+    private static void FollowFront(WindowSpeech window, ISpeechBackend? backend)
     {
-        if (window.Backend is not { } backend)
+        if (ReferenceEquals(window.FrontSource, backend))
         {
             return;
         }
 
+        if (window.FrontSource is { } followed)
+        {
+            followed.FrontGained -= window.OnFrontGained;
+        }
+
+        window.FrontSource = backend;
+        if (backend is not null)
+        {
+            backend.FrontGained += window.OnFrontGained;
+        }
+    }
+
+    /// <summary>
+    /// The window was activated, or its backend's <see cref="ISpeechBackend.FrontGained"/> came (D487):
+    /// the backend's <see cref="ISpeechBackend.CameToFront"/> is posted after two rounds at Loaded and
+    /// then a job at Background, never called here. One such job per window at a time: while the job
+    /// posted for the window's backend has not run, another activation or signal posts nothing.
+    /// </summary>
+    private static void PostFront(WindowSpeech window)
+    {
+        if (window.Backend is not { } backend || ReferenceEquals(window.FrontPending, backend))
+        {
+            return;
+        }
+
+        window.FrontPending = backend;
         Dispatcher.UIThread.Post(
             () => Dispatcher.UIThread.Post(
                 () => Dispatcher.UIThread.Post(() => CameToFront(window, backend), DispatcherPriority.Background),
@@ -444,9 +484,17 @@ public static class Speech
             DispatcherPriority.Loaded);
     }
 
-    /// <summary>The posted job of an activation: dropped when the window has closed or the backend is no longer its own.</summary>
+    /// <summary>
+    /// The posted job of an activation or a front signal: the window's front job no longer pending; dropped
+    /// when the window has closed or the backend is no longer its own.
+    /// </summary>
     private static void CameToFront(WindowSpeech window, ISpeechBackend backend)
     {
+        if (ReferenceEquals(window.FrontPending, backend))
+        {
+            window.FrontPending = null;
+        }
+
         if (window.Closed || !ReferenceEquals(window.Backend, backend))
         {
             return;
@@ -557,7 +605,8 @@ public static class Speech
         public WindowSpeech(TopLevel topLevel)
         {
             TopLevel = topLevel;
-            OnActivated = (_, _) => OnWindowActivated(this);
+            OnActivated = (_, _) => PostFront(this);
+            OnFrontGained = () => PostFront(this);
             OnClosed = (_, _) => OnWindowClosed(this);
         }
 
@@ -579,7 +628,16 @@ public static class Speech
 
         public EventHandler OnActivated { get; }
 
+        /// <summary>The window's handler on its backend's <see cref="ISpeechBackend.FrontGained"/> (D487).</summary>
+        public Action OnFrontGained { get; }
+
         public EventHandler OnClosed { get; }
+
+        /// <summary>The backend whose <see cref="ISpeechBackend.FrontGained"/> <see cref="OnFrontGained"/> is on; null for none.</summary>
+        public ISpeechBackend? FrontSource { get; set; }
+
+        /// <summary>The backend whose front job (<see cref="PostFront"/>) is posted and has not run yet; null for none.</summary>
+        public ISpeechBackend? FrontPending { get; set; }
 
         /// <summary>The clock of the tries' timer: <see cref="TimeProvider.System"/>, or the one <see cref="UseBackend"/> was given.</summary>
         public TimeProvider Clock { get; set; } = TimeProvider.System;

@@ -67,6 +67,14 @@ namespace VisualCommit.App.Accessibility;
 /// longer in the list after its raise is neither kept nor counted and begins no wait.
 /// </para>
 /// <para>
+/// The raiser's <see cref="ISpeechRaiser.FrontGained"/> (D487) is followed from the making to
+/// <see cref="Dispose"/> and passed on as the backend's own <see cref="FrontGained"/> while the backend is
+/// neither disposed nor latched; it reads and raises nothing there: <see cref="Speech"/> posts the
+/// <see cref="CameToFront"/> job, which reads the front itself (with a list, and as any read: not in
+/// front, the list back in the hold), so that a signal too many costs one read. A handler that throws is
+/// caught, warned once and not called again.
+/// </para>
+/// <para>
 /// No announced word reaches the log (15.1.8): its lines hold the activity, the text's length, the
 /// processing, the HRESULT and the calls' letters, and the exceptions they carry are the raiser's.
 /// </para>
@@ -138,7 +146,14 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>The raiser's <see cref="ISpeechRaiser.SenderContacts"/> read just before the last raise not consulted of the wait under way; null before one, and from the wait's end.</summary>
     private int? _guardBaseline;
 
-    /// <summary>A backend over <paramref name="raiser"/>, writing to <paramref name="log"/>; <paramref name="clock"/> times the wait's budget (<see cref="TimeProvider.System"/> when null).</summary>
+    /// <summary>A handler of <see cref="FrontGained"/> threw: its Warning is written, and nothing is passed on from then on.</summary>
+    private bool _frontHandlerFailed;
+
+    /// <summary>
+    /// A backend over <paramref name="raiser"/>, writing to <paramref name="log"/>; <paramref name="clock"/>
+    /// times the wait's budget (<see cref="TimeProvider.System"/> when null). It follows the raiser's
+    /// <see cref="ISpeechRaiser.FrontGained"/> from now until its <see cref="Dispose"/> (D487).
+    /// </summary>
     public RuledSpeechBackend(ISpeechRaiser raiser, IAppLog log, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(raiser);
@@ -146,6 +161,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         _raiser = raiser;
         _log = log;
         _clock = clock ?? TimeProvider.System;
+        _raiser.FrontGained += OnRaiserFrontGained;
     }
 
     /// <summary>The backend has latched; never false again once true.</summary>
@@ -156,13 +172,10 @@ public sealed class RuledSpeechBackend : ISpeechBackend
 
     /// <summary>
     /// The raiser's <see cref="ISpeechRaiser.FrontGained"/>, passed on while the backend is neither
-    /// disposed nor latched (D487). The contract's stub: nothing is passed on yet.
+    /// disposed nor latched (D487), on the UI thread, from inside the window procedure on Windows. A
+    /// handler that throws is not called again: one Warning, and nothing leaves for the raiser.
     /// </summary>
-    public event Action? FrontGained
-    {
-        add { }
-        remove { }
-    }
+    public event Action? FrontGained;
 
     public SpeechOutcome Announce(SpeechRequest request)
     {
@@ -355,9 +368,10 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     }
 
     /// <summary>
-    /// Drops the list, the queue and the wait, with nothing logged, and disposes the raiser once, after
-    /// the raise under way if any (the backend never destroys the speech window beneath its own raise;
-    /// Windows may, with a parent that a nested job closed); never throws.
+    /// Leaves the raiser's <see cref="ISpeechRaiser.FrontGained"/> (D487), drops the list, the queue and
+    /// the wait, with nothing logged, and disposes the raiser once, after the raise under way if any (the
+    /// backend never destroys the speech window beneath its own raise; Windows may, with a parent that a
+    /// nested job closed); never throws.
     /// </summary>
     public void Dispose()
     {
@@ -367,6 +381,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         }
 
         _disposed = true;
+        LeaveFront();
         _list.Clear();
         _queued.Clear();
         _frontPending = false;
@@ -942,6 +957,43 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         EndWait();
         _log.Warning(line, exception);
         return outcome;
+    }
+
+    /// <summary>
+    /// The raiser's <see cref="ISpeechRaiser.FrontGained"/> (D487), on the UI thread, from inside the
+    /// window procedure on Windows: passed on while the backend is neither disposed nor latched. A
+    /// handler that throws is caught here, so that nothing leaves for the raiser, and is not called
+    /// again, with one Warning, which is no speech line; the backend does not latch for it.
+    /// </summary>
+    private void OnRaiserFrontGained()
+    {
+        if (_disposed || _latched is not null || _frontHandlerFailed)
+        {
+            return;
+        }
+
+        try
+        {
+            FrontGained?.Invoke();
+        }
+        catch (Exception exception)
+        {
+            _frontHandlerFailed = true;
+            _log.Warning($"automation: the speech front's handler failed ({exception.GetType().Name}); it is not called again.", exception);
+        }
+    }
+
+    /// <summary>The backend's handler taken off the raiser's <see cref="ISpeechRaiser.FrontGained"/>, at <see cref="Dispose"/>; a raiser that throws there is logged, never thrown.</summary>
+    private void LeaveFront()
+    {
+        try
+        {
+            _raiser.FrontGained -= OnRaiserFrontGained;
+        }
+        catch (Exception exception)
+        {
+            _log.Warning($"automation: the raiser's FrontGained could not be left ({exception.GetType().Name}).", exception);
+        }
     }
 
     private void DisposeRaiser()
