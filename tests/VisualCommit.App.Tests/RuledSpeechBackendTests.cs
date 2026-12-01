@@ -33,6 +33,9 @@ public sealed class RuledSpeechBackendTests
     /// <summary>The calls of a raise UI Automation consulted, as the spike's heard raises made them (15.8.1).</summary>
     private const string Consulting = "OOHOOO";
 
+    /// <summary>The calls of a partial consult, as the two lost raises of 2026-12-01 made them (15.10.1): H, then fewer than a delivery's three calls.</summary>
+    private const string PartialConsult = "OOHO";
+
     /// <summary>The guard's Warning (15.8.2), with the count of kept texts it dropped.</summary>
     private const string GuardLine = "speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, {0} kept dropped.";
 
@@ -1097,7 +1100,9 @@ public sealed class RuledSpeechBackendTests
     /// first raise do not trip it; a contact after a raise not consulted, made between two tries or
     /// during the raise itself, trips it at the next try: nothing raised there, one Warning with the
     /// count of kept texts dropped, and from then on a raise not consulted ends its text. A backend
-    /// whose first raise was consulted never reads the contacts, and their rise changes nothing.
+    /// whose first raise was consulted never reads the contacts for the guard, and their rise changes
+    /// nothing; it reads them only once before each start text's raise, for the look at a partial
+    /// consult (15.10.2, 2.3; amended by D488).
     /// </summary>
     [Fact]
     public void A_contact_with_the_sender_after_a_raise_not_consulted_trips_the_guard()
@@ -1152,10 +1157,11 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Fetched, Title, Title], offRaiser.Raised);
         Assert.True(off.IsWaitingForClient);
         Assert.Empty(Warnings(offLog));
-        Assert.Equal(0, offRaiser.SenderContactsReads);
+        Assert.Equal(2, offRaiser.SenderContactsReads); // the baselines before the title's two raises (15.10.2), none for the guard
 
         // The same when the consulted raise is a start text's own (the tests' reader on T2): the body
-        // kept behind it, the contacts read once, before the title's raise, and never again.
+        // kept behind it, the contacts read before each start text's raise (the title's, the body's at
+        // its Announce, the body's at the try; 15.10.2) and never for the guard.
         var (marked, markedRaiser, markedLog, markedClock) = Timed();
         markedRaiser.Calls.Enqueue(Consulting);
         NotConsulted(markedRaiser, 2);
@@ -1167,13 +1173,13 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Title, Body, Body], markedRaiser.Raised);
         Assert.True(marked.IsWaitingForClient);
         Assert.Empty(Warnings(markedLog));
-        Assert.Equal(1, markedRaiser.SenderContactsReads);
+        Assert.Equal(3, markedRaiser.SenderContactsReads);
     }
 
     /// <summary>
     /// Fact 12 (15.8.5; 15.8.2, "What consulted is"; the skeptic's F1): a raise is consulted only with
     /// <c>GetHostRawElementProvider</c> among its calls and a non-negative HRESULT: "OO" keeps the title,
-    /// "OOHO" ends it, each line with its letters.
+    /// "OOHO" makes the title await its look (amended by D488, 15.10.5), each line with its letters.
     /// </summary>
     [Fact]
     public void Consulted_needs_GetHostRawElementProvider_among_the_calls()
@@ -1184,11 +1190,14 @@ public sealed class RuledSpeechBackendTests
         Assert.True(backend.IsWaitingForClient);
         AssertLine(log, LogLevel.Debug, KeptLine(Title, "OO"));
 
-        var (other, otherRaiser, otherLog, _) = Timed();
+        var (other, otherRaiser, otherLog, otherClock) = Timed();
         otherRaiser.Calls.Enqueue("OOHO");
-        Assert.Equal(SpeechOutcome.Raised, other.Announce(Title));
-        Assert.False(other.IsWaitingForClient);
-        AssertLine(otherLog, LogLevel.Debug, ConsultedLine(Title, "OOHO"));
+        Assert.Equal(SpeechOutcome.Held, other.Announce(Title));
+        Assert.True(other.IsWaitingForClient);
+        Assert.Empty(LinesOf(otherLog, SpeechActivities.GitSetup));
+        otherClock.Advance(Speech.RetryPeriod);
+        other.TryAgain();
+        AssertLine(otherLog, LogLevel.Debug, NotDeliveredLine(Title, 1, "OOHO"));
 
         Assert.False(new RaiseResult(-1, "OOH").Consulted);
         Assert.False(new RaiseResult(0, "OOOO").Consulted);
@@ -1883,6 +1892,718 @@ public sealed class RuledSpeechBackendTests
         Assert.Single(Warnings(log));
     }
 
+    /// <summary>
+    /// Fact 1 (15.10.5; 15.10.2, 2.3 and 2.4; D488): a start text whose raise is a partial consult
+    /// (<c>OOHO</c>, the race of 2026-12-01) awaits its look: <see cref="SpeechOutcome.Held"/>, no line,
+    /// and the body asked behind it waits unraised. The try one period on finds no contact: the "not
+    /// delivered" line, the wait begun dated at the end of the undelivered raise, and the title raised
+    /// again in the same walk, then the body. Nothing more after.
+    /// </summary>
+    [Fact]
+    public void A_partial_consult_awaits_its_look_and_is_raised_again_when_no_contact_follows()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal([Title], raiser.Raised);
+        Assert.True(backend.IsWaitingForClient);
+        Assert.Empty(LinesOf(log, SpeechActivities.GitSetup));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        Assert.Equal([Title], raiser.Raised);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Body], raiser.Raised);
+        Assert.Equal(
+            [NotDeliveredLine(Title, 1, PartialConsult), ConsultedAtTryLine(Title, 2, Period), ConsultedAtTryLine(Body, 1, Period)],
+            LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(3, raiser.Raised.Count);
+        Assert.Empty(Warnings(log));
+    }
+
+    /// <summary>
+    /// Fact 2 (15.10.5; 15.10.2, 2.4): a partial consult whose delivery is seen (a contact above the
+    /// count read before its raise) ends at the look with the line of its stored raise, and is never
+    /// raised again, whatever follows; with a wait under way as that raise began, the line carries
+    /// that raise's try and its time after the wait began, not the look's.
+    /// </summary>
+    [Fact]
+    public void A_partial_consult_whose_delivery_is_seen_ends_at_the_look_and_is_never_raised_again()
+    {
+        // (a) No wait under way: the contacts made by the title's delivery are seen at the try's look.
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        raiser.Delivers.Enqueue(true);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        Assert.Equal([Title], raiser.Raised);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Body], raiser.Raised);
+        Assert.Equal([ConsultedLine(Title, PartialConsult), ConsultedLine(Body)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+
+        // Contacts that rise later, two tries, a front and a later request: neither is raised again.
+        raiser.SenderContacts = 10;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
+        Assert.Equal([Title, Body, Fetched], raiser.Raised);
+        Assert.Equal(2, LinesOf(log, SpeechActivities.GitSetup).Count);
+
+        // (b) A wait under way as the partial consult's raise began.
+        var (waiting, waitingRaiser, waitingLog, waitingClock) = Timed();
+        waitingRaiser.Calls.Enqueue(string.Empty);
+        waitingRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, waiting.Announce(Title));
+        waitingClock.Advance(Speech.RetryPeriod);
+        waiting.TryAgain();
+        Assert.Equal([Title, Title], waitingRaiser.Raised);
+        Assert.True(waiting.IsWaitingForClient);
+        Assert.Equal([KeptLine(Title, string.Empty)], LinesOf(waitingLog, SpeechActivities.GitSetup));
+
+        waitingRaiser.SenderContacts = 1;
+        waitingClock.Advance(Speech.RetryPeriod);
+        waiting.TryAgain();
+        Assert.Equal([Title, Title], waitingRaiser.Raised);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), ConsultedAtTryLine(Title, 2, Period, PartialConsult)],
+            LinesOf(waitingLog, SpeechActivities.GitSetup));
+        Assert.False(waiting.IsWaitingForClient);
+        Assert.Empty(Warnings(waitingLog));
+    }
+
+    /// <summary>
+    /// Fact 3 (15.10.5; 15.10.2, 2.3 and 2.4): the count a look compares with is read just before the
+    /// partial consult's raise: contacts made before the raise, the sender's earlier ones or another
+    /// text's own delivery, are no delivery, and the try raises the title again.
+    /// </summary>
+    [Fact]
+    public void A_contact_made_before_the_raise_is_no_delivery()
+    {
+        // (a) Contacts made before the title's first raise.
+        var (before, beforeRaiser, beforeLog, beforeClock) = Timed();
+        beforeRaiser.SenderContacts = 5;
+        beforeRaiser.Calls.Enqueue(PartialConsult);
+        beforeRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, before.Announce(Title));
+        beforeClock.Advance(Speech.RetryPeriod);
+        before.TryAgain();
+        Assert.Equal([Title, Title], beforeRaiser.Raised);
+        Assert.Equal([NotDeliveredLine(Title, 1, PartialConsult)], LinesOf(beforeLog, SpeechActivities.GitSetup));
+        Assert.True(before.IsWaitingForClient);
+
+        // (b) A status raised first and delivered (its own two contacts), then the title partially.
+        var (earlier, earlierRaiser, earlierLog, earlierClock) = Timed();
+        earlierRaiser.Calls.Enqueue(Consulting);
+        earlierRaiser.Calls.Enqueue(PartialConsult);
+        earlierRaiser.Calls.Enqueue(PartialConsult);
+        earlierRaiser.Delivers.Enqueue(true);
+        Assert.Equal(SpeechOutcome.Raised, earlier.Announce(Fetched));
+        Assert.Equal(SpeechOutcome.Held, earlier.Announce(Title));
+        earlierClock.Advance(Speech.RetryPeriod);
+        earlier.TryAgain();
+        Assert.Equal([Fetched, Title, Title], earlierRaiser.Raised);
+        Assert.Equal([NotDeliveredLine(Title, 1, PartialConsult)], LinesOf(earlierLog, SpeechActivities.GitSetup));
+        Assert.Equal(earlierRaiser.ContactsPerDelivery, earlierRaiser.SenderContacts);
+    }
+
+    /// <summary>
+    /// Fact 4 (15.10.5; 15.10.2, 2.1 and 2.3): a raise with a delivery's calls (a full consult) ends a
+    /// start text at once, as built, and is never looked at: no contact ever follows, and a second of
+    /// tries and a front raise nothing more.
+    /// </summary>
+    [Fact]
+    public void A_full_consult_ends_a_start_text_at_its_raise_whatever_follows()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Body));
+        Assert.Equal([ConsultedLine(Title), ConsultedLine(Body)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+
+        TryEveryPeriodUntil(backend, clock, TimeSpan.FromSeconds(1));
+        backend.CameToFront();
+        Assert.Equal([Title, Body], raiser.Raised);
+        Assert.Equal(2, LinesOf(log, SpeechActivities.GitSetup).Count);
+    }
+
+    /// <summary>
+    /// Fact 5 (15.10.5; 15.10.2, 2.1; ruling 125's 10.2 (a)): a delivery's calls are three calls or
+    /// more after the first <c>GetHostRawElementProvider</c>, "+{more}" counted as that many; fewer is
+    /// a partial consult, which awaits its look. Each in a backend of its own.
+    /// </summary>
+    [Fact]
+    public void A_delivery_needs_three_calls_after_the_first_GetHostRawElementProvider()
+    {
+        Assert.Equal(3, RuledSpeechBackend.DeliveryCalls);
+        string[] partial = ["H", "OOH", PartialConsult, "OOHOO", "OOOOOOOOOOOOOOOH+2"];
+        string[] full = [Consulting, "OHOOHO", "OOHOOOO", "OOOOOOOOOOOOOOOH+3"];
+
+        foreach (var calls in partial)
+        {
+            var (backend, raiser, log, _) = Timed();
+            raiser.Calls.Enqueue(calls);
+            Assert.Equal((calls, SpeechOutcome.Held), (calls, backend.Announce(Title)));
+            Assert.Equal((calls, true), (calls, backend.IsWaitingForClient));
+            Assert.Empty(LinesOf(log, SpeechActivities.GitSetup));
+        }
+
+        foreach (var calls in full)
+        {
+            var (backend, raiser, log, _) = Timed();
+            raiser.Calls.Enqueue(calls);
+            Assert.Equal((calls, SpeechOutcome.Raised), (calls, backend.Announce(Title)));
+            Assert.Equal((calls, false), (calls, backend.IsWaitingForClient));
+            Assert.Equal([ConsultedLine(Title, calls)], LinesOf(log, SpeechActivities.GitSetup));
+        }
+    }
+
+    /// <summary>
+    /// Fact 6 (15.10.5; 15.10.2, 2.4; ruling 125's 10.7): a try's look concludes "not delivered" only
+    /// <see cref="RuledSpeechBackend.DeliveryWait"/> or more after the raise; before, it concludes
+    /// nothing and raises nothing. <c>CameToFront</c> never concludes it, at any age: its job may have
+    /// been posted before the raise.
+    /// </summary>
+    [Fact]
+    public void No_look_concludes_no_delivery_within_the_delivery_wait_and_CameToFront_never_does()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(100), RuledSpeechBackend.DeliveryWait);
+
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.True(backend.IsWaitingForClient);
+        var lines = log.Entries.Count;
+
+        // Within the delivery wait: the try's look concludes nothing.
+        clock.Advance(RuledSpeechBackend.DeliveryWait / 2);
+        backend.TryAgain();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Equal(lines, log.Entries.Count);
+
+        // Long past it: the front's look concludes nothing either.
+        clock.Advance(RuledSpeechBackend.DeliveryWait * 5);
+        backend.CameToFront();
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Equal(lines + 1, log.Entries.Count);
+        Assert.Equal(FrontLine(0), log.Entries.Last().Message);
+        Assert.True(backend.IsWaitingForClient);
+
+        // The next try does: the raise's number and letters, and the title raised again.
+        backend.TryAgain();
+        Assert.Equal([Title, Title, Title], raiser.Raised);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), NotDeliveredLine(Title, 2, PartialConsult), ConsultedAtTryLine(Title, 3, (int)clock.Elapsed.TotalMilliseconds)],
+            LinesOf(log, SpeechActivities.GitSetup));
+
+        // At the edge: a millisecond short of the delivery wait nothing; at it, "not delivered".
+        var (edge, edgeRaiser, edgeLog, edgeClock) = Timed();
+        edgeRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, edge.Announce(Title));
+        edgeClock.Advance(RuledSpeechBackend.DeliveryWait - TimeSpan.FromMilliseconds(1));
+        edge.TryAgain();
+        Assert.Equal([Title], edgeRaiser.Raised);
+        Assert.Empty(LinesOf(edgeLog, SpeechActivities.GitSetup));
+        edgeClock.Advance(TimeSpan.FromMilliseconds(1));
+        edge.TryAgain();
+        Assert.Equal([Title, Title], edgeRaiser.Raised);
+        Assert.Equal(
+            [NotDeliveredLine(Title, 1, PartialConsult), ConsultedAtTryLine(Title, 2, (int)RuledSpeechBackend.DeliveryWait.TotalMilliseconds)],
+            LinesOf(edgeLog, SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// Fact 7 (15.10.5; 15.10.2, 2.8): at a release a title whose raise is a partial consult awaits,
+    /// and the body held behind it is not raised; a front with no contact raises nothing; a front after
+    /// the contact ends the title with its line and raises the body.
+    /// </summary>
+    [Fact]
+    public void CameToFront_ends_a_delivered_awaiting_text_and_raises_what_waited_behind_it()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        raiser.InFront = true;
+        raiser.Calls.Enqueue(PartialConsult);
+
+        backend.CameToFront();
+        Assert.Equal([Title], raiser.Raised);
+        Assert.Equal([FrontLine(1)], FrontLines(log));
+        Assert.True(backend.IsWaitingForClient);
+
+        backend.CameToFront();
+        Assert.Equal([Title], raiser.Raised);
+        Assert.Equal([FrontLine(1), FrontLine(0)], FrontLines(log));
+
+        raiser.SenderContacts = 1;
+        backend.CameToFront();
+        Assert.Equal([Title, Body], raiser.Raised);
+        Assert.Equal([FrontLine(1), FrontLine(0), FrontLine(1)], FrontLines(log));
+        Assert.Equal(
+            [HeldLine(Title), HeldLine(Body), ConsultedLine(Title, PartialConsult), ConsultedLine(Body)],
+            LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Fact 8 (15.10.5; 15.10.2, 2.5; ruling 125's 10.3, the bound six): the backend counts, for its
+    /// life, the looks that found no delivery; one fewer than
+    /// <see cref="RuledSpeechBackend.UndeliveredConsultLimit"/> writes no Warning; the look that meets
+    /// it writes the Warning, ends the text with its last raise's consulted line, and from then on a
+    /// partial consult ends a start text at its raise. Showings in one backend add up. Every sequence
+    /// is laid out from the constant.
+    /// </summary>
+    [Fact]
+    public void The_bound_is_met_at_the_sixth_undelivered_look_in_the_backends_life()
+    {
+        const int Limit = RuledSpeechBackend.UndeliveredConsultLimit;
+        Assert.Equal(6, Limit);
+
+        // (a) One undelivered look fewer than the bound, then a full consult: no Warning.
+        var (below, belowRaiser, belowLog, belowClock) = Timed();
+        for (var raise = 1; raise < Limit; raise++)
+        {
+            belowRaiser.Calls.Enqueue(PartialConsult);
+        }
+
+        Assert.Equal(SpeechOutcome.Held, below.Announce(Title));
+        for (var look = 1; look < Limit; look++)
+        {
+            belowClock.Advance(Speech.RetryPeriod);
+            below.TryAgain();
+        }
+
+        Assert.Equal(
+            Enumerable.Range(1, Limit - 1).Select(tries => NotDeliveredLine(Title, tries, PartialConsult))
+                .Append(ConsultedAtTryLine(Title, Limit, (Limit - 1) * Period)),
+            LinesOf(belowLog, SpeechActivities.GitSetup));
+        Assert.Empty(Warnings(belowLog));
+        Assert.Equal(Limit, belowRaiser.Raised.Count);
+        Assert.False(below.IsWaitingForClient);
+
+        // (b) Partial consults to the bound: the Warning at its look, the title ended with its last
+        // raise's line, the body behind it raised and ended at its partial consult; a later showing's
+        // partial consult ends its title at its raise.
+        var (met, metRaiser, metLog, metClock) = Timed();
+        for (var raise = 0; raise < Limit + 2; raise++)
+        {
+            metRaiser.Calls.Enqueue(PartialConsult);
+        }
+
+        Assert.Equal(SpeechOutcome.Held, met.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, met.Announce(Body));
+        for (var look = 1; look < Limit; look++)
+        {
+            metClock.Advance(Speech.RetryPeriod);
+            met.TryAgain();
+        }
+
+        Assert.Empty(Warnings(metLog));
+        Assert.Equal(Enumerable.Repeat(Title, Limit), metRaiser.Raised);
+        metClock.Advance(Speech.RetryPeriod);
+        met.TryAgain();
+        Assert.Equal(
+            Enumerable.Range(1, Limit - 1).Select(tries => NotDeliveredLine(Title, tries, PartialConsult))
+                .Append(BoundLine)
+                .Append(ConsultedAtTryLine(Title, Limit, (Limit - 1) * Period, PartialConsult))
+                .Append(ConsultedAtTryLine(Body, 1, Limit * Period, PartialConsult)),
+            metLog.Entries
+                .Where(entry => entry.Level == LogLevel.Warning || entry.Message.StartsWith($"speech: {SpeechActivities.GitSetup}: ", StringComparison.Ordinal))
+                .Select(entry => entry.Message));
+        Assert.Equal(BoundLine, Assert.Single(Warnings(metLog)).Message);
+        Assert.Equal(Enumerable.Repeat(Title, Limit).Append(Body), metRaiser.Raised);
+        Assert.False(met.IsWaitingForClient);
+
+        Assert.Equal(SpeechOutcome.Raised, met.Announce(Title));
+        Assert.Equal(ConsultedLine(Title, PartialConsult), LinesOf(metLog, SpeechActivities.GitSetup)[^1]);
+        Assert.False(met.IsWaitingForClient);
+        Assert.Single(Warnings(metLog));
+
+        // (c) Showings in one backend, each with two undelivered looks and then its delivery seen: the
+        // looks add up over the backend's life, and the Warning comes at the bound's look.
+        var (life, lifeRaiser, lifeLog, lifeClock) = Timed();
+        var looks = 0;
+        var lookInShowing = 0;
+        for (var showing = 1; showing <= Limit && looks < Limit; showing++)
+        {
+            for (var raise = 0; raise < 3; raise++)
+            {
+                lifeRaiser.Calls.Enqueue(PartialConsult);
+            }
+
+            lifeRaiser.Delivers.Enqueue(false);
+            lifeRaiser.Delivers.Enqueue(false);
+            lifeRaiser.Delivers.Enqueue(true);
+            Assert.Equal(SpeechOutcome.Held, life.Announce(Title));
+            for (lookInShowing = 1; lookInShowing <= 2 && looks < Limit; lookInShowing++)
+            {
+                lifeClock.Advance(Speech.RetryPeriod);
+                life.TryAgain();
+                looks++;
+                Assert.Equal((looks, looks == Limit ? 1 : 0), (looks, Warnings(lifeLog).Count));
+                if (looks == Limit)
+                {
+                    break;
+                }
+            }
+
+            if (looks < Limit)
+            {
+                lifeClock.Advance(Speech.RetryPeriod);
+                life.TryAgain();
+                Assert.Equal(ConsultedAtTryLine(Title, 3, 2 * Period, PartialConsult), LinesOf(lifeLog, SpeechActivities.GitSetup)[^1]);
+                Assert.False(life.IsWaitingForClient);
+            }
+        }
+
+        Assert.Equal(Limit, looks);
+        Assert.Equal(BoundLine, Assert.Single(Warnings(lifeLog)).Message);
+        Assert.Equal(
+            lookInShowing == 1 ? ConsultedLine(Title, PartialConsult) : ConsultedAtTryLine(Title, 2, Period, PartialConsult),
+            LinesOf(lifeLog, SpeechActivities.GitSetup)[^1]);
+        Assert.False(life.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Fact 9 (15.10.5; 15.10.2, 2.6): <see cref="ISpeechBackend.IsWaitingForClient"/> holds while a
+    /// text awaits its look and the last read found the window in front, also with no wait under way:
+    /// true after a partial consult in an <c>Announce</c>; false after a read not in front; true after a
+    /// front in front with the text still awaiting; false once it ends.
+    /// </summary>
+    [Fact]
+    public void IsWaitingForClient_holds_while_a_text_awaits_its_look_in_front()
+    {
+        var (backend, raiser, _, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.True(backend.IsWaitingForClient);
+
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.NotInFront, backend.Announce(Fetching));
+        Assert.False(backend.IsWaitingForClient);
+
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal([Title], raiser.Raised);
+        Assert.True(backend.IsWaitingForClient);
+
+        raiser.SenderContacts = 1;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title], raiser.Raised);
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Fact 10 (15.10.5; 15.10.2, 2.4 and 2.8): an awaiting text goes back to the hold as a kept one
+    /// does, with the "held" line once per stay; at the front's return its look sees a contact made
+    /// behind another window and ends it, not raised again. A look made in front with no contact ends
+    /// the stay: the front lost again writes a second "held" line.
+    /// </summary>
+    [Fact]
+    public void An_awaiting_text_back_in_the_hold_is_looked_at_when_the_front_returns()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        raiser.InFront = false;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([HeldLine(Title)], LinesOf(log, SpeechActivities.GitSetup));
+
+        raiser.SenderContacts = 1;
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal([Title], raiser.Raised);
+        Assert.Equal([HeldLine(Title), ConsultedLine(Title, PartialConsult)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.Equal([FrontLine(0)], FrontLines(log));
+        Assert.False(backend.IsWaitingForClient);
+
+        var (again, againRaiser, againLog, againClock) = Timed();
+        againRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, again.Announce(Title));
+        againRaiser.InFront = false;
+        againClock.Advance(Speech.RetryPeriod);
+        again.TryAgain();
+        againRaiser.InFront = true;
+        again.CameToFront();
+        Assert.Equal([Title], againRaiser.Raised);
+        Assert.True(again.IsWaitingForClient);
+        againRaiser.InFront = false;
+        againClock.Advance(Speech.RetryPeriod);
+        again.TryAgain();
+        Assert.Equal([HeldLine(Title), HeldLine(Title)], LinesOf(againLog, SpeechActivities.GitSetup));
+        Assert.Equal([Title], againRaiser.Raised);
+    }
+
+    /// <summary>
+    /// Fact 11 (15.10.5; 15.10.2, 2.8; the reviewer's F4): a withdrawal of its activity removes an
+    /// awaiting text with its raises counted and what waits behind it; a newer request of its activity
+    /// not of processing All removes it with no line (rule 4); a withdrawal of another activity while it
+    /// awaits removes that activity's text, reads nothing and raises nothing past it.
+    /// </summary>
+    [Fact]
+    public void Withdrawals_and_a_newer_request_remove_an_awaiting_text_and_a_withdrawal_does_not_walk_past_it()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        backend.Withdraw([SpeechActivities.GitSetup]);
+        Assert.Equal([WithdrawnLine(Title, 1), WithdrawnLine(Body, 0)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+        Assert.Equal([Title], raiser.Raised);
+
+        var (replaced, replacedRaiser, replacedLog, _) = Timed();
+        replacedRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, replaced.Announce(Title));
+        Assert.Equal(SpeechOutcome.Raised, replaced.Announce(TooOld));
+        Assert.Equal([Title, TooOld], replacedRaiser.Raised);
+        Assert.Equal([ConsultedLine(TooOld)], LinesOf(replacedLog, SpeechActivities.GitSetup));
+        Assert.False(replaced.IsWaitingForClient);
+
+        var (other, otherRaiser, otherLog, _) = Timed();
+        otherRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, other.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, other.Announce(Checking));
+        var reads = otherRaiser.Reads;
+        other.Withdraw([SpeechActivities.GitSetupError]);
+        Assert.Equal(reads, otherRaiser.Reads);
+        Assert.Equal([Title], otherRaiser.Raised);
+        Assert.Equal([WithdrawnLine(Checking, 0)], LinesOf(otherLog, SpeechActivities.GitSetupError));
+        Assert.True(other.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Fact 12 (15.10.5; 15.10.2, 2.8): a request of another activity asked while a start text awaits
+    /// waits behind it, <see cref="SpeechOutcome.Held"/>, and is raised once by the walk that ends the
+    /// text.
+    /// </summary>
+    [Fact]
+    public void A_request_of_another_activity_waits_behind_an_awaiting_text_and_is_raised_once_after_it()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        raiser.Delivers.Enqueue(true);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal([Title], raiser.Raised);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Fetched], raiser.Raised);
+        Assert.Equal([ConsultedLine(Fetched)], LinesOf(log, SpeechActivities.OperationStatus));
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal([Title, Fetched], raiser.Raised);
+    }
+
+    /// <summary>
+    /// Fact 13 (15.10.5; 15.10.2, 2.9's reads): <see cref="ISpeechRaiser.SenderContacts"/> is read once
+    /// before each start text's raise, also with the guard off, and once per look; never for a request
+    /// without the mark, never in the bound's mode, and not at the last try's end of an awaiting text.
+    /// </summary>
+    [Fact]
+    public void Contacts_are_read_before_each_start_texts_raise_and_at_each_look()
+    {
+        var (backend, raiser, _, clock) = Timed();
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
+        Assert.Equal(0, raiser.SenderContactsReads);
+
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(1, raiser.SenderContactsReads);
+
+        // The try: the look, then the count before the raise again.
+        raiser.Calls.Enqueue(PartialConsult);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal(3, raiser.SenderContactsReads);
+
+        // The next try's look, and the count before a full consult, which ends the title.
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal(5, raiser.SenderContactsReads);
+        Assert.False(backend.IsWaitingForClient);
+
+        // A full consult in a backend whose guard is off: one read for its raise.
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Title));
+        Assert.Equal(6, raiser.SenderContactsReads);
+
+        // The bound's mode: no read before a start text's raise.
+        var (bound, boundRaiser, boundLog, boundClock) = Timed();
+        for (var raise = 0; raise < RuledSpeechBackend.UndeliveredConsultLimit; raise++)
+        {
+            boundRaiser.Calls.Enqueue(PartialConsult);
+        }
+
+        Assert.Equal(SpeechOutcome.Held, bound.Announce(Title));
+        for (var look = 0; look < RuledSpeechBackend.UndeliveredConsultLimit; look++)
+        {
+            boundClock.Advance(Speech.RetryPeriod);
+            bound.TryAgain();
+        }
+
+        Assert.Equal(BoundLine, Assert.Single(Warnings(boundLog)).Message);
+        var boundReads = boundRaiser.SenderContactsReads;
+        boundRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Raised, bound.Announce(Title));
+        boundRaiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, bound.Announce(Body));
+        boundClock.Advance(Speech.RetryPeriod);
+        bound.TryAgain();
+        Assert.Equal([Title, Body, Body], boundRaiser.Raised.TakeLast(3));
+        Assert.False(bound.IsWaitingForClient);
+        Assert.Equal(boundReads, boundRaiser.SenderContactsReads);
+
+        // The last try with an awaiting text: no read.
+        var (cap, capRaiser, _, capClock) = Timed();
+        var beforeLast = TimeSpan.FromMilliseconds(9_900);
+        NotConsulted(capRaiser, (int)(beforeLast / Speech.RetryPeriod));
+        capRaiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, cap.Announce(Title));
+        TryEveryPeriodUntil(cap, capClock, beforeLast);
+        Assert.True(cap.IsWaitingForClient);
+        var capReads = capRaiser.SenderContactsReads;
+        TryEveryPeriodUntil(cap, capClock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.False(cap.IsWaitingForClient);
+        Assert.Equal(capReads, capRaiser.SenderContactsReads);
+    }
+
+    /// <summary>
+    /// Fact 14 (15.10.5; 15.10.2, 2.4): a look whose read of <see cref="ISpeechRaiser.SenderContacts"/>
+    /// throws latches the backend, <see cref="SpeechOutcome.Failed"/>, with its Warning; nothing more is
+    /// raised, and the raiser is asked nothing more.
+    /// </summary>
+    [Fact]
+    public void A_look_whose_SenderContacts_read_throws_latches_the_backend()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        var unreadable = new InvalidOperationException("The raiser could not count.");
+        raiser.ThrowOnSenderContacts = unreadable;
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+
+        Assert.True(backend.IsBroken);
+        Assert.Equal([Title], raiser.Raised);
+        var warning = Assert.Single(Warnings(log));
+        Assert.Equal($"speech: the raiser's SenderContacts failed (InvalidOperationException){LiveRegionsSpeak}", warning.Message);
+        Assert.Same(unreadable, warning.Exception);
+        Assert.False(backend.IsWaitingForClient);
+        AssertAsksNothingMore(backend, raiser, SpeechOutcome.Failed);
+    }
+
+    /// <summary>
+    /// Fact 15 (15.10.5; 15.10.2, 2.6; ruling 125's 10.6 (a)): at the cap an awaiting text ends with its
+    /// consulted line, that raise's try and time, with no read and no "dropped" line; a text whose
+    /// history holds a partial consult and whose last raise was not consulted is dropped, as built.
+    /// </summary>
+    [Fact]
+    public void At_the_cap_an_awaiting_text_ends_with_its_consulted_line_and_a_kept_one_is_dropped()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        var beforeLast = TimeSpan.FromMilliseconds(9_900);
+        var raisesBefore = (int)(beforeLast / Speech.RetryPeriod);
+        NotConsulted(raiser, raisesBefore);
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        TryEveryPeriodUntil(backend, clock, beforeLast);
+        Assert.Equal(raisesBefore + 1, raiser.Raised.Count);
+        Assert.True(backend.IsWaitingForClient);
+        var reads = raiser.SenderContactsReads;
+
+        TryEveryPeriodUntil(backend, clock, RuledSpeechBackend.ClientWaitLimit);
+        Assert.Equal(raisesBefore + 1, raiser.Raised.Count);
+        Assert.Equal(reads, raiser.SenderContactsReads);
+        Assert.False(backend.IsWaitingForClient);
+        var lines = LinesOf(log, SpeechActivities.GitSetup);
+        Assert.Equal(ConsultedAtTryLine(Title, raisesBefore + 1, (int)beforeLast.TotalMilliseconds, PartialConsult), lines[^1]);
+        Assert.DoesNotContain(lines, line => line.Contains("dropped", StringComparison.Ordinal) || line.Contains("not delivered", StringComparison.Ordinal));
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal(raisesBefore + 1, raiser.Raised.Count);
+
+        // A partial consult not delivered, then raises not consulted to the cap: dropped, as built.
+        var (kept, keptRaiser, keptLog, keptClock) = Timed();
+        keptRaiser.Calls.Enqueue(PartialConsult);
+        NotConsulted(keptRaiser, 200);
+        Assert.Equal(SpeechOutcome.Held, kept.Announce(Title));
+        var tries = 0;
+        do
+        {
+            keptClock.Advance(Speech.RetryPeriod);
+            kept.TryAgain();
+            tries++;
+        }
+        while (kept.IsWaitingForClient && tries < 200);
+
+        Assert.False(kept.IsWaitingForClient);
+        var keptLines = LinesOf(keptLog, SpeechActivities.GitSetup);
+        Assert.Equal(NotDeliveredLine(Title, 1, PartialConsult), keptLines[0]);
+        Assert.DoesNotContain(keptLines, line => line.Contains("not consulted at try 1", StringComparison.Ordinal));
+        var dropped = Assert.Single(keptLines, line => line.Contains(": dropped, ", StringComparison.Ordinal));
+        Assert.Equal(dropped, keptLines[^1]);
+        Assert.StartsWith($"speech: {SpeechActivities.GitSetup}: dropped, {Title.Text.Length} characters: no raise consulted in ", dropped, StringComparison.Ordinal);
+        Assert.EndsWith($" ms in front, {keptRaiser.Raised.Count} tries.", dropped, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Fact 16 (15.10.5; 15.10.2, 2.3): a <c>Dispose</c> made during a partial consult's raise writes
+    /// that raise's consulted line, as built (a disposed backend never looks): nothing more is raised and
+    /// nothing is read after the raise.
+    /// </summary>
+    [Fact]
+    public void A_Dispose_during_a_partial_consults_raise_writes_its_consulted_line_and_nothing_more()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        raiser.Calls.Enqueue(PartialConsult);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        (int, int)? readsAtDispose = null;
+        raiser.DuringNextRaise = () =>
+        {
+            backend.Dispose();
+            readsAtDispose = raiser.Reads;
+        };
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Equal(
+            [KeptLine(Title, string.Empty), ConsultedAtTryLine(Title, 2, Period, PartialConsult)],
+            LinesOf(log, SpeechActivities.GitSetup));
+        Assert.Equal(readsAtDispose, raiser.Reads);
+        Assert.Equal((1, 0), (raiser.Disposes, raiser.DisposesDuringRaise));
+        Assert.False(backend.IsWaitingForClient);
+        Assert.Empty(Warnings(log));
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
@@ -1926,6 +2647,21 @@ public sealed class RuledSpeechBackendTests
 
         return tries;
     }
+
+    /// <summary><see cref="Speech.RetryPeriod"/> in whole milliseconds, for the lines' times.</summary>
+    private static int Period => (int)Speech.RetryPeriod.TotalMilliseconds;
+
+    /// <summary>The "the window is in front" lines, in order.</summary>
+    private static List<string> FrontLines(RecordingLog log) =>
+        log.Entries.Select(entry => entry.Message).Where(message => message.StartsWith("speech: the window is in front; ", StringComparison.Ordinal)).ToList();
+
+    /// <summary>15.3.4's line at a front with a list in front: the raises made.</summary>
+    private static string FrontLine(int raises) =>
+        string.Create(CultureInfo.InvariantCulture, $"speech: the window is in front; {raises} held raised.");
+
+    /// <summary>15.8.2's line of a text held for the front.</summary>
+    private static string HeldLine(SpeechRequest request) =>
+        $"speech: {request.ActivityId}: held until the window is in front, {request.Text.Length} characters.";
 
     /// <summary>The lines of one activity, in order.</summary>
     private static List<string> LinesOf(RecordingLog log, string activityId) =>
