@@ -13,9 +13,10 @@ public readonly record struct RaiseResult(int HResult, string Calls)
 {
     /// <summary>
     /// A non-negative HRESULT and <c>GetHostRawElementProvider</c> among the calls (D486). Necessary,
-    /// not sufficient, for a client to hear the raise.
+    /// not sufficient, for a client to hear the raise. A result with no calls given (the struct's
+    /// default) is not consulted.
     /// </summary>
-    public bool Consulted => HResult >= 0 && Calls.Contains('H', StringComparison.Ordinal);
+    public bool Consulted => HResult >= 0 && Calls is { } calls && calls.Contains('H', StringComparison.Ordinal);
 }
 
 /// <summary>

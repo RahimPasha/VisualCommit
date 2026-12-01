@@ -530,6 +530,9 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             _contactsBefore = contacts;
         }
 
+        // The wait as it was before the raise: a Dispose made during the raise ends it, and the line of a
+        // raise that ended its text at a try of that wait still says so (the rules' reader's N1).
+        var waitBegan = _waitBegan;
         var withdrawals = _withdrawals;
         if (Raise(request) is not { } result)
         {
@@ -552,7 +555,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             {
                 entry.Raises++;
                 entry.EndedByItsRaise = true;
-                LogEnded(entry, result);
+                LogEnded(entry, result, waitBegan);
             }
 
             _halted = true;
@@ -573,7 +576,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         {
             _list.Remove(entry);
             entry.EndedByItsRaise = true;
-            LogEnded(entry, result);
+            LogEnded(entry, result, waitBegan);
             _halted = withdrawnDuring;
             return (true, withdrawnDuring);
         }
@@ -783,8 +786,8 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         return result.Calls is null ? result with { Calls = string.Empty } : result;
     }
 
-    /// <summary>The line of a raise that ended its entry (15.8.2's log): consulted, at a try of a wait under way or not, or not consulted.</summary>
-    private void LogEnded(Entry entry, RaiseResult result)
+    /// <summary>The line of a raise that ended its entry (15.8.2's log): consulted, at a try of the wait under way as the raise began (<paramref name="waitBegan"/>) or with none, or not consulted.</summary>
+    private void LogEnded(Entry entry, RaiseResult result, long? waitBegan)
     {
         var request = entry.Request;
         var head = $"speech: {request.ActivityId}: raised, {request.Text.Length} characters, {request.Processing}, hr=0x{result.HResult:X8}";
@@ -792,7 +795,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
         {
             _log.Debug($"{head}, not consulted ({Letters(result.Calls)}).");
         }
-        else if (_waitBegan is { } began)
+        else if (waitBegan is { } began)
         {
             _log.Debug(string.Create(
                 CultureInfo.InvariantCulture,
