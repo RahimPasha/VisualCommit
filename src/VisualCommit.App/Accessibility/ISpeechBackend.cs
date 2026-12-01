@@ -1,22 +1,26 @@
 namespace VisualCommit.App.Accessibility;
 
 /// <summary>
-/// What says a window's requests (D474 (2), D475; docs/phase-8a-design.md 15.1.3): on Windows the
-/// notifications of 15.1.4, in a test a recorder. <see cref="Speech"/> keeps one per top-level
-/// window. Called on the UI thread alone; never throws.
+/// What says a window's requests (D474 (2), D475, D486; docs/phase-8a-design.md 15.1.3, 15.8.3): on
+/// Windows the notifications of 15.1.4, in a test a recorder. <see cref="Speech"/> keeps one per
+/// top-level window. Called on the UI thread alone; never throws.
 /// </summary>
 public interface ISpeechBackend : IDisposable
 {
-    /// <summary>Whether a client listens: on Windows <c>UiaClientsAreListening</c>; a recorder's is settable.</summary>
-    bool ClientsAreListening { get; }
-
     /// <summary>
     /// The backend has latched (15.3.4): a raise was refused or failed, or the raiser threw. Never
     /// false again once true. <see cref="Speech"/> reads it after every call into the backend and at
-    /// <see cref="Speech.IsAnnouncing"/>, <see cref="Speech.IsListening"/> and
-    /// <see cref="Speech.LiveSettingFor"/>, and drops a broken backend there (15.1.3).
+    /// <see cref="Speech.IsAnnouncing"/> and <see cref="Speech.LiveSettingFor"/>, and drops a broken
+    /// backend there (15.1.3).
     /// </summary>
     bool IsBroken { get; }
+
+    /// <summary>
+    /// The backend keeps texts until a raise is consulted (a wait is under way) and its last read found
+    /// the window in front: <see cref="Speech"/> then calls <see cref="TryAgain"/> once per
+    /// <see cref="Speech.RetryPeriod"/>, in a job at Background (15.8.3). A recorder: false.
+    /// </summary>
+    bool IsWaitingForClient { get; }
 
     /// <summary>Says <paramref name="request"/>, or holds or drops it by the backend's rules, and answers what became of it.</summary>
     SpeechOutcome Announce(SpeechRequest request);
@@ -27,4 +31,13 @@ public interface ISpeechBackend : IDisposable
     /// <c>Activated</c>.
     /// </summary>
     void CameToFront();
+
+    /// <summary>
+    /// One try (15.8.2): the list raised by the try's walk. Called by <see cref="Speech"/>'s posted job
+    /// alone, never inside a call of the backend; a recorder: nothing.
+    /// </summary>
+    void TryAgain();
+
+    /// <summary>Every entry of the activity, held, kept or waiting, removed (15.8.2, "Withdrawn"); a recorder records it.</summary>
+    void Withdraw(string activityId);
 }

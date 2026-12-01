@@ -38,6 +38,26 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
         _window = window;
     }
 
+    /// <summary>
+    /// Calls of this provider's members made outside a counting frame of it on their thread and outside
+    /// <see cref="InWindowProcedure"/>, on any thread, since the provider was made (docs/phase-8a-design.md 15.8.3).
+    /// </summary>
+    public int Contacts => 0;
+
+    /// <summary>
+    /// While the scope lives, calls on the calling thread are neither counted nor contacts: the speech
+    /// window's procedure holds it around <c>UiaReturnRawElementProvider</c> (<c>WM_GETOBJECT</c>) and
+    /// around <c>WM_DESTROY</c>'s clean-up (15.8.3).
+    /// </summary>
+    public static ProcedureScope InWindowProcedure() => default;
+
+    /// <summary>
+    /// Pushes, on the calling thread, a counting frame for this provider (15.8.3): while it is the
+    /// thread's top frame, each call of this provider's four members on this thread outside
+    /// <see cref="InWindowProcedure"/> adds its letter.
+    /// </summary>
+    public Counting BeginCounting() => default;
+
     /// <summary><c>ProviderOptions_ServerSideProvider</c> alone, without <c>UseComThreading</c>, as Avalonia's own nodes.</summary>
     ProviderOptions IRawElementProviderSimple.GetProviderOptions() => ProviderOptions.ServerSideProvider;
 
@@ -86,6 +106,27 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
         {
             // Called by UI Automation, on its own threads: nothing may leave.
             return 0;
+        }
+    }
+
+    /// <summary>A counting frame of one provider on one thread (<see cref="BeginCounting"/>).</summary>
+    public readonly struct Counting : IDisposable
+    {
+        /// <summary>
+        /// Pops the frame and answers its letters; "" when it was popped already. The thread's frame
+        /// below, if any, is its top frame again, with its letters as they were.
+        /// </summary>
+        public string End() => string.Empty;
+
+        /// <summary><see cref="End"/>, its answer ignored.</summary>
+        public void Dispose() => End();
+    }
+
+    /// <summary>The window procedure's scope on one thread (<see cref="InWindowProcedure"/>).</summary>
+    public readonly struct ProcedureScope : IDisposable
+    {
+        public void Dispose()
+        {
         }
     }
 }

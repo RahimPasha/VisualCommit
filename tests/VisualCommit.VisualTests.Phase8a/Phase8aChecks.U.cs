@@ -1136,9 +1136,9 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
         public ShellDriver? App { get; set; }
 
-        public bool ClientsAreListening => recorder.ClientsAreListening;
-
         public bool IsBroken => recorder.IsBroken;
+
+        public bool IsWaitingForClient => recorder.IsWaitingForClient;
 
         /// <summary>The time and the typed text of the recorder's request at <paramref name="index"/>.</summary>
         public (TimeSpan At, string? Typed) Of(int index) => _stamps[index];
@@ -1152,6 +1152,10 @@ public sealed class Phase8aChecksU : Phase8aChecks
         }
 
         public void CameToFront() => recorder.CameToFront();
+
+        public void TryAgain() => recorder.TryAgain();
+
+        public void Withdraw(string activityId) => recorder.Withdraw(activityId);
 
         public void Dispose() => recorder.Dispose();
     }

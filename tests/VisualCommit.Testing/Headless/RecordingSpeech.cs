@@ -14,6 +14,8 @@ public sealed class RecordingSpeech : ISpeechBackend
 {
     private readonly List<SpeechRequest> _requests = [];
 
+    private readonly List<string> _withdrawn = [];
+
     /// <summary>A recorder put in as <paramref name="window"/>'s backend (<see cref="Speech.UseBackend"/>), in place of the one it had.</summary>
     public static RecordingSpeech On(TopLevel window)
     {
@@ -32,11 +34,14 @@ public sealed class RecordingSpeech : ISpeechBackend
     /// <summary>The last request; throws when none has come.</summary>
     public SpeechRequest Last => _requests.Count > 0 ? _requests[^1] : throw new InvalidOperationException("No request has come.");
 
-    /// <summary>Whether a client listens, as the backend answers it: true unless a test sets it.</summary>
-    public bool ClientsAreListening { get; set; } = true;
+    /// <summary>The activities withdrawn (<see cref="Withdraw"/>), in order.</summary>
+    public IReadOnlyList<string> Withdrawn => _withdrawn;
 
     /// <summary>False, unless a test sets it: then <see cref="Speech"/> drops the recorder at its next read.</summary>
     public bool IsBroken { get; set; }
+
+    /// <summary>False: the recorder keeps nothing until a client consults it, so <see cref="Speech"/> arms no tries for it.</summary>
+    public bool IsWaitingForClient => false;
 
     /// <summary>Whether <see cref="Dispose"/> has run: the window closed, or the recorder was replaced or dropped.</summary>
     public bool IsDisposed { get; private set; }
@@ -64,6 +69,19 @@ public sealed class RecordingSpeech : ISpeechBackend
     /// <summary>Nothing: the recorder holds nothing for the front.</summary>
     public void CameToFront()
     {
+    }
+
+    /// <summary>Nothing: the recorder keeps nothing to try again.</summary>
+    public void TryAgain()
+    {
+    }
+
+    /// <summary>Records <paramref name="activityId"/> in <see cref="Withdrawn"/>.</summary>
+    public void Withdraw(string activityId)
+    {
+        ArgumentNullException.ThrowIfNull(activityId);
+        Dispatcher.UIThread.VerifyAccess();
+        _withdrawn.Add(activityId);
     }
 
     public void Dispose() => IsDisposed = true;

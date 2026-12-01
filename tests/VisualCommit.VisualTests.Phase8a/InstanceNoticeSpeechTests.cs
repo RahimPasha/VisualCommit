@@ -94,9 +94,9 @@ public sealed class InstanceNoticeSpeechTests
 
         public IReadOnlyList<Note> Notes => _notes;
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
 
         public SpeechOutcome Announce(SpeechRequest request)
         {
@@ -105,6 +105,14 @@ public sealed class InstanceNoticeSpeechTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(string activityId)
         {
         }
 

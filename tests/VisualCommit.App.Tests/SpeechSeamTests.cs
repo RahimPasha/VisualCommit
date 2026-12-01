@@ -48,7 +48,6 @@ public sealed class SpeechSeamTests
 
             Assert.False(Speech.IsAnnouncing(window));
             Assert.False(Speech.IsAnnouncing(live));
-            Assert.False(Speech.IsListening(live));
             Assert.Equal(AutomationLiveSetting.Polite, Speech.LiveSettingFor(live));
 
             // Polite is Speech's: AutomationProperties.LiveSetting's own default is Off.
@@ -96,13 +95,6 @@ public sealed class SpeechSeamTests
             Assert.Equal(Request, recorder.Last);
             Assert.Equal(1, recorder.Count);
             Assert.Equal([Request], recorder.Of(SpeechActivities.OperationStatus));
-
-            // IsListening is the backend's ClientsAreListening.
-            Assert.True(Speech.IsListening(before));
-            recorder.ClientsAreListening = false;
-            Assert.False(Speech.IsListening(before));
-            Assert.True(Speech.IsAnnouncing(before));
-            recorder.ClientsAreListening = true;
 
             Speech.UseBackend(window, null);
 
@@ -193,7 +185,6 @@ public sealed class SpeechSeamTests
                 Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
                 Assert.False(Speech.IsAnnouncing(live));
                 Assert.Equal(AutomationLiveSetting.Polite, Speech.LiveSettingFor(live));
-                Assert.False(Speech.IsListening(live));
                 Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
                 Assert.Equal([TestStage], backend.Announces);
 
@@ -288,9 +279,9 @@ public sealed class SpeechSeamTests
     }
 
     [AvaloniaFact]
-    public void A_backend_broken_between_calls_is_dropped_at_the_next_IsAnnouncing_IsListening_or_LiveSettingFor()
+    public void A_backend_broken_between_calls_is_dropped_at_the_next_IsAnnouncing_or_LiveSettingFor()
     {
-        foreach (var read in new[] { "IsAnnouncing", "IsListening", "LiveSettingFor" })
+        foreach (var read in new[] { "IsAnnouncing", "LiveSettingFor" })
         {
             // Each in a window of its own; the answer is that of a window without a backend.
             var stages = new Stages();
@@ -308,9 +299,6 @@ public sealed class SpeechSeamTests
                     case "IsAnnouncing":
                         Assert.False(Speech.IsAnnouncing(live));
                         break;
-                    case "IsListening":
-                        Assert.False(Speech.IsListening(live));
-                        break;
                     default:
                         Assert.Equal(AutomationLiveSetting.Polite, Speech.LiveSettingFor(live));
                         break;
@@ -322,7 +310,6 @@ public sealed class SpeechSeamTests
                 Assert.Equal(["RunJobs(Background)"], backend.Disposes);
                 Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
                 Assert.Empty(backend.Announces);
-                Assert.Equal(0, backend.ClientsAreListeningReads);
             }
             finally
             {
@@ -367,7 +354,6 @@ public sealed class SpeechSeamTests
             Assert.False(Speech.IsAnnouncing(live));
             Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
             Assert.Empty(backend.Announces);
-            Assert.Equal(0, backend.ClientsAreListeningReads);
 
             // The window counts as one without a backend: its close disposes nothing more.
             window.Close();
@@ -504,39 +490,6 @@ public sealed class SpeechSeamTests
             Dispatcher.UIThread.RunJobs();
             Assert.Single(first.Disposes);
             Assert.Single(second.Disposes);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [AvaloniaFact]
-    public void A_backend_that_latches_inside_its_ClientsAreListening_read_is_dropped_after_that_read_and_IsListening_is_false()
-    {
-        // 15.3.4, path 4: the raiser's ClientsAreListening throws inside Speech.IsListening's read.
-        var stages = new Stages();
-        var live = LiveElement();
-        var window = ShowWindow(live);
-        try
-        {
-            var backend = new ScriptedSpeech(stages) { InClientsAreListening = scripted => scripted.IsBroken = true };
-            Speech.UseBackend(window, backend);
-            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
-
-            // The backend answers true, and has latched in that read.
-            Assert.False(Speech.IsListening(live));
-            Assert.Equal(1, backend.ClientsAreListeningReads);
-
-            // Dropped after that read: Polite at once, disposed once in a job at Background.
-            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
-            Assert.Empty(backend.Disposes);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.Disposes);
-            Assert.False(Speech.IsAnnouncing(live));
-            Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
-            Assert.Empty(backend.Announces);
-            Assert.Equal(1, backend.ClientsAreListeningReads);
         }
         finally
         {
@@ -829,10 +782,9 @@ public sealed class SpeechSeamTests
 
     /// <summary>
     /// A backend whose next outcome and whose <see cref="IsBroken"/> are settable, also from inside its
-    /// <see cref="Announce"/>, <see cref="CameToFront"/> and <see cref="ClientsAreListening"/> read,
-    /// and which keeps, for each of its <see cref="Announce"/>, <see cref="CameToFront"/> and
-    /// <see cref="Dispose"/> calls, the stage it came in, and counts its
-    /// <see cref="ClientsAreListening"/> reads.
+    /// <see cref="Announce"/> and <see cref="CameToFront"/>, and which keeps, for each of its
+    /// <see cref="Announce"/>, <see cref="CameToFront"/> and <see cref="Dispose"/> calls, the stage it
+    /// came in.
     /// </summary>
     private sealed class ScriptedSpeech(Stages stages) : ISpeechBackend
     {
@@ -840,24 +792,11 @@ public sealed class SpeechSeamTests
 
         public bool IsBroken { get; set; }
 
-        /// <summary>True; a read runs <see cref="InClientsAreListening"/> first.</summary>
-        public bool ClientsAreListening
-        {
-            get
-            {
-                ClientsAreListeningReads++;
-                InClientsAreListening?.Invoke(this);
-                return true;
-            }
-        }
-
-        public int ClientsAreListeningReads { get; private set; }
+        public bool IsWaitingForClient { get; set; }
 
         public Action<ScriptedSpeech>? InAnnounce { get; init; }
 
         public Action<ScriptedSpeech>? InCameToFront { get; init; }
-
-        public Action<ScriptedSpeech>? InClientsAreListening { get; init; }
 
         public List<string> Announces { get; } = [];
 
@@ -876,6 +815,14 @@ public sealed class SpeechSeamTests
         {
             CameToFronts.Add(stages.Now);
             InCameToFront?.Invoke(this);
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(string activityId)
+        {
         }
 
         public void Dispose() => Disposes.Add(stages.Now);

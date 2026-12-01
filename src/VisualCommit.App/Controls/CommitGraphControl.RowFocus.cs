@@ -356,7 +356,7 @@ public sealed partial class CommitGraphControl
     {
         if (Speech.IsAnnouncing(this))
         {
-            if (!switched && IsEffectivelyVisible && FocusIsInTheWindowOutsideTheGraph() && Speech.IsListening(this) && !string.IsNullOrEmpty(words))
+            if (!switched && IsEffectivelyVisible && FocusIsInTheWindowOutsideTheGraph() && !string.IsNullOrEmpty(words))
             {
                 Speech.Announce(this, new SpeechRequest(words, SpeechActivities.GraphRow, SpeechProcessing.MostRecent));
             }

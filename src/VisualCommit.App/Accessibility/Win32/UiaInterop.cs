@@ -186,11 +186,6 @@ internal static partial class UiaInterop
         [MarshalAs(UnmanagedType.BStr)] string displayString,
         [MarshalAs(UnmanagedType.BStr)] string activityId);
 
-    /// <summary>Whether any UI Automation client has subscribed to events.</summary>
-    [LibraryImport("UIAutomationCore.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool UiaClientsAreListening();
-
     /// <summary>
     /// <c>WM_GETOBJECT</c>'s answer for <paramref name="provider"/>, with the message's wParam and
     /// lParam unfiltered; with zeros and null, at <c>WM_DESTROY</c>, it lets UI Automation drop the

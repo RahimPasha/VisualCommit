@@ -1208,8 +1208,8 @@ public sealed class GraphRowFocusTests
 
     /// <summary>
     /// F28 (R8, with the backend): a move with the focus on another element is no focus event and one
-    /// announcement of the row's words, no Name change; nothing is asked while no client listens. The
-    /// graph's Selection change comes before the announcement (15.2.4 step 4, 15.2.6; the readers' P-4).
+    /// announcement of the row's words, no Name change. The graph's Selection change comes before the
+    /// announcement (15.2.4 step 4, 15.2.6; the readers' P-4).
     /// </summary>
     [AvaloniaFact]
     public void F28_A_move_with_the_focus_on_another_element_is_no_focus_event_and_one_announcement_of_the_rows_words()
@@ -1239,18 +1239,6 @@ public sealed class GraphRowFocusTests
         Assert.False(speech.Last.WaitsForFront);
         Assert.Empty(changes.Names);
         Assert.Equal([0], requestsAtSelection);
-
-        // No client listens: the graph builds and asks nothing (the recorder records whatever it is asked).
-        speech.ClientsAreListening = false;
-        graph.SelectedIndex = 6;
-        RunJobs();
-        Assert.Single(speech.Requests);
-
-        speech.ClientsAreListening = true;
-        graph.SelectedIndex = 7;
-        RunJobs();
-        Assert.Equal(Words(graph, 7), Assert.Single(speech.Since(1)).Text);
-        Assert.Equal([0, 1, 1], requestsAtSelection);
 
         Assert.Empty(changes.Names);
         Assert.Empty(events.Events);

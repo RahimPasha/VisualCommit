@@ -27,8 +27,14 @@ public enum SpeechProcessing
 /// <param name="ActivityId">UI Automation's <c>activityId</c>: one of <see cref="SpeechActivities"/>.</param>
 /// <param name="Processing">How the text treats the activity's earlier ones.</param>
 /// <param name="WaitsForFront">Held until the window is in front, instead of dropped (the first-run screen's G1 to G3).</param>
+/// <param name="SaidUntilConsulted">
+/// Said again, while the window is in front, until a raise of it is consulted, for at most
+/// <see cref="RuledSpeechBackend.ClientWaitLimit"/> of time in front (docs/phase-8a-design.md 15.8.2;
+/// D486). Only for a text asked with no act of the user's before it, as a window shows (G1 alone,
+/// 15.8.4); never for one that follows a key or a click.
+/// </param>
 public readonly record struct SpeechRequest(
-    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false);
+    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false, bool SaidUntilConsulted = false);
 
 /// <summary>
 /// The activity ids (UI Automation's <c>activityId</c>), one per element that speaks
@@ -56,10 +62,10 @@ public static class SpeechActivities
     public const string InstanceNotice = "VisualCommit.InstanceNotice";
 }
 
-/// <summary>What became of a request (docs/phase-8a-design.md 15.1.3, 15.3.4).</summary>
+/// <summary>What became of a request (docs/phase-8a-design.md 15.1.3, 15.3.4, 15.8.3).</summary>
 public enum SpeechOutcome
 {
-    /// <summary>Raised: a screen reader was given it.</summary>
+    /// <summary>Raised, its HRESULT non-negative, and done with: consulted, or raised once (15.8.2).</summary>
     Raised,
 
     /// <summary>The window has no backend, or the element is in no window: nothing was asked.</summary>
@@ -68,13 +74,13 @@ public enum SpeechOutcome
     /// <summary>An empty or white text: nothing to say.</summary>
     Empty,
 
-    /// <summary>No client listens: dropped, nothing made.</summary>
-    NoClient,
-
     /// <summary>The window is not in front: dropped.</summary>
     NotInFront,
 
-    /// <summary>Held: until the window comes to the front, or behind a raise under way.</summary>
+    /// <summary>
+    /// Held: for the front, queued behind a raise under way, kept until a raise of it is consulted,
+    /// or waiting behind a kept text (15.8.2).
+    /// </summary>
     Held,
 
     /// <summary>The raise answered a failing HRESULT; the backend has latched.</summary>

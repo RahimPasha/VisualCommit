@@ -27,8 +27,7 @@ namespace VisualCommit.App.Accessibility;
 /// <para>
 /// A backend that has latched (<see cref="ISpeechBackend.IsBroken"/>) is dropped as soon as this
 /// class finds it so: when it comes into its window, after every call into it, and at
-/// <see cref="IsAnnouncing"/>, <see cref="IsListening"/> and <see cref="LiveSettingFor"/> before they
-/// answer. A dropped backend leaves its window at once (a kept none from then on,
+/// <see cref="IsAnnouncing"/> and <see cref="LiveSettingFor"/> before they answer. A dropped backend leaves its window at once (a kept none from then on,
 /// <see cref="UseBackend"/> aside), the window's live elements are Polite again, its handlers are
 /// detached, and it is disposed once in a job posted at <see cref="DispatcherPriority.Background"/>,
 /// never inside a call of the backend. The backend writes its own Warning; this class writes none,
@@ -50,6 +49,9 @@ public static class Speech
 
     /// <summary>The value of <see cref="Variable"/> that makes no backend: the polite live regions speak, as on macOS.</summary>
     public const string Off = "off";
+
+    /// <summary>The period of a window's tries while its backend waits for a client (docs/phase-8a-design.md 15.8.4).</summary>
+    public static readonly TimeSpan RetryPeriod = TimeSpan.FromMilliseconds(150);
 
     /// <summary>
     /// On an element whose text the app announces (15.1.5): keeps its
@@ -123,25 +125,6 @@ public static class Speech
     }
 
     /// <summary>
-    /// <see cref="IsAnnouncing"/>, and the backend's <see cref="ISpeechBackend.ClientsAreListening"/>:
-    /// a caller may skip building its words when it is false. A backend that latched in the read is
-    /// dropped after it, and the answer is then false.
-    /// </summary>
-    public static bool IsListening(Visual element)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-        Dispatcher.UIThread.VerifyAccess();
-        if (EntryOf(element) is not { } window || Working(window) is not { } backend)
-        {
-            return false;
-        }
-
-        var listening = backend.ClientsAreListening;
-        AfterCall(window, backend, outcome: null);
-        return listening && ReferenceEquals(window.Backend, backend);
-    }
-
-    /// <summary>
     /// Says <paramref name="request"/> through <paramref name="source"/>'s window's backend:
     /// <see cref="SpeechOutcome.Empty"/> for an empty or white text, <see cref="SpeechOutcome.NoBackend"/>
     /// without a window or a backend, and otherwise the backend's outcome; a backend found broken
@@ -168,6 +151,14 @@ public static class Speech
         return outcome;
     }
 
+    /// <summary>The source's window's backend withdraws the activity's entries (docs/phase-8a-design.md 15.8.2); nothing without a backend.</summary>
+    public static void Withdraw(Visual source, string activityId)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(activityId);
+        Dispatcher.UIThread.VerifyAccess();
+    }
+
     /// <summary>15.1.5's rule: <see cref="AutomationLiveSetting.Off"/> where <see cref="IsAnnouncing"/>, else <see cref="AutomationLiveSetting.Polite"/>; read at each read.</summary>
     public static AutomationLiveSetting LiveSettingFor(Visual element) =>
         IsAnnouncing(element) ? AutomationLiveSetting.Off : AutomationLiveSetting.Polite;
@@ -177,9 +168,11 @@ public static class Speech
     /// in place of what it had (disposing that, unless it is the same), drops it at once when it is
     /// broken already, and applies 15.1.5's rule again to the window's live elements.
     /// <see cref="Configure"/>'s answer does not touch it. A backend put in so is disposed when the
-    /// window closes, like a made one.
+    /// window closes, like a made one. <paramref name="clock"/>, when given, is the window's clock for
+    /// its tries' timer from now on (<see cref="TimeProvider.System"/> otherwise, and for every backend
+    /// <see cref="WindowsSpeech.TryMake"/> makes).
     /// </summary>
-    public static void UseBackend(TopLevel topLevel, ISpeechBackend? backend)
+    public static void UseBackend(TopLevel topLevel, ISpeechBackend? backend, TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(topLevel);
         Dispatcher.UIThread.VerifyAccess();

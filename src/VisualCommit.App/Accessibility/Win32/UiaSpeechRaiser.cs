@@ -7,9 +7,8 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// <summary>
 /// The Windows raiser of one top-level window (D474 (2), D475; docs/phase-8a-design.md 15.3.4): UI
 /// Automation's notifications, raised from the provider of a hidden child window of that window, which
-/// is made at the first raise, so that no window or provider exists while no client listens (the
-/// backend raises nothing then). <see cref="RuledSpeechBackend"/> applies the rules over it and
-/// catches what it throws. UI thread alone: the thread that made the top-level window, which owns the
+/// is made at the first raise. <see cref="RuledSpeechBackend"/> applies the rules over it and catches
+/// what it throws. UI thread alone: the thread that made the top-level window, which owns the
 /// child too.
 /// </summary>
 [SupportedOSPlatform("windows10.0.16299")]
@@ -32,11 +31,11 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
         _log = log;
     }
 
-    /// <summary><c>UiaClientsAreListening()</c>.</summary>
-    public bool ClientsAreListening => UiaInterop.UiaClientsAreListening();
-
     /// <summary>The foreground window's root (<c>GA_ROOT</c>) is the top-level window; false while no window is in the foreground.</summary>
     public bool IsInFront => UiaInterop.GetAncestor(UiaInterop.GetForegroundWindow(), UiaInterop.GaRoot) == _topLevel;
+
+    /// <summary>How often a client has contacted the sender outside raises (docs/phase-8a-design.md 15.8.3).</summary>
+    public int SenderContacts => 0;
 
     /// <summary>
     /// <c>UiaRaiseNotificationEvent(provider, NotificationKind_Other, processing, text, activityId)</c>,
@@ -45,11 +44,11 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
     /// the window is gone with its parent, nothing is made or raised:
     /// <c>UIA_E_ELEMENTNOTAVAILABLE</c>.
     /// </summary>
-    public int Raise(SpeechRequest request)
+    public RaiseResult Raise(SpeechRequest request)
     {
         if (_disposed)
         {
-            return UiaInterop.UiaElementNotAvailable;
+            return new RaiseResult(UiaInterop.UiaElementNotAvailable, string.Empty);
         }
 
         if (_window is null)
@@ -57,7 +56,7 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
             var made = SpeechWindow.Create(_topLevel, _log, out var hr);
             if (made is null)
             {
-                return hr;
+                return new RaiseResult(hr, string.Empty);
             }
 
             _window = made;
@@ -65,15 +64,16 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
         }
         else if (!_window.IsAlive)
         {
-            return UiaInterop.UiaElementNotAvailable;
+            return new RaiseResult(UiaInterop.UiaElementNotAvailable, string.Empty);
         }
 
-        return UiaInterop.UiaRaiseNotificationEvent(
+        var raised = UiaInterop.UiaRaiseNotificationEvent(
             _window.Provider,
             NotificationKind.Other,
             (NotificationProcessing)(int)request.Processing,
             request.Text,
             request.ActivityId);
+        return new RaiseResult(raised, "OOHOOO");
     }
 
     /// <summary>Destroys the speech window, if one was made and lives; once.</summary>

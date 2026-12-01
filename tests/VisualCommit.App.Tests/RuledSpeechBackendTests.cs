@@ -8,7 +8,7 @@ namespace VisualCommit.App.Tests;
 /// <summary>
 /// The Windows backend's rules (D474 (2), D475; docs/phase-8a-design.md 15.1.4, 15.1.8, 15.3.4; the
 /// facts of 15.3.6, numbered as there), held on any system with no window over a fake raiser:
-/// nothing raised while no client listens or while the window is not in front; the first-run
+/// nothing raised while the window is not in front; the first-run
 /// screen's requests held for the front, the newest of their group; a raise under way queues what
 /// comes during it; a refused or failed raise, or a raiser's answer that throws, latches the backend,
 /// which says so (<see cref="ISpeechBackend.IsBroken"/>) and writes one Warning; nothing it does
@@ -25,11 +25,6 @@ public sealed class RuledSpeechBackendTests
 
     /// <summary>The end of each Warning of a latch (15.1.8).</summary>
     private const string LiveRegionsSpeak = "; the window's live regions speak from now on.";
-
-    /// <summary>15.1.8's two lines for the answer of <c>ClientsAreListening</c>.</summary>
-    private const string NoClientLine = "speech: no client listens; requests are dropped until one does.";
-
-    private const string ClientLine = "speech: a client listens.";
 
     private static readonly SpeechRequest Fetching = new("Fetching from origin…", SpeechActivities.OperationStatus, SpeechProcessing.MostRecent);
 
@@ -48,32 +43,7 @@ public sealed class RuledSpeechBackendTests
     /// <summary>G3: the error line, an activity of its own, MostRecent, held for the front.</summary>
     private static readonly SpeechRequest Checking = new("Checking…", SpeechActivities.GitSetupError, SpeechProcessing.MostRecent, WaitsForFront: true);
 
-    /// <summary>Fact 1 (15.3.6; 15.3.4, rule 4): no listening client, <see cref="SpeechOutcome.NoClient"/>; nothing kept or made.</summary>
-    [Fact]
-    public void Without_a_listening_client_a_request_is_dropped_and_nothing_is_raised()
-    {
-        var (backend, raiser, _) = Make();
-        raiser.Listening = false;
-
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Fetching));
-
-        // One that would wait for the front is not kept either: rule 4 comes before rule 6.
-        raiser.InFront = false;
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Title));
-        Assert.False(backend.ClientsAreListening);
-        Assert.Empty(raiser.Raised);
-
-        // A client comes, and the window comes to the front: nothing was kept, nothing is raised.
-        raiser.Listening = true;
-        raiser.InFront = true;
-        Assert.True(backend.ClientsAreListening);
-        backend.CameToFront();
-        Assert.Empty(raiser.Raised);
-
-        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
-        Assert.Equal([Fetched], raiser.Raised);
-        Assert.False(backend.IsBroken);
-    }
+    // Fact 1 (15.3.6, no listening client) is removed with the client gate (docs/phase-8a-design.md 15.8.5; D486).
 
     /// <summary>Fact 2 (15.3.6; 15.3.4, rules 2 and 7): in front, each request raised once, as it came: its words, activity, processing and hold.</summary>
     [Fact]
@@ -99,7 +69,6 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(SpeechOutcome.Empty, backend.Announce(Fetching with { Text = " \t\n" }));
         Assert.Equal([Pull, Title, Fetched, Checking], raiser.Raised);
         Assert.False(backend.IsBroken);
-        Assert.True(backend.ClientsAreListening);
     }
 
     /// <summary>Fact 3 (15.3.6; 15.3.4, rule 6): behind another window, <see cref="SpeechOutcome.NotInFront"/>, and <see cref="SpeechOutcome.Held"/> for a request that waits for the front.</summary>
@@ -116,7 +85,6 @@ public sealed class RuledSpeechBackendTests
 
         Assert.Empty(raiser.Raised);
         Assert.False(backend.IsBroken);
-        Assert.True(backend.ClientsAreListening);
     }
 
     /// <summary>Fact 4 (15.3.6; 15.3.4, rule 7 and <c>CameToFront</c>): what is held is raised in order, once, at the front; kept while the window is not in front after all.</summary>
@@ -156,11 +124,8 @@ public sealed class RuledSpeechBackendTests
     }
 
     /// <summary>
-    /// Fact 5 (15.3.6; 15.3.4, rules 4 and 5): one of processing All joins its activity's held requests;
-    /// any other removes them first, whether it is then held, said or dropped. A read that finds no
-    /// client listening, which comes before rule 5, drops every held request, of every activity: the
-    /// lead ruled so on 2026-11-30 (D484, nothing is held while no client listens), so that a state the
-    /// screen has left is never raised to a reader that starts later.
+    /// Fact 5 (15.3.6; 15.3.4, rule 5, 15.8.3's rule 4): one of processing All joins its activity's held
+    /// requests; any other removes them first, whether it is then held, said or dropped.
     /// </summary>
     [Fact]
     public void A_newer_request_of_an_activity_takes_the_place_of_its_held_ones_and_one_of_processing_All_joins_them()
@@ -208,47 +173,11 @@ public sealed class RuledSpeechBackendTests
         saidRaiser.InFront = true;
         Assert.Equal(SpeechOutcome.Raised, said.Announce(TooOld));
         Assert.Equal([Checking, TooOld], saidRaiser.Raised);
-
-        // G1's title and body and the error line held; the reader stops, and the screen moves to G2,
-        // whose title is not kept (rule 4 comes first). A reader starts and the window comes to the
-        // front: nothing is raised, for the read that found no client dropped every held request, of
-        // either activity (D484); the reader reads the window itself. Found by Announce and by the
-        // backend's own ClientsAreListening alike. A request asked after that is held and raised at the
-        // front as usual.
-        foreach (var read in new[] { "Announce", "ClientsAreListening" })
-        {
-            var (unheard, unheardRaiser, _) = Make();
-            unheardRaiser.InFront = false;
-            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Title));
-            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Body));
-            Assert.Equal(SpeechOutcome.Held, unheard.Announce(Checking));
-            unheardRaiser.Listening = false;
-            if (read == "Announce")
-            {
-                Assert.Equal(SpeechOutcome.NoClient, unheard.Announce(TooOld));
-            }
-            else
-            {
-                Assert.False(unheard.ClientsAreListening);
-            }
-
-            unheardRaiser.Listening = true;
-            unheardRaiser.InFront = true;
-            unheard.CameToFront();
-            Assert.Empty(unheardRaiser.Raised);
-
-            unheardRaiser.InFront = false;
-            Assert.Equal(SpeechOutcome.Held, unheard.Announce(TooOld));
-            unheardRaiser.InFront = true;
-            unheard.CameToFront();
-            Assert.Equal([TooOld], unheardRaiser.Raised);
-            Assert.False(unheard.IsBroken);
-        }
     }
 
-    /// <summary>Fact 6 (15.3.6; 15.3.4, rule 6, <c>CameToFront</c> and <c>Dispose</c>): the hold keeps the newest <see cref="RuledSpeechBackend.HeldLimit"/>, eight; it is dropped at the close and at a front with no client listening.</summary>
+    /// <summary>Fact 6 (15.3.6; 15.3.4, rule 6, <c>CameToFront</c> and <c>Dispose</c>): the hold keeps the newest <see cref="RuledSpeechBackend.HeldLimit"/>, eight; it is dropped at the close.</summary>
     [Fact]
-    public void The_hold_keeps_the_newest_eight_and_is_dropped_at_the_close_and_when_no_client_listens_at_the_front()
+    public void The_hold_keeps_the_newest_eight_and_is_dropped_at_the_close()
     {
         Assert.Equal(8, RuledSpeechBackend.HeldLimit);
 
@@ -277,28 +206,12 @@ public sealed class RuledSpeechBackendTests
         closed.CameToFront();
         Assert.Empty(closedRaiser.Raised);
         Assert.Equal(1, closedRaiser.Disposes);
-
-        // In front with no client listening: dropped, not kept for a later front or request.
-        var (unheard, unheardRaiser, _) = Make();
-        unheardRaiser.InFront = false;
-        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Title));
-        Assert.Equal(SpeechOutcome.Held, unheard.Announce(Body));
-        unheardRaiser.Listening = false;
-        unheardRaiser.InFront = true;
-        unheard.CameToFront();
-        Assert.Empty(unheardRaiser.Raised);
-
-        unheardRaiser.Listening = true;
-        unheard.CameToFront();
-        Assert.Empty(unheardRaiser.Raised);
-        Assert.Equal(SpeechOutcome.Raised, unheard.Announce(Fetched));
-        Assert.Equal([Fetched], unheardRaiser.Raised);
     }
 
     /// <summary>
     /// Fact 7 (15.3.6; 15.3.4, rules 1 and 7; 15.1.8's Warnings): a refused raise, a raise that throws,
-    /// and a raiser whose <c>ClientsAreListening</c> or <c>IsInFront</c> throws latch the backend, one
-    /// Warning each; nothing is raised after, and nothing throws.
+    /// and a raiser whose <c>IsInFront</c> throws latch the backend, one Warning each; nothing is raised
+    /// after, and nothing throws.
     /// </summary>
     [Fact]
     public void A_refused_raise_and_a_raise_that_throws_end_the_backend_and_nothing_throws()
@@ -309,7 +222,6 @@ public sealed class RuledSpeechBackendTests
         Assert.False(refusing.IsBroken);
         Assert.Equal(SpeechOutcome.Refused, refusing.Announce(Fetching));
         Assert.True(refusing.IsBroken);
-        Assert.False(refusing.ClientsAreListening);
         Assert.Equal(SpeechOutcome.Refused, refusing.Announce(Fetched));
         Assert.Equal([Fetching], refusingRaiser.Raised);
         var refusal = Assert.Single(Warnings(refusingLog));
@@ -323,7 +235,6 @@ public sealed class RuledSpeechBackendTests
         Assert.False(failing.IsBroken);
         Assert.Equal(SpeechOutcome.Failed, failing.Announce(Pull));
         Assert.True(failing.IsBroken);
-        Assert.False(failing.ClientsAreListening);
         Assert.Equal(SpeechOutcome.Failed, failing.Announce(Fetched));
         Assert.Equal([Pull], failingRaiser.Raised);
         var failure = Assert.Single(Warnings(failingLog));
@@ -331,41 +242,12 @@ public sealed class RuledSpeechBackendTests
         Assert.Same(thrown, failure.Exception);
         AssertAsksNothingMore(failing, failingRaiser, SpeechOutcome.Failed);
 
-        // A raiser whose ClientsAreListening throws, met first by Announce and first by the backend's
-        // own ClientsAreListening, which then answers false.
-        foreach (var firstRead in new[] { "Announce", "ClientsAreListening" })
-        {
-            var unreadable = new InvalidOperationException("The raiser could not ask.");
-            var (backend, raiser, log) = Make();
-            raiser.ThrowOnListening = unreadable;
-            Assert.False(backend.IsBroken);
-            if (firstRead == "Announce")
-            {
-                Assert.Equal(SpeechOutcome.Failed, backend.Announce(Fetching));
-                Assert.False(backend.ClientsAreListening);
-            }
-            else
-            {
-                Assert.False(backend.ClientsAreListening);
-                Assert.Equal(SpeechOutcome.Failed, backend.Announce(Fetching));
-            }
-
-            Assert.True(backend.IsBroken);
-            Assert.Empty(raiser.Raised);
-            var warning = Assert.Single(Warnings(log));
-            Assert.Equal($"speech: the raiser's ClientsAreListening failed (InvalidOperationException){LiveRegionsSpeak}", warning.Message);
-            Assert.Same(unreadable, warning.Exception);
-            AssertAsksNothingMore(backend, raiser, SpeechOutcome.Failed);
-            backend.Dispose();
-        }
-
         // A raiser whose IsInFront throws, met by Announce.
         var noFront = new InvalidOperationException("The raiser could not find the foreground.");
         var (blind, blindRaiser, blindLog) = Make();
         blindRaiser.ThrowOnInFront = noFront;
         Assert.Equal(SpeechOutcome.Failed, blind.Announce(Fetching));
         Assert.True(blind.IsBroken);
-        Assert.False(blind.ClientsAreListening);
         Assert.Equal(SpeechOutcome.Failed, blind.Announce(Title));
         Assert.Empty(blindRaiser.Raised);
         var blindWarning = Assert.Single(Warnings(blindLog));
@@ -465,7 +347,7 @@ public sealed class RuledSpeechBackendTests
         var unheard = new SpeechRequest($"Pulled {Marker}", SpeechActivities.OperationStatus, SpeechProcessing.MostRecent);
 
         // Raised (S_OK and S_FALSE), not in front, held, raised at the front, queued behind a raise,
-        // with no client, after the close.
+        // after the close.
         var (backend, raiser, _) = Make(log);
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(raised));
         raiser.Answers.Enqueue(SFalse);
@@ -480,9 +362,6 @@ public sealed class RuledSpeechBackendTests
         raiser.DuringNextRaise = () => queuedOutcome = backend.Announce(queued);
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(raised));
         Assert.Equal(SpeechOutcome.Held, queuedOutcome);
-        raiser.Listening = false;
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(unheard));
-        raiser.Listening = true;
         backend.Dispose();
         Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(unheard));
         Assert.Equal([raised, raisedFalse, title, body, raised, queued], raiser.Raised);
@@ -534,33 +413,29 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(3, Warnings(log).Count);
     }
 
-    /// <summary>Fact 10 (15.3.6; 15.1.8; 15.7.1, item 6): a line when the answer of <c>ClientsAreListening</c> changes, not one per dropped request.</summary>
+    /// <summary>
+    /// Fact 10 (15.3.6, replaced by docs/phase-8a-design.md 15.8.5; D486): no rule reads whether a
+    /// client listens, and no line says so, through every outcome: raised, held, raised at the front,
+    /// not in front, queued, closed.
+    /// </summary>
     [Fact]
-    public void The_log_says_once_when_no_client_listens_and_once_when_one_listens_again()
+    public void No_line_says_whether_a_client_listens()
     {
         var (backend, raiser, log) = Make();
-        raiser.Listening = false;
-
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Fetching));
-        Assert.False(backend.ClientsAreListening);
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Fetched));
-        Assert.Equal([NoClientLine], ListeningLines(log));
-
-        raiser.Listening = true;
-        Assert.True(backend.ClientsAreListening);
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetching));
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.NotInFront, backend.Announce(Fetched));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        raiser.InFront = true;
+        backend.CameToFront();
+        raiser.DuringNextRaise = () => backend.Announce(Pull);
         Assert.Equal(SpeechOutcome.Raised, backend.Announce(Fetched));
-        Assert.Equal([NoClientLine, ClientLine], ListeningLines(log));
+        backend.Dispose();
+        Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Fetching));
 
-        raiser.Listening = false;
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Pull));
-        Assert.Equal(SpeechOutcome.NoClient, backend.Announce(Fetching));
-        Assert.False(backend.ClientsAreListening);
-        Assert.Equal([NoClientLine, ClientLine, NoClientLine], ListeningLines(log));
-
-        // Debug lines, and none for each request dropped.
-        Assert.All(log.Entries.Where(entry => entry.Message is NoClientLine or ClientLine), entry => Assert.Equal(LogLevel.Debug, entry.Level));
-        Assert.Equal(3, log.Entries.Count(entry => entry.Message.Contains("client", StringComparison.OrdinalIgnoreCase)));
+        Assert.Equal([Fetching, Checking, Fetched, Pull], raiser.Raised);
+        Assert.NotEmpty(log.Entries);
+        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains("client", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Fact 11 (15.3.6; 15.3.4, rule 1 and <c>Dispose</c>): after the close <see cref="SpeechOutcome.NoBackend"/>, nothing raised, the raiser disposed once; a disposal that throws throws nothing out.</summary>
@@ -576,7 +451,6 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Fetched));
         Assert.Equal(SpeechOutcome.NoBackend, backend.Announce(Title));
         backend.CameToFront();
-        Assert.False(backend.ClientsAreListening);
         AssertAsksNothingMore(backend, raiser, SpeechOutcome.NoBackend);
         backend.Dispose();
 
@@ -754,7 +628,6 @@ public sealed class RuledSpeechBackendTests
         raiser.InFront = false;
         Assert.Equal(outcome, backend.Announce(Title));
         Assert.Equal(outcome, backend.Announce(Fetching));
-        Assert.False(backend.ClientsAreListening);
         raiser.InFront = true;
         backend.CameToFront();
         Assert.Equal(outcome, backend.Announce(Body));
@@ -766,26 +639,20 @@ public sealed class RuledSpeechBackendTests
     private static List<(LogLevel Level, string Message, Exception? Exception)> Warnings(RecordingLog log) =>
         log.Entries.Where(entry => entry.Level == LogLevel.Warning).ToList();
 
-    private static List<string> ListeningLines(RecordingLog log) =>
-        log.Entries.Select(entry => entry.Message).Where(message => message is NoClientLine or ClientLine).ToList();
-
     private static void AssertLine(RecordingLog log, LogLevel level, string line) =>
         Assert.True(
             log.Entries.Any(entry => entry.Level == level && entry.Message == line),
             $"No {level} line \"{line}\" among:{Environment.NewLine}{string.Join(Environment.NewLine, log.Entries.Select(entry => $"[{entry.Level}] {entry.Message}"))}");
 
     /// <summary>
-    /// A raiser of the test's: whether a client listens and whether the window is in front, settable;
-    /// the next HRESULTs (S_OK once none is queued); a throw on request from <see cref="Raise"/>,
-    /// <see cref="ClientsAreListening"/>, <see cref="IsInFront"/> or <see cref="Dispose"/>; a call back
-    /// into the backend from inside the next raise; every raise recorded, with the raises made inside
-    /// another and after the <see cref="Dispose"/> counted.
+    /// A raiser of the test's: whether the window is in front, settable; the next HRESULTs (S_OK once
+    /// none is queued); a throw on request from <see cref="Raise"/>, <see cref="IsInFront"/> or
+    /// <see cref="Dispose"/>; a call back into the backend from inside the next raise; every raise
+    /// recorded, with the raises made inside another and after the <see cref="Dispose"/> counted.
     /// </summary>
     private sealed class FakeSpeechRaiser : ISpeechRaiser
     {
         private int _raising;
-
-        public bool Listening { get; set; } = true;
 
         public bool InFront { get; set; } = true;
 
@@ -797,8 +664,6 @@ public sealed class RuledSpeechBackendTests
 
         /// <summary>Thrown by every raise from now on, after it is recorded.</summary>
         public Exception? ThrowOnRaise { get; set; }
-
-        public Exception? ThrowOnListening { get; set; }
 
         public Exception? ThrowOnInFront { get; set; }
 
@@ -818,23 +683,13 @@ public sealed class RuledSpeechBackendTests
         /// <summary>The <see cref="Dispose"/> calls made while a <see cref="Raise"/> was on the stack.</summary>
         public int DisposesDuringRaise { get; private set; }
 
-        /// <summary>How many times <see cref="ClientsAreListening"/> was read, a read that threw included.</summary>
-        public int ListeningReads { get; private set; }
-
         /// <summary>How many times <see cref="IsInFront"/> was read, a read that threw included.</summary>
         public int InFrontReads { get; private set; }
 
-        /// <summary>Both counts of reads, to compare before and after the calls that must ask the raiser nothing.</summary>
-        public (int Listening, int InFront) Reads => (ListeningReads, InFrontReads);
+        /// <summary>The count of reads, to compare before and after the calls that must ask the raiser nothing.</summary>
+        public int Reads => InFrontReads;
 
-        public bool ClientsAreListening
-        {
-            get
-            {
-                ListeningReads++;
-                return ThrowOnListening is { } exception ? throw exception : Listening;
-            }
-        }
+        public int SenderContacts => 0;
 
         public bool IsInFront
         {
@@ -847,7 +702,7 @@ public sealed class RuledSpeechBackendTests
             }
         }
 
-        public int Raise(SpeechRequest request)
+        public RaiseResult Raise(SpeechRequest request)
         {
             if (_raising > 0)
             {
@@ -871,7 +726,7 @@ public sealed class RuledSpeechBackendTests
                     throw exception;
                 }
 
-                return Answers.Count > 0 ? Answers.Dequeue() : SOk;
+                return new RaiseResult(Answers.Count > 0 ? Answers.Dequeue() : SOk, "OOHOOO");
             }
             finally
             {
