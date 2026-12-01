@@ -1674,11 +1674,47 @@ is "In progress" again since 2026-11-29.
   Attach's span and holds the design's problems, `EndFact` copies the speech lines after the app's
   exit, and the tenth fact, `Cold_first_run_unconsulted`, is written. The lead ran the project's
   classes with no window on it: 141 of 141 (six new). The two builders' line formats agree by the
-  lead's reading. **Under way** (run `wf_37832e8f-c17`): four fresh readers (the rules, the Win32
-  sender, the tests, the real proof), then a fixer in each worktree, tests first, then a fresh final
-  check of each. **Then**, the lead: the no-window classes again, the two merges, the twelve classes
-  on the merged code, the push and CI's run, the lagged list once, and the real runs of 15.8.6, each
-  announced.
+  lead's reading. **Ended since** (run `wf_37832e8f-c17`; the next item): four fresh readers (the
+  rules, the Win32 sender, the tests, the real proof), then a fixer in each worktree, tests first,
+  then a fresh final check of each. **Then**, the lead: the no-window classes again, the two merges,
+  the twelve classes on the merged code, the push and CI's run, the lagged list once, and the real
+  runs of 15.8.6, each announced.
+- *`start`, reviewed, and its first real runs* (2026-12-01, 01:00 to 02:30; run `wf_37832e8f-c17`,
+  its results outside the repository). **The review**: the real proof's code is ready after its
+  fixer (`wip/p8a-start-proof` at `53b0dba`, six commits; one doc comment left to mend at the
+  merge). The product (`wip/p8a-start-texts` at `e49143c`, 14 commits) has the lead's ruling on the
+  guard built (read only while a wait is under way, its value ended with the wait), the readers'
+  other findings fixed with facts written first and their gaps closed with facts that named wrong
+  builds fail, and one finding left for the lead: a withdrawal at the screen's hide can leave
+  another activity's text that waited behind the kept title unraised until the next request
+  (reachable with the palette, no nested loop). **The lead's rulings for a second round** (run
+  `wf_0e9d50f5-9a4`, under way in the product's worktree): one withdrawal for a hide, which takes
+  its activities together and then walks what waited (`Speech.Withdraw(source, params ids)`); the
+  window procedure's scope a barrier frame on the provider's counting stack; the answer to
+  `WM_GETOBJECT` given before its log line is written. **The first real runs**, on a scratch merge
+  of both builds (`wip/p8a-start-try` in `C:/vc-wt/p8a-start-try`, never to be merged; the owner
+  told in the chat; records in `…/gate/narrator/start/try/`): the project's classes with no window
+  142 of 142; `Cold_first_run_unconsulted` once and `Cold_first_run` three times, all four failed,
+  and all four for one reason that is no fault of the new rule: **the app's window was not the
+  foreground window at its start in any of the four** (the test process had no right to the front
+  that hour; in every earlier run of the fact it had come to the front by itself), the two start
+  texts were held for the front as D475 says, the fact's click on the title bar made the window the
+  foreground window, and **the held texts were not released**: no `CameToFront` came. In the three
+  listener runs they were released about 75 s later, when Windows' Open dialog closed and the window
+  was activated again, consulted at once and heard there, where the step expects nothing. So D475's
+  release at the front, which hangs on Avalonia's `Activated`, has never worked for a window that
+  starts behind another and is then clicked to the front (no record before today holds a "held
+  raised" line); the lead's reading, to be measured: such a window is active in its own thread from
+  its start, and Windows sends it no new `WM_ACTIVATE` at the click. A user meets it when the app
+  starts while another window keeps the front. The new rule itself was not exercised in these runs:
+  no text was raised before a client had reached the app. **Under way beside the second round** (run
+  `wf_138b1f1e-23d`): the spike build gains arms that measure what the app is told at such a click
+  (the window's messages, Avalonia's events, `EVENT_SYSTEM_FOREGROUND`), and two ways for the
+  harness to decide who has the front at a start (a launcher window of the test's own that is
+  clicked first, so that the app starts as a user starts it; the foreground locked, so that it
+  starts behind). **Then**: the lead's run of those arms, announced; the release at the front
+  designed from what they show (the product, and the proof's two kinds of start), built on the
+  second round's result, reviewed; then the merges and the runs as the item above lists them.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
