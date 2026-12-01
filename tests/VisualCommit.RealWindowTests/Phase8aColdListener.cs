@@ -1898,9 +1898,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// ruling R2 of D487, <c>Cold_first_run</c>; the front's review, F1): the wall clock of the start's first read of the
     /// foreground that found the app's window in front, which read it was and how long after the window's first sight it was
     /// made, and whether the window came in front by itself or by the click on its title bar; the app's first line of the
-    /// activity, its kind (<see cref="ColdHearing.ReadSpeechLine"/>) and its time stamp; and that line's time from that read
-    /// (the window may have been in front since its first sight: no read is made between the first sight and the read at
-    /// it, nor during the topmost call) and from the window's first sight. Every time says what it is measured from. When the
+    /// activity, its kind (<see cref="ColdHearing.ReadSpeechLine"/>) and its time stamp; and that line's time from that read,
+    /// with since when the window may have been in front (<see cref="ColdHearing.InFrontSince"/>: since its first sight when
+    /// the read at it found it in front, no read being made between the first sight and the read at it; else since the last
+    /// read that found it not in front, the proof round's M3), and from the window's first sight. Every time says what it is
+    /// measured from. When the
     /// first line is a "not delivered" one (D488, F13), the note says that its stamp is the look's, about one period after the
     /// partial consult it reports. Noted, not judged.
     /// </summary>
@@ -1930,7 +1932,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             ? "none"
             : string.Create(CultureInfo.InvariantCulture, $"{(read is null ? "a line in no form of design 15.8.2's table" : read.Kind.ToString())}, logged at {(at is { } stamp ? stamp.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture) : "no time")}{look}");
         var between = at is { } lineAt && start.InFrontAt is { } front && start.FirstInFront is { } frontRead
-            ? string.Create(CultureInfo.InvariantCulture, $"; the line {ColdHearing.SignedMilliseconds((lineAt - front).TotalMilliseconds)} from the first read that found it in front, made {frontRead.AfterFirstSeenMs:0.0} ms after the window was first seen (it may have been in front since its first sight)")
+            ? string.Create(CultureInfo.InvariantCulture, $"; the line {ColdHearing.SignedMilliseconds((lineAt - front).TotalMilliseconds)} from the first read that found it in front, made {frontRead.AfterFirstSeenMs:0.0} ms after the window was first seen {ColdHearing.InFrontSince(start.Reads, frontRead)}")
             : string.Empty;
         var fromSight = at is { } stampAt && start.FirstSeenAt is { } seen
             ? string.Create(CultureInfo.InvariantCulture, $"; the line {ColdHearing.SignedMilliseconds((stampAt - seen).TotalMilliseconds)} from the window's first sight at {seen.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}")

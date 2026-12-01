@@ -1347,6 +1347,48 @@ public class ColdListenerRuleTests
             ColdHearing.FrontDuringTheWait(back, dropSeen: false, S(20.1)));
     }
 
+    /// <summary>
+    /// Since when the window may have been in front, in the note of its first read in front against the app's first line
+    /// (the front's review, F1; the proof round's M3; <see cref="ColdHearing.InFrontSince"/>): with try3's registering-01
+    /// reads (the reads at the first sight, after the topmost call and just before the click's down found it not in front,
+    /// the read +50 ms after the click's end found it in front), since the read just before the click's down, never since
+    /// its first sight; with rows-then-first-run-01's (the read at the first sight found it in front), since its first sight;
+    /// with a read in front after the topmost call alone, since the read at the first sight.
+    /// </summary>
+    [Fact]
+    public void InFrontSince_names_the_last_read_that_found_the_window_not_in_front()
+    {
+        const string openWith = "hwnd=0xC30F44 root=0xC30F44 class \"Open With\" of OpenWith (9020), another program's window";
+        const string theApp = "hwnd=0x9612C8 root=0x9612C8 class \"Avalonia-61bc9af6-9912-4935-b510-e40605b81017\" of VisualCommit (24088), the app's main window";
+        ColdFrontRead[] byTheClick =
+        [
+            new("at the window first seen", 7.2, false, openWith),
+            new("after the window was made topmost", 45.1, false, openWith),
+            new("just before the click's down", 61.9, false, openWith),
+            new("+50 ms after the click's end", 139.4, true, theApp),
+            new("+200 ms after the click's end", 295.5, true, theApp),
+        ];
+        Assert.Equal(
+            "(it may have been in front since the read just before the click's down, made 61.9 ms after the window was first seen, the last that found it not in front)",
+            ColdHearing.InFrontSince(byTheClick, byTheClick[3]));
+
+        ColdFrontRead[] byItself =
+        [
+            new("at the window first seen", 3.4, true, theApp),
+            new("after the window was made topmost", 97.4, true, theApp),
+        ];
+        Assert.Equal("(it may have been in front since its first sight)", ColdHearing.InFrontSince(byItself, byItself[0]));
+
+        ColdFrontRead[] afterTheTopmostCall =
+        [
+            new("at the window first seen", 19.8, false, openWith),
+            new("after the window was made topmost", 74.2, true, theApp),
+        ];
+        Assert.Equal(
+            "(it may have been in front since the read at the window first seen, made 19.8 ms after the window was first seen, the last that found it not in front)",
+            ColdHearing.InFrontSince(afterTheTopmostCall, afterTheTopmostCall[1]));
+    }
+
     // ---- The start kept behind (Cold_first_run_behind; the lead's rulings R2 and R4 of D487) ----
 
     /// <summary>The activity of the first-run screen's start texts.</summary>

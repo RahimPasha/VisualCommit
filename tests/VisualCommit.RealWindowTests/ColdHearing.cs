@@ -1063,6 +1063,36 @@ public static partial class ColdHearing
     public const int AskedForLinesLogged = 8;
 
     /// <summary>
+    /// Since when the app's window may have been in front, in run.txt's words, given the start's reads of the foreground
+    /// (<paramref name="reads"/>, in their order) and the first of them that found it in front (<paramref name="firstInFront"/>;
+    /// the front's review, F1, and the proof round's M3): every read before that one found it not in front, so it may have
+    /// been in front since the last of them, the read named with how long after the window's first sight it was made; when
+    /// no read came before it (the read at the first sight found it in front), since its first sight. Brackets included.
+    /// </summary>
+    public static string InFrontSince(IReadOnlyList<ColdFrontRead> reads, ColdFrontRead firstInFront)
+    {
+        ArgumentNullException.ThrowIfNull(reads);
+        ArgumentNullException.ThrowIfNull(firstInFront);
+        var index = -1;
+        for (var each = 0; each < reads.Count; each++)
+        {
+            if (reads[each].Equals(firstInFront))
+            {
+                index = each;
+                break;
+            }
+        }
+
+        if (index <= 0)
+        {
+            return "(it may have been in front since its first sight)";
+        }
+
+        var last = reads[index - 1];
+        return string.Create(CultureInfo.InvariantCulture, $"(it may have been in front since the read {last.When}, made {last.AfterFirstSeenMs:0.0} ms after the window was first seen, the last that found it not in front)");
+    }
+
+    /// <summary>
     /// Why <c>Cold_first_run_unconsulted</c>'s wait for the body's "dropped" line may have run out without it (design 15.8.6):
     /// null when the line came (<paramref name="dropSeen"/>) or every read of the foreground during the wait found the app's
     /// window in front; else a problem that says, with the last read of the foreground, that the app's window was not the
