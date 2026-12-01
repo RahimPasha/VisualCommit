@@ -33,9 +33,11 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// <para>
 /// Both branches run inside <see cref="SpeechProvider.InWindowProcedure"/> (D486;
 /// docs/phase-8a-design.md 15.8.3's 3.7): the provider's calls made there, by UI Automation's answer to
-/// <c>WM_GETOBJECT</c> or by the clean-up at <c>WM_DESTROY</c>, are no raise's and no contact. The
-/// window counts its answers (<see cref="Answered"/>, a contact of the guard's) and writes a Debug line
-/// for each of its first <see cref="AnswersLogged"/>, so that the log shows when a client reached the
+/// <c>WM_GETOBJECT</c> or by the clean-up at <c>WM_DESTROY</c>, are no raise's and no contact (a raise
+/// begun there counts its own, the lead's ruling B). The window counts its answers
+/// (<see cref="Answered"/>, a contact of the guard's) and writes a Debug line for each of its first
+/// <see cref="AnswersLogged"/>, after the answer is made and in a try of its own, so that a failing log
+/// never loses an answer (the lead's ruling C), and so that the log shows when a client reached the
 /// sender (15.8.2).
 /// </para>
 /// </remarks>
@@ -172,7 +174,8 @@ internal sealed unsafe class SpeechWindow : IDisposable
 
     /// <summary>
     /// The window procedure: <c>WM_GETOBJECT</c> for UI Automation's root object answered with the
-    /// window's provider, counted, and its first <see cref="AnswersLogged"/> answers logged;
+    /// window's provider, counted, and its first <see cref="AnswersLogged"/> answers logged after the
+    /// answer is made, a failing line never losing it;
     /// <c>WM_DESTROY</c>'s clean-up; both inside <see cref="SpeechProvider.InWindowProcedure"/>;
     /// everything else <c>DefWindowProcW</c>. Nothing may leave a window procedure: a failure is logged
     /// once per process, and <c>DefWindowProcW</c> answers.
@@ -190,12 +193,23 @@ internal sealed unsafe class SpeechWindow : IDisposable
                 using (SpeechProvider.InWindowProcedure())
                 {
                     entry.Answered++;
-                    if (entry.Answered <= AnswersLogged)
+
+                    // The answer first, then its line (the lead's ruling C): a log that fails never loses an
+                    // answer already made.
+                    var answer = UiaInterop.UiaReturnRawElementProvider(hwnd, wParam, lParam, entry.Provider);
+                    try
                     {
-                        entry.Log.Debug($"speech: the speech window 0x{hwnd:X} is asked for its provider ({entry.Answered}).");
+                        if (entry.Answered <= AnswersLogged)
+                        {
+                            entry.Log.Debug($"speech: the speech window 0x{hwnd:X} is asked for its provider ({entry.Answered}).");
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // The answer stands; a log that cannot write is not written to again here.
                     }
 
-                    return UiaInterop.UiaReturnRawElementProvider(hwnd, wParam, lParam, entry.Provider);
+                    return answer;
                 }
             }
 
