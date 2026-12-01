@@ -354,10 +354,11 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
-    /// Fact 26 (15.8.5; 15.8.2, "Withdrawn"; 15.8.3's 3.8): the screen withdraws its texts, the
-    /// showing's and the error line's, when it hides, once git is found by Check again; a switch of tabs
-    /// while it shows withdraws nothing, between two empty tabs and to a repository tab, where the view
-    /// is hidden while the screen still shows (the tests' reader's F6).
+    /// Fact 26 (15.8.5; 15.8.2, "Withdrawn"; 15.8.3's 3.8; the lead's ruling A, its fact 8): the screen
+    /// withdraws its texts, the showing's and the error line's, in that order and in one call, when it
+    /// hides, once git is found by Check again; a switch of tabs while it shows withdraws nothing, between
+    /// two empty tabs and to a repository tab, where the view is hidden while the screen still shows (the
+    /// tests' reader's F6).
     /// </summary>
     [AvaloniaFact]
     public async Task Hiding_the_screen_withdraws_its_texts_and_a_switch_of_tabs_does_not()
@@ -377,6 +378,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
             app.Settle();
             Assert.False(app.GitSetupScreen.IsShown);
             Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+            Assert.Equal(1, recorder.WithdrawCalls);
         }
 
         // Two empty tabs on the screen: switching between them withdraws nothing.
@@ -392,6 +394,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Same(shell.Tabs[0], shell.ActiveTab);
         tabs.Settle();
         Assert.Empty(tabsRecorder.Withdrawn);
+        Assert.Equal(0, tabsRecorder.WithdrawCalls);
 
         // A repository tab and an empty one (fact 8's set-up): the screen shown at the switch to the
         // empty tab, its view hidden at the switch back while the screen still shows, and shown again.
@@ -418,6 +421,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Same(mixedShell.Tabs[1], mixedShell.ActiveTab);
         mixed.Settle();
         Assert.Empty(mixedRecorder.Withdrawn);
+        Assert.Equal(0, mixedRecorder.WithdrawCalls);
     }
 
     /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front, said until consulted (15.8.2).</summary>

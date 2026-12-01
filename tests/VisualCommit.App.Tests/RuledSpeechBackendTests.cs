@@ -53,6 +53,9 @@ public sealed class RuledSpeechBackendTests
     /// <summary>G3: the error line, an activity of its own, MostRecent, held for the front.</summary>
     private static readonly SpeechRequest Checking = new("Checking…", SpeechActivities.GitSetupError, SpeechProcessing.MostRecent, WaitsForFront: true);
 
+    /// <summary>A start text of an activity of the test's own (the lead's ruling A): All, held for the front, said until consulted.</summary>
+    private static readonly SpeechRequest OtherStart = new("Another start text", "VisualCommit.TestStart", SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
+
     // Fact 1 (15.3.6, no listening client) is removed with the client gate (docs/phase-8a-design.md 15.8.5; D486).
 
     /// <summary>Fact 2 (15.3.6; 15.3.4, rules 2 and 7): in front, each request raised once, as it came: its words, activity, processing and hold.</summary>
@@ -1540,6 +1543,200 @@ public sealed class RuledSpeechBackendTests
         Assert.Equal([Fetching], raiser.Raised);
     }
 
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A on the rules' reader's F1, its fact 1; 15.8.2,
+    /// "Withdrawn" and "A later request while texts wait"): a withdrawal made between calls that ends the
+    /// wait, the title kept and a status waiting behind it, walks the list in its own call as an
+    /// <c>Announce</c> walks it: the status is raised once, its line with no try, and nothing waits after
+    /// it, so a try raises nothing.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_that_ends_the_wait_raises_what_waited_behind_the_kept_text_in_its_call()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal([Title], raiser.Raised);
+
+        backend.Withdraw([SpeechActivities.GitSetup]);
+
+        Assert.Equal([Title, Fetched], raiser.Raised);
+        Assert.Equal([ConsultedLine(Fetched)], LinesOf(log, SpeechActivities.OperationStatus));
+        Assert.Equal([KeptLine(Title, string.Empty), WithdrawnLine(Title, 1)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([Title, Fetched], raiser.Raised);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 2; 15.8.2, "The front lost"): the same
+    /// withdrawal with the window not in front raises nothing: the list goes back to the hold at the
+    /// withdrawal's read, the status that does not wait for the front is dropped with the existing line,
+    /// and G3's line, which waits for it, stays held and is raised at the next front, the status not.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_that_ends_the_wait_behind_another_window_puts_the_list_back_in_the_hold()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        raiser.InFront = false;
+
+        backend.Withdraw([SpeechActivities.GitSetup]);
+
+        Assert.Equal([Title], raiser.Raised);
+        Assert.Equal([$"speech: {SpeechActivities.OperationStatus}: not raised, the window is not in front."], LinesOf(log, SpeechActivities.OperationStatus));
+        Assert.False(backend.IsWaitingForClient);
+
+        raiser.InFront = true;
+        backend.CameToFront();
+        Assert.Equal([Title, Checking], raiser.Raised);
+        Assert.Single(LinesOf(log, SpeechActivities.OperationStatus));
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 3, the order case; 15.8.3's 3.8): the first-run
+    /// screen's hide withdraws its two activities in one call, GitSetup then GitSetupError, and walks only
+    /// once both are removed: G3's line that waited behind the kept title is never raised, and the status
+    /// behind it is raised once. The withdrawn lines come in the list's order within each activity, the
+    /// activities in the order given.
+    /// </summary>
+    [Fact]
+    public void A_hide_withdraws_its_activities_together_and_walks_only_after_both_are_removed()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal([Title], raiser.Raised);
+
+        backend.Withdraw([SpeechActivities.GitSetup, SpeechActivities.GitSetupError]);
+
+        Assert.Equal([Title, Fetched], raiser.Raised);
+        Assert.Equal([WithdrawnLine(Title, 1), WithdrawnLine(Body, 0), WithdrawnLine(Checking, 0)], WithdrawnLines(log));
+        Assert.Equal([ConsultedLine(Fetched)], LinesOf(log, SpeechActivities.OperationStatus));
+        Assert.False(backend.IsWaitingForClient);
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        backend.CameToFront();
+        Assert.Equal([Title, Fetched], raiser.Raised);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 4): a withdrawal that leaves a kept text of
+    /// another activity in the list does not walk (it does not even read the front): the wait goes on,
+    /// and its next try raises the kept text again and, that raise consulted, the status behind it.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_that_leaves_another_activitys_kept_text_does_not_walk()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(OtherStart));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal([OtherStart], raiser.Raised);
+        var reads = raiser.Reads;
+
+        backend.Withdraw([SpeechActivities.GitSetup]);
+
+        Assert.Equal(reads, raiser.Reads);
+        Assert.Equal([OtherStart], raiser.Raised);
+        Assert.Equal([WithdrawnLine(Title, 0)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.True(backend.IsWaitingForClient);
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal([OtherStart, OtherStart, Fetched], raiser.Raised);
+        AssertLine(log, LogLevel.Debug, ConsultedAtTryLine(OtherStart, 2, 150));
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 5; fact 13's nested part): a withdrawal made
+    /// from inside the kept title's try-raise removes its activity's entries and walks nothing itself:
+    /// no raise is made inside the raise, the front is read once, by the try, and the walk under way
+    /// stops after its raise (the nested case stays a recorded limit: the status behind waits for the
+    /// next call that walks).
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_made_during_a_raise_walks_nothing_itself()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 2);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        raiser.DuringNextRaise = () => backend.Withdraw([SpeechActivities.GitSetup]);
+        var frontReads = raiser.InFrontReads;
+
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+
+        Assert.Equal(0, raiser.NestedRaises);
+        Assert.Equal([Title, Title], raiser.Raised);
+        Assert.Equal(frontReads + 1, raiser.InFrontReads);
+        Assert.Equal([KeptLine(Title, string.Empty), WithdrawnLine(Title, 1), WithdrawnLine(Body, 0)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.Empty(LinesOf(log, SpeechActivities.OperationStatus));
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 6; 15.3.4's paths): a raise refused in a
+    /// withdrawal's walk latches the backend with its one Warning, and nothing more is raised.
+    /// </summary>
+    [Fact]
+    public void A_raise_refused_in_a_withdrawals_walk_latches_the_backend()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Pull));
+        raiser.Answers.Enqueue(EFail);
+
+        backend.Withdraw([SpeechActivities.GitSetup]);
+
+        Assert.True(backend.IsBroken);
+        Assert.Equal([Title, Fetched], raiser.Raised);
+        var warning = Assert.Single(Warnings(log));
+        Assert.Equal($"speech: {SpeechActivities.OperationStatus}: refused, hr=0x80004005{LiveRegionsSpeak}", warning.Message);
+        Assert.False(backend.IsWaitingForClient);
+        AssertAsksNothingMore(backend, raiser, SpeechOutcome.Refused);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A): a null list and an empty one do nothing, not even a
+    /// read; a null id among the ids is passed over and the others are withdrawn; nothing throws.
+    /// </summary>
+    [Fact]
+    public void A_null_or_empty_list_does_nothing_and_a_null_id_is_passed_over()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.Calls.Enqueue(string.Empty);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
+        var reads = raiser.Reads;
+        var lines = log.Entries.Count;
+
+        backend.Withdraw(null!);
+        backend.Withdraw([]);
+        Assert.Equal(reads, raiser.Reads);
+        Assert.Equal(lines, log.Entries.Count);
+        Assert.True(backend.IsWaitingForClient);
+
+        backend.Withdraw([null!, SpeechActivities.GitSetup]);
+        Assert.Equal([Title, Fetched], raiser.Raised);
+        Assert.Equal([WithdrawnLine(Title, 1)], WithdrawnLines(log));
+        Assert.False(backend.IsWaitingForClient);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
@@ -1587,6 +1784,10 @@ public sealed class RuledSpeechBackendTests
     /// <summary>The lines of one activity, in order.</summary>
     private static List<string> LinesOf(RecordingLog log, string activityId) =>
         log.Entries.Select(entry => entry.Message).Where(message => message.StartsWith($"speech: {activityId}: ", StringComparison.Ordinal)).ToList();
+
+    /// <summary>The "withdrawn" lines of every activity, in the order written.</summary>
+    private static List<string> WithdrawnLines(RecordingLog log) =>
+        log.Entries.Select(entry => entry.Message).Where(message => message.Contains(": withdrawn, ", StringComparison.Ordinal)).ToList();
 
     private static string Letters(string calls) => calls.Length == 0 ? "no call" : calls;
 

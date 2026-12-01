@@ -37,6 +37,9 @@ public sealed class RecordingSpeech : ISpeechBackend
     /// <summary>The activities withdrawn (<see cref="Withdraw"/>), in order: each call's ids in the order given.</summary>
     public IReadOnlyList<string> Withdrawn => _withdrawn;
 
+    /// <summary>How many times <see cref="Withdraw"/> was called: a screen's hide is one call (the lead's ruling A).</summary>
+    public int WithdrawCalls { get; private set; }
+
     /// <summary>False, unless a test sets it: then <see cref="Speech"/> drops the recorder at its next read.</summary>
     public bool IsBroken { get; set; }
 
@@ -81,6 +84,7 @@ public sealed class RecordingSpeech : ISpeechBackend
     {
         ArgumentNullException.ThrowIfNull(activityIds);
         Dispatcher.UIThread.VerifyAccess();
+        WithdrawCalls++;
         _withdrawn.AddRange(activityIds);
     }
 

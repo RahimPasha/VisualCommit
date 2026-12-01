@@ -935,9 +935,10 @@ public sealed class SpeechSeamTests
     }
 
     /// <summary>
-    /// Fact 25 (15.8.5; 15.8.3's 3.4): <see cref="Speech.Withdraw"/> reaches the source's window's
-    /// backend once, with the activity, and the tries stop when the backend no longer waits after it;
-    /// without a backend nothing is called.
+    /// Fact 25 (15.8.5; 15.8.3's 3.4; the lead's ruling A, its fact 7): <see cref="Speech.Withdraw"/>
+    /// reaches the source's window's backend in one call carrying its activities in the order given, a
+    /// null id among them passed on; the tries stop when the backend no longer waits after it; a null
+    /// source or a null array throws; without a backend nothing is called.
     /// </summary>
     [AvaloniaFact]
     public void Withdraw_reaches_the_backend_and_the_tries_stop_when_nothing_waits()
@@ -957,21 +958,82 @@ public sealed class SpeechSeamTests
             // The backend stops waiting inside the withdrawal: Speech reads it after the call (T4).
             backend.InWithdraw = scripted => scripted.IsWaitingForClient = false;
             Assert.Equal(1, clock.ArmedTimers);
-            Speech.Withdraw(live, SpeechActivities.GitSetup);
-            Assert.Equal([(TestStage, SpeechActivities.GitSetup)], backend.Withdrawals);
+            Speech.Withdraw(live, SpeechActivities.GitSetup, SpeechActivities.GitSetupError);
+            Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], Assert.Single(backend.WithdrawCalls));
+            Assert.Equal([(TestStage, SpeechActivities.GitSetup), (TestStage, SpeechActivities.GitSetupError)], backend.Withdrawals);
             Assert.Equal(0, clock.ArmedTimers);
+
+            // A null id is passed on, in its place, for the backend to pass over.
+            Speech.Withdraw(live, null!, SpeechActivities.GitSetup);
+            Assert.Equal(2, backend.WithdrawCalls.Count);
+            Assert.Equal([null!, SpeechActivities.GitSetup], backend.WithdrawCalls[1]);
+
+            Assert.Throws<ArgumentNullException>(() => Speech.Withdraw(null!, SpeechActivities.GitSetup));
+            Assert.Throws<ArgumentNullException>(() => Speech.Withdraw(live, (string[])null!));
+            Assert.Equal(2, backend.WithdrawCalls.Count);
 
             // Without a backend: nothing called, nothing thrown; the headless window has none.
             Speech.UseBackend(window, null);
             Speech.Withdraw(live, SpeechActivities.GitSetupError);
             Speech.Withdraw(bare, SpeechActivities.GitSetup);
-            Assert.Single(backend.Withdrawals);
+            Assert.Equal(2, backend.WithdrawCalls.Count);
             Assert.Empty(backend.TryAgains);
         }
         finally
         {
             window.Close();
             bare.Close();
+        }
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 7; 15.3.4's paths, as fact 23 holds for a
+    /// try): a backend that latches inside <see cref="Speech.Withdraw"/> (a raise refused in the
+    /// withdrawal's walk) is dropped by that call itself: its live elements Polite at once, its tries
+    /// stopped, and disposed once, in a job of its own at Background.
+    /// </summary>
+    [AvaloniaFact]
+    public void A_backend_that_latches_inside_Withdraw_is_dropped_after_that_call()
+    {
+        const string AfterTheMarker = "a job at Background after the withdrawal";
+        var stages = new Stages();
+        var clock = new ManualTimeProvider();
+        var live = LiveElement();
+        var window = ShowWindow(live);
+        try
+        {
+            var backend = new ScriptedSpeech(stages)
+            {
+                InAnnounce = scripted => scripted.IsWaitingForClient = true,
+                InWithdraw = scripted =>
+                {
+                    scripted.IsBroken = true;
+                    Dispatcher.UIThread.Post(() => stages.Now = AfterTheMarker, DispatcherPriority.Background);
+                },
+            };
+            Speech.UseBackend(window, backend, clock);
+            Speech.Announce(live, Request);
+            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
+            Assert.Equal(1, clock.ArmedTimers);
+
+            Speech.Withdraw(live, SpeechActivities.GitSetup, SpeechActivities.GitSetupError);
+
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
+            Assert.Equal(0, clock.ArmedTimers);
+            Assert.Empty(backend.Disposes);
+            RunJobsByStages(stages);
+            Assert.Equal([AfterTheMarker], backend.Disposes);
+            Assert.False(Speech.IsAnnouncing(live));
+
+            clock.Advance(Speech.RetryPeriod * 2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(backend.TryAgains);
+            Assert.Single(backend.WithdrawCalls);
+            Assert.Single(backend.Disposes);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -1136,6 +1198,9 @@ public sealed class SpeechSeamTests
 
         public List<(string Stage, string ActivityId)> Withdrawals { get; } = [];
 
+        /// <summary>Each <see cref="Withdraw"/> call's ids, as given, one entry per call.</summary>
+        public List<IReadOnlyList<string>> WithdrawCalls { get; } = [];
+
         public List<string> Announces { get; } = [];
 
         public List<string> CameToFronts { get; } = [];
@@ -1163,6 +1228,7 @@ public sealed class SpeechSeamTests
 
         public void Withdraw(IReadOnlyList<string> activityIds)
         {
+            WithdrawCalls.Add([.. activityIds]);
             foreach (var activityId in activityIds)
             {
                 Withdrawals.Add((stages.Now, activityId));
