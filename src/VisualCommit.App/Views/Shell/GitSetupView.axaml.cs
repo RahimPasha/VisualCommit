@@ -21,13 +21,16 @@ namespace VisualCommit.App.Views.Shell;
 /// so the button takes the focus back itself once its run has ended, in the same way. The screen
 /// hidden while it holds the focus gives it to the graph area's target too.
 /// <para>
-/// Where its window announces (D474 (2), D476; docs/phase-8a-design.md 15.1.4's G1 to G3, 15.3.3), it
-/// tells a screen reader, each held for the window's front: a showing's title and body, once the view
-/// is in its window and shown (G1: at start, after a search that ends on one of its states while git
-/// had worked, after "Details…" undoes "Continue without it", and at the first switch to an empty tab
-/// of a showing that began while a repository tab was active); a new title while it shows (G2); and
-/// each new text of the error line (G3). The title and the error line are polite live regions only
-/// where the window has no backend (their <c>Speech.LiveText</c>).
+/// Where its window announces (D474 (2), D476, D486; docs/phase-8a-design.md 15.1.4's G1 to G3, 15.3.3,
+/// 15.8.2), it tells a screen reader, each held for the window's front: a showing's title and body,
+/// once the view is in its window and shown, each said again until UI Automation consults the window's
+/// sender (G1: at start, after a search that ends on one of its states while git had worked, after
+/// "Details…" undoes "Continue without it", and at the first switch to an empty tab of a showing that
+/// began while a repository tab was active); a new title while it shows (G2); and each new text of the
+/// error line (G3). When the screen hides, the window withdraws its texts, the showing's and the error
+/// line's, so that a text of a screen that has gone is never said, held or kept. The title and the
+/// error line are polite live regions only where the window has no backend (their
+/// <c>Speech.LiveText</c>).
 /// </para>
 /// </summary>
 public partial class GitSetupView : UserControl
@@ -173,7 +176,9 @@ public partial class GitSetupView : UserControl
 
     /// <summary>
     /// G1: the title, then the body when it has one, each <c>GitSetup</c>, All, held for the front, so
-    /// that neither takes the other's place; a title and a body are never of two states.
+    /// that neither takes the other's place; a title and a body are never of two states. Each is said
+    /// until consulted (D486; docs/phase-8a-design.md 15.8.2): the one text asked with no act of the
+    /// user's before it, as the window shows, while a client's connection may still be under way.
     /// </summary>
     private void AskShowing()
     {
@@ -185,21 +190,23 @@ public partial class GitSetupView : UserControl
         _showingUntold = false;
         WatchLayout();
         _titleAsked = viewModel.Title;
-        _turn.Ask(TitleSlot, new SpeechRequest(viewModel.Title, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true));
+        _turn.Ask(TitleSlot, new SpeechRequest(viewModel.Title, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true));
         if (string.IsNullOrEmpty(viewModel.Body))
         {
             _turn.Drop(BodySlot);
         }
         else
         {
-            _turn.Ask(BodySlot, new SpeechRequest(viewModel.Body, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true));
+            _turn.Ask(BodySlot, new SpeechRequest(viewModel.Body, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true));
         }
     }
 
     /// <summary>
     /// <see cref="GitSetupViewModel.IsShown"/> changed: from false to true a showing begins (asked for
-    /// once the view is shown, G1); from true to false it ends. A switch of tabs neither begins nor ends
-    /// one: the screen is the window's.
+    /// once the view is shown, G1); from true to false it ends, and the window's backend withdraws the
+    /// screen's texts, <c>GitSetup</c>'s and <c>GitSetupError</c>'s, held or kept (D486;
+    /// docs/phase-8a-design.md 15.8.2, "Withdrawn"). A switch of tabs neither begins nor ends one: the
+    /// screen is the window's.
     /// </summary>
     private void OnShownChanged(GitSetupViewModel viewModel)
     {
@@ -213,6 +220,11 @@ public partial class GitSetupView : UserControl
         _showingUntold = shown;
         _titleAsked = null;
         WatchLayout();
+        if (!shown)
+        {
+            Speech.Withdraw(this, SpeechActivities.GitSetup);
+            Speech.Withdraw(this, SpeechActivities.GitSetupError);
+        }
     }
 
     /// <summary>
