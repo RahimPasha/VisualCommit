@@ -326,6 +326,81 @@ public sealed class SpeechProviderTests
         Assert.Equal(1, managedB.Contacts);
     }
 
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling B on the Win32 reader's F1; 15.8.3's 3.6): the window
+    /// procedure's scope is a barrier frame on the thread's counting stack, not a depth for the whole
+    /// thread: a counting frame begun inside it, in nested scopes, is the thread's top frame and counts
+    /// its provider's calls as any raise's (a raise begun inside the procedure); the calls made inside the
+    /// scopes outside that frame are neither letters nor contacts; once the scopes end, a call with no
+    /// frame is a contact again.
+    /// </summary>
+    [Fact]
+    public void A_counting_frame_begun_inside_the_window_procedure_counts_its_letters()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+
+        using (SpeechProvider.InWindowProcedure())
+        {
+            provider.Options();
+            using (SpeechProvider.InWindowProcedure())
+            {
+                provider.Pattern(10000);
+                var counting = managed.BeginCounting();
+                provider.Host();
+                Assert.Equal("H", counting.End());
+                provider.Options();
+            }
+
+            provider.Host();
+        }
+
+        Assert.Equal(0, managed.Contacts);
+        provider.Host();
+        Assert.Equal(1, managed.Contacts);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling B): the rule for a window procedure's scope disposed out of
+    /// order is the frames' (15.8.3's 3.6, frames popped lazily): each frame, a scope's barrier as a
+    /// counting one, is popped by its own end alone, and the thread's top is its first frame not popped.
+    /// So a scope disposed before a counting frame begun inside it leaves that frame on top, counting its
+    /// provider's calls (another provider's are contacts), until its own <c>End</c>; then the popped
+    /// barrier is skipped and the frame below the scope counts again; a second disposal of the scope does
+    /// nothing; with no frame left every call is a contact.
+    /// </summary>
+    [Fact]
+    public void A_window_procedures_scope_ended_before_a_frame_begun_inside_it_leaves_the_stack_consistent()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        var outer = managedA.BeginCounting();
+
+        a.Options();
+        var scope = SpeechProvider.InWindowProcedure();
+        a.Host();
+        var inner = managedB.BeginCounting();
+        b.Host();
+        scope.Dispose();
+        b.Options();
+        a.Pattern(10000);
+        Assert.Equal("HO", inner.End());
+
+        a.Host();
+        scope.Dispose();
+        a.Options();
+        Assert.Equal("OHO", outer.End());
+        Assert.Equal(1, managedA.Contacts);
+        Assert.Equal(0, managedB.Contacts);
+
+        a.Options();
+        b.Host();
+        Assert.Equal(2, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+    }
+
     /// <summary>Slots 3 to 6, once each: O, P, V, H.</summary>
     private static void CallAllFour(ProviderObject provider)
     {
