@@ -88,17 +88,20 @@ internal sealed class ClientModel : IDisposable
     }
 
     /// <summary>
-    /// A Tab inside <paramref name="view"/>: <paramref name="start"/> given the focus as Tab gives it,
-    /// then a Tab; each focus event reaches the window by its element's parents, and the focus is on
-    /// another element of <paramref name="view"/>.
+    /// A Tab inside <paramref name="view"/>: <paramref name="start"/> given the focus as Tab gives it
+    /// (unless it has it already), then a Tab; each focus event reaches the window by its element's
+    /// parents, and the focus is on another element of <paramref name="view"/>.
     /// </summary>
     public async Task AssertTabInsideReachesAsync(ShellDriver app, Control view, Control start, string after)
     {
         var id = AutomationProperties.GetAutomationId(start) ?? start.Name;
         var mark = Count;
-        Assert.True(start.Focus(NavigationMethod.Tab), $"{id} takes no focus at {after}.");
-        app.Settle();
-        AssertFocusReached(app, mark, $"the focus given to {id} as Tab gives it at {after}");
+        if (!start.IsFocused)
+        {
+            Assert.True(start.Focus(NavigationMethod.Tab), $"{id} takes no focus at {after}.");
+            app.Settle();
+            AssertFocusReached(app, mark, $"the focus given to {id} as Tab gives it at {after}");
+        }
 
         mark = Count;
         app.PressKey(Key.Tab);
