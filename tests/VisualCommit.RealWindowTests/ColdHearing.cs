@@ -1021,7 +1021,8 @@ public static partial class ColdHearing
     /// <summary>
     /// A start text in run.txt's words: its length, how it ended and at which try (or after how many tries), the
     /// milliseconds after the wait began where it has them, the letters, and for one consulted whether an "is asked for its
-    /// provider" line followed within <see cref="AskedForWithin"/>.
+    /// provider" line followed within <see cref="AskedForWithin"/>. A text with no letters was never raised when its tries
+    /// are 0; with tries, it is a "dropped" or "withdrawn" line that found no "not consulted at try 1" line to pair with.
     /// </summary>
     public static string StartTextInWords(ColdStartText text)
     {
@@ -1030,7 +1031,9 @@ public static partial class ColdHearing
             ? string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} at try {text.Tries}")
             : string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} after {text.Tries} tries");
         var wait = text.AfterWaitMs is { } ms ? string.Create(CultureInfo.InvariantCulture, $", {ms} ms after the wait began") : string.Empty;
-        var calls = text.Calls.Length == 0 ? " (never raised)" : $" ({text.Calls})";
+        var calls = text.Calls.Length > 0
+            ? $" ({text.Calls})"
+            : text.Tries == 0 ? " (never raised)" : " (no \"not consulted at try 1\" line found)";
         var asked = text.Outcome != Consulted
             ? string.Empty
             : text.AskedForAfter
@@ -1194,11 +1197,30 @@ public static partial class ColdHearing
         {
             var kept = read[start]!;
             texts.Add((start, new ColdStartText(kept.Length ?? 0, NotConsulted, 1, null, kept.Calls ?? string.Empty, AskedForAfter: false) { EndedAt = kept.At }));
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not consulted at try 1\" line of {kept.Length} characters ({kept.Calls}) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, or the app's end while it waited)."));
+            var unpaired = string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not consulted at try 1\" line of {kept.Length} characters ({kept.Calls}) is left unpaired");
+            var held = HeldAfter(read, start, activity, kept.Length, before: null);
+            problems.Add(held.Count > 0
+                ? string.Create(CultureInfo.InvariantCulture, $"{unpaired}: the text was still kept when the lines were read, and {held.Count} \"held until the window is in front\" line(s) of its length after it, the first logged at {When(held[0])}, say that the window left the front after its first raise, which stops the wait's budget and its tries until the window is in front again (design 15.8.2, \"The front lost\").")
+                : $"{unpaired}: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).");
         }
 
         return ([.. texts.OrderBy(text => text.First).Select(text => text.Text)], problems);
     }
+
+    /// <summary>
+    /// The "held until the window is in front" lines of <paramref name="activity"/> and <paramref name="length"/> after the
+    /// line at <paramref name="start"/>, and before <paramref name="before"/> when it is given (a line with no time counts): a
+    /// read that found the window not in front after a kept text's first raise writes one for it (design 15.8.2, "The front
+    /// lost"; the hold of a request that comes while the window is not in front writes one too, after the same read).
+    /// </summary>
+    private static List<ColdSpeechLine> HeldAfter(List<ColdSpeechLine?> read, int start, string activity, int? length, DateTimeOffset? before) =>
+        [.. read.Skip(start + 1).OfType<ColdSpeechLine>().Where(line =>
+            line.Kind == ColdSpeechLineKind.Held && line.Activity == activity && line.Length == length
+            && (before is not { } end || line.At is not { } at || at < end))];
+
+    /// <summary>A line's time stamp in the log's format, or <c>no time</c>.</summary>
+    private static string When(ColdSpeechLine line) =>
+        line.At is { } at ? at.ToString(LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
 
     /// <summary>A raise's line (<see cref="ColdSpeechLineKind.RaisedConsulted"/> and the three like it) from its match; null when a number does not read.</summary>
     private static ColdSpeechLine? Raise(ColdSpeechLineKind kind, Match match, DateTimeOffset? at, int tries) =>

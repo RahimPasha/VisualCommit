@@ -1014,9 +1014,53 @@ public class ColdListenerRuleTests
                 "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 40 characters, dropped after 68 tries (no call); 40 characters, dropped after 0 tries (never raised); 40 characters, not consulted at try 1 (OO).",
                 "VisualCommit.GitSetup: a text of 40 characters was dropped after 68 tries, no raise of it consulted in 10032 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
                 "VisualCommit.GitSetup: a text of 40 characters was dropped after 0 tries, no raise of it consulted in 10032 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
-                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 40 characters (OO) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, or the app's end while it waited).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 40 characters (OO) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).",
             ],
             ColdHearing.StartTextProblems(lines, "VisualCommit.GitSetup", 2));
+
+        // A kept text whose window left the front after its first raise: the "held" line after it (not the one before it,
+        // the hold before the first raise) names that, which stops the wait's budget (design 15.8.2, "The front lost").
+        string[] leftTheFront =
+        [
+            "2026-11-30 21:54:00.100 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 21:54:00.300 -07:00 [DBG] speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.",
+            "2026-11-30 21:54:02.500 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+        ];
+        Assert.Equal(
+            [new ColdStartText(22, "not consulted", 1, null, "no call", false) { EndedAt = Stamp(54, 0, 300) }],
+            ColdHearing.StartTexts(leftTheFront, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, not consulted at try 1 (no call).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters (no call) is left unpaired: the text was still kept when the lines were read, and 1 \"held until the window is in front\" line(s) of its length after it, the first logged at 2026-11-30 21:54:02.500 -07:00, say that the window left the front after its first raise, which stops the wait's budget and its tries until the window is in front again (design 15.8.2, \"The front lost\").",
+            ],
+            ColdHearing.StartTextProblems(leftTheFront, "VisualCommit.GitSetup", 2));
+
+        // Ending lines with no "not consulted at try 1" line before them: a consulted raise at try 3 and a drop after 5 tries,
+        // each named and each a text of its own, the drop's letters unknown, not "never raised"; a withdrawal with 0 tries, a
+        // text of its own that was never raised.
+        string[] unpairedEnds =
+        [
+            "2026-11-30 21:53:00.400 -07:00 [DBG] speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 3, 300 ms after the wait began.",
+            "2026-11-30 21:53:01.000 -07:00 [DBG] speech: VisualCommit.GitSetup: withdrawn, 145 characters, 0 tries.",
+            "2026-11-30 21:53:02.000 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 5 tries.",
+        ];
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 3, 300, "OOHOOO", false) { EndedAt = Stamp(53, 0, 400) },
+                new ColdStartText(145, "withdrawn", 0, null, string.Empty, false) { EndedAt = Stamp(53, 1, 0) },
+                new ColdStartText(145, "dropped", 5, null, string.Empty, false) { EndedAt = Stamp(53, 2, 0) },
+            ],
+            ColdHearing.StartTexts(unpairedEnds, "VisualCommit.GitSetup"));
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 1 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, consulted at try 3, 300 ms after the wait began (OOHOOO), no \"asked for\" line within 500 ms after it; 145 characters, withdrawn after 0 tries (never raised); 145 characters, dropped after 5 tries (no \"not consulted at try 1\" line found).",
+                "VisualCommit.GitSetup: a \"consulted\" line of 22 characters at try 3 has no \"not consulted at try 1\" line before it to pair with (design 15.8.6).",
+                "VisualCommit.GitSetup: a text of 145 characters was withdrawn after 0 tries: the screen hid before a raise of it was consulted (design 15.8.2).",
+                "VisualCommit.GitSetup: a text of 145 characters was dropped after 5 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a \"dropped\" line of 145 characters after 5 tries has no \"not consulted at try 1\" line before it to pair with (design 15.8.6).",
+            ],
+            ColdHearing.StartTextProblems(unpairedEnds, "VisualCommit.GitSetup", 2));
 
         // A withdrawal after one try is paired as a drop is; a consulted raise at try 2 whose first line has another
         // length is paired all the same, in order, and named.
@@ -1061,7 +1105,7 @@ public class ColdListenerRuleTests
                 "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, not consulted at try 1 (no call); 145 characters, not consulted at try 1 (no call).",
                 "the guard's Warning: the speech window was contacted after a raise that was not consulted, 1 kept text(s) dropped, and each text is raised once from then on (design 15.8.2).",
                 "VisualCommit.GitSetup: a text of 145 characters was raised once and not consulted (no call): a start text is said again until a raise of it is consulted, unless the guard has turned the tries off (design 15.8.2).",
-                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters (no call) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, or the app's end while it waited).",
+                "VisualCommit.GitSetup: a \"not consulted at try 1\" line of 22 characters (no call) is left unpaired: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).",
             ],
             ColdHearing.StartTextProblems(guarded, "VisualCommit.GitSetup", 2));
 
