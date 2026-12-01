@@ -205,26 +205,10 @@ public sealed class StatusBarSpeechTests
             names.Changes);
     }
 
-    /// <summary>Fact 4 (15.3.6; 15.1.4's no client): while no client listens nothing is asked; once one listens, the next fetch's start and result are.</summary>
-    [AvaloniaFact]
-    public async Task With_no_client_listening_nothing_is_asked()
-    {
-        using var repo = await Scenarios.OperationsAsync();
-        using var data = new TempDirectory("data");
-        var recorder = new RecordingSpeech();
-        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path], speech: recorder);
-        await app.WaitUntilReadyAsync();
-        var repository = await GraphShownAsync(app);
-        var mark = recorder.Count;
-
-        recorder.ClientsAreListening = false;
-        await HeardRunAsync(app, repository, "Fetching from origin…", "Fetched from origin");
-        Assert.Empty(recorder.Since(mark));
-
-        recorder.ClientsAreListening = true;
-        await HeardRunAsync(app, repository, "Pulling origin/main into main…", "main is already up to date");
-        Assert.Equal([Status("Pulling origin/main into main…"), Status("main is already up to date")], recorder.Since(mark));
-    }
+    // Fact 4 (15.3.6, "with no client listening nothing is asked") is retired with the client gate
+    // (docs/phase-8a-design.md 15.8.5; D486): without a backend nothing is asked, which
+    // SpeechTurnTests' Nothing_is_posted_without_a_backend holds, and the text is a polite live region
+    // again, which fact 3's last part and the graph's F29 hold.
 
     /// <summary>
     /// Fact 5 (15.3.6; S4's untold news, 15.3.2): a fetch started in tab A is announced at its start;
@@ -631,9 +615,16 @@ public sealed class StatusBarSpeechTests
 
         public int Count => _notes.Count;
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public IReadOnlyList<SpeechRequest> Since(int mark) => [.. _notes.Skip(mark).Select(note => note.Request)];
 
@@ -646,6 +637,14 @@ public sealed class StatusBarSpeechTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 

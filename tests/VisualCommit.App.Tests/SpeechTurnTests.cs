@@ -11,7 +11,7 @@ namespace VisualCommit.App.Tests;
 /// One element's requests, said once per dispatcher turn (D474 (2); docs/phase-8a-design.md 15.3.2,
 /// 15.3.3; the facts of 15.3.6, numbered as there), on bare headless windows with the contract's
 /// recorder: the newest request of each slot, in the order the slots were first asked, in one job at
-/// Background after the turn's other jobs; nothing kept while no client can hear it; nothing said
+/// Background after the turn's other jobs; nothing kept while the window has no backend; nothing said
 /// from a source that has left its window or is hidden when the job runs.
 /// </summary>
 public sealed class SpeechTurnTests
@@ -123,9 +123,9 @@ public sealed class SpeechTurnTests
         }
     }
 
-    /// <summary>Fact 3 (15.3.6; 15.3.2, 15.3.3): with no backend, or no client listening, an ask keeps nothing and calls its <c>said</c> at once; a source in no window keeps nothing either.</summary>
+    /// <summary>Fact 3 (15.3.6; 15.3.2, 15.3.3; 15.8.5): with no backend an ask keeps nothing and calls its <c>said</c> at once; a source in no window keeps nothing either.</summary>
     [AvaloniaFact]
-    public void Nothing_is_posted_without_a_backend_or_a_listening_client()
+    public void Nothing_is_posted_without_a_backend()
     {
         var source = new TextBlock { Text = "Ready" };
         var window = ShowWindow([source], out var panel);
@@ -144,39 +144,30 @@ public sealed class SpeechTurnTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(0, recorder.Count);
 
-            // A backend with no client listening: the same.
-            recorder.ClientsAreListening = false;
-            turn.Ask("status", Fetched, () => said++);
-            Assert.Equal(2, said);
-            Assert.False(turn.Holds("status"));
-            recorder.ClientsAreListening = true;
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal(0, recorder.Count);
-
-            // A client listening: kept, and said at the job.
+            // With the backend: kept, and said at the job.
             turn.Ask("status", Pushed, () => said++);
-            Assert.Equal(2, said);
+            Assert.Equal(1, said);
             Assert.True(turn.Holds("status"));
             Dispatcher.UIThread.RunJobs();
             Assert.Equal([Pushed], recorder.Requests);
-            Assert.Equal(3, said);
+            Assert.Equal(2, said);
 
             // A source asked before it is attached to a window keeps nothing; asked again once
             // attached, it is said.
             var late = new TextBlock { Text = "It still did not answer." };
             var lateTurn = new SpeechTurn(late);
             lateTurn.Ask("status", Title, () => said++);
-            Assert.Equal(4, said);
+            Assert.Equal(3, said);
             Assert.False(lateTurn.Holds("status"));
             panel.Children.Add(late);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal([Pushed], recorder.Requests);
 
             lateTurn.Ask("status", Body, () => said++);
-            Assert.Equal(4, said);
+            Assert.Equal(3, said);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal([Pushed, Body], recorder.Requests);
-            Assert.Equal(5, said);
+            Assert.Equal(4, said);
         }
         finally
         {
@@ -350,9 +341,16 @@ public sealed class SpeechTurnTests
 
         public List<SpeechRequest> Requests { get; } = [];
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public SpeechOutcome Announce(SpeechRequest request)
         {
@@ -367,6 +365,14 @@ public sealed class SpeechTurnTests
         {
         }
 
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
+        {
+        }
+
         public void Dispose()
         {
         }
@@ -375,9 +381,16 @@ public sealed class SpeechTurnTests
     /// <summary>A backend that writes each request's words, with the stage it came in, into the test's one list.</summary>
     private sealed class OrderSpeech(List<string> order, Stages stages) : ISpeechBackend
     {
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public SpeechOutcome Announce(SpeechRequest request)
         {
@@ -386,6 +399,14 @@ public sealed class SpeechTurnTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 

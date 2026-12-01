@@ -18,9 +18,10 @@ using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
 namespace VisualCommit.VisualTests.Phase8a;
 
 /// <summary>
-/// The first-run screen where the window announces (D474 (2); docs/phase-8a-design.md 15.1.4's G1
-/// to G3, 15.1.5, 15.3.2, 15.3.3; the facts of 15.3.6, numbered as there): a showing's title and
-/// body, held for the front, once the view is in the window and shown; a search that ends on
+/// The first-run screen where the window announces (D474 (2), D486; docs/phase-8a-design.md 15.1.4's
+/// G1 to G3, 15.1.5, 15.3.2, 15.3.3, 15.8.2; the facts of 15.3.6, numbered as there, and fact 26 of
+/// 15.8.5): a showing's title and body, held for the front and said until consulted, once the view is
+/// in the window and shown, and withdrawn when the screen hides; a search that ends on
 /// another state, its title; Choose's error line on an activity of its own; nothing for a switch of
 /// tabs or a search that ends where it began. Through <see cref="FakeGitSetupProbe"/>, as
 /// <c>GitSetupShellTests</c> starts the screen, with the window's backend a <see cref="RecordingSpeech"/>
@@ -352,8 +353,79 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Since(mark));
     }
 
-    /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front.</summary>
-    private static SpeechRequest Showing(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true);
+    /// <summary>
+    /// Fact 26 (15.8.5; 15.8.2, "Withdrawn"; 15.8.3's 3.8; the lead's ruling A, its fact 8): the screen
+    /// withdraws its texts, the showing's and the error line's, in that order and in one call, when it
+    /// hides, once git is found by Check again; a switch of tabs while it shows withdraws nothing, between
+    /// two empty tabs and to a repository tab, where the view is hidden while the screen still shows (the
+    /// tests' reader's F6).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Hiding_the_screen_withdraws_its_texts_and_a_switch_of_tabs_does_not()
+    {
+        using (var data = new TempDirectory("phase8a gitsetup speech"))
+        {
+            var recorder = new RecordingSpeech();
+            var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing, FakeGitAnswer.RealAt(F.WindowsGit));
+            using var app = await StartEmptyAsync(data, gitProbe: probe, speech: recorder);
+            await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
+            Assert.Empty(recorder.Withdrawn);
+
+            app.Click(app.GitSetupPart(F.CheckAgainId)!);
+            await app.WaitForAsync(
+                () => probe.Lookups.Count == 2 && !app.Session.Shell.CheckGitAgainCommand.IsRunning && !app.ShowsGitSetupView(),
+                "the search to find git and the screen to hide");
+            app.Settle();
+            Assert.False(app.GitSetupScreen.IsShown);
+            Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+            Assert.Equal(1, recorder.WithdrawCalls);
+        }
+
+        // Two empty tabs on the screen: switching between them withdraws nothing.
+        using var tabsData = new TempDirectory("phase8a gitsetup speech");
+        var tabsRecorder = new RecordingSpeech();
+        using var tabs = ShellDriver.StartWithTabs(tabsData.Path, [null, null], gitProbe: new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing), speech: tabsRecorder);
+        await tabs.WaitUntilReadyAsync();
+        await tabs.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
+        var shell = tabs.Session.Shell;
+        tabs.PressCtrlTab();
+        Assert.Same(shell.Tabs[1], shell.ActiveTab);
+        tabs.PressCtrlTab();
+        Assert.Same(shell.Tabs[0], shell.ActiveTab);
+        tabs.Settle();
+        Assert.Empty(tabsRecorder.Withdrawn);
+        Assert.Equal(0, tabsRecorder.WithdrawCalls);
+
+        // A repository tab and an empty one (fact 8's set-up): the screen shown at the switch to the
+        // empty tab, its view hidden at the switch back while the screen still shows, and shown again.
+        using var repo = await Scenarios.OperationsAsync();
+        using var mixedData = new TempDirectory("phase8a gitsetup speech");
+        var mixedRecorder = new RecordingSpeech();
+        var mixedProbe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit), FakeGitAnswer.TooOld(F.WindowsGit));
+        using var mixed = ShellDriver.StartWithTabs(mixedData.Path, [repo.Path, null], gitProbe: mixedProbe, speech: mixedRecorder);
+        await mixed.WaitForRepositoryAsync();
+        var mixedShell = mixed.Session.Shell;
+        await mixedShell.CheckGitAgainCommand.ExecuteAsync(null);
+        mixed.Settle();
+        Assert.True(mixed.GitSetupScreen.IsShown, "The search did not end on the screen's state.");
+
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[1], mixedShell.ActiveTab);
+        await mixed.WaitForGitSetupAsync(guidance: F.TooOldGuidanceWindows);
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[0], mixedShell.ActiveTab);
+        mixed.Settle();
+        Assert.False(mixed.ShowsGitSetupView(), "The screen's view is shown on the repository tab.");
+        Assert.True(mixed.GitSetupScreen.IsShown);
+        mixed.PressCtrlTab();
+        Assert.Same(mixedShell.Tabs[1], mixedShell.ActiveTab);
+        mixed.Settle();
+        Assert.Empty(mixedRecorder.Withdrawn);
+        Assert.Equal(0, mixedRecorder.WithdrawCalls);
+    }
+
+    /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front, said until consulted (15.8.2).</summary>
+    private static SpeechRequest Showing(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
 
     /// <summary>A new title while the screen shows (G2): <c>GitSetup</c>, MostRecent, held for the front.</summary>
     private static SpeechRequest TitleChange(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true);

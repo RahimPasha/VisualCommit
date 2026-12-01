@@ -805,9 +805,16 @@ public sealed class PaletteSpeechTests
 
         public int Count => _stamps.Count;
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public IReadOnlyList<(SpeechRequest Request, TimeSpan At)> Since(int mark) => [.. _stamps.Skip(mark)];
 
@@ -818,6 +825,14 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 
@@ -843,9 +858,16 @@ public sealed class PaletteSpeechTests
 
         public ShellDriver? App { get; set; }
 
-        public bool ClientsAreListening => Recorder.ClientsAreListening;
-
         public bool IsBroken => Recorder.IsBroken;
+
+        public bool IsWaitingForClient => Recorder.IsWaitingForClient;
+
+        /// <summary>The recorder's own (D487).</summary>
+        public event Action? FrontGained
+        {
+            add => Recorder.FrontGained += value;
+            remove => Recorder.FrontGained -= value;
+        }
 
         public IReadOnlyList<(SpeechRequest Request, TimeSpan At, string? Typed)> Since(int mark) =>
             [.. Recorder.Since(mark).Select((request, index) => (request, _stamps[mark + index].At, _stamps[mark + index].Typed))];
@@ -859,6 +881,10 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront() => Recorder.CameToFront();
+
+        public void TryAgain() => Recorder.TryAgain();
+
+        public void Withdraw(IReadOnlyList<string> activityIds) => Recorder.Withdraw(activityIds);
 
         public void Dispose() => Recorder.Dispose();
     }
@@ -904,9 +930,16 @@ public sealed class PaletteSpeechTests
 
         public int Count => _notes.Count;
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public IReadOnlyList<SpeechRequest> Since(int mark) => [.. _notes.Skip(mark).Select(note => note.Request)];
 
@@ -919,6 +952,14 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 

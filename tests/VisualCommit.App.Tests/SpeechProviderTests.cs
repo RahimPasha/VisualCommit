@@ -15,7 +15,8 @@ namespace VisualCommit.App.Tests;
 /// <c>GetPropertyValue</c>, <c>get_HostRawElementProvider</c>, UIAutomationCore.h's order). The
 /// provider is made with no window, so it never asks UIAutomationCore.dll for a host, and the facts
 /// need no Windows call; every CI job runs them (15.7.2, item 16: if the generated COM code cannot run
-/// off Windows, CI's first run shows it and the lead decides).
+/// off Windows, CI's first run shows it and the lead decides). Facts 15 to 19 (15.8.5) hold its
+/// counting frames and contacts (15.8.3's 3.6), through the same vtable.
 /// </summary>
 public sealed class SpeechProviderTests
 {
@@ -143,6 +144,294 @@ public sealed class SpeechProviderTests
         Assert.Equal(1, (int)SpeechProcessing.ImportantMostRecent);
         Assert.Equal(2, (int)SpeechProcessing.All);
         Assert.Equal(3, (int)SpeechProcessing.MostRecent);
+    }
+
+    /// <summary>
+    /// Fact 15 (15.8.5; 15.8.3's 3.6): while a counting frame of the provider is the thread's top frame,
+    /// its four members called on that thread through the vtable add their letters, in order (O, P, V,
+    /// H); the same calls from another thread are contacts; a second <c>End</c> answers "".
+    /// </summary>
+    [Fact]
+    public void Its_calls_on_the_counting_thread_are_counted_and_another_threads_are_contacts()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        CallAllFour(provider);
+        RunOnAThreadOfItsOwn(() => CallAllFour(provider));
+
+        Assert.Equal("OPVH", counting.End());
+        Assert.Equal(4, managed.Contacts);
+        Assert.Equal(string.Empty, counting.End());
+    }
+
+    /// <summary>
+    /// Fact 16 (15.8.5; 15.8.3's 3.6 and 3.7): calls made inside the window procedure's scope, nested
+    /// twice, are neither counted nor contacts; the one made after it is counted.
+    /// </summary>
+    [Fact]
+    public void Its_calls_inside_the_window_procedure_are_neither_counted_nor_contacts()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        using (SpeechProvider.InWindowProcedure())
+        {
+            using (SpeechProvider.InWindowProcedure())
+            {
+                provider.Options();
+                provider.Host();
+            }
+
+            provider.Host();
+        }
+
+        provider.Options();
+
+        Assert.Equal("O", counting.End());
+        Assert.Equal(0, managed.Contacts);
+    }
+
+    /// <summary>Fact 17 (15.8.5; 15.8.3's 3.6, "why per provider"): another provider's calls are not counted in this provider's frame; they are that provider's contacts.</summary>
+    [Fact]
+    public void Another_providers_calls_are_not_counted()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var counting = managedA.BeginCounting();
+
+        b.Options();
+        b.Host();
+        a.Options();
+
+        Assert.Equal("O", counting.End());
+        Assert.Equal(2, managedB.Contacts);
+        Assert.Equal(0, managedA.Contacts);
+    }
+
+    /// <summary>
+    /// Fact 18 (15.8.5; 15.8.3's 3.6; the skeptic's F9, the reviewer's R2): frames nest: a frame of
+    /// another provider begun inside one counts its own calls and, while it is on top, the outer
+    /// provider's calls are contacts; once it ends the outer frame counts again, its letters as they
+    /// were.
+    /// </summary>
+    [Fact]
+    public void Counting_frames_nest()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        using (var inner = managedB.BeginCounting())
+        {
+            b.Host();
+            a.Pattern(10000);
+            Assert.Equal("H", inner.End());
+        }
+
+        a.Host();
+
+        Assert.Equal("OH", outer.End());
+        Assert.Equal(1, managedA.Contacts);
+        Assert.Equal(0, managedB.Contacts);
+    }
+
+    /// <summary>Fact 19 (15.8.5; 15.8.3's 3.2): a frame keeps its first sixteen letters and counts the rest, "+{more}".</summary>
+    [Fact]
+    public void Its_letters_stop_at_sixteen_and_count_the_rest()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+        using var counting = managed.BeginCounting();
+
+        for (var call = 0; call < 10; call++)
+        {
+            provider.Options();
+        }
+
+        for (var call = 0; call < 8; call++)
+        {
+            provider.Host();
+        }
+
+        Assert.Equal("OOOOOOOOOOHHHHHH+2", counting.End());
+        Assert.Equal(0, managed.Contacts);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.6, frames popped lazily): a frame ended
+    /// before the frame begun inside it leaves that inner frame counting; once the inner one ends too,
+    /// the thread has no frame, every call is a contact, and a second <c>End</c> of either answers "".
+    /// </summary>
+    [Fact]
+    public void A_frame_ended_out_of_order_leaves_the_inner_frame_counting()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        using var inner = managedB.BeginCounting();
+        b.Host();
+        Assert.Equal("O", outer.End());
+
+        b.Options();
+        a.Host();
+        Assert.Equal("HO", inner.End());
+
+        a.Options();
+        b.Host();
+        Assert.Equal(2, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+        Assert.Equal(string.Empty, outer.End());
+        Assert.Equal(string.Empty, inner.End());
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.7, the raiser's <c>using</c>): a frame
+    /// popped by its disposal as an exception leaves the raise gives the thread's frame below back its
+    /// place: that frame counts its provider's calls again, and the inner provider's are contacts.
+    /// </summary>
+    [Fact]
+    public void A_frame_popped_as_an_exception_leaves_gives_the_frame_below_its_place_again()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        using var outer = managedA.BeginCounting();
+
+        a.Options();
+        Action failingRaise = () =>
+        {
+            using var raise = managedB.BeginCounting();
+            b.Host();
+            throw new InvalidOperationException("The raise failed.");
+        };
+        Assert.Throws<InvalidOperationException>(failingRaise);
+        a.Host();
+        b.Options();
+
+        Assert.Equal("OH", outer.End());
+        Assert.Equal(0, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling B on the Win32 reader's F1; 15.8.3's 3.6): the window
+    /// procedure's scope is a barrier frame on the thread's counting stack, not a depth for the whole
+    /// thread: a counting frame begun inside it, in nested scopes, is the thread's top frame and counts
+    /// its provider's calls as any raise's (a raise begun inside the procedure); the calls made inside the
+    /// scopes outside that frame are neither letters nor contacts; once the scopes end, a call with no
+    /// frame is a contact again.
+    /// </summary>
+    [Fact]
+    public void A_counting_frame_begun_inside_the_window_procedure_counts_its_letters()
+    {
+        var managed = new SpeechProvider(0);
+        using var provider = ProviderObject.Make(managed);
+
+        using (SpeechProvider.InWindowProcedure())
+        {
+            provider.Options();
+            using (SpeechProvider.InWindowProcedure())
+            {
+                provider.Pattern(10000);
+                var counting = managed.BeginCounting();
+                provider.Host();
+                Assert.Equal("H", counting.End());
+                provider.Options();
+            }
+
+            provider.Host();
+        }
+
+        Assert.Equal(0, managed.Contacts);
+        provider.Host();
+        Assert.Equal(1, managed.Contacts);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling B): the rule for a window procedure's scope disposed out of
+    /// order is the frames' (15.8.3's 3.6, frames popped lazily): each frame, a scope's barrier as a
+    /// counting one, is popped by its own end alone, and the thread's top is its first frame not popped.
+    /// So a scope disposed before a counting frame begun inside it leaves that frame on top, counting its
+    /// provider's calls (another provider's are contacts), until its own <c>End</c>; then the popped
+    /// barrier is skipped and the frame below the scope counts again; a second disposal of the scope does
+    /// nothing; with no frame left every call is a contact.
+    /// </summary>
+    [Fact]
+    public void A_window_procedures_scope_ended_before_a_frame_begun_inside_it_leaves_the_stack_consistent()
+    {
+        var managedA = new SpeechProvider(0);
+        var managedB = new SpeechProvider(0);
+        using var a = ProviderObject.Make(managedA);
+        using var b = ProviderObject.Make(managedB);
+        var outer = managedA.BeginCounting();
+
+        a.Options();
+        var scope = SpeechProvider.InWindowProcedure();
+        a.Host();
+        var inner = managedB.BeginCounting();
+        b.Host();
+        scope.Dispose();
+        b.Options();
+        a.Pattern(10000);
+        Assert.Equal("HO", inner.End());
+
+        a.Host();
+        scope.Dispose();
+        a.Options();
+        Assert.Equal("OHO", outer.End());
+        Assert.Equal(1, managedA.Contacts);
+        Assert.Equal(0, managedB.Contacts);
+
+        a.Options();
+        b.Host();
+        Assert.Equal(2, managedA.Contacts);
+        Assert.Equal(1, managedB.Contacts);
+    }
+
+    /// <summary>Slots 3 to 6, once each: O, P, V, H.</summary>
+    private static void CallAllFour(ProviderObject provider)
+    {
+        provider.Options();
+        provider.Pattern(10000);
+        provider.Property(AutomationIdPropertyId);
+        provider.Host();
+    }
+
+    /// <summary>Runs <paramref name="action"/> on a thread of the fact's own, started and joined here (fact 5's reason), and throws what it threw.</summary>
+    private static void RunOnAThreadOfItsOwn(Action action)
+    {
+        ExceptionDispatchInfo? failure = null;
+        var other = new Thread(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "SpeechProviderTests: a client's thread",
+        };
+        other.Start();
+        Assert.True(other.Join(TimeSpan.FromSeconds(30)), "The other thread did not end within 30 s.");
+        failure?.Throw();
     }
 
     private static void AssertServerSideWithNoPattern(ProviderObject provider)

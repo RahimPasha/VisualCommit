@@ -30,12 +30,25 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// disconnects the provider (<c>UiaDisconnectProvider</c>), after the entry is gone, so that no
 /// re-entrant <c>WM_GETOBJECT</c> hands the provider out again during its disconnection.
 /// </para>
+/// <para>
+/// Both branches run inside <see cref="SpeechProvider.InWindowProcedure"/> (D486;
+/// docs/phase-8a-design.md 15.8.3's 3.7): the provider's calls made there, by UI Automation's answer to
+/// <c>WM_GETOBJECT</c> or by the clean-up at <c>WM_DESTROY</c>, are no raise's and no contact (a raise
+/// begun there counts its own, the lead's ruling B). The window counts its answers
+/// (<see cref="Answered"/>, a contact of the guard's) and writes a Debug line for each of its first
+/// <see cref="AnswersLogged"/>, after the answer is made and in a try of its own, so that a failing log
+/// never loses an answer (the lead's ruling C), and so that the log shows when a client reached the
+/// sender (15.8.2).
+/// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
 internal sealed unsafe class SpeechWindow : IDisposable
 {
     /// <summary>The window class, and the sender's AutomationId.</summary>
     public const string ClassName = SpeechProvider.AutomationId;
+
+    /// <summary>The first answers to <c>WM_GETOBJECT</c> that the window writes a line for (15.8.2's log).</summary>
+    public const int AnswersLogged = 8;
 
     /// <summary>The live windows by handle; the UI thread alone touches it.</summary>
     private static readonly Dictionary<nint, Entry> LiveWindows = [];
@@ -50,10 +63,14 @@ internal sealed unsafe class SpeechWindow : IDisposable
     /// <summary>The procedure's failure was logged: once per process.</summary>
     private static int _procedureFailureLogged;
 
-    private SpeechWindow(nint handle, SpeechProvider provider)
+    /// <summary>The window's entry of the table, kept here too, so that its count reads after <c>WM_DESTROY</c> has removed it.</summary>
+    private readonly Entry _entry;
+
+    private SpeechWindow(nint handle, Entry entry)
     {
         Handle = handle;
-        Provider = provider;
+        Provider = entry.Provider;
+        _entry = entry;
     }
 
     /// <summary>The window's handle.</summary>
@@ -61,6 +78,9 @@ internal sealed unsafe class SpeechWindow : IDisposable
 
     /// <summary>The window's provider, the notifications' sender.</summary>
     public SpeechProvider Provider { get; }
+
+    /// <summary>How many times the window handed its provider out for UI Automation's root object (<c>WM_GETOBJECT</c>); the UI thread alone changes it.</summary>
+    public int Answered => _entry.Answered;
 
     /// <summary>The window is still this one in the table: not destroyed, by <see cref="Dispose"/> or by Windows with its parent.</summary>
     public bool IsAlive => LiveWindows.TryGetValue(Handle, out var entry) && ReferenceEquals(entry.Provider, Provider);
@@ -97,10 +117,10 @@ internal sealed unsafe class SpeechWindow : IDisposable
             return null;
         }
 
-        var provider = new SpeechProvider(handle);
-        LiveWindows[handle] = new Entry(provider, log);
+        var entry = new Entry(new SpeechProvider(handle), log);
+        LiveWindows[handle] = entry;
         hr = 0;
-        return new SpeechWindow(handle, provider);
+        return new SpeechWindow(handle, entry);
     }
 
     /// <summary>
@@ -154,9 +174,11 @@ internal sealed unsafe class SpeechWindow : IDisposable
 
     /// <summary>
     /// The window procedure: <c>WM_GETOBJECT</c> for UI Automation's root object answered with the
-    /// window's provider, <c>WM_DESTROY</c>'s clean-up, everything else <c>DefWindowProcW</c>. Nothing
-    /// may leave a window procedure: a failure is logged once per process, and <c>DefWindowProcW</c>
-    /// answers.
+    /// window's provider, counted, and its first <see cref="AnswersLogged"/> answers logged after the
+    /// answer is made, a failing line never losing it;
+    /// <c>WM_DESTROY</c>'s clean-up; both inside <see cref="SpeechProvider.InWindowProcedure"/>;
+    /// everything else <c>DefWindowProcW</c>. Nothing may leave a window procedure: a failure is logged
+    /// once per process, and <c>DefWindowProcW</c> answers.
     /// </summary>
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static nint WindowProcedure(nint hwnd, uint message, nint wParam, nint lParam)
@@ -168,15 +190,41 @@ internal sealed unsafe class SpeechWindow : IDisposable
                 && unchecked((int)(long)lParam) == UiaInterop.UiaRootObjectId
                 && LiveWindows.TryGetValue(hwnd, out var entry))
             {
-                entry.Answered++;
-                return UiaInterop.UiaReturnRawElementProvider(hwnd, wParam, lParam, entry.Provider);
+                using (SpeechProvider.InWindowProcedure())
+                {
+                    entry.Answered++;
+
+                    // This answer's own count, taken before the answer: the line carries it even if the
+                    // procedure were entered again during the answer.
+                    var answered = entry.Answered;
+
+                    // The answer first, then its line (the lead's ruling C): a log that fails never loses an
+                    // answer already made.
+                    var answer = UiaInterop.UiaReturnRawElementProvider(hwnd, wParam, lParam, entry.Provider);
+                    try
+                    {
+                        if (answered <= AnswersLogged)
+                        {
+                            entry.Log.Debug($"speech: the speech window 0x{hwnd:X} is asked for its provider ({answered}).");
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // The answer stands; a log that cannot write is not written to again here.
+                    }
+
+                    return answer;
+                }
             }
 
             if (message == UiaInterop.WmDestroy && LiveWindows.Remove(hwnd, out var gone))
             {
-                UiaInterop.UiaReturnRawElementProvider(hwnd, 0, 0, null);
-                var hr = UiaInterop.UiaDisconnectProvider(gone.Provider);
-                gone.Log.Debug($"speech: the speech window 0x{hwnd:X} is destroyed; {gone.Answered} WM_GETOBJECT answered; disconnect hr=0x{hr:X8}.");
+                using (SpeechProvider.InWindowProcedure())
+                {
+                    UiaInterop.UiaReturnRawElementProvider(hwnd, 0, 0, null);
+                    var hr = UiaInterop.UiaDisconnectProvider(gone.Provider);
+                    gone.Log.Debug($"speech: the speech window 0x{hwnd:X} is destroyed; {gone.Answered} WM_GETOBJECT answered; disconnect hr=0x{hr:X8}.");
+                }
             }
         }
         catch (Exception exception)

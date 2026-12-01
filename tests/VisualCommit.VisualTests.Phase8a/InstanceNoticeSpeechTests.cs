@@ -94,9 +94,16 @@ public sealed class InstanceNoticeSpeechTests
 
         public IReadOnlyList<Note> Notes => _notes;
 
-        public bool ClientsAreListening => true;
-
         public bool IsBroken => false;
+
+        public bool IsWaitingForClient => false;
+
+        /// <summary>Never raised: the fake has no raiser (D487).</summary>
+        public event Action? FrontGained
+        {
+            add { }
+            remove { }
+        }
 
         public SpeechOutcome Announce(SpeechRequest request)
         {
@@ -105,6 +112,14 @@ public sealed class InstanceNoticeSpeechTests
         }
 
         public void CameToFront()
+        {
+        }
+
+        public void TryAgain()
+        {
+        }
+
+        public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
 
