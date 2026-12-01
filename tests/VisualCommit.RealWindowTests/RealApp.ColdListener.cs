@@ -352,11 +352,11 @@ public sealed partial class RealApp
 
         /// <summary>
         /// A listener registered before the app starts (design 15.4.2, D477): a UI Automation of its own, focus changes
-        /// system-wide, and LiveRegionChanged and Notification on the desktop's subtree, registered now, so that a screen
-        /// reader's registrations are in place when the app makes its window and asks whether a client listens (D484: what
-        /// the first-run screen holds for the front is dropped while none does). Every sender counts as another program's
-        /// until the app's process is known: <see cref="RealApp.LaunchHeard"/> tells it the moment the process starts, and
-        /// <see cref="Attach"/> registers the window's record-only events.
+        /// system-wide, and LiveRegionChanged and Notification on the desktop's subtree, registered now, so that, as a screen
+        /// reader's that runs before the app, its registrations are in place when the app makes its window and raises its
+        /// first texts (design 15.8.6). Every sender counts as another program's until the app's process is known:
+        /// <see cref="RealApp.LaunchHeard"/> tells it the moment the process starts, and <see cref="Attach"/> registers the
+        /// window's record-only events.
         /// </summary>
         public static ColdListener BeforeLaunch()
         {

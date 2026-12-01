@@ -15,7 +15,8 @@
 // (VISUALCOMMIT_SPEECH=off) and requires an (L) where the others require an (N) (ColdRoute.LiveRegions). Each fact but the
 // fallback's ends with a one-channel control (design 15.4.5): the element read on purpose, its live setting Off, the same
 // move once more, exactly one event of the expected kind and no (L). Each fact copies the app's "speech: " log lines into
-// run.txt, and none may hold a word the fact expected (D475's log rule).
+// run.txt after the app's exit, and none may hold a word the fact expected (D475's log rule, checked before the verdict and
+// again on the whole copy). Cold_first_run also reads, from those lines, how each start text ended (D486; design 15.8.6).
 //
 // The facts, in Phase8aColdOrder's order (ColdHearing.FactOrder; design 15.4.4's table): Cold_rows (the walk-through's steps
 // 1 to 9 and 12, two and five Downs in one input; the listener registered before the start), Cold_tab_switch (R4),
@@ -567,18 +568,25 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     // ---- 7. Cold_first_run ----
 
     /// <summary>
-    /// The walk-through's steps 20 to 21a (design 15.4.4 fact 7): the listener registered before the start (D484: what the
-    /// screen holds for the front is kept only while a client listens); two restored tabs, each a copy of "ops", the stand-in
-    /// <c>none</c> (no git), so that both come back as <c>New tab</c> on the first-run screen. At start, before any key,
-    /// within the load's time: one channel (N) <c>GitSetup</c>, <c>All</c>, the title, and one with the body, the title's
-    /// first, each once for the two tabs, no focus event of the app's within <c>U.EventWait</c> after them, and after the
-    /// click and the activation's focus event when the window came to the front only by the click. Tab until <c>Check
-    /// again</c> (its help text the title); Enter: no counted <c>Checking…</c>, no (N) of <c>GitSetup</c>, the focus back on
-    /// it, its help text the title. Shift+Tab until <c>Choose git.exe…</c>; Enter; Windows' Open dialog given
-    /// <c>whoami.exe</c> (found through UI Automation, not cold); then the focus back on Choose, its help text the refusal,
-    /// and one or two (N) of <c>GitSetupError</c>, <c>MostRecent</c>, a <c>Checking…</c> allowed before the focus event, the
-    /// last after it, the refusal, one channel. The control: <c>GitSetupTitle</c> and <c>GitSetupError</c> found on purpose,
-    /// their live settings Off, the error line's name the refusal; Choose and whoami.exe again: the same.
+    /// The walk-through's steps 20 to 21a (design 15.4.4 fact 7, 15.8.6): the listener registered before the start, as a
+    /// screen reader running before the app is, and never after it (a listener registered once the window exists meets the
+    /// same race and would hide whether the start texts' fix is needed); two restored tabs, each a copy of "ops", the
+    /// stand-in <c>none</c> (no git), so that both come back as <c>New tab</c> on the first-run screen; Attach right after
+    /// the launch, its span on the wall clock noted in run.txt beside the app's speech lines. At start, before any key, within
+    /// the load's time: one channel (N) <c>GitSetup</c>, <c>All</c>, the title, and one with the body, the title's first,
+    /// each once for the two tabs, no focus event of the app's within <c>U.EventWait</c> after the body's, and after the
+    /// click and the activation's focus event when the window came to the front only by the click; from the app's speech
+    /// lines, exactly two start texts of <c>GitSetup</c> ended by a consulted raise, none dropped or withdrawn, none raised
+    /// and not consulted, no guard's Warning, and each text noted (its length, its first raise consulted or not, its try,
+    /// the time after the wait began, the letters, an "asked for" line after it); a text consulted and not heard whose raise
+    /// fell inside Attach's span is limit 1, met during the test's own registration. Tab until <c>Check again</c> (its help
+    /// text the title); Enter: no counted <c>Checking…</c>, no (N) of <c>GitSetup</c>, the focus back on it, its help text the
+    /// title. Shift+Tab until <c>Choose git.exe…</c>; Enter; Windows' Open dialog given <c>whoami.exe</c> (found through UI
+    /// Automation, not cold); then the focus back on Choose, its help text the refusal, and one or two (N) of
+    /// <c>GitSetupError</c>, <c>MostRecent</c>, a <c>Checking…</c> allowed before the focus event, the last after it, the
+    /// refusal, one channel. The control: <c>GitSetupTitle</c> and <c>GitSetupError</c> found on purpose, their live settings
+    /// Off, the error line's name the refusal; Choose and whoami.exe again: the same. The control runs after a client has
+    /// reached the app, so its verdict does not say whose a failure at the start is (<see cref="ColdVerdictKind.ColdWithLateControl"/>).
     /// </summary>
     [Fact]
     public async Task Cold_first_run()
@@ -598,7 +606,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 Run.NewDataDirectory(),
                 new SessionState { Tabs = [new TabState(first.Path), new TabState(second.Path)], ActiveTab = 0 },
                 RealApp.StandInEnvironment(F.MissingLaunchStandIn));
+
+            // Attach right after the launch, as in the runs that found the start texts lost (the lead's ruling 10.10): its
+            // registrations on the window's subtree take about a second, and a raise consulted inside them may be lost (limit
+            // 1 of design 15.8.8). Its span on the wall clock, which the app's log's time stamps are on too.
+            var attachBegan = DateTimeOffset.Now;
             ears.Attach(app);
+            var attach = new AttachSpan(attachBegan, DateTimeOffset.Now);
+            Note(string.Create(CultureInfo.InvariantCulture, $"Attach (the window's record-only events registered on its subtree): from {attach.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} to {attach.Ended.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, {(attach.Ended - attach.Began).TotalMilliseconds:0} ms, on the wall clock the app's log's time stamps are on"));
             NoteListening(app, ears);
             PointerAside(app);
             var front = EnsureForeground(app, ears);
@@ -607,7 +622,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             var atChoose = false;
             TryPart(cold, "the cold part", () =>
             {
-                FirstRunShown(app, ears, cold, started, front);
+                FirstRunShown(app, ears, cold, started, front, attach);
                 TabTo(app, ears, cold, "Check again", F.CheckAgainId, backwards: false);
                 CheckAgain(app, ears, cold);
                 TabTo(app, ears, cold, "Choose", F.ChooseId, backwards: true);
@@ -649,7 +664,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                         ? $"after {F.TitleId} and {F.ErrorId} were read on purpose, their live settings read Off and the error line's name the refusal, and Choose with whoami.exe again gave the refusal on one channel (its notification (N), a \"{F.Checking}\" allowed before the focus event onto {F.ChooseId}) and no live region."
                         : string.Empty;
                 });
-            EndFact(app, ears, "the first-run screen, steps 20 to 21a", cold, control, outcome);
+            EndFact(app, ears, "the first-run screen, steps 20 to 21a", cold, control, outcome, ColdVerdictKind.ColdWithLateControl);
         }
         catch (Exception ex) when (!_verdictNoted)
         {
@@ -712,6 +727,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 NoticeTry(app, ears, cold, "Enter on Try again", first: true);
                 tried = true;
             });
+
+            // Its record gains the letters of its raise, from the app's log (design 15.8.6): noted, not judged; the notice's
+            // status is no start text (design 15.8.4), raised once whether or not it is consulted.
+            NoteRaises(app, U.Activities.InstanceNotice, "Enter on Try again");
             ProblemsOf(cold, WarmClientsNow("at the end of the cold part"));
 
             List<string> control = [];
@@ -1436,11 +1455,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>
     /// At start, before any key, within <see cref="LoadTimeout"/> of the start: one channel (N) <c>GitSetup</c>, <c>All</c>,
     /// the title, and one with the body, the title's first, each once although two tabs show the screen; after the body's no
-    /// focus event of the app's within <c>U.EventWait</c> (the rule's); when the window came to the front only by the click,
-    /// both after the click and after the activation's focus event (the foreground rule's hold, released after the focus is
-    /// given back). run.txt notes whether the app's log held them for the front.
+    /// focus event of the app's within <c>U.EventWait</c> (the one-channel rule's); when the window came to the front only by
+    /// the click, both after the click and after the activation's focus event (the foreground rule's hold, released after the
+    /// focus is given back). From the app's speech lines read after the listen, the start texts noted and held
+    /// (<see cref="StartTextsHeard"/>; design 15.8.6). run.txt notes whether the app's log held them for the front.
     /// </summary>
-    private void FirstRunShown(RealApp app, RealApp.ColdListener ears, List<string> problems, TimeSpan started, (bool Clicked, TimeSpan ClickAt) front)
+    private void FirstRunShown(RealApp app, RealApp.ColdListener ears, List<string> problems, TimeSpan started, (bool Clicked, TimeSpan ClickAt) front, AttachSpan attach)
     {
         const string label = "at start";
         var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.All);
@@ -1454,6 +1474,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         Judge(problems, $"{label}, the body", heard.Events, body, []);
         Order(problems, label, heard.Events, title, body);
         OthersSaid(problems, label, heard.Events, [title, body], []);
+        StartTextsHeard(app, problems, label, heard, title, body, attach);
         var held = HeldLines(app, U.Activities.GitSetup);
         Note($"{label}: the window came to the front {(front.Clicked ? "only by the click on its title bar" : "by itself")}; the app's log's \"held until the window is in front\" lines of {U.Activities.GitSetup}: {held}");
         if (front.Clicked && held == 0)
@@ -1480,6 +1501,65 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 Problem(problems, string.Create(CultureInfo.InvariantCulture, $"{label}: the window came to the front only by the click, yet \"{said.DisplayString}\" came {(said.At - front.ClickAt).TotalMilliseconds:0} ms after the click and before the activation's focus event ({(activation is null ? "none came" : ColdHearing.Brief(activation))}): held for the front, it is raised after the activation has given the focus back (design 15.1.3)."));
             }
         }
+    }
+
+    /// <summary>
+    /// The first-run screen's start texts as the app's speech lines tell them, read after the listen (design 15.8.6; D486).
+    /// run.txt gets a note per text of <c>GitSetup</c> (<see cref="ColdHearing.StartTexts"/>): which it is by its length, its
+    /// length, its first raise consulted or not, the try at which it ended, the milliseconds after the wait began, the
+    /// letters, whether an "asked for" line followed its consulted raise within <see cref="ColdHearing.AskedForWithin"/>, when
+    /// it was logged and, for one consulted, whether inside Attach's span; and how many texts exercised the fix in this run
+    /// (not consulted at try 1, consulted at a later try), which design 15.8.6's pass condition counts across the runs. The
+    /// problems: <see cref="ColdHearing.StartTextProblems"/>'s with two texts expected (not exactly two ended by a consulted
+    /// raise, a "dropped" or "withdrawn" line, a raise not consulted, the guard's Warning, a pairing that does not hold); and
+    /// a text consulted and not heard whose consulted raise was logged inside Attach's span is limit 1, met during the test's
+    /// own registration, a problem worded so, told apart from a failure of the rule (the one-channel rule's problem for the
+    /// missing (N) stands beside it).
+    /// </summary>
+    private void StartTextsHeard(RealApp app, List<string> problems, string label, Heard heard, ColdExpectation title, ColdExpectation body, AttachSpan attach)
+    {
+        IReadOnlyList<string> speech;
+        try
+        {
+            speech = ColdHearing.SpeechLines(app.LogLines());
+        }
+        catch (IOException ex)
+        {
+            Problem(problems, $"{label}: the app's log could not be read for its start texts (design 15.8.6): {ex.Message}");
+            return;
+        }
+
+        var texts = ColdHearing.StartTexts(speech, U.Activities.GitSetup);
+        Note(string.Create(CultureInfo.InvariantCulture, $"{label}: the start texts of {U.Activities.GitSetup} in the app's speech lines read after the listen: {texts.Count}"));
+        for (var index = 0; index < texts.Count; index++)
+        {
+            var text = texts[index];
+            var expected = text.Length == title.Words!.Length ? title : text.Length == body.Words!.Length ? body : null;
+            var which = expected == title ? "the title" : expected == body ? "the body" : "neither the title's length nor the body's";
+            var firstRaise = text.Tries == 0 ? "never made" : text.Outcome == ColdHearing.Consulted && text.Tries == 1 ? "consulted" : "not consulted";
+            var consulted = text.Outcome == ColdHearing.Consulted;
+            var inAttach = text.EndedAt is { } logged && attach.Holds(logged);
+            var heardIt = expected is not null && ColdHearing.ChannelEvents(heard.Events, expected).Count > 0;
+            var when = text.EndedAt is { } at ? at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}: start text {index + 1} of {texts.Count}, {which}: {ColdHearing.StartTextInWords(text)}; its first raise {firstRaise}; its last line logged at {when}{(consulted ? inAttach ? ", inside Attach's span" : ", outside Attach's span" : string.Empty)}; its (N) heard by the listener: {(heardIt ? "yes" : "no")}"));
+            if (!consulted || expected is null || heardIt)
+            {
+                continue;
+            }
+
+            if (inAttach)
+            {
+                Problem(problems, string.Create(CultureInfo.InvariantCulture, $"{label}: {which}, {text.Length} characters, consulted at try {text.Tries} ({text.Calls}), was not heard: limit 1, met during the test's own registration (Attach): its consulted raise was logged at {when}, inside Attach's span from {attach.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} to {attach.Ended.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} (design 15.8.8), not a failure of the rule."));
+            }
+            else
+            {
+                Note($"{label}: {which} was consulted and not heard, its consulted raise logged outside Attach's span: the one-channel rule's problem above names it (a failure of the rule, or limit 1 or 2 met elsewhere, design 15.8.8)");
+            }
+        }
+
+        var exercised = texts.Count(text => text.Outcome == ColdHearing.Consulted && text.Tries > 1);
+        Note(string.Create(CultureInfo.InvariantCulture, $"{label}: the fix exercised in this run: {exercised} start text(s) not consulted at try 1 and consulted at a later try (design 15.8.6's pass condition counts them across the runs)"));
+        ProblemsOf(problems, ColdHearing.StartTextProblems(speech, U.Activities.GitSetup, expected: 2));
     }
 
     /// <summary>
@@ -1706,6 +1786,40 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <summary>How many of the app's speech lines say that a request of <paramref name="activity"/> was held for the front (design 15.1.8).</summary>
     private static int HeldLines(RealApp app, string activity) =>
         app.LogLines().Count(line => line.Contains($"speech: {activity}: held until the window is in front", StringComparison.Ordinal));
+
+    /// <summary>
+    /// run.txt's record of <paramref name="activity"/>'s raises, from the app's log as it is now (design 15.8.6): each line
+    /// that ended a request by a raise (<see cref="ColdHearing.ReadSpeechLine"/>), with its length, its processing, whether
+    /// UI Automation consulted the speech window during it and the letters of its calls (design 15.8.2), and when it was
+    /// logged. Noted, not judged; lengths only.
+    /// </summary>
+    private void NoteRaises(RealApp app, string activity, string label)
+    {
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = app.LogLines();
+        }
+        catch (IOException ex)
+        {
+            Note($"{label}: the app's log could not be read for the letters of its raises of {activity}: {ex.Message}");
+            return;
+        }
+
+        var raises = ColdHearing.SpeechLines(lines)
+            .Select(ColdHearing.ReadSpeechLine)
+            .OfType<ColdSpeechLine>()
+            .Where(line => line.Activity == activity && line.Kind is ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait or ColdSpeechLineKind.RaisedNotConsulted)
+            .ToList();
+        Note(string.Create(CultureInfo.InvariantCulture, $"{label}: the app's raises of {activity} in its log: {raises.Count}"));
+        foreach (var raise in raises)
+        {
+            var consulted = raise.Kind == ColdSpeechLineKind.RaisedNotConsulted ? "not consulted" : "consulted";
+            var wait = raise.Kind == ColdSpeechLineKind.RaisedConsultedAfterWait ? string.Create(CultureInfo.InvariantCulture, $" at try {raise.Tries}, {raise.Ms} ms after the wait began") : string.Empty;
+            var when = raise.At is { } at ? at.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
+            Note(string.Create(CultureInfo.InvariantCulture, $"{label}:   {raise.Length} characters, {raise.Processing}, {consulted} ({raise.Calls}){wait}, logged at {when}"));
+        }
+    }
 
     // ---- Cold_notice_status's steps ----
 
@@ -2171,11 +2285,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     }
 
     /// <summary>
-    /// A fact's end: the app's speech lines copied into run.txt, with each expected activity's raised, dropped and held lines
-    /// counted, and the log rule (D475: no expected word in them) added to the cold part's problems; the verdict built
+    /// A fact's end: the log rule's checks (<see cref="LogRule"/>: the backend's line, each expected activity's lines counted,
+    /// no expected word) added to the cold part's problems before the verdict; the verdict built
     /// (<see cref="ColdHearing.Verdict"/>) and written to run.txt as PASS or FAIL; the listener stopped; the app closed by its
-    /// window (or by <paramref name="close"/>), after the verdict, so that a close that fails cannot lose it; then the verdict
-    /// asserted, then the exit code.
+    /// window (or by <paramref name="close"/>), after the verdict, so that a close that fails cannot lose it; then the app's
+    /// speech lines copied into run.txt after its exit, the speech windows' "is destroyed" lines among them, and the log rule
+    /// applied again to the whole copy (design 15.8.6): a word found there writes "verdict amended: FAIL" to run.txt before
+    /// the asserts, so that run.txt never says PASS for a fact that fails; then the verdict asserted, then the log rule after
+    /// the exit, then the exit code.
     /// </summary>
     private void EndFact(RealApp app, RealApp.ColdListener ears, string what, List<string> cold, List<string> control, ControlOutcome outcome, ColdVerdictKind kind = ColdVerdictKind.Cold, int expectedExit = 0, Func<int?>? close = null, ColdRoute route = ColdRoute.Backend)
     {
@@ -2198,8 +2315,71 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             }
             : "verdict: FAIL\n" + verdict);
         var code = close is null ? CloseNoted(app) : close();
+        var amended = LogRuleAfterTheExit(app);
         Assert.True(verdict.Length == 0, verdict);
+        Assert.True(amended.Count == 0, $"The log rule after the exit (D475; design 15.8.6): {string.Join(" | ", amended)}");
         Assert.True(code == expectedExit, code is { } exit ? string.Create(CultureInfo.InvariantCulture, $"The app exited with code {exit}, not {expectedExit}.") : "The app could not be closed; run.txt says why.");
+    }
+
+    /// <summary>
+    /// After the close (design 15.8.6): the app's speech lines copied into run.txt, every one, under "the app's speech lines
+    /// after its exit ({n}):", or, when the app has not exited, "the app has not exited; its speech lines as they are now:"
+    /// (<see cref="CopySpeechLines"/>); then the log rule (D475) applied again to the whole copy. Each line found with an
+    /// expected word, or the log unread, writes "verdict amended: FAIL (the log rule after the exit): …" to run.txt, and is
+    /// returned for the fact to assert.
+    /// </summary>
+    private List<string> LogRuleAfterTheExit(RealApp app)
+    {
+        var lines = CopySpeechLines(app);
+        List<string> amended = lines is null
+            ? ["the app's log could not be read after the close, so the rule could not be applied to the whole copy"]
+            : [.. ColdHearing.WordsInLog(lines, _expectedWords)];
+        foreach (var line in amended)
+        {
+            Note($"verdict amended: FAIL (the log rule after the exit): {line}");
+        }
+
+        return amended;
+    }
+
+    /// <summary>
+    /// The app's speech lines copied into run.txt, every one, each indented: "the app's speech lines after its exit ({n}):"
+    /// when the app has exited, else "the app has not exited; its speech lines as they are now:". Returns the log's lines, or
+    /// null, noted with why, when the log cannot be read.
+    /// </summary>
+    private IReadOnlyList<string>? CopySpeechLines(RealApp app)
+    {
+        bool exited;
+        try
+        {
+            exited = app.HasExited;
+        }
+        catch (Exception ex) when (RealApp.IsReadFailure(ex))
+        {
+            exited = false;
+        }
+
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = app.LogLines();
+        }
+        catch (IOException ex)
+        {
+            Note($"the app's log could not be read {(exited ? "after its exit" : "as it is now")}: {ex.Message}");
+            return null;
+        }
+
+        var speech = ColdHearing.SpeechLines(lines);
+        Note(exited
+            ? string.Create(CultureInfo.InvariantCulture, $"the app's speech lines after its exit ({speech.Count}):")
+            : "the app has not exited; its speech lines as they are now:");
+        foreach (var line in speech)
+        {
+            Note("  " + line);
+        }
+
+        return lines;
     }
 
     /// <summary>
@@ -2231,12 +2411,14 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     }
 
     /// <summary>
-    /// The log rule (D475, D477; design 15.1.8, 15.4.3): the app's lines that start <c>speech: </c> copied into run.txt; for
-    /// each activity the fact expected a notification of, how many requests the log says were raised, not raised for the
-    /// front, or held for it (an (N) missing beside a "raised" line was raised and not delivered; one missing beside a "not
-    /// raised" or "held" line met the foreground rule); and a problem for each speech line that holds a word the fact
+    /// The log rule (D475, D477; design 15.1.8, 15.4.3, 15.8.6), before the verdict, on the app's log as it is then: for each
+    /// activity the fact expected a notification of, its lines counted (<see cref="LogCounts"/>: an (N) missing beside a
+    /// "raised" line was raised and not delivered; one missing beside a "not raised" or "held" line met the foreground rule;
+    /// one beside "kept at try 1" and "dropped" met no client); and a problem for each speech line that holds a word the fact
     /// expected. With the backend the speech lines must hold 15.1.8's line that the window's backend was made
-    /// (<see cref="ColdHearing.BackendLine"/>), so that the rule is not passed on a log that holds no speech line.
+    /// (<see cref="ColdHearing.BackendLine"/>), so that the rule is not passed on a log that holds no speech line. The lines
+    /// themselves are copied into run.txt after the app's exit (<see cref="LogRuleAfterTheExit"/>), where the word rule is
+    /// applied again to the whole copy.
     /// </summary>
     private void LogRule(RealApp app, List<string> problems, ColdRoute route)
     {
@@ -2252,12 +2434,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
 
         var speech = ColdHearing.SpeechLines(lines);
-        Note(string.Create(CultureInfo.InvariantCulture, $"the app's speech lines ({speech.Count}):"));
-        foreach (var line in speech)
-        {
-            Note("  " + line);
-        }
-
+        Note(string.Create(CultureInfo.InvariantCulture, $"the log rule, before the verdict: {speech.Count} speech line(s) in the app's log so far (every one copied below after the app's exit)"));
         if (route == ColdRoute.Backend && !speech.Any(line => line.Contains(ColdHearing.BackendLine, StringComparison.Ordinal)))
         {
             Problem(problems, $"the log rule: the app's speech lines hold no \"{ColdHearing.BackendLine}…\" line (design 15.1.8): no window's backend was logged, so the rule below could pass on a log that is not the speech's.");
@@ -2265,14 +2442,32 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
         foreach (var activity in _expectedActivities)
         {
-            int Count(string what) => speech.Count(line => line.Contains($"speech: {activity}: {what}", StringComparison.Ordinal));
-            Note(string.Create(CultureInfo.InvariantCulture, $"the log on {activity}: {Count("raised")} raised, {Count("not raised")} not raised (the window not in front), {Count("held until")} held for the front"));
+            Note(LogCounts(speech, activity));
         }
 
         foreach (var line in ColdHearing.WordsInLog(lines, _expectedWords))
         {
             Problem(problems, $"the log rule (D475): a speech line of the app's log holds a word the fact expected to hear: {line}");
         }
+    }
+
+    /// <summary>
+    /// run.txt's count of <paramref name="activity"/>'s speech lines (design 15.8.6), each read by its fixed words
+    /// (<see cref="ColdHearing.ReadSpeechLine"/>): raised, the lines that end an entry by a raise, one per text, split into
+    /// consulted and not consulted; consulted after a wait; kept at try 1; dropped; withdrawn; not raised (the window not in
+    /// front); held for the front; and the activity's lines in no form of design 15.8.2's table (a refusal, a failure, a
+    /// close during the raise, or a line the app writes otherwise than the table).
+    /// </summary>
+    private static string LogCounts(IReadOnlyList<string> speech, string activity)
+    {
+        var read = speech.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => line.Activity == activity).ToList();
+        int Count(params ColdSpeechLineKind[] kinds) => read.Count(line => kinds.Contains(line.Kind));
+        var consulted = Count(ColdSpeechLineKind.RaisedConsulted, ColdSpeechLineKind.RaisedConsultedAfterWait);
+        var notConsulted = Count(ColdSpeechLineKind.RaisedNotConsulted);
+        var others = speech.Count(line => line.Contains($"speech: {activity}: ", StringComparison.Ordinal) && ColdHearing.ReadSpeechLine(line) is null);
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"the log on {activity}: {consulted + notConsulted} raised ({consulted} consulted, {notConsulted} not consulted), {Count(ColdSpeechLineKind.RaisedConsultedAfterWait)} consulted after a wait, {Count(ColdSpeechLineKind.KeptAtTry1)} kept at try 1, {Count(ColdSpeechLineKind.Dropped)} dropped, {Count(ColdSpeechLineKind.Withdrawn)} withdrawn, {Count(ColdSpeechLineKind.NotRaised)} not raised (the window not in front), {Count(ColdSpeechLineKind.Held)} held for the front, {others} other line(s) of it");
     }
 
     /// <summary>
@@ -2765,6 +2960,17 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>What a control held, for the verdict, and why it was not run, when it was not.</summary>
     private sealed record ControlOutcome(string Held, string? NotRun);
+
+    /// <summary>
+    /// The wall clock just before and just after <see cref="RealApp.ColdListener.Attach"/> in <c>Cold_first_run</c> (design
+    /// 15.8.6): the clock of the app's log's time stamps, so that a raise logged inside it fell during the test's own
+    /// registration.
+    /// </summary>
+    private sealed record AttachSpan(DateTimeOffset Began, DateTimeOffset Ended)
+    {
+        /// <summary>Whether <paramref name="logged"/>, a log line's time stamp (whole milliseconds, cut, not rounded), fell inside the span.</summary>
+        public bool Holds(DateTimeOffset logged) => logged >= Began.AddTicks(-(Began.Ticks % TimeSpan.TicksPerMillisecond)) && logged <= Ended;
+    }
 
     /// <summary>A walk as far as it went: whether its cold part reached its end, and where the control's events begin.</summary>
     private sealed class WalkState
