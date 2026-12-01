@@ -8401,6 +8401,95 @@ the reading checked and the fix designed, and ruled; the design is 15.8, the dec
   three repeats, the end of the lagged list) were made under it. Every agent is told since never to
   search a whole disk.
 
+**start reviewed, its second round, and the front: what the first real runs found (the lead,
+2026-12-01).** 124. The two builds of `start` were read by four fresh readers, fixed and checked;
+the lead ruled a second round for the product; and the first real runs of the two builds together
+found a fault older than the package, in D475's hold, which the lead had measured and ruled on as
+D487 (design 15.9).
+- *The review* (run `wf_37832e8f-c17`). The real proof's code was ready after its fixer
+  (`wip/p8a-start-proof` at `53b0dba`). In the product (`wip/p8a-start-texts`, then at `e49143c`)
+  the first fixer built the lead's ruling on the guard, which the builder had named as open: **the
+  guard is read only while a wait is under way, and the value it compares with ends with the wait**;
+  once tripped it stays so. It also fixed the line of a raise consulted at a try while the window
+  closes and a `RaiseResult` with no calls, and wrote the facts the tests' reader had found missing,
+  each shown to fail a named wrong build. One finding it left for the lead: a withdrawal at the
+  screen's hide could leave another activity's text that waited behind the kept title unraised until
+  the next request; a user reaches it with the palette, no nested loop is needed, so it was no limit
+  by the lead's own condition.
+- *The second round's rulings* (run `wf_0e9d50f5-9a4`; `be65a25` to `9318482`, ready at its fresh
+  check). (A) **One withdrawal for a hide, which takes its activities together and then walks**:
+  `Speech.Withdraw(source, params ids)` makes one backend call; the backend removes every entry and
+  queued request of each activity, and then, when the call is made outside a raise, removed
+  something and leaves no kept entry and a list that is not empty, it reads the front and in front
+  walks the list as an `Announce` walks it. The first-run screen withdraws `GitSetup` and
+  `GitSetupError` in that one call, so the walk can never say the screen's own waiting error line
+  (the reader's mend, a walk after each single withdrawal, did exactly that and was reverted). (B)
+  The window procedure's scope is a barrier frame on the provider's per-thread counting stack and no
+  longer a depth for the whole thread, so that a raise begun inside the procedure counts its letters
+  as any raise. (C) The speech window answers `WM_GETOBJECT` before it writes its line, in a catch
+  of the line's own. Not taken: a trip of the guard at the read before a raise. Accepted as they
+  stand: the named wrong build "the withdrawal's walk raises kept texts again" cannot be told from
+  the product (the walk runs only when nothing is kept); the hide's walk raises inside the hide,
+  ahead of the turn's focus move, where every other raise comes from a job after it, so a reader's
+  focus speech may cut a text raised there (a text of another activity that waited behind the title:
+  rare); a message loop nested in that raise could let a pending text of the hidden screen through
+  (inferred, never seen). 15.8's text is brought up to date with these in the docs pass; this ruling
+  stands for them until then.
+- *The first real runs* (a scratch merge of both builds, `wip/p8a-start-try`; the owner told in the
+  chat; 02:17 to 02:28). The project's classes with no window: 142 of 142.
+  `Cold_first_run_unconsulted` once and `Cold_first_run` three times: four failures, one reason.
+  **In none of the four was the app's window the foreground window at its start**; the two start
+  texts were held for the front (D475); the fact's click on the title bar made the window the
+  foreground window, by 184 reads of 184 over 20 s; and **the held texts were not released**. In the
+  three listener runs they were released about 75 s later, when Windows' Open dialog closed and the
+  window was activated again: raised, consulted at once and heard, in a step that expects nothing.
+  No record before that night holds a "held raised" line: in every earlier run of the fact the
+  window had come to the front by itself, so D475's release had never run in a real window.
+- *Why the front differed.* A program may take the foreground when the process that started it has
+  the right to it. On 2026-11-30 the owner's editor was in front and the test's processes descend
+  from it; that night another program's maximised window was in front, and the app, started by a
+  test process without the right, opened behind it. So the four runs of 2026-11-30 that lost two
+  starts of four were all starts in front, the case D486 is for, and the starts of 2026-12-01 were
+  all starts behind.
+- *The measurement* (the spike build with three new kinds of launch, `1120612`, `70874d7`,
+  `be63e9e`, `59b4640` on `wip/p8a-spike-start`, never merged; run `wf_138b1f1e-23d` built and
+  checked them; the owner told; the records in `…/gate/narrator/start/front-spike/`). The first run,
+  03:11, measured nothing: the other program's window lay over the launcher and the app's title bar,
+  and the harness rightly refused every click. The lead had the app's window put above it without
+  activation (as `RealApp.Start` does for every real-window launch) and ran again, 03:17: six
+  launches. **A start behind another window** (three launches): `WM_ACTIVATEAPP` 1, `WM_NCACTIVATE`
+  0, `WM_ACTIVATE` 1, Avalonia's `Activated`, `WM_SETFOCUS`, and `EVENT_SYSTEM_FOREGROUND` for the
+  window, the foreground window being the other program's at each of them: Windows calls the window
+  active in its own thread, and only the caption's message says it is not in front. **A start in
+  front** (three launches): the same messages with `WM_NCACTIVATE` 1. **The click on the title bar
+  of a window that started behind**: `WM_NCACTIVATE` 1, twice, and the caption's move; no
+  `WM_ACTIVATE`, no `WM_ACTIVATEAPP`, no `WM_SETFOCUS`, no `Activated`, and no
+  `EVENT_SYSTEM_FOREGROUND` from a hook for all processes or for the app's own. So `WM_NCACTIVATE`
+  with a wParam that is not zero is the one message a window gets every time it really comes to the
+  front.
+- *The ruling, D487* (design 15.9). On Windows the sender learns that its window has come to the
+  front from that message, through Avalonia's hook of the window procedure, besides `Activated`;
+  either posts the one job that calls the backend's `CameToFront`, which reads the foreground
+  itself. The hook does nothing else, marks no message handled and lets nothing out. A user meets
+  the fault when the app starts while another window keeps the front (typing elsewhere as it starts,
+  or started by a script) and is then brought forward: the first-run screen's texts stayed unsaid
+  until some later activation.
+- *The proof decides who has the front at a start* (15.9.4). `Cold_first_run` and
+  `Cold_first_run_unconsulted` bring the window to the front as soon as it exists, by Win32 alone
+  (the handle polled every 10 ms, the window put above the others without activation, one click on
+  its title bar when it is not in front by itself), so that the texts are raised in front and before
+  a client has reached the app, which is the race D486 is for, whichever program is in front on the
+  desktop. A new fact, the eleventh, `Cold_first_run_behind`, keeps the window behind
+  (`LockSetForegroundWindow`, which succeeded whenever the test had the right to the front and
+  failed harmlessly when it had none, the app starting behind in both cases), holds as its start's
+  condition that the texts are held and nothing was raised, clicks the title bar after 3 s and
+  expects each text once, in order, with the log's "held raised" line after the click. A launcher
+  window of the test's own, clicked first so that the app starts as a user starts it, was tried and
+  dropped: it could not be clicked under the other program's window though it had been put above it
+  (not understood).
+- *For the agents*: no agent uses a browser tool; the owner's browser window was in front that
+  night, and whatever is in front decides who gets the foreground at a start.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -15409,3 +15498,114 @@ steps 1 to 6 of 15.8.9 in `C:/vc-wt/p8a-start-texts` on `wip/p8a-start-texts` an
 formats 15.8.2's table fixes, so it needs none of the other's code); then the lead's run of the
 real-window project's classes with no window, fresh readers, a fixer and a final check, as for the
 packages before it.
+
+### 15.9 front: the release at the front, and who has the front at a start (D487)
+
+Written on 2026-12-01, before its code, from the first real runs of `start` and the measurement that
+followed (13.1's ruling 124). It is the third part of the package `start`: the product's side is
+built on `wip/p8a-start-texts` after the second round (`9318482`), the proof's on
+`wip/p8a-start-proof` after its review (`53b0dba`). The records are outside the repository, on the
+laptop under `D:/Projects/Personal/phase8-work/gate/narrator/start/` (`try/`, the product's four
+runs; `front-spike/`, the spike's two runs of six launches).
+
+#### 15.9.1 What was measured
+
+The spike build logged the main window's messages through Avalonia's hook of its window procedure
+(`Win32Properties.AddWndProcHookCallback`), each with whether the foreground window's root was that
+window at the instant, Avalonia's own `Activated`, `Deactivated` and `IsActive`, and two WinEvent
+hooks for `EVENT_SYSTEM_FOREGROUND` (every process; the app's own). Six launches, 2026-12-01 03:17
+to 03:20:
+
+| | A start behind another window (K-1, B-1, B-2) | A start in front (K-2, U-1, U-2) | The click on the title bar, 3 s after a start behind (K-1, B-1, B-2) |
+|---|---|---|---|
+| `WM_ACTIVATEAPP` | wParam 1, lParam 0 | wParam 1, lParam the thread that lost the front | none |
+| `WM_NCACTIVATE` | **wParam 0** | **wParam 1** | **wParam 1**, and again 150 to 200 ms later |
+| `WM_ACTIVATE` | state 1 | state 1 | none |
+| Avalonia's `Activated`, `IsActive` | raised, false to true | raised, false to true | none |
+| `WM_SETFOCUS` | yes | yes | none |
+| `EVENT_SYSTEM_FOREGROUND` for the window | yes (both hooks) | yes | none (both hooks) |
+| The foreground window at those lines | the other program's | the app's | the app's, from 50 ms after the click |
+| The product's start texts | held for the front | raised | still held (the product of that night) |
+
+So a window that starts behind another is active in its own thread from its start, Avalonia says so,
+and nothing but the caption's message tells it apart from a window in front; and when it later
+really comes to the front, the caption's message with a wParam that is not zero is all it gets. The
+product's four runs of that night showed the consequence (ruling 124): the texts held at such a
+start were released only by a later `WM_ACTIVATE`, 75 s on, when a dialog closed.
+
+#### 15.9.2 The rule
+
+On Windows the sender learns that its window has come to the front in two ways: Avalonia's
+`Activated`, as before, and the top-level window's `WM_NCACTIVATE` with a wParam that is not zero.
+Either one posts the same job, the backend's `CameToFront`, after two rounds at `Background` as the
+activation's job is posted today; while a posted job of the window has not run, another signal posts
+nothing. `CameToFront` reads the foreground itself (`IsInFront`) and puts the list back in the hold
+when the window is not in front, so a signal too many costs one read: the message also comes at a
+start in front, beside `Activated`, and twice at a click. Nothing else changes: what is held, what
+is raised, the wait and its tries are 15.8's.
+
+#### 15.9.3 The contracts
+
+- `ISpeechRaiser` gains `event Action? FrontGained`: raised on the UI thread when the window may
+  have come to the front by a way `Activated` does not report; on Windows at the top-level window's
+  `WM_NCACTIVATE` with a wParam that is not zero, from inside its window procedure. A handler does
+  nothing there but post.
+- `ISpeechBackend` gains the same event: the raiser's, passed on while the backend is neither
+  disposed nor latched. `RuledSpeechBackend` subscribes when it is made and unsubscribes at
+  `Dispose`; a handler that throws is caught, logged once and not called again. A recorder raises it
+  only when a test asks it to.
+- `Speech` subscribes to the event of a window's backend when the backend is made or put in, and
+  unsubscribes at a drop, a replacement and the window's close. Its handler is the activation's: the
+  one posted front job for the window, with one job pending at most.
+- `UiaSpeechRaiser` adds a hook of the top-level window's procedure when it is made
+  (`Win32Properties.AddWndProcHookCallback`) and removes it in `Dispose`. The hook raises
+  `FrontGained` for message 0x0086 with a wParam that is not zero and does nothing for any other
+  message: one comparison. It never marks a message handled, and nothing it does can throw into
+  Avalonia's window procedure. A hook that cannot be added leaves `Activated` as the one signal,
+  with one Warning.
+- No speech log line is added and none changes: the release shows as the existing "speech: the
+  window is in front; {n} held raised.".
+
+#### 15.9.4 The tests and the real proof
+
+Headless, written first: the backend passes the raiser's signal on, and nothing after `Dispose` or a
+latch; a handler that throws breaks nothing and is not called again; `Speech` posts one
+`CameToFront` job for a signal, at the stage the activation's job runs at; an activation and a
+signal in one turn give one call; nothing is called after the close, a drop or a replacement; the
+tries' timer is armed after that job when the backend then waits; a backend that latches in it is
+dropped after the job. No headless test reaches the hook itself: the default run makes no window.
+
+The real proof decides who has the front at a start, with Win32 alone until the window is in the
+state wanted, so that no call of the test's through UI Automation touches the app before the moment
+under test:
+- **In front as soon as the window exists** (`Cold_first_run`, `Cold_first_run_unconsulted`): after
+  the start the main window's handle is polled every 10 ms; the window is put above the others
+  without activation (`SetWindowPos`, `HWND_TOPMOST`, `SWP_NOACTIVATE`); if it is not the foreground
+  window, one real click on its title bar; the foreground read 50 and 200 ms after it. run.txt notes
+  each step on the clock of the app's log, and whether the window came to the front by itself or by
+  the click. The texts are then asked in front, and before a client has reached the app in most
+  starts: the race of 15.8.
+- **Kept behind, then clicked** (`Cold_first_run_behind`, the eleventh fact):
+  `LockSetForegroundWindow` before the start, its result noted (it fails with error 5 when the test
+  has no right to the front, and the app then starts behind anyway), undone in a finally; the window
+  put above the others without activation; the foreground read at first sight and 100, 500, 1,000
+  and 3,000 ms after it. The start's condition: not in front at any of those reads, the two "held
+  until the window is in front" lines in the app's log and no raise of `GitSetup`; a start that does
+  not meet it fails the fact in those words, never as a failure of the release. Then one click on
+  the title bar, and within the class's wait: one notification with the title's words and one with
+  the body's, the title first, one channel; in the app's log "the window is in front; 2 held
+  raised." once, after the click, and each text ended by a consulted raise.
+
+#### 15.9.5 Limits
+
+- Measured on one machine and one Windows build, for a click on the title bar. Alt+Tab, a click on
+  the taskbar's button and a window that comes to the front because the one before it closed are not
+  measured; the caption is painted active in each, so the message is expected (inferred).
+- A window whose caption is painted active while another window of the app is the foreground window
+  (an owned dialog in front) would signal too; `CameToFront` then reads that the window is not in
+  front and holds.
+- The hook runs for every message of the top-level window, one comparison each; Avalonia calls it
+  inside its window procedure, on the UI thread.
+- The first seconds of the proof's starts are no longer a user's own: a window clicked to the front
+  at its first sight gets the click's messages during its start. The texts' path is the product's
+  all the same; the owner's own start, from a console in front, is the unassisted case.

@@ -1707,7 +1707,7 @@ is "In progress" again since 2026-11-29.
   raised" line); the lead's reading, to be measured: such a window is active in its own thread from
   its start, and Windows sends it no new `WM_ACTIVATE` at the click. A user meets it when the app
   starts while another window keeps the front. The new rule itself was not exercised in these runs:
-  no text was raised before a client had reached the app. **Under way beside the second round** (run
+  no text was raised before a client had reached the app. **Ended since** (the next item; run
   `wf_138b1f1e-23d`): the spike build gains arms that measure what the app is told at such a click
   (the window's messages, Avalonia's events, `EVENT_SYSTEM_FOREGROUND`), and two ways for the
   harness to decide who has the front at a start (a launcher window of the test's own that is
@@ -1715,6 +1715,30 @@ is "In progress" again since 2026-11-29.
   starts behind). **Then**: the lead's run of those arms, announced; the release at the front
   designed from what they show (the product, and the proof's two kinds of start), built on the
   second round's result, reviewed; then the merges and the runs as the item above lists them.
+- *The front* (2026-12-01, 02:30 to 03:40; design 15.9, D487, 13.1's ruling 124). **The second round
+  of the product is ready** (run `wf_0e9d50f5-9a4`; `wip/p8a-start-texts` at `9318482`, 21 commits
+  on `856b072`): one withdrawal for a hide that takes its activities together and then walks what
+  waited; the window procedure's scope a barrier frame; the answer before its log line; each with
+  facts written first, no speech line changed. **The measurement** (the spike's six launches, twice;
+  the owner told; the first run void, another program's maximised window lying over every click): a
+  window that starts behind another is told it is active (`WM_ACTIVATE` 1, Avalonia's `Activated`)
+  with `WM_NCACTIVATE` 0, and when it is clicked to the front it gets `WM_NCACTIVATE` 1 and nothing
+  else, no `WM_ACTIVATE`, no `Activated`, no `EVENT_SYSTEM_FOREGROUND`. **The lead ruled D487**: the
+  sender takes that message, through Avalonia's hook of the window procedure, as a second signal for
+  the posted `CameToFront`; and the proof decides who has the front at a start (in front as soon as
+  the window exists, for `Cold_first_run` and `Cold_first_run_unconsulted`; kept behind and clicked
+  after 3 s, for a new eleventh fact, `Cold_first_run_behind`). **Under way** (run
+  `wf_1b7bd45d-bf3`): two builders, tests first, the product's side in `C:/vc-wt/p8a-start-texts`
+  and the proof's in `C:/vc-wt/p8a-start-proof`. **Then**, the lead: both merged into a fresh
+  scratch worktree; the classes with no window; the three first-run facts in the real window,
+  announced; fresh readers on the front's two builds with what those runs showed, a fixer and a
+  final check; then the two merges into the phase's branch, their classes on the merged code, the
+  push and CI's run, the lagged list once, 15.8.6's runs and the cold listener whole, each
+  announced; the docs pass (15.8 brought up to date with rulings 123 and 124, the route's and the
+  front's sections in `docs/architecture.md`, the handoff, the report, CLAUDE.md's rows); the gate
+  again on the final commit. Worktrees: `C:/vc-wt/p8a-start-texts`, `C:/vc-wt/p8a-start-proof`,
+  `C:/vc-wt/p8a-start-try` (scratch, `wip/p8a-start-try`, never to be merged) and
+  `C:/vc-wt/p8a-spike-start` (the spike, `wip/p8a-spike-start` at `59b4640`, never to be merged).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
