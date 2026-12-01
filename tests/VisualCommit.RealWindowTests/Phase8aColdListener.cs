@@ -695,10 +695,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <c>GitSetup</c> consulted; no guard's Warning; the speech window's "is destroyed" line with 0 WM_GETOBJECT answered.
     /// It proves on the app's own code, at every run, what <c>Cold_first_run</c> proves only when its run meets the race: that
     /// a raise on the UI thread with no client is reported not consulted, that the timer tries, and that the cap ends the
-    /// wait; and it notes the cost. A "consulted" line here means that a client that only reads (the harness's own UI
-    /// Automation calls) makes raises consulted, which reopens limit 3 (design 15.8.8). With no listener its end is its own
-    /// (<see cref="EndUnconsulted"/>): the close, the speech lines after the exit, the rules on them, the verdict, the exit
-    /// code.
+    /// wait; and it notes the cost. A "consulted" line here means that a client reached the speech window: the harness's own
+    /// UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3, design 15.8.8), a
+    /// listener's handler still registered in the test process, or another program. Each look of the wait also reads the
+    /// foreground: a wait that runs out with the app's window out of the front, or after it left the front, is a problem that
+    /// says so with the last read (<see cref="ColdHearing.FrontDuringTheWait"/>), since the app's wait counts time in front
+    /// only. With no listener its end is its own (<see cref="EndUnconsulted"/>): the close, its instant noted, the speech
+    /// lines after the exit, the rules on them, the verdict, the exit code.
     /// </summary>
     [Fact]
     public async Task Cold_first_run_unconsulted()
@@ -716,15 +719,28 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             Remember(title);
             Remember(body);
 
-            // No key: the app is left alone in front while its start texts wait for a client that never comes.
+            // No key: the app is left alone in front while its start texts wait for a client that never comes. Each look of the
+            // wait also reads the foreground (Win32 alone), and once more at its end: the app's wait counts time in front only,
+            // so a wait that runs out with the window out of the front, or after it left the front, says so.
             List<string> problems = [];
             var bodyLength = F.MissingBodyWindows.Length;
+            var front = new ColdFrontReads();
             var waited = Stopwatch.StartNew();
-            TryPart(problems, "the wait for the body's drop", () => app.WaitFor(
-                () => BodyDropped(app, bodyLength),
+            var dropSeen = TryPart(problems, "the wait for the body's drop", () => app.WaitFor(
+                () =>
+                {
+                    front.Add(app.ForegroundIsThis, waited.Elapsed);
+                    return BodyDropped(app, bodyLength);
+                },
                 string.Create(CultureInfo.InvariantCulture, $"the app's log to hold the body's \"dropped\" line ({bodyLength} characters) of {U.Activities.GitSetup}"),
                 UnconsultedWait));
-            Note(string.Create(CultureInfo.InvariantCulture, $"the wait for the body's drop ended {waited.Elapsed.TotalSeconds:0.0} s after the window was in front, no key sent; the app's window the foreground window at its end: {app.ForegroundIsThis}"));
+            front.Add(app.ForegroundIsThis, waited.Elapsed);
+            Note(string.Create(CultureInfo.InvariantCulture, $"the wait for the body's drop ended {waited.Elapsed.TotalSeconds:0.0} s after the window was in front, no key sent; the foreground read {front.Reads} times during it, {front.NotInFront} of them another window's{(front.FirstNotInFrontAt is { } firstOut ? string.Create(CultureInfo.InvariantCulture, $", the first {firstOut.TotalSeconds:0.0} s after the window was in front") : string.Empty)}; the app's window the foreground window at its end: {front.LastInFront}"));
+            if (!RealApp.ReadOr(() => app.HasExited, false) && ColdHearing.FrontDuringTheWait(front, dropSeen, waited.Elapsed) is { } outOfFront)
+            {
+                Problem(problems, outOfFront);
+            }
+
             ProblemsOf(problems, WarmClientsNow("at the end of the wait"));
             EndUnconsulted(app, problems, title, body);
         }
@@ -1893,15 +1909,19 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>
     /// <c>Cold_first_run_unconsulted</c>'s end, with no listener to stop (design 15.8.6): the app closed by its window
-    /// (<see cref="CloseNoted"/>); its speech lines copied into run.txt after its exit (<see cref="CopySpeechLines"/>), the
-    /// speech window's "is destroyed" line among them; <c>GitSetup</c>'s lines counted (<see cref="LogCounts"/>) and the cost
-    /// noted (<see cref="NoteTheCost"/>); then, on the whole copy, the backend's line required (the rule is not passed on a log
-    /// with no speech line), <see cref="ColdHearing.UnconsultedStartProblems"/>, and the log rule (D475: no expected word);
-    /// the verdict written to run.txt as PASS or FAIL; then asserted, then the exit code.
+    /// (<see cref="CloseNoted"/>), the wall clock just before the close noted in the log's format, so that the speech window's
+    /// answers are placed before the close or during the harness's own close; its speech lines copied into run.txt after its
+    /// exit (<see cref="CopySpeechLines"/>), the speech window's "is destroyed" line among them; <c>GitSetup</c>'s lines counted
+    /// (<see cref="LogCounts"/>) and the cost noted (<see cref="NoteTheCost"/>); then, on the whole copy, the backend's line
+    /// required (the rule is not passed on a log with no speech line), <see cref="ColdHearing.UnconsultedStartProblems"/>, and
+    /// the log rule (D475: no expected word); the verdict written to run.txt as PASS or FAIL, amended for an exit that is not
+    /// 0 (<see cref="AmendForTheExit"/>); then asserted, then the exit code.
     /// </summary>
     private void EndUnconsulted(RealApp app, List<string> problems, ColdExpectation title, ColdExpectation body)
     {
         const string what = "the first-run screen's start texts with no client";
+        var closeBegan = DateTimeOffset.Now;
+        Note($"the close began at {closeBegan.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, on the wall clock the app's log's time stamps are on: FlaUI's Window.Close, which searches the window's children for its title bar through UI Automation");
         var code = CloseNoted(app);
         var lines = CopySpeechLines(app);
         if (lines is null)
@@ -1918,7 +1938,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 Problem(problems, $"the log rule: the app's speech lines hold no \"{ColdHearing.BackendLine}…\" line (design 15.1.8): no window's backend was logged, so the rules below could pass on a log that is not the speech's.");
             }
 
-            ProblemsOf(problems, ColdHearing.UnconsultedStartProblems(speech, U.Activities.GitSetup, title.Words!.Length, body.Words!.Length));
+            ProblemsOf(problems, ColdHearing.UnconsultedStartProblems(speech, U.Activities.GitSetup, title.Words!.Length, body.Words!.Length, closeBegan));
             foreach (var line in ColdHearing.WordsInLog(lines, _expectedWords))
             {
                 Problem(problems, $"the log rule (D475): a speech line of the app's log holds a word the fact expected to hear: {line}");

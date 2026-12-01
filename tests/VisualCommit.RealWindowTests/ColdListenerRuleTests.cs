@@ -1198,12 +1198,16 @@ public class ColdListenerRuleTests
     /// What <c>Cold_first_run_unconsulted</c> holds from the log alone at a start with no client (design 15.8.6, the lead's
     /// ruling 10.4; not one of design 15.8.6's four tests, the builder's addition): the title not consulted at try 1, then
     /// dropped after 10 s in front and 2 tries or more; the body dropped with 0 tries; no raise consulted; no guard's
-    /// Warning; the speech window destroyed with 0 WM_GETOBJECT answered. Each way of breaking it is named.
+    /// Warning; the speech window destroyed with 0 WM_GETOBJECT answered. Each way of breaking it is named: the speech
+    /// window's answers split by the close's instant into those of the start and the wait and those of the harness's own
+    /// close; a title still kept with a "held" line after its first raise and before the close named as a window that left
+    /// the front during the wait.
     /// </summary>
     [Fact]
     public void A_start_with_no_client_is_read_from_the_log_alone()
     {
         const string activity = "VisualCommit.GitSetup";
+        var closeBegan = new DateTimeOffset(2026, 11, 30, 22, 0, 12, 600, TimeSpan.FromHours(-7)).AddTicks(4_000);
         string[] passing =
         [
             "2026-11-30 22:00:00.500 -07:00 [INF] speech: notifications for the window 0x1C0B9E (MainWindow).",
@@ -1215,9 +1219,10 @@ public class ColdListenerRuleTests
             "2026-11-30 22:00:11.460 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries.",
             "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
         ];
-        Assert.Empty(ColdHearing.UnconsultedStartProblems(passing, activity, 22, 145));
+        Assert.Empty(ColdHearing.UnconsultedStartProblems(passing, activity, 22, 145, closeBegan));
 
-        // A client that only reads made the title's first raise consulted: no kept line, no drop of it, the raise named.
+        // A client made the title's first raise consulted: no kept line, no drop of it, the raise named with the clients that
+        // could have made it so.
         string[] consulted =
         [
             .. passing[..4],
@@ -1228,18 +1233,21 @@ public class ColdListenerRuleTests
             [
                 "VisualCommit.GitSetup: no \"not consulted at try 1\" line of the title (22 characters): with no client its first raise in front is not consulted (design 15.8.6).",
                 "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters): with no client the wait's limit drops it (design 15.8.2's cap).",
-                "VisualCommit.GitSetup: a raise of 22 characters was consulted (OOHOOO) with no client: a client that only reads (the harness's own UI Automation calls) makes raises consulted, which reopens limit 3 (design 15.8.6, 15.8.8).",
+                "VisualCommit.GitSetup: a raise of 22 characters was consulted (OOHOOO) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8).",
             ],
-            ColdHearing.UnconsultedStartProblems(consulted, activity, 22, 145));
+            ColdHearing.UnconsultedStartProblems(consulted, activity, 22, 145, closeBegan));
 
-        // Dropped too soon and with no try after the first raise; the body raised before its drop; the window asked for its
-        // provider; the guard's Warning.
+        // Dropped too soon and with no try after the first raise; the body raised before its drop; the guard's Warning; the
+        // window asked for its provider once in the wait and once in the same millisecond as the close's instant, which counts
+        // as the close's (the log cuts its stamps to whole milliseconds, and run.txt writes the instant so too).
         string[] broken =
         [
             .. passing[..5],
+            "2026-11-30 22:00:05.000 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (1).",
             "2026-11-30 22:00:11.150 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 9850 ms in front, 1 tries.",
             "2026-11-30 22:00:11.150 -07:00 [DBG] speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 9850 ms in front, 3 tries.",
             "2026-11-30 22:00:11.200 -07:00 [WRN] speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, 0 kept dropped.",
+            "2026-11-30 22:00:12.600 -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider (2).",
             "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 2 WM_GETOBJECT answered; disconnect hr=0x00000000.",
         ];
         Assert.Equal(
@@ -1248,14 +1256,80 @@ public class ColdListenerRuleTests
                 "VisualCommit.GitSetup: the title (22 characters) was dropped after 1 tries, fewer than 2: no try was made after its first raise (design 15.8.2's period and last try).",
                 "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries; its \"dropped\" lines have 3 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2).",
                 "the guard's Warning with no client (0 kept dropped): the speech window was contacted after a raise that was not consulted (design 15.8.2).",
-                "a speech window answered 2 WM_GETOBJECT with no client, not 0 (design 15.8.6).",
+                "a speech window answered 2 WM_GETOBJECT, not 0 (design 15.8.6): 1 \"is asked for its provider\" line(s) logged before the close began at 2026-11-30 22:00:12.600 -07:00 (the start and the wait, with no listener), and 1 at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured).",
             ],
-            ColdHearing.UnconsultedStartProblems(broken, activity, 22, 145));
+            ColdHearing.UnconsultedStartProblems(broken, activity, 22, 145, closeBegan));
+
+        // More answers than the window writes lines for: the eight lines all at the close, the ninth answer with none.
+        string[] manyAtTheClose =
+        [
+            .. passing[..^1],
+            .. Enumerable.Range(1, 8).Select(answer => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-11-30 22:00:12.65{answer} -07:00 [DBG] speech: the speech window 0x2A0C14 is asked for its provider ({answer}).")),
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 9 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Equal(
+            "a speech window answered 9 WM_GETOBJECT, not 0 (design 15.8.6): 0 \"is asked for its provider\" line(s) logged before the close began at 2026-11-30 22:00:12.600 -07:00 (the start and the wait, with no listener), and 8 at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured); a speech window writes a line for its first 8 answers only.",
+            Assert.Single(ColdHearing.UnconsultedStartProblems(manyAtTheClose, activity, 22, 145, closeBegan)));
+
+        // The window left the front during the wait: the title still kept, a "held" line of its length after its first raise
+        // and before the close (the one after the close's instant, and the two before its first raise, not counted), no drop
+        // of either text.
+        string[] leftTheFront =
+        [
+            .. passing[..5],
+            "2026-11-30 22:00:04.000 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 22:00:12.650 -07:00 [DBG] speech: VisualCommit.GitSetup: held until the window is in front, 22 characters.",
+            "2026-11-30 22:00:12.700 -07:00 [DBG] speech: the speech window 0x2A0C14 is destroyed; 0 WM_GETOBJECT answered; disconnect hr=0x00000000.",
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: no \"dropped\" line of the title (22 characters) after its \"not consulted at try 1\" line: it was still kept when the wait ended, and 1 \"held until the window is in front\" line(s) of its length after its first raise, the first logged at 2026-11-30 22:00:04.000 -07:00, before the close began, say that the window left the front during the wait: the wait's budget counts time in front only, so the limit that drops it with no client may not have been reached (design 15.8.2, \"The front lost\").",
+                "VisualCommit.GitSetup: no \"dropped\" line of the body (145 characters) with 0 tries: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2), and the title has no \"dropped\" line either (above).",
+            ],
+            ColdHearing.UnconsultedStartProblems(leftTheFront, activity, 22, 145, closeBegan));
 
         // The lines read before the app's exit: no "is destroyed" line.
         Assert.Equal(
             "no speech window's \"is destroyed\" line: the app had not exited when its lines were read, or its speech window was never made.",
-            Assert.Single(ColdHearing.UnconsultedStartProblems(passing[..^1], activity, 22, 145)));
+            Assert.Single(ColdHearing.UnconsultedStartProblems(passing[..^1], activity, 22, 145, closeBegan)));
+    }
+
+    /// <summary>
+    /// The wait for the body's "dropped" line in <c>Cold_first_run_unconsulted</c> (design 15.8.6; the lead's ask): the reads
+    /// of the foreground counted; nothing to say when the drop came or every read found the app's window in front; a wait
+    /// that ran out with the window out of the front at the last read says so with that read; one that ran out after the
+    /// window left the front and came back says that too. Either way the app's wait counts time in front only, so the run
+    /// says nothing of the rule.
+    /// </summary>
+    [Fact]
+    public void The_wait_for_the_bodys_drop_says_when_the_apps_window_was_out_of_the_front()
+    {
+        static TimeSpan S(double seconds) => TimeSpan.FromSeconds(seconds);
+        var inFront = new ColdFrontReads();
+        inFront.Add(true, S(0));
+        inFront.Add(true, S(10.1));
+        inFront.Add(true, S(20.1));
+        Assert.Equal((3, 0, (TimeSpan?)null, (bool?)true, (TimeSpan?)S(20.1)), (inFront.Reads, inFront.NotInFront, inFront.FirstNotInFrontAt, inFront.LastInFront, inFront.LastAt));
+        Assert.Null(ColdHearing.FrontDuringTheWait(inFront, dropSeen: false, S(20.1)));
+        Assert.Null(ColdHearing.FrontDuringTheWait(new ColdFrontReads(), dropSeen: false, S(20.1)));
+
+        var refused = new ColdFrontReads();
+        refused.Add(true, S(0));
+        refused.Add(false, S(2.5));
+        refused.Add(false, S(20.1));
+        Assert.Equal((3, 2, (TimeSpan?)S(2.5), (bool?)false, (TimeSpan?)S(20.1)), (refused.Reads, refused.NotInFront, refused.FirstNotInFrontAt, refused.LastInFront, refused.LastAt));
+        Assert.Null(ColdHearing.FrontDuringTheWait(refused, dropSeen: true, S(12.4)));
+        Assert.Equal(
+            "the wait for the body's \"dropped\" line ran out after 20.1 s without it, and the app's window was not the foreground window at the last read of the foreground, 20.1 s after it was in front (2 of 3 reads of the foreground during the wait found another window in front, the first 2.5 s after the app's window was in front): the app's wait for a client counts time in front only (design 15.8.2's budget), so its 10 s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front.",
+            ColdHearing.FrontDuringTheWait(refused, dropSeen: false, S(20.1)));
+
+        var back = new ColdFrontReads();
+        back.Add(true, S(0));
+        back.Add(false, S(3));
+        back.Add(true, S(20.1));
+        Assert.Equal(
+            "the wait for the body's \"dropped\" line ran out after 20.1 s without it, and the app's window left the front during the wait (1 of 3 reads of the foreground during the wait found another window in front, the first 3.0 s after the app's window was in front); the last read of the foreground, 20.1 s after it was in front, found it in front again: the app's wait for a client counts time in front only (design 15.8.2's budget), so its 10 s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front.",
+            ColdHearing.FrontDuringTheWait(back, dropSeen: false, S(20.1)));
     }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----

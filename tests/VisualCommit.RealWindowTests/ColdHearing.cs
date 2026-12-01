@@ -188,6 +188,40 @@ public sealed record ColdStartText(int Length, string Outcome, int Tries, int? A
     public DateTimeOffset? EndedAt { get; init; }
 }
 
+/// <summary>
+/// The reads of the foreground during <c>Cold_first_run_unconsulted</c>'s wait for the body's "dropped" line (design 15.8.6;
+/// <see cref="ColdHearing.FrontDuringTheWait"/>): how many, how many found another window in front and when the first of those
+/// came, and what the last read found and when, each time after the app's window was in front. The fact reads the
+/// foreground (Win32 alone) and hands each answer in; nothing here reads a window.
+/// </summary>
+public sealed class ColdFrontReads
+{
+    public int Reads { get; private set; }
+
+    public int NotInFront { get; private set; }
+
+    public TimeSpan? FirstNotInFrontAt { get; private set; }
+
+    /// <summary>What the last read found: true when the app's window was the foreground window; null before any read.</summary>
+    public bool? LastInFront { get; private set; }
+
+    public TimeSpan? LastAt { get; private set; }
+
+    /// <summary>One read: whether the app's window was the foreground window, at <paramref name="at"/> after it was in front.</summary>
+    public void Add(bool inFront, TimeSpan at)
+    {
+        Reads++;
+        if (!inFront)
+        {
+            NotInFront++;
+            FirstNotInFrontAt ??= at;
+        }
+
+        LastInFront = inFront;
+        LastAt = at;
+    }
+}
+
 /// <summary>The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log"; <see cref="ColdHearing.ReadSpeechLine"/>).</summary>
 public enum ColdSpeechLineKind
 {
@@ -902,6 +936,39 @@ public static partial class ColdHearing
     public const int LeastTriesWithNoClient = 2;
 
     /// <summary>
+    /// How many of its answers a speech window writes an "is asked for its provider" line for: its first eight (design
+    /// 15.8.2's table, "The log"; the lead's ruling 10.12 (c)). Written here, not read from the app.
+    /// </summary>
+    public const int AskedForLinesLogged = 8;
+
+    /// <summary>
+    /// Why <c>Cold_first_run_unconsulted</c>'s wait for the body's "dropped" line may have run out without it (design 15.8.6):
+    /// null when the line came (<paramref name="dropSeen"/>) or every read of the foreground during the wait found the app's
+    /// window in front; else a problem that says, with the last read of the foreground, that the app's window was not the
+    /// foreground window at the wait's end, or that it left the front during the wait and was in front again at its end. The
+    /// app's wait for a client counts time in front only (design 15.8.2's budget), so a desktop that keeps the window out of
+    /// the front stops it, and the missing drops then say nothing of the rule.
+    /// </summary>
+    /// <param name="reads">The reads of the foreground during the wait, each at its time after the window was in front.</param>
+    /// <param name="dropSeen">Whether the wait saw the body's "dropped" line.</param>
+    /// <param name="waited">How long the wait ran, from the window in front.</param>
+    public static string? FrontDuringTheWait(ColdFrontReads reads, bool dropSeen, TimeSpan waited)
+    {
+        ArgumentNullException.ThrowIfNull(reads);
+        if (dropSeen || reads.NotInFront == 0 || reads.LastAt is not { } lastAt || reads.FirstNotInFrontAt is not { } firstAt)
+        {
+            return null;
+        }
+
+        var head = string.Create(CultureInfo.InvariantCulture, $"the wait for the body's \"dropped\" line ran out after {waited.TotalSeconds:0.0} s without it");
+        var seen = string.Create(CultureInfo.InvariantCulture, $"{reads.NotInFront} of {reads.Reads} reads of the foreground during the wait found another window in front, the first {firstAt.TotalSeconds:0.0} s after the app's window was in front");
+        var why = string.Create(CultureInfo.InvariantCulture, $"the app's wait for a client counts time in front only (design 15.8.2's budget), so its {ClientWaitLimitMs / 1000} s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front");
+        return reads.LastInFront == false
+            ? string.Create(CultureInfo.InvariantCulture, $"{head}, and the app's window was not the foreground window at the last read of the foreground, {lastAt.TotalSeconds:0.0} s after it was in front ({seen}): {why}.")
+            : string.Create(CultureInfo.InvariantCulture, $"{head}, and the app's window left the front during the wait ({seen}); the last read of the foreground, {lastAt.TotalSeconds:0.0} s after it was in front, found it in front again: {why}.");
+    }
+
+    /// <summary>
     /// One of the app's speech lines read by its fixed words (design 15.8.2's table, "The log", as <see cref="ColdSpeechLineKind"/>
     /// lists them): a log entry's line (its time stamp read), or a line that starts with <see cref="SpeechLinePrefix"/>; null
     /// for any other line, an exception's lines and a speech line in no form of the table among them. Each form is matched
@@ -1049,9 +1116,13 @@ public static partial class ColdHearing
     /// and <see cref="LeastTriesWithNoClient"/> tries; the body (<paramref name="bodyLength"/> characters) "dropped" with 0
     /// tries; no raise of the activity consulted; no guard's Warning; and at least one "is destroyed" line of a speech window,
     /// each with 0 WM_GETOBJECT answered. Each broken rule is one problem, in the lines' order where a line breaks it. Lengths
-    /// only: no announced word.
+    /// only: no announced word. <paramref name="closeBegan"/>, the wall clock just before the fact began to close the app
+    /// (the clock of the log's time stamps), splits what a speech window answered: the "is asked for its provider" lines
+    /// before it (the start and the wait, with no listener) and those at or after it (the harness's own close, FlaUI's
+    /// Window.Close, which searches the window's children for its title bar through UI Automation); and a title still kept
+    /// with "held" lines after its first raise and before it is named as a window that left the front during the wait.
     /// </summary>
-    public static IReadOnlyList<string> UnconsultedStartProblems(IReadOnlyList<string> speechLines, string activity, int titleLength, int bodyLength)
+    public static IReadOnlyList<string> UnconsultedStartProblems(IReadOnlyList<string> speechLines, string activity, int titleLength, int bodyLength, DateTimeOffset closeBegan)
     {
         ArgumentNullException.ThrowIfNull(speechLines);
         ArgumentException.ThrowIfNullOrEmpty(activity);
@@ -1063,10 +1134,17 @@ public static partial class ColdHearing
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"not consulted at try 1\" line of the title ({titleLength} characters): with no client its first raise in front is not consulted (design 15.8.6)."));
         }
 
+        // The close's instant as the log's time stamps write it (whole milliseconds, cut), so that a line is placed before or
+        // after it as run.txt shows both.
+        var closeMark = closeBegan.AddTicks(-(closeBegan.Ticks % TimeSpan.TicksPerMillisecond));
         var titleDropped = read.FindIndex(Math.Max(kept, 0), line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == titleLength);
         if (titleDropped < 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the title ({titleLength} characters){(kept < 0 ? string.Empty : " after its \"not consulted at try 1\" line")}: with no client the wait's limit drops it (design 15.8.2's cap)."));
+            var noDrop = string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the title ({titleLength} characters){(kept < 0 ? string.Empty : " after its \"not consulted at try 1\" line")}");
+            var held = kept < 0 ? [] : HeldAfter(read, kept, activity, titleLength, closeMark);
+            problems.Add(held.Count == 0
+                ? $"{noDrop}: with no client the wait's limit drops it (design 15.8.2's cap)."
+                : string.Create(CultureInfo.InvariantCulture, $"{noDrop}: it was still kept when the wait ended, and {held.Count} \"held until the window is in front\" line(s) of its length after its first raise, the first logged at {When(held[0])}, before the close began, say that the window left the front during the wait: the wait's budget counts time in front only, so the limit that drops it with no client may not have been reached (design 15.8.2, \"The front lost\")."));
         }
         else
         {
@@ -1085,21 +1163,27 @@ public static partial class ColdHearing
         var bodies = read.Where(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == bodyLength).ToList();
         if (!bodies.Any(line => line!.Tries == 0))
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the body ({bodyLength} characters) with 0 tries{(bodies.Count == 0 ? string.Empty : $"; its \"dropped\" lines have {string.Join(" and ", bodies.Select(line => line!.Tries))} tries")}: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2)."));
+            var titleNeither = titleDropped < 0 && bodies.Count == 0 ? ", and the title has no \"dropped\" line either (above)" : string.Empty;
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the body ({bodyLength} characters) with 0 tries{(bodies.Count == 0 ? string.Empty : $"; its \"dropped\" lines have {string.Join(" and ", bodies.Select(line => line!.Tries))} tries")}: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2){titleNeither}."));
         }
 
+        var askedFor = read.OfType<ColdSpeechLine>().Where(line => line.Kind == ColdSpeechLineKind.AskedFor).ToList();
+        var askedBefore = askedFor.Count(line => line.At is { } at && at < closeMark);
         foreach (var line in read)
         {
             switch (line)
             {
                 case ColdSpeechLine { Kind: ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait } raise when raise.Activity == activity:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a raise of {raise.Length} characters was consulted ({raise.Calls}) with no client: a client that only reads (the harness's own UI Automation calls) makes raises consulted, which reopens limit 3 (design 15.8.6, 15.8.8)."));
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a raise of {raise.Length} characters was consulted ({raise.Calls}) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8)."));
                     break;
                 case ColdSpeechLine { Kind: ColdSpeechLineKind.Guard } guard:
                     problems.Add(string.Create(CultureInfo.InvariantCulture, $"the guard's Warning with no client ({guard.Count} kept dropped): the speech window was contacted after a raise that was not consulted (design 15.8.2)."));
                     break;
                 case ColdSpeechLine { Kind: ColdSpeechLineKind.Destroyed } destroyed when destroyed.Count != 0:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"a speech window answered {destroyed.Count} WM_GETOBJECT with no client, not 0 (design 15.8.6)."));
+                    var unlogged = destroyed.Count > AskedForLinesLogged
+                        ? string.Create(CultureInfo.InvariantCulture, $"; a speech window writes a line for its first {AskedForLinesLogged} answers only")
+                        : string.Empty;
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"a speech window answered {destroyed.Count} WM_GETOBJECT, not 0 (design 15.8.6): {askedBefore} \"is asked for its provider\" line(s) logged before the close began at {closeMark.ToString(LogTimeFormat, CultureInfo.InvariantCulture)} (the start and the wait, with no listener), and {askedFor.Count - askedBefore} at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured){unlogged}."));
                     break;
             }
         }
