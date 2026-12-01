@@ -30,8 +30,9 @@ namespace VisualCommit.App.Accessibility;
 /// stops the walk. A try (<see cref="TryAgain"/>) and <see cref="CameToFront"/> walk it raising every
 /// entry, kept ones again; at the try that finds the wait's budget spent, one last try, then the start
 /// texts still in the list are dropped and the rest raised once. A <see cref="Withdraw"/> made between
-/// calls that ends the wait walks the list as an <c>Announce</c> walks it once all its activities are
-/// removed (the lead's ruling A). A negative HRESULT latches
+/// calls that removes something walks the list as an <c>Announce</c> walks it, once all its activities
+/// are removed, whenever it leaves no wait and a list that is not empty, also when no wait was under way
+/// before it (the lead's ruling A). A negative HRESULT latches
 /// <see cref="SpeechOutcome.Refused"/>, an exception <see cref="SpeechOutcome.Failed"/>, each with
 /// 15.1.8's Warning, once.
 /// </para>

@@ -79,11 +79,18 @@ public sealed class RecordingSpeech : ISpeechBackend
     {
     }
 
-    /// <summary>Records <paramref name="activityIds"/> in <see cref="Withdrawn"/>, in the order given.</summary>
+    /// <summary>
+    /// Records <paramref name="activityIds"/> in <see cref="Withdrawn"/>, in the order given; a null list
+    /// is ignored, neither recorded nor counted, as <see cref="ISpeechBackend.Withdraw"/> says.
+    /// </summary>
     public void Withdraw(IReadOnlyList<string> activityIds)
     {
-        ArgumentNullException.ThrowIfNull(activityIds);
         Dispatcher.UIThread.VerifyAccess();
+        if (activityIds is null)
+        {
+            return;
+        }
+
         WithdrawCalls++;
         _withdrawn.AddRange(activityIds);
     }

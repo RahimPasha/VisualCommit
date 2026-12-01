@@ -259,7 +259,7 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
 
         public Frame? Below { get; } = below;
 
-        /// <summary>Popped by <see cref="Counting.End"/>; a popped frame above the top is let go at the next look.</summary>
+        /// <summary>Popped by <see cref="Counting.End"/> or <see cref="ProcedureScope.Dispose"/>; a popped frame above the top is let go at the next look.</summary>
         public bool IsPopped
         {
             get => Volatile.Read(ref _popped) != 0;
