@@ -1245,6 +1245,136 @@ public sealed class RuledSpeechBackendTests
         AssertAsksNothingMore(backend, raiser, SpeechOutcome.Failed);
     }
 
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling on the builder's O1; 15.8.2, "The guard"): the guard is
+    /// read only while a wait is under way, and the value it compares with goes when a wait ends. After
+    /// a wait that ended with nothing consulted (at the cap, by a withdrawal, or taken over by a request
+    /// of its activity), contacts that rise later trip nothing at the next front with a held text, and
+    /// the sender's contacts are not even read; a later start text is kept and tried again as at the
+    /// first wait, with a value of its own, and the guard still trips inside that wait.
+    /// </summary>
+    [Fact]
+    public void The_guard_is_read_only_while_a_wait_is_under_way_and_a_wait_that_ended_leaves_no_baseline()
+    {
+        foreach (var ending in new[] { "cap", "withdrawn", "taken over" })
+        {
+            var (backend, raiser, log, clock) = Timed();
+            NotConsulted(raiser, 200);
+            Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+            switch (ending)
+            {
+                case "cap":
+                    TryEveryPeriodUntil(backend, clock, RuledSpeechBackend.ClientWaitLimit);
+                    break;
+                case "withdrawn":
+                    backend.Withdraw(SpeechActivities.GitSetup);
+                    break;
+                default:
+                    Assert.Equal(SpeechOutcome.Raised, backend.Announce(TooOld));
+                    break;
+            }
+
+            Assert.False(backend.IsWaitingForClient, ending);
+            Assert.Empty(Warnings(log));
+
+            // A client contacts the sender after the wait; G3's line is held behind another window and
+            // raised at the front: no Warning, and the contacts are not read.
+            raiser.SenderContacts = 7;
+            var reads = raiser.SenderContactsReads;
+            raiser.InFront = false;
+            Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+            raiser.InFront = true;
+            backend.CameToFront();
+            clock.Advance(Speech.RetryPeriod);
+            backend.TryAgain();
+            Assert.Equal(Checking, raiser.Raised[^1]);
+            Assert.True(Warnings(log).Count == 0, $"{ending}: {string.Join(" | ", Warnings(log).Select(warning => warning.Message))}");
+            Assert.Equal(reads, raiser.SenderContactsReads);
+            AssertLine(log, LogLevel.Debug, NotConsultedLine(Checking, string.Empty));
+
+            // A new showing: kept and tried again, its value read before its own raise (7 is not above 7).
+            Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+            Assert.True(backend.IsWaitingForClient, ending);
+            var raised = raiser.Raised.Count;
+            clock.Advance(Speech.RetryPeriod);
+            backend.TryAgain();
+            Assert.Equal(raised + 1, raiser.Raised.Count);
+            Assert.Equal(Title, raiser.Raised[^1]);
+            Assert.Empty(Warnings(log));
+            Assert.True(backend.IsWaitingForClient, ending);
+
+            // And the guard still trips inside that wait.
+            raiser.SenderContacts = 8;
+            clock.Advance(Speech.RetryPeriod);
+            backend.TryAgain();
+            Assert.Equal(raised + 1, raiser.Raised.Count);
+            Assert.Equal(string.Format(CultureInfo.InvariantCulture, GuardLine, 1), Assert.Single(Warnings(log)).Message);
+            Assert.False(backend.IsWaitingForClient, ending);
+        }
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling on the builder's O1; the tests' reader's F2): a wait is
+    /// under way also while the window is not in front, so the guard is read at the front's return:
+    /// a contact made behind another window trips it there, the kept title is dropped and the body that
+    /// waited behind it is raised once.
+    /// </summary>
+    [Fact]
+    public void The_guard_trips_at_the_return_to_the_front_while_the_wait_is_under_way()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 5);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Body));
+
+        raiser.InFront = false;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.False(backend.IsWaitingForClient);
+
+        raiser.SenderContacts = 1;
+        raiser.InFront = true;
+        backend.CameToFront();
+
+        Assert.Equal(string.Format(CultureInfo.InvariantCulture, GuardLine, 1), Assert.Single(Warnings(log)).Message);
+        Assert.Equal([Title, Body], raiser.Raised);
+        AssertLine(log, LogLevel.Debug, NotConsultedLine(Body, string.Empty));
+        Assert.False(backend.IsWaitingForClient);
+    }
+
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling on the builder's O1; the tests' reader's F2): once
+    /// tripped, the guard stays tripped for the backend's life: every start text is raised once, and
+    /// the sender's contacts are never read again.
+    /// </summary>
+    [Fact]
+    public void Once_tripped_the_guard_stays_tripped_and_reads_nothing_more()
+    {
+        var (backend, raiser, log, clock) = Timed();
+        NotConsulted(raiser, 1);
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        raiser.SenderContacts = 1;
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+        Assert.Equal(string.Format(CultureInfo.InvariantCulture, GuardLine, 1), Assert.Single(Warnings(log)).Message);
+        var reads = raiser.SenderContactsReads;
+
+        NotConsulted(raiser, 3);
+        Assert.Equal(SpeechOutcome.Raised, backend.Announce(Body));
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        raiser.InFront = true;
+        raiser.SenderContacts = 9;
+        backend.CameToFront();
+        clock.Advance(Speech.RetryPeriod);
+        backend.TryAgain();
+
+        Assert.Equal([Title, Body, Title], raiser.Raised);
+        Assert.Single(Warnings(log));
+        Assert.Equal(reads, raiser.SenderContactsReads);
+        Assert.False(backend.IsWaitingForClient);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
