@@ -8181,6 +8181,93 @@ where the code differs from the design's words.
   the first time (15.7.2, item 16) and rows' classes on macOS and Linux; the lagged list, once for
   both merges (ruling 119); then proof, whose builder is given both "As built" paragraphs.
 
+**The package proof as built, reviewed and merged (the lead, 2026-11-30).** 121. proof was built by
+four agents in turn (part U's method 4 with the announcements' expectations; the cold listener's
+one-channel rules with their tests; its nine facts and the listener that can register before the app
+starts; launch 13 and the real window's graph-focus look) and reviewed in four rounds. Round 1: six
+readers, read only, found 3 majors (one defect, seen by three), 10 minors and 33 notes; a fixer
+mended 44 and left 2 to the lead; two fresh final checks said ready and left ten notes. Round 2: a
+fixer for those notes and the lead's ruling (b) below, a fresh final check, ready. Beside it a
+read-only hunt found tests that a slow machine fails while the app is right; rounds 3 and 4 mended
+them, each with a fresh final check, the last one ready. The lead ran the classes that open no
+window after rounds 1 to 3 (135 tests on round 3's code), merged the package as `9d469b0` (its head
+`51deaa2`, tests only: nothing under `src/` changed) and ran part U's and the palette's classes on
+the merged code. Nothing of `Phase8aColdListener`, launch 13 or phase 5's and 6's real-window parts
+had run when this was written: those are the lead's runs, the owner told (15.5.5's "Done when",
+15.6).
+
+- *The defect three readers saw.* The row's two cursors answer their name, their selection and their
+  help text from the graph's state at the moment they are asked (15.2). The listener read a focus
+  event's sender 5 to 40 ms after the event, so in a burst of keys in one input an earlier event
+  could read "not selected", or the next row's words: a failure that would have been read as one of
+  D478's order and was the listener's. As mended: the reader reads the sender's name first and keeps
+  when (`ColdEvent.NameReadAt`); the burst's rule judges the selection on the last focus event alone
+  and an earlier event's words only when its name was read before the next event came; the count for
+  two keys, the turns, the live setting, the class, strangers, other channels and no focus onto the
+  list are judged on every burst; run.txt has a line per focus event with its arrival, its read and
+  what was judged.
+- *The lead's rulings.* (a) The launch's body is one private method of `RealApp.cs` (`Start`) with a
+  hook called right after `Process.Start`, inside the guard that stops the process; `LaunchHeard`
+  passes the listener's `Expect` there and repeats nothing. (b) Phase 5's and 6's ten graph-focus
+  waits go through `WaitForGraphFocus`, so that a time-out ends with the focus's shape in words
+  (`DescribeGraphFocus`); the wait itself is the same wait, `GraphHasKeyboardFocus` is gone, and
+  15.5.5's "the ten callers keep their lines" no longer holds. The shape's rule (`RealApp.ShapeOf`)
+  is held with no window by `GraphFocusShapeTests` (35 cases), which runs in the whole pass and
+  under its own filter, as `WaitForRuleTests` does. (c) The refusal's first line stays untyped in
+  the test: 15.4.4's fact 7 stands. (d) In `Cold_first_run`'s Choose, the live regions' events and
+  notifications of the app's process that come while Windows' Open dialog is open and are neither
+  the main window's (by runtime id) nor the speech window's are the dialog's own and are left out;
+  one whose runtime id could not be read is left out too and counted apart in run.txt (Avalonia's
+  nodes answer their runtime id from any thread, so such an event is the dialog's element that has
+  gone). (e) No clock seam enters the app for the tests' sake (below).
+- *The cache request, not taken.* Registering the handlers with a cache request would give the
+  values of the raise only if UI Automation gathers them in the provider's process inside the raise.
+  A research of 2026-11-30 (Microsoft's pages, NVDA's, Chromium's, Firefox's, WPF's and Wine's
+  sources, FlaUI 5.0.0's; three researchers and a skeptic) found that documented for no provider and
+  observed for a XAML app alone; for a provider like Avalonia's (server-side, without COM threading)
+  it is neither shown nor refuted, and for a sender with a window handle Windows builds part of the
+  element in the client at delivery. FlaUI passes no cache request in any registration, and its own
+  request type cannot be handed to Windows as it stands. So the listener keeps its reads, and the
+  first run's run.txt decides: if most earlier focus events of the bursts were read after the next
+  came, their order is held by the count and the last row alone, and the next step is a second,
+  cached registration beside the first, never the judge, compared event by event, before anything
+  relies on it. Narrator may itself look again whether a focus event's element still has the focus
+  before it speaks (a post of Microsoft's of 2015), so every row of a burst heard is stricter than
+  what Narrator says.
+- *Tests a slow machine failed.* Avalonia's headless dispatcher promotes a due timer after every job
+  it runs, and the driver's settling runs jobs, so "two sends with no await between" never meant "no
+  timer can tick between": when one send's handling took the palette's 300 ms typing pause, the
+  palette rightly spoke and `PaletteSpeechTests`' facts 3, 4, 7 and 9 and method 4 failed (shown on
+  the laptop with a stall and no load; fact 7's second half passed without testing its claim). As
+  mended, nothing under `src/` changed: "nothing yet" is judged by a bound (every request no sooner
+  than the pause less 20 ms after the start of the send that left the text the box held at it; the
+  exact lists stay, each the same whichever send the pause ran out at), and "a key within the pause"
+  is delivered with its text in one turn, the turn asserted empty after the text and holding the
+  key's request after the key. Method 4 still types letter by letter, a turn apart; the report's "no
+  request between the typed letters" is held for letters shorter than the pause, and a letter that
+  took the pause is noted in the test's output with the request that came at it. The report records
+  that with its reason.
+- *Recorded as limits.* A name read while the app handles the next key's input, before that key's
+  selection change, still carries the next row's words though it was read before the next event came
+  (inferred rare; a burst that fails on order with such a line is read against this first). A
+  five-key burst whose last key raised no event of its own is not told apart: the last event's
+  values are read from the cursor that stays active. The one-turn facts do not hold the pause's
+  length; facts 3(a), 3(b), 4 and 10 and method 4 do, on any run whose sends are shorter than the
+  pause. Method 4's fetch is real and not held: a whole fetch that ended before the start's text was
+  said would leave one request where two are awaited (inferred very unlikely). u3b has two states on
+  the same code, 8 pixels one level apart at the Flat toggle's corners (ruling 116's kind).
+  `PaletteSpeechTests`' fact 8, a disabled entry's words, passes an app that asks at once at a text
+  change (it did before this package); the lead rules it a test of the words alone: that app fails
+  facts 7 and 9 on every machine and facts 3, 4 and 10 by the bound. FlaUI's issue 748 reports that
+  its UIA3 client lists no children on Windows 11 build 26300, the laptop's build; the gate's pass
+  of 2026-11-27 found its elements by searches of descendants on that build, so it did not show
+  there, and the graph's children are listed for the first time in the lead's runs.
+- *What waits.* The lead's runs on the merged code, each announced to the owner: one short check
+  that waits for the graph's focus, then `Phase8aColdListener` whole, phase 8a's, phase 5's and
+  phase 6's real-window parts; the lagged list; CI's run of the merge; the docs pass for proof
+  (15.5.5's table and "As built", the lines that still name `GraphHasKeyboardFocus`, CLAUDE.md's
+  rows and counts, the report's part U).
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,

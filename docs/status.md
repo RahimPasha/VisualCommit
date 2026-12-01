@@ -1348,14 +1348,14 @@ is "In progress" again since 2026-11-29.
   section). The two prototypes' branches, `wip/p8a-spike-focus` and `wip/p8a-spike-announce`, stay
   local with their measurements (D396; the handoff's Known issues); their worktrees are removed
   after proof, which reads them.
-- *Under way: `proof`* (design 15.4, 15.5.5), in `C:/vc-wt/p8a-proof` on `wip/p8a-proof`. **Built**
-  (2026-11-30) by four agents in turn, seven commits on `fd01896`, 14 files, all under `tests/`:
-  part U's method 4 (U4, headless: the palette's opening, moves, typed word and "No matches", the
-  search's moves, the ref clicks and the fetch, each heard through `RecordingSpeech` with its
-  activity and processing, and exactly one focus event onto the row in the whole method) with the
-  announcements' expectations; the cold listener's one-channel rules (`ColdHearing.cs`) with 59 rule
-  tests; its nine facts (`Phase8aColdListener`, the opt-in removed: the class runs in every
-  real-window pass, in its own order, and writes
+- *`proof`, built, reviewed and merged* (design 15.4, 15.5.5; ruling 121), as `9d469b0`, 21 files,
+  all under `tests/`. **Built** (2026-11-30) by four agents in turn, seven commits on `fd01896`, 14
+  files, all under `tests/`: part U's method 4 (U4, headless: the palette's opening, moves, typed
+  word and "No matches", the search's moves, the ref clicks and the fetch, each heard through
+  `RecordingSpeech` with its activity and processing, and exactly one focus event onto the row in
+  the whole method) with the announcements' expectations; the cold listener's one-channel rules
+  (`ColdHearing.cs`) with 59 rule tests; its nine facts (`Phase8aColdListener`, the opt-in removed:
+  the class runs in every real-window pass, in its own order, and writes
   `artifacts/visual/phase-8a-cold/real-window/run.txt`, no picture) with a listener that can
   register before the app starts; launch 13's rows by the row's focus events; and the real window's
   "the focus is in the graph" (`RealApp.GraphFocus.cs`), through which phase 5's and 6's ten waits
@@ -1364,41 +1364,49 @@ is "In progress" again since 2026-11-29.
   part U's six pictures are the gate's files (u3b differs by 8 pixels one level apart, ruling 116's
   kind, as rows' "As built" already says). **The lead ran the three classes that open no window**,
   `ColdListenerRuleTests`, `Phase8aOrderTests` and `WaitForRuleTests`, on `639dada`: 90 tests, all
-  passed (the log outside the repository, `…/gate/narrator/proof/rule-classes-run1.log`). **Its
-  review** (2026-11-30). Round 1: six readers, read only, found 3 majors (one defect seen by three:
-  the listener read a focus event's sender after the app had handled the next key, so the keys in
-  one input would have failed for a reason that is not the app's), 10 minors and 33 notes; one fixer
-  mended 44 and left 2 to the lead; two fresh final checks said ready. The lead's rulings: the
-  refusal's first line stays untyped in the test, as 15.4.4's fact 7 settled; phase 5's and 6's ten
-  graph-focus waits go through `WaitForGraphFocus`, so that a time-out says the focus's shape
-  (`GraphHasKeyboardFocus` is gone; 15.5.5 said they keep their lines); whether the listener
-  registers with a cache request, which alone would give the values of the raise, is decided on the
-  first run's run.txt, which now says per focus event of a burst when its name was read. Round 2:
-  one fixer for the final checks' ten notes and the ten waits, one fresh final check, ready, three
-  comments left. The lead ran the three classes that open no window on `f73a959`: 100 tests
-  (`ColdListenerRuleTests` 69, `Phase8aOrderTests` 10, `WaitForRuleTests` 21), all passed
-  (`…/gate/narrator/proof/rule-classes-run2.log`). Beside round 2 a read-only hunt found that
-  `PaletteSpeechTests`' facts 3, 4, 7 and 9 (App.Tests, merged with speech) and method 4 can fail on
-  a slow machine while the app is right: Avalonia's headless dispatcher promotes a due timer after
-  every job, so the palette's 300 ms typing pause can run out inside or between two sends. **Round 3
-  is under way** in the same worktree: those tests by a bound or in one turn, nothing loosened and
-  nothing under `src/`; a rule test with no window for the graph-focus shape
-  (`GraphFocusShapeTests`); the three comments. A read-only research on UI Automation's cache
-  requests for event handlers runs beside it, for the decision named above. **Then**, the lead: the
-  classes that open no window again; the merge; the lagged list as 15.6 says; the push and CI's run;
-  and, each announced to the owner in the chat just before it starts, `Phase8aColdListener` whole
-  (all nine facts must hold; the builders estimate 5 to 6 minutes) and phase 8a's, phase 5's and
-  phase 6's real-window parts. What the builders could not settle by reading, each a possible
-  failure of the first run that would not be the listener's: whether the focus comes back onto
-  Choose before the refusal's text after Windows' Open dialog (`Cold_first_run`), whether the
-  disabled Check again loses the focus during the search, the order of the summary's focus and the
-  row's at Ctrl+Shift+M from the stash's details (the review read the app's order as right; the
-  order of arrival at a client is not readable), and the two Downs in one input (D478's inference).
-  Settled by the review's reading: the focused element and the graph's one child reach one peer and
-  one runtime id, so if every graph-focus wait of phases 5 and 6 times out at once, read the
-  time-out's line for the shape and for whether the window was in front first (the new look reads
-  the system's focused element, which the old one did not). The owner's two start files for the walk
-  by hand now clear `VISUALCOMMIT_SPEECH`; their data folder still holds its two tabs.
+  passed (the log outside the repository, `…/gate/narrator/proof/rule-classes-run1.log`).
+  **Reviewed** (2026-11-30) in four rounds. Round 1: six readers, read only, found 3 majors (one
+  defect seen by three: the listener read a focus event's sender after the app had handled the next
+  key, so the keys in one input would have failed for a reason that is not the app's), 10 minors and
+  33 notes; one fixer mended 44 and left 2 to the lead; two fresh final checks said ready. Round 2:
+  the final checks' ten notes and the lead's ruling on phase 5's and 6's ten graph-focus waits,
+  which now go through `WaitForGraphFocus`, so that a time-out says the focus's shape
+  (`GraphHasKeyboardFocus` is gone). Rounds 3 and 4: a read-only hunt had found that
+  `PaletteSpeechTests`' facts 3, 4, 7 and 9 and method 4 fail on a slow machine while the app is
+  right (Avalonia's headless dispatcher promotes a due timer after every job, so the palette's 300
+  ms typing pause can run out inside or between two sends; shown on the laptop with a stall); they
+  now judge "nothing yet" by a bound and deliver "a key within the pause" in one turn, nothing
+  loosened and nothing under `src/`; `GraphFocusShapeTests` (35 cases, no window) holds the
+  graph-focus shape's rule. Each round ended with a fresh final check, the last one ready. The
+  lead's rulings and the limits are ruling 121; the review's files are outside the repository
+  (`…/gate/narrator/proof/review/`). A research on UI Automation's cache requests for event handlers
+  (`…/proof/cache-research/`) left unsettled whether cached values are those of the raise for a
+  provider like Avalonia's, so the listener keeps its reads and the first run's run.txt decides
+  (ruling 121). **The lead ran**: the classes that open no window on round 3's code, 135 tests, all
+  passed (`ColdListenerRuleTests` 69, `Phase8aOrderTests` 10, `WaitForRuleTests` 21,
+  `GraphFocusShapeTests` 35); on the merged code, each class alone: `PaletteSpeechTests` 10 of 10,
+  part U's four methods 4 of 4, `Phase8aExpectationTestsU` 11 of 11, `Phase8aExpectationTests` 24 of
+  24 and `Phase8aSupportTests` 8 of 8, after a build of the root with 0 warnings (five of part U's
+  six pictures are the gate's files; u3b is its other state, 8 pixels one level apart, ruling 116's
+  kind). **Next, the lead**: the push and CI's run of the merge; then, each announced to the owner
+  in the chat just before it starts: one short check that waits for the graph's focus
+  (`Check_F10_search_with_real_typing`, which also shows whether FlaUI lists the graph's children on
+  this Windows build, ruling 121), `Phase8aColdListener` whole (all nine facts must hold; the
+  builders estimate 5 to 6 minutes), and phase 8a's, phase 5's and phase 6's real-window parts; the
+  lagged list as 15.6 says; the docs pass for proof (15.5.5's table and "As built", the design's
+  lines that still name `GraphHasKeyboardFocus`, CLAUDE.md's rows and counts, the report's part U
+  and its note on how U4's "no request between the typed letters" is judged). What the builders
+  could not settle by reading, each a possible failure of the first run that would not be the
+  listener's: whether the focus comes back onto Choose before the refusal's text after Windows' Open
+  dialog (`Cold_first_run`), whether the disabled Check again loses the focus during the search, the
+  order of the summary's focus and the row's at Ctrl+Shift+M from the stash's details (the review
+  read the app's order as right; the order of arrival at a client is not readable), and the two
+  Downs in one input (D478's inference). Settled by the review's reading: the focused element and
+  the graph's one child reach one peer and one runtime id, so if every graph-focus wait of phases 5
+  and 6 times out at once, read the time-out's line for the shape and for whether the window was in
+  front first (the new look reads the system's focused element, which the old one did not). The
+  owner's two start files for the walk by hand now clear `VISUALCOMMIT_SPEECH`; their data folder
+  still holds its two tabs.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
