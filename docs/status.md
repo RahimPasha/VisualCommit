@@ -1621,6 +1621,17 @@ is "In progress" again since 2026-11-29.
   process, and the rest) and `Phase8aColdListener` whole; the docs pass (15.8.7's list, the route's
   section in the design and `docs/architecture.md`, CLAUDE.md's rows); the gate again on the final
   commit. CLAUDE.md's docs-map row for the design still ends at D484 and 15.7 until that docs pass.
+- *The route's repair, merged* (2026-12-01, `594956e`; D485, ruling 122). Its third round (run
+  `wf_86233c4b-7f0`: `15c4294`, `84e94d0`, `9465d25`) guarded the `GotFocus` handler (a peer that
+  throws in the mend is logged, Warning once in a process and Debug after, and the focus change goes
+  on; fact R5), added G1b (the resolver shown again with no search of the window between) and ran R1
+  on the tests' commit without the repair; the fresh check said ready, five notes, accepted. On the
+  merged code the lead ran 26 class filters of `VisualCommit.App.Tests` in one command (the
+  repair's, the builder's and the review's note N5's): 472 of 472, 9 min 51 s, with the two builders
+  of `start` at work beside it. Still to come for it: CI's run of the push, the lagged list (once,
+  with `start`'s merge), launch 13's next real run, which is its proof in the real window, and its
+  section in the design, `docs/architecture.md` and the handoff's Known issues (the docs pass). The
+  worktree `C:/vc-wt/p8a-resolver-focus` and its branch are no longer needed.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item

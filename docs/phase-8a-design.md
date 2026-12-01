@@ -8335,6 +8335,23 @@ review; the repair's decision is D485.
   commit of the gate's list, at `bab03e2` and at the repair's head, and the gate's whole runs gave
   the other state both times. Ruling 116's kind, beside u3b: a comparison does not take it for a
   change of the look.
+- *Round 3 and the merge.* `15c4294`, `84e94d0`, `9465d25`: the handler's guard as ruled, its log
+  configured by `AppSession.Start` beside `Speech`'s, with the fact R5 (a test-only host whose peer
+  throws as the mend reads its children: the focus is still placed, the window's peer still tells
+  the client, one Warning and then one Debug line), committed while it failed on the exception
+  leaving `Focus()`; G1b, the resolver shown again with no search of the window after its close; and
+  R1 run at `6117fe9`, where it fails on the route as that commit's message says. G1b's runs show
+  round 1's finding by a run: with the handler off it fails on the route alone, and with the graph
+  peer's own mend off as well the resolver's panel keeps its link, so it is that mend's read at the
+  close that takes the link away. The fresh check said ready, with five notes, accepted as they
+  stand: R5's one Warning holds only while R5 meets the process's first failure of the repair, which
+  the flag's being process-wide makes depend on no other fact's peer throwing (none does; if R5 ever
+  fails with two Debug lines, another fact met a real throw first, and its own log names it); a
+  throw the guard swallows is seen by no route fact but R5; in a process that shows only the
+  single-instance notice a failure is caught and logged nowhere, and it spends the one Warning.
+  Merged by the lead on 2026-12-01 as `594956e`; on the merged code the lead ran the repair's
+  classes, the builder's and the classes of note N5 in one command: 26 class filters of
+  `VisualCommit.App.Tests`, 472 tests, all passed, 9 min 51 s, beside the two builders of `start`.
 
 **The start texts: the spike, its three readers and the package start (the lead, 2026-11-30).** 123.
 `Cold_first_run` lost the first-run screen's title and body in two of its four real runs on the
