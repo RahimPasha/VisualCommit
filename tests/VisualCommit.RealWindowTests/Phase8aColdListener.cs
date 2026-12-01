@@ -1,6 +1,7 @@
 // The cold listener (D474 (3), D477; docs/phase-8a-design.md 15.4; docs/test-reports/phase-8a.md, "The real window (part U)"):
-// nine real-window launches that listen to the app as a screen reader that never reads below what UI Automation hands it,
-// which is how the owner's Narrator met the graph on 2026-11-29 and heard none of its rows. A screen reader hears events:
+// ten real-window launches; nine listen to the app as a screen reader that never reads below what UI Automation hands it,
+// which is how the owner's Narrator met the graph on 2026-11-29 and heard none of its rows (the tenth, with no listener,
+// reads the first-run screen's start texts from the app's log alone). A screen reader hears events:
 // a focus change, a notification, a live region's change. It reads the sender an event hands it, and the focused element,
 // and nothing below them. A check that reads an element before it listens makes the bridge build that element's node,
 // after which events arrive that such a reader would never get: it proves nothing. So every fact keeps that discipline,
@@ -22,12 +23,14 @@
 // 1 to 9 and 12, two and five Downs in one input; the listener registered before the start), Cold_tab_switch (R4),
 // Cold_row_elsewhere (step 15), Cold_ref_click (step 10, by the real mouse: not cold, the rows found through UI
 // Automation), Cold_status_bar (step 14), Cold_palette (step 16), Cold_first_run (steps 20 to 21a; the listener registered
-// before the start; Choose confirms Windows' Open dialog, found through UI Automation), Cold_notice_status (the notice's
-// status after an unanswered try; the listener registered before the start) and Fallback_live_regions (warm by design).
+// before the start; Choose confirms Windows' Open dialog, found through UI Automation), Cold_first_run_unconsulted (design
+// 15.8.6: the first-run screen's start texts with no listener at all, read from the app's log alone), Cold_notice_status
+// (the notice's status after an unanswered try; the listener registered before the start) and Fallback_live_regions (warm
+// by design).
 //
 // In every real-window pass: the class runs whenever tests/VisualCommit.RealWindowTests runs whole, as a class of its own
 // outside Phase8aOrder; no variable turns it on or off (D477: a gate check that skips unless a variable is set can pass a
-// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app nine times, about 5 to 6
+// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app ten times, about 5 to 6
 // minutes by the builders' estimate, not yet measured; the first run's time is to be written here):
 //   bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"
 // one fact alone with --filter-method "*Phase8aColdListener.Cold_rows". Its run.txt lands in
@@ -135,7 +138,7 @@ public sealed class Phase8aColdOrder : ITestCaseOrderer
 }
 
 /// <summary>
-/// The cold listener's nine launches (the file's head says what each requires, how it is run, how a pass is read and why
+/// The cold listener's ten launches (the file's head says what each requires, how it is run, how a pass is read and why
 /// each call is cold; design 15.4.4). Each fact is a fresh process; it collects its problems, writes each to run.txt as it
 /// is found, and asserts them at its end, so that run.txt holds every step, the control runs after a cold part that failed,
 /// and the verdict says what the cold part and the control heard (<see cref="ColdHearing.Verdict"/>).
@@ -167,6 +170,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
     /// <summary>The most Tab or Shift+Tab presses that reach a button of the first-run screen (design 15.4.4 fact 7).</summary>
     private const int MostTabs = 12;
+
+    /// <summary>
+    /// How long <c>Cold_first_run_unconsulted</c> waits, from the window in front, for the body's "dropped" line (design
+    /// 15.8.6): twice the app's wait of 10 s in front for a client, and its last try.
+    /// </summary>
+    private static readonly TimeSpan UnconsultedWait = TimeSpan.FromSeconds(20);
 
     /// <summary>The line the stand-in <c>none</c> makes the app log at each search for git (part F's launch 7's).</summary>
     private const string NotLookedForLine = "Git was not looked for on this computer: " + GitLocator.StandInVariable + " names no git program (" + F.MissingLaunchStandIn + ").";
@@ -665,6 +674,59 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                         : string.Empty;
                 });
             EndFact(app, ears, "the first-run screen, steps 20 to 21a", cold, control, outcome, ColdVerdictKind.ColdWithLateControl);
+        }
+        catch (Exception ex) when (!_verdictNoted)
+        {
+            NoteStopped(ex);
+            throw;
+        }
+    }
+
+    // ---- 7, with no client: Cold_first_run_unconsulted (design 15.8.6, the lead's ruling 10.4) ----
+
+    /// <summary>
+    /// The first-run screen's start texts with no client at all (design 15.8.6, the lead's ruling 10.4; D486): no listener,
+    /// neither before the start nor after it; one restored tab, a copy of "ops", the stand-in <c>none</c>; the window brought
+    /// to the front as the other facts bring it (<see cref="EnsureForeground"/>: a click on its title bar only when needed;
+    /// its reads of UI Automation's focus stay, the harness's own); then no key until the app's log holds the body's
+    /// "dropped" line, at most <see cref="UnconsultedWait"/> after the window is in front; then the close. From the app's log
+    /// alone, after its exit (<see cref="ColdHearing.UnconsultedStartProblems"/>): the title's "not consulted at try 1", then
+    /// its "dropped" line with at least 10,000 ms in front and 2 tries; the body's "dropped" with 0 tries; no raise of
+    /// <c>GitSetup</c> consulted; no guard's Warning; the speech window's "is destroyed" line with 0 WM_GETOBJECT answered.
+    /// It proves on the app's own code, at every run, what <c>Cold_first_run</c> proves only when its run meets the race: that
+    /// a raise on the UI thread with no client is reported not consulted, that the timer tries, and that the cap ends the
+    /// wait; and it notes the cost. A "consulted" line here means that a client that only reads (the harness's own UI
+    /// Automation calls) makes raises consulted, which reopens limit 3 (design 15.8.8). With no listener its end is its own
+    /// (<see cref="EndUnconsulted"/>): the close, the speech lines after the exit, the rules on them, the verdict, the exit
+    /// code.
+    /// </summary>
+    [Fact]
+    public async Task Cold_first_run_unconsulted()
+    {
+        using var notes = Begin(nameof(Cold_first_run_unconsulted));
+        try
+        {
+            using var repo = await Scenarios.OperationsAsync();
+            Note($"one restored tab, on {repo.Path}; the stand-in {F.MissingLaunchStandIn}; no listener at all, neither before the start nor after it (design 15.8.6)");
+            using var app = Launch(Run.NewDataDirectory(), OneTab(repo.Path), RealApp.StandInEnvironment(F.MissingLaunchStandIn));
+            PointerAside(app);
+            EnsureForeground(app, ears: null);
+            var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.All);
+            var body = Said(F.MissingBodyWindows, U.Activities.GitSetup, U.Processings.All);
+            Remember(title);
+            Remember(body);
+
+            // No key: the app is left alone in front while its start texts wait for a client that never comes.
+            List<string> problems = [];
+            var bodyLength = F.MissingBodyWindows.Length;
+            var waited = Stopwatch.StartNew();
+            TryPart(problems, "the wait for the body's drop", () => app.WaitFor(
+                () => BodyDropped(app, bodyLength),
+                string.Create(CultureInfo.InvariantCulture, $"the app's log to hold the body's \"dropped\" line ({bodyLength} characters) of {U.Activities.GitSetup}"),
+                UnconsultedWait));
+            Note(string.Create(CultureInfo.InvariantCulture, $"the wait for the body's drop ended {waited.Elapsed.TotalSeconds:0.0} s after the window was in front, no key sent; the app's window the foreground window at its end: {app.ForegroundIsThis}"));
+            ProblemsOf(problems, WarmClientsNow("at the end of the wait"));
+            EndUnconsulted(app, problems, title, body);
         }
         catch (Exception ex) when (!_verdictNoted)
         {
@@ -1821,6 +1883,78 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         }
     }
 
+    // ---- Cold_first_run_unconsulted's wait and end ----
+
+    /// <summary>Whether the app's log holds a "dropped" line of <c>GitSetup</c> of <paramref name="bodyLength"/> characters, the body's (design 15.8.2's table).</summary>
+    private static bool BodyDropped(RealApp app, int bodyLength) =>
+        ColdHearing.SpeechLines(app.LogLines())
+            .Select(ColdHearing.ReadSpeechLine)
+            .Any(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == U.Activities.GitSetup && line.Length == bodyLength);
+
+    /// <summary>
+    /// <c>Cold_first_run_unconsulted</c>'s end, with no listener to stop (design 15.8.6): the app closed by its window
+    /// (<see cref="CloseNoted"/>); its speech lines copied into run.txt after its exit (<see cref="CopySpeechLines"/>), the
+    /// speech window's "is destroyed" line among them; <c>GitSetup</c>'s lines counted (<see cref="LogCounts"/>) and the cost
+    /// noted (<see cref="NoteTheCost"/>); then, on the whole copy, the backend's line required (the rule is not passed on a log
+    /// with no speech line), <see cref="ColdHearing.UnconsultedStartProblems"/>, and the log rule (D475: no expected word);
+    /// the verdict written to run.txt as PASS or FAIL; then asserted, then the exit code.
+    /// </summary>
+    private void EndUnconsulted(RealApp app, List<string> problems, ColdExpectation title, ColdExpectation body)
+    {
+        const string what = "the first-run screen's start texts with no client";
+        var code = CloseNoted(app);
+        var lines = CopySpeechLines(app);
+        if (lines is null)
+        {
+            Problem(problems, "the app's log could not be read after the close: the start texts cannot be read from it.");
+        }
+        else
+        {
+            var speech = ColdHearing.SpeechLines(lines);
+            Note(LogCounts(speech, U.Activities.GitSetup));
+            NoteTheCost(speech, title.Words!.Length);
+            if (!speech.Any(line => line.Contains(ColdHearing.BackendLine, StringComparison.Ordinal)))
+            {
+                Problem(problems, $"the log rule: the app's speech lines hold no \"{ColdHearing.BackendLine}…\" line (design 15.1.8): no window's backend was logged, so the rules below could pass on a log that is not the speech's.");
+            }
+
+            ProblemsOf(problems, ColdHearing.UnconsultedStartProblems(speech, U.Activities.GitSetup, title.Words!.Length, body.Words!.Length));
+            foreach (var line in ColdHearing.WordsInLog(lines, _expectedWords))
+            {
+                Problem(problems, $"the log rule (D475): a speech line of the app's log holds a word the fact expected to hear: {line}");
+            }
+        }
+
+        List<string> failed = [string.Create(CultureInfo.InvariantCulture, $"LOG ({what}): FAILED, {problems.Count} problem(s), read from the app's log alone after its exit:"), .. problems.Select(problem => "  - " + problem)];
+        var verdict = problems.Count == 0 ? string.Empty : string.Join('\n', failed);
+        _verdictNoted = true;
+        Note(verdict.Length == 0
+            ? $"verdict: PASS ({what}): from the app's log alone, the title was not consulted at try 1 and dropped at the wait's limit after its tries, the body dropped with 0 tries, no raise of {U.Activities.GitSetup} consulted, no guard's Warning, and the speech window answered no WM_GETOBJECT."
+            : "verdict: FAIL\n" + verdict);
+        Assert.True(verdict.Length == 0, verdict);
+        Assert.True(code == 0, code is { } exit ? string.Create(CultureInfo.InvariantCulture, $"The app exited with code {exit}, not 0.") : "The app could not be closed; run.txt says why.");
+    }
+
+    /// <summary>
+    /// run.txt's note of what the wait cost with no client (design 15.8.6, 15.8.4): the title's raises (its first and its
+    /// tries, the last included, as its "dropped" line counts them), its time in front, and the wall clock from its "not
+    /// consulted at try 1" line to its "dropped" line. Noted, not judged.
+    /// </summary>
+    private void NoteTheCost(IReadOnlyList<string> speech, int titleLength)
+    {
+        var read = speech.Select(ColdHearing.ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => line.Activity == U.Activities.GitSetup && line.Length == titleLength).ToList();
+        var kept = read.FirstOrDefault(line => line.Kind == ColdSpeechLineKind.KeptAtTry1);
+        var dropped = read.FirstOrDefault(line => line.Kind == ColdSpeechLineKind.Dropped);
+        if (kept is null || dropped is null)
+        {
+            Note($"the cost with no client: not read, the title's \"not consulted at try 1\" line {(kept is null ? "missing" : "found")} and its \"dropped\" line {(dropped is null ? "missing" : "found")}");
+            return;
+        }
+
+        var wall = kept.At is { } from && dropped.At is { } to ? string.Create(CultureInfo.InvariantCulture, $"{(to - from).TotalMilliseconds:0} ms") : "not read (a line with no time)";
+        Note(string.Create(CultureInfo.InvariantCulture, $"the cost with no client: the title raised {dropped.Tries} times (its first raise and its tries, the last included) in {dropped.Ms} ms in front; {wall} on the wall clock from its \"not consulted at try 1\" line to its \"dropped\" line"));
+    }
+
     // ---- Cold_notice_status's steps ----
 
     /// <summary>
@@ -2644,9 +2778,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// only while the window is in front, so that no other program is asked), by Win32 and UI Automation's focused element
     /// alone; when it is not, one real click on its title bar (<see cref="RealApp.ClickTitleBar"/>) and a wait of at most
     /// <c>I.ForegroundAgainWithin</c>, else the method fails with <see cref="NotForeground"/>. Returns whether the click was
-    /// needed and the listener's time just before it.
+    /// needed and the listener's time just before it (<see cref="TimeSpan.Zero"/> for a fact with no listener,
+    /// <c>Cold_first_run_unconsulted</c>).
     /// </summary>
-    private (bool Clicked, TimeSpan ClickAt) EnsureForeground(RealApp app, RealApp.ColdListener ears, Func<bool, string?, bool>? ready = null, string what = "the app's window the foreground window")
+    private (bool Clicked, TimeSpan ClickAt) EnsureForeground(RealApp app, RealApp.ColdListener? ears, Func<bool, string?, bool>? ready = null, string what = "the app's window the foreground window")
     {
         var isReady = ready ?? ((inFront, _) => inFront);
         var foreground = app.ForegroundIsThis;
@@ -2654,11 +2789,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         if (isReady(foreground, focused))
         {
             Note($"before the first key: {what}, with no click; UI Automation's focused element {app.FocusedInWords()}");
-            return (false, ears.Now);
+            return (false, ears?.Now ?? TimeSpan.Zero);
         }
 
         Note($"before the first key: not {what} (the foreground window the app's: {foreground}; UI Automation's focused element {(foreground ? focused ?? "none, or one without an id" : "not read, the app's window not in front")}); one real click on its title bar");
-        var clickAt = ears.Now;
+        var clickAt = ears?.Now ?? TimeSpan.Zero;
         try
         {
             app.ClickTitleBar();

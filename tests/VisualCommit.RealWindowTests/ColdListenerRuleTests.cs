@@ -1556,10 +1556,11 @@ public class ColdListenerRuleTests
     // ---- The facts' order (Phase8aColdOrder; design 15.4.3) ----
 
     [Fact]
-    public void The_order_names_the_nine_facts_of_the_designs_table_each_once()
+    public void The_order_names_the_nine_facts_of_the_designs_table_and_the_start_with_no_client_each_once()
     {
+        // Design 15.4.4's table, and after its fact 7 design 15.8.6's start with no client (the lead's ruling 10.4).
         Assert.Equal(
-            ["Cold_rows", "Cold_tab_switch", "Cold_row_elsewhere", "Cold_ref_click", "Cold_status_bar", "Cold_palette", "Cold_first_run", "Cold_notice_status", "Fallback_live_regions"],
+            ["Cold_rows", "Cold_tab_switch", "Cold_row_elsewhere", "Cold_ref_click", "Cold_status_bar", "Cold_palette", "Cold_first_run", "Cold_first_run_unconsulted", "Cold_notice_status", "Fallback_live_regions"],
             ColdHearing.FactOrder);
         Assert.Equal(ColdHearing.FactOrder.Count, ColdHearing.FactOrder.Distinct(StringComparer.Ordinal).Count());
     }

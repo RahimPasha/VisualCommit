@@ -326,8 +326,9 @@ public static partial class ColdHearing
     public static IReadOnlyList<string> WarmClientPrefixes { get; } = ["nvda"];
 
     /// <summary>
-    /// The listener's nine facts in their order (design 15.4.4's table; D477): what <c>Phase8aColdOrder</c> runs them by,
-    /// so that two run.txt files compare line by line. ColdListenerRuleTests holds that it names exactly the
+    /// The listener's ten facts in their order (design 15.4.4's table, and after its fact 7 the start with no client of
+    /// design 15.8.6, <c>Cold_first_run_unconsulted</c>, the lead's ruling 10.4; D477): what <c>Phase8aColdOrder</c> runs them
+    /// by, so that two run.txt files compare line by line. ColdListenerRuleTests holds that it names exactly the
     /// <c>[Fact]</c>s of <see cref="Phase8aColdListener"/>, each once.
     /// </summary>
     public static IReadOnlyList<string> FactOrder { get; } =
@@ -339,6 +340,7 @@ public static partial class ColdHearing
         "Cold_status_bar",
         "Cold_palette",
         "Cold_first_run",
+        "Cold_first_run_unconsulted",
         "Cold_notice_status",
         "Fallback_live_regions",
     ];
