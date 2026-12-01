@@ -2,6 +2,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.Views;
@@ -19,7 +20,8 @@ namespace VisualCommit.App.Tests;
 /// a diff and a page shown a second time, and the graph's row after Find's close and a page's close,
 /// each with a <see cref="ClientModel"/> that searches the window as a client does and follows every
 /// focus change up its element's parents as Avalonia 12.1.3's Windows bridge does. And the app with no
-/// client: its focus changes make no peer.
+/// client: its focus changes make no peer; and a peer that throws in the repair: the focus change goes
+/// on.
 /// </summary>
 /// <remarks>
 /// Avalonia 12.1.3's peer drops its parent when its parent's children are read again while its
@@ -195,6 +197,85 @@ public class AutomationRouteTests
         Assert.True(withPeers.Count == 0, $"With no client {withPeers.Count} controls have a peer: {string.Join(", ", withPeers.Take(20))}.");
     }
 
+    /// <summary>
+    /// The repair never breaks a focus change. A test-only host is added to the window with a button
+    /// in it; its peer throws from <c>GetChildrenCore</c> once told to. The client searches the window,
+    /// the button is hidden while the client searches it again (the host's children read again leave
+    /// the button's peer with no parent, as a panel of the graph area is left) and shown again; then
+    /// the host's peer throws, and the button takes the focus twice, another button between, so that
+    /// each repair of the button's route reads the host's children again and meets the throw. Each
+    /// <c>Focus()</c> returns without a throw, the button is the focused element, the window's peer
+    /// tells the client of each focus change onto it (<see cref="ClientModel"/> follows it; its route
+    /// ends at the button, which the repair could not mend), and the app's log holds one Warning of the
+    /// failure, naming the button and the exception, and one Debug line for the second.
+    /// </summary>
+    /// <remarks>
+    /// The Warning is written once per process (<c>AutomationRoute</c>), and this is the one fact of the
+    /// test process whose repair meets a throw: the first failure in the process is this fact's.
+    /// </remarks>
+    [AvaloniaFact]
+    public async Task R5_a_peer_that_throws_in_the_repair_leaves_the_focus_change_whole()
+    {
+        using var data = new TempDirectory("data");
+        using var app = ShellDriver.Start(data.Path);
+        await app.WaitUntilReadyAsync();
+        var target = new Button { Name = "RouteTarget", Content = "Target" };
+        var host = new ThrowingHost { Name = "ThrowingHost", Child = target, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        var away = new Button { Name = "RouteAway", Content = "Away", HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
+        var layer = Assert.IsAssignableFrom<Panel>(app.Window.Content);
+        layer.Children.Add(host);
+        layer.Children.Add(away);
+        app.Settle();
+        using var client = ClientModel.Of(app);
+        var targetPeer = ControlAutomationPeer.FromElement(target);
+        var hostPeer = Assert.IsType<ThrowingHostPeer>(ControlAutomationPeer.FromElement(host));
+        Assert.True(targetPeer is not null && ReferenceEquals(targetPeer.GetParent(), hostPeer), "The client's search did not reach the button under the host.");
+
+        target.IsVisible = false;
+        client.Walk();
+        target.IsVisible = true;
+        app.Settle();
+        Assert.True(targetPeer.GetParent() is null, "The button's peer kept its parent: the repair would read nothing.");
+
+        hostPeer.Throws = true;
+        var logMark = app.LogMark();
+        try
+        {
+            for (var change = 1; change <= 2; change++)
+            {
+                Assert.True(away.Focus(NavigationMethod.Tab), $"The other button takes no focus before focus change {change}.");
+                app.Settle();
+                var mark = client.Count;
+
+                var thrown = Record.Exception(() => target.Focus(NavigationMethod.Tab));
+
+                Assert.True(thrown is null, $"Focus() on the button threw at focus change {change}: {thrown}");
+                app.Settle();
+                Assert.True(
+                    target.IsFocused && ReferenceEquals(app.FocusedElement, target),
+                    $"After focus change {change} the button is not the focused element: {app.DescribeFocus()}.");
+                Assert.True(
+                    client.Since(mark).Any(route => ReferenceEquals(route.Peer, targetPeer)),
+                    $"After focus change {change} the window's peer told the client of no focus change onto the button.");
+                Assert.True(hostPeer.Thrown == change, $"The repair met the host's throw {hostPeer.Thrown} times after focus change {change}: it did not read the host's children.");
+            }
+
+            var lines = app.LogLinesSince(logMark).Where(line => line.Contains("] automation: ", StringComparison.Ordinal)).ToList();
+            Assert.True(lines.Count == 2, $"Two lines of the repair's failures are expected, {lines.Count} are: {string.Join(" / ", lines)}.");
+            var warning = Assert.Single(lines, line => line.Contains("[WRN] automation: ", StringComparison.Ordinal));
+            var debug = Assert.Single(lines, line => line.Contains("[DBG] automation: ", StringComparison.Ordinal));
+            foreach (var line in new[] { warning, debug })
+            {
+                Assert.Contains("Button RouteTarget", line, StringComparison.Ordinal);
+                Assert.Contains($"{nameof(InvalidOperationException)}: {ThrowingHostPeer.Message}", line, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            hostPeer.Throws = false;
+        }
+    }
+
     // ---- Helpers ---------------------------------------------------------------------------------
 
     private static RepositoryViewModel Repository(ShellDriver app) => app.Session.Shell.ActiveTab.Repository!;
@@ -266,5 +347,33 @@ public class AutomationRouteTests
         await app.WaitForIdleAsync();
         app.Settle();
         return view;
+    }
+
+    /// <summary>R5's host: a decorator whose peer is a <see cref="ThrowingHostPeer"/>.</summary>
+    private sealed class ThrowingHost : Decorator
+    {
+        protected override AutomationPeer OnCreateAutomationPeer() => new ThrowingHostPeer(this);
+    }
+
+    /// <summary>R5's host's peer: its children read as a control's are, until <see cref="Throws"/> is set; from then on each read throws, and is counted.</summary>
+    private sealed class ThrowingHostPeer(ThrowingHost owner) : ControlAutomationPeer(owner)
+    {
+        public const string Message = "R5's host's peer throws as it reads its children.";
+
+        public bool Throws { get; set; }
+
+        /// <summary>How many reads threw.</summary>
+        public int Thrown { get; private set; }
+
+        protected override IReadOnlyList<AutomationPeer>? GetChildrenCore()
+        {
+            if (Throws)
+            {
+                Thrown++;
+                throw new InvalidOperationException(Message);
+            }
+
+            return base.GetChildrenCore();
+        }
     }
 }
