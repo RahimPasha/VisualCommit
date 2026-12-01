@@ -1787,14 +1787,34 @@ is "In progress" again since 2026-11-29.
   `Cold_first_run_registering` taken). **The front's review**: no major finding on either side; the
   product's failure Warnings take the prefix "speech: "; the proof's start in front marks what its
   times are measured from, the unlock follows only a lock that succeeded, and the kept-behind start
-  waits for its held lines. **Under way** (run `wf_d9172817-9dd`): two builders, tests first, the
-  product on `wip/p8a-start-texts` from `331f672` and the proof on `wip/p8a-start-proof` from
-  `e4b46b8`. **Then**, the lead: a fresh scratch merge; the classes with no window; in the real
-  window, each announced: `Cold_first_run_registering`, `Cold_first_run_behind`,
-  `Cold_first_run_unconsulted`, `Cold_first_run` alone, and `Cold_rows` then `Cold_first_run` in one
-  process until the race has been met (a "not delivered" line) and heard once; fresh readers on the
-  round, a fixer, a final check; then the two merges into the phase's branch and what follows them,
-  as the item "The front" lists.
+  waits for its held lines. **Ended since** (run `wf_d9172817-9dd`; the next item): two builders,
+  tests first, the product on `wip/p8a-start-texts` from `331f672` and the proof on
+  `wip/p8a-start-proof` from `e4b46b8`. **Then**, the lead: a fresh scratch merge; the classes with
+  no window; in the real window, each announced: `Cold_first_run_registering`,
+  `Cold_first_run_behind`, `Cold_first_run_unconsulted`, `Cold_first_run` alone, and `Cold_rows`
+  then `Cold_first_run` in one process until the race has been met (a "not delivered" line) and
+  heard once; fresh readers on the round, a fixer, a final check; then the two merges into the
+  phase's branch and what follows them, as the item "The front" lists.
+- *D488 in the real window* (2026-12-01, 06:40 to 08:00; 13.1's ruling 126; the records in
+  `…/gate/narrator/start/try3/`). Built: the product at `0b1cbc0` (`wip/p8a-start-texts`, 36 commits
+  on `856b072`; `RuledSpeechBackendTests` 62 facts), the proof at `d5574bc` (`wip/p8a-start-proof`,
+  17 commits; the twelfth fact `Cold_first_run_registering`). On a fresh scratch merge, the owner
+  told: the classes with no window 158 of 158, and **nine real-window runs, all passed, each start
+  text heard exactly once in every one**: the registering fact twice (the title raised into the
+  half-made connection five times and delivered at the sixth, 792 ms on; then two times and
+  delivered at the third); `Cold_rows` then `Cold_first_run` four times, **the first meeting the
+  race of itself** (the title "not delivered at try 1" with four calls, delivered 162 ms later,
+  heard once); `Cold_first_run` alone, `Cold_first_run_behind` and `Cold_first_run_unconsulted` once
+  each. **The bound raised to twenty looks** (the lead had ruled six; one real start needed five).
+  **Under way** (run `wf_08af6e60-c84`): three fresh readers on the round (the rule as built, its
+  facts, the proof), a fixer in each worktree (the bound, the findings), a fresh final check of
+  each. **Then**, the lead: the scratch merge once more with the classes with no window and a short
+  set of the real runs; the two merges into the phase's branch (`start`'s product, then its proof),
+  their classes on the merged code, the push and CI's run; the lagged list once (for the route's
+  merge and this one); then, each announced: phase 8a's real-window part whole, the cold listener
+  whole (twelve facts), the first-run facts' counted runs; the docs pass (15.8 and 15.9 brought up
+  to date with 15.10 and rulings 123 to 126, `docs/architecture.md`, the handoff, the report,
+  CLAUDE.md's rows and counts); the gate again on the final commit.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item

@@ -8530,9 +8530,9 @@ told each time (03:40 to 05:00; the records in `…/gate/narrator/start/try2/`).
   raise with a delivery's calls (three or more after H) ends the text at once, as before; a raise
   with fewer awaits a look at the next try, ends when the speech window was contacted since just
   before it, and is raised again when it was not; six looks without a delivery in a backend's life
-  turn the rule back to D486's, with one Warning. In every record a consult of four calls was never
-  delivered (5 of 5) and a raise with six was delivered but behind a hold of the UI thread of 2.5 s
-  or more (4 of about 2,430), which stays a limit.
+  (twenty since ruling 126) turn the rule back to D486's, with one Warning. In every record a
+  consult of four calls was never delivered (5 of 5) and a raise with six was delivered but behind a
+  hold of the UI thread of 2.5 s or more (4 of about 2,430), which stays a limit.
 - *The front's review* (the same run; two fresh readers). The product's side: one minor finding,
   ruled: its five new failure Warnings start "speech: " like every line of the speech code (15.1.8),
   not "automation: ", so that the proof's copy of the speech lines holds them; notes taken: the hook
@@ -8549,6 +8549,40 @@ told each time (03:40 to 05:00; the records in `…/gate/narrator/start/try2/`).
   sight has the listener connected before the texts are asked); the race is met on purpose by a fact
   before it in the same process (one start of three so far), and by construction in the twelfth
   fact, `Cold_first_run_registering`, whose listener registers at the window's first sight.
+
+**D488 in the real window, and its bound raised to twenty (the lead, 2026-12-01).** 126. The
+amendment was built on both sides, tests first (run `wf_d9172817-9dd`): the product at `0b1cbc0`
+(`RuledSpeechBackendTests` 62 facts, the sixteen new ones and the two changed ones failing on their
+own commit as designed, 36 wrong builds run and each caught; the front's five failure Warnings now
+start "speech: "), the proof at `d5574bc` (the front's findings mended, the two new lines read, the
+twelfth fact `Cold_first_run_registering`). The lead confirmed two readings the product's builder
+named: a partial consult made by the last try's own raise ends the text at that raise, and a wait
+begun at a look is dated at the undelivered raise for its lines and counts its budget of time in
+front from the look.
+- *The runs* (a fresh scratch merge, the owner told; 07:38 to 07:50; the records in
+  `…/gate/narrator/start/try3/`). The classes with no window: 158 of 158. **Every real-window run
+  passed, and in every one each start text was heard exactly once, the title first.**
+  `Cold_first_run_registering`, twice, the race by construction: in the first the title was raised
+  into the half-made connection five times, 150 ms apart, each with four calls and each "not
+  delivered", then with six calls at try 6, 792 ms after the first, the body right after it; in the
+  second two such raises and the delivery at try 3, after 330 ms. `Cold_rows` then `Cold_first_run`
+  in one process, four times, the app taking the front by itself: **the first met the race of
+  itself**, the title "not delivered at try 1" with four calls and delivered at try 2, 162 ms later,
+  the body with it, each heard once; the other three raised both texts with six calls at once.
+  `Cold_first_run` alone, `Cold_first_run_behind` and `Cold_first_run_unconsulted` once each, as on
+  the scratch merge before (66 tries in 10,022 ms with no client).
+- *The bound.* The lead had ruled six where the designer proposed four. The first registering run
+  needed five undelivered looks: four would have ended its title unheard, and six stood one look
+  clear of it. The bound is a net for a system no record shows, one where a partial consult is
+  delivered and no contact follows; set near what real starts need, it turns a measured start into a
+  lost text. **Ruled: twenty looks, about 3 s**, which a fixer builds with the review's findings
+  (run `wf_08af6e60-c84`). Where it is ever needed, a start text is heard up to twenty times, once
+  in a process, and the Warning says so.
+- *What the nine starts with a listener show together.* Three exercised the amendment (two by
+  construction, one of itself) and six met a client already connected; none lost a text and none
+  said one twice. The partial phase lasted 162, 330 and 792 ms. No start exercised D486's first
+  case, a raise with no call at all followed by a consulted one, with a listener: the unconsulted
+  fact holds that case's tries and its cap with no client.
 
 ### 13.2 What the integration settled
 
@@ -15685,9 +15719,10 @@ it, and the lead ruled on what was left (15.10.9). "Read" is a file and line the
 the raw records, "inferred" reasoning. A bare "N." or "N.M" in this section names the designer's own
 part: 1. to 4. are 15.10.1 to 15.10.4, 5. is 15.10.4's second half, 6. is 15.10.5, 7. is 15.10.6, 8.
 is 15.10.7, 9. is 15.10.8, and 10.M is the open point M, ruled in 15.10.9. **The bound's number is
-six by the lead's ruling (10.3): wherever this section says four for it, "the fourth look",
-`UndeliveredConsultLimit` 4 or lays a sequence out by that number, read six.** The records, the
-designer's and the readers' scripts and the drafts are outside the repository, on the laptop under
+twenty by the lead's rulings (10.3: six at first, twenty after the first real runs, 13.1's ruling
+126): wherever this section says four for it, "the fourth look", `UndeliveredConsultLimit` 4 or lays
+a sequence out by that number, read twenty.** The records, the designer's and the readers' scripts
+and the drafts are outside the repository, on the laptop under
 `D:/Projects/Personal/phase8-work/gate/narrator/start/` (`try2/`, the product's runs; `run/` and
 `analysis/`, the spike's; `delivery-design/`, this design's); the line numbers cited are those of
 `wip/p8a-start-texts` at `331f672` and of `wip/p8a-start-proof` at `e4b46b8`.
@@ -16367,11 +16402,14 @@ B), unless the lead takes it.
   records). The loss of a full consult behind a hold of the UI thread longer than the client's
   time-out stays a limit; (B) is the mend if a listen or a run loses one.
 - **10.2 A delivery's calls.** Three calls or more after the first H.
-- **10.3 The bound.** **Six** undelivered looks in a backend's life, not four: the designer's own
-  rule, the smallest count above twice the longest measured partial phase in periods, with the phase
-  the spike's arm C measured, 394.2 ms, 2.63 periods. Where a partial consult is delivered without a
-  contact, a start text is then heard up to six times, once in a process; without a bound it would
-  be heard at every try for ten seconds.
+- **10.3 The bound.** **Twenty** undelivered looks in a backend's life, about 3 s. The lead first
+  ruled six where the designer proposed four (the designer's own rule, the smallest count above
+  twice the longest measured partial phase in periods, with the phase the spike's arm C measured,
+  394.2 ms); the first real run of `Cold_first_run_registering` then needed five undelivered looks
+  over 792 ms, one short of it (ruling 126). The bound is a net for a system no record shows, so it
+  stands clear of every measured start. Where a partial consult is delivered without a contact, a
+  start text is then heard up to twenty times, once in a process; without a bound it would be heard
+  at every try for ten seconds.
 - **10.4 The line of an undelivered partial consult.** A line of its own, "not delivered at try {n}
   …".
 - **10.5 The guard.** Kept as built.
