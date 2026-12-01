@@ -154,7 +154,8 @@ public sealed record ColdEvent
 /// reads the screen long after its start texts), so a held control does not say whose a failure at the start is (design
 /// 15.8.6; D486); <see cref="WarmStepsWithControl"/>, steps not cold by design (the rows found through UI Automation) and a
 /// one-channel control; <see cref="WarmWithoutControl"/>, warm by design with no control of its own (the fallback's), the
-/// held line saying why.
+/// held line saying why; <see cref="ColdWithoutControl"/>, cold steps with no control of its own
+/// (<c>Cold_first_run_behind</c>: the release at the click happens once per start, D487), the held line saying why.
 /// </summary>
 public enum ColdVerdictKind
 {
@@ -163,6 +164,7 @@ public enum ColdVerdictKind
     ColdWithLateControl,
     WarmStepsWithControl,
     WarmWithoutControl,
+    ColdWithoutControl,
 }
 
 /// <summary>One move of part U's Narrator walk-through: its step (3 to 8), its key, and the display row it lands on; null when it moves nothing.</summary>
@@ -175,7 +177,8 @@ public sealed record ColdMove(int Step, string Key, int? Row);
 /// never ended in the lines); the try at which it ended (its raises, the last included; 0 for one dropped or withdrawn while
 /// it waited behind a kept text); for one consulted while a wait was under way, the milliseconds after the wait began; the
 /// letters of its last raise known (the ending raise's, else its first raise's, <c>no call</c> for one with no call, empty
-/// for one never raised); and whether an "is asked for its provider" line followed its consulted raise within
+/// for one never raised, or for an ending line with tries whose "not consulted at try 1" line was not found); and whether
+/// an "is asked for its provider" line followed its consulted raise within
 /// <see cref="ColdHearing.AskedForWithin"/>. Its first raise was consulted when it ended <c>consulted</c> at try 1.
 /// </summary>
 public sealed record ColdStartText(int Length, string Outcome, int Tries, int? AfterWaitMs, string Calls, bool AskedForAfter)
@@ -221,6 +224,14 @@ public sealed class ColdFrontReads
         LastAt = at;
     }
 }
+
+/// <summary>
+/// One read of the foreground in a start of the lead's two kinds (<see cref="RealApp.FrontStart"/>; the ruling R1 of D487),
+/// read by Win32 alone (GetForegroundWindow, its root by GetAncestor): when it was made in words, how long after the app's
+/// main window was first seen, whether the foreground window's root was the app's main window, and the foreground in words.
+/// <see cref="ColdHearing.BehindConditionProblems"/> judges a start kept behind by them; nothing here reads a window.
+/// </summary>
+public sealed record ColdFrontRead(string When, double AfterFirstSeenMs, bool InFront, string Foreground);
 
 /// <summary>The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log"; <see cref="ColdHearing.ReadSpeechLine"/>).</summary>
 public enum ColdSpeechLineKind
@@ -1196,6 +1207,162 @@ public static partial class ColdHearing
         return problems;
     }
 
+    /// <summary>The words every problem of a start kept behind whose start was not as the fact needs it begins with (D487), so that it is never taken for a failure of the release.</summary>
+    public const string BehindConditionNotMet = "the start's condition was not met: ";
+
+    /// <summary>
+    /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487), from what was read before
+    /// it: each read of the foreground after the app's window was first seen (<paramref name="reads"/>: at its first sight,
+    /// +100, +500, +1,000 and +3,000 ms, and just before the click) that found the app's window in front; at +3,000 ms
+    /// (<paramref name="logAtThreeSeconds"/>) not exactly two "held until the window is in front" lines of
+    /// <paramref name="activity"/>, the title's and the body's (D475's hold); and a line of the activity that says a start
+    /// text was raised (a raise consulted or not, a "not consulted at try 1"), or the window's "in front; {n} held raised."
+    /// line, at +3,000 ms or, when none was there, in the log read just before the click (<paramref name="logBeforeTheClick"/>).
+    /// Each is one problem that begins with <see cref="BehindConditionNotMet"/> and says what was read; none when the start was
+    /// kept behind with its two texts held. Lengths only: no announced word.
+    /// </summary>
+    public static IReadOnlyList<string> BehindConditionProblems(IReadOnlyList<ColdFrontRead> reads, IReadOnlyList<string> logAtThreeSeconds, IReadOnlyList<string> logBeforeTheClick, string activity)
+    {
+        ArgumentNullException.ThrowIfNull(reads);
+        ArgumentNullException.ThrowIfNull(logAtThreeSeconds);
+        ArgumentNullException.ThrowIfNull(logBeforeTheClick);
+        ArgumentException.ThrowIfNullOrEmpty(activity);
+        List<string> problems = [];
+        if (reads.Count == 0)
+        {
+            problems.Add(BehindConditionNotMet + "no read of the foreground was made after the app's window was first seen.");
+        }
+
+        foreach (var read in reads.Where(read => read.InFront))
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}the app's window was the foreground window at the read {read.When} ({read.AfterFirstSeenMs:0.0} ms after it was first seen): {read.Foreground}."));
+        }
+
+        var atThree = logAtThreeSeconds.Select(ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
+        var held = atThree.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
+        if (held != 2)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}at +3,000 ms the app's log holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
+        }
+
+        var early = atThree.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
+        if (early.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}at +3,000 ms the app's log holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}."));
+        }
+        else
+        {
+            var late = logBeforeTheClick.Select(ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => SaysRaisedOrInFront(line, activity)).ToList();
+            if (late.Count > 0)
+            {
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}just before the click the app's log holds {late.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", late.Select(LineInWords))}."));
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>
+    /// What <c>Cold_first_run_behind</c> holds of the app's speech lines after its listen (the lead's ruling R2 of D487;
+    /// D475's release at the front, never proven before): the lines are split at the click's begin
+    /// (<paramref name="clickBegan"/>, the wall clock just before the left button's down, cut to whole milliseconds as the log
+    /// cuts its stamps; the first line stamped at or after it and every line after that are the click's). Before the click:
+    /// exactly two "held until the window is in front" lines of <paramref name="activity"/>, and no line that says a start
+    /// text was raised or the window in front; each broken, one problem that begins with <see cref="BehindConditionNotMet"/>,
+    /// and then the release is not judged, since it cannot be told apart from a release before the click. Else the release:
+    /// a "the window is in front; {n} held raised." line at or after the click (none: a problem that names D475's release);
+    /// the first such line's n is 2, the title and the body, or 1 when the activity's first raise after the click is a "not
+    /// consulted at try 1" line, since a kept text stops the walk and the body waits behind it (design 15.8.2); and that line
+    /// is the only one after the click unless a text was kept at try 1, when a later activation walks the kept list again
+    /// (allowed). Last, <see cref="StartTextProblems"/>' with two texts expected: each ended by a consulted raise, no
+    /// "dropped", no "withdrawn", no raise not consulted, no guard's Warning, the pairs whole. A text "not consulted at try 1"
+    /// and consulted at a later try is no problem (the fact notes it). Lengths only: no announced word.
+    /// </summary>
+    public static IReadOnlyList<string> BehindStartProblems(IReadOnlyList<string> speechLines, string activity, DateTimeOffset clickBegan)
+    {
+        ArgumentNullException.ThrowIfNull(speechLines);
+        ArgumentException.ThrowIfNullOrEmpty(activity);
+        var clickMark = clickBegan.AddTicks(-(clickBegan.Ticks % TimeSpan.TicksPerMillisecond));
+        var clickWords = clickMark.ToString(LogTimeFormat, CultureInfo.InvariantCulture);
+        var read = speechLines.Select(ReadSpeechLine).ToList();
+        var split = read.FindIndex(line => line?.At is { } at && at >= clickMark);
+        if (split < 0)
+        {
+            split = read.Count;
+        }
+
+        var before = read.Take(split).OfType<ColdSpeechLine>().ToList();
+        var after = read.Skip(split).OfType<ColdSpeechLine>().ToList();
+        List<string> problems = [];
+        var held = before.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
+        if (held != 2)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}before the click at {clickWords} the app's log holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
+        }
+
+        var early = before.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
+        if (early.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}before the click at {clickWords} the app's log holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}; the release at the click cannot be told apart from it, so it is not judged."));
+        }
+
+        if (problems.Count == 0)
+        {
+            problems.AddRange(ReleaseProblems(after, activity, clickWords));
+        }
+
+        problems.AddRange(StartTextProblems(speechLines, activity, expected: 2));
+        return problems;
+    }
+
+    /// <summary><see cref="BehindStartProblems"/>' release, over the lines at or after the click.</summary>
+    private static List<string> ReleaseProblems(List<ColdSpeechLine> after, string activity, string clickWords)
+    {
+        var fronts = after.Where(line => line.Kind == ColdSpeechLineKind.FrontRaised).ToList();
+        if (fronts.Count == 0)
+        {
+            return [$"D475's release at the front: no \"the window is in front; {{n}} held raised.\" line at or after the click at {clickWords}: the start texts held for the front were not released at the click on the title bar (D487)."];
+        }
+
+        List<string> problems = [];
+        var firstRaise = after.FirstOrDefault(line => IsRaiseOf(line, activity));
+        var expected = firstRaise?.Kind == ColdSpeechLineKind.KeptAtTry1 ? 1 : 2;
+        var first = fronts[0];
+        if (first.Count != expected)
+        {
+            var why = expected == 1
+                ? "the title not consulted at try 1 stops the walk, and the body waits behind it (design 15.8.2)"
+                : "the title and the body, both held for the front";
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"D475's release at the front: the first \"the window is in front\" line after the click, logged at {When(first)}, says {first.Count} held raised, not {expected} ({why})."));
+        }
+
+        if (fronts.Count > 1 && !after.Any(line => line.Kind == ColdSpeechLineKind.KeptAtTry1 && line.Activity == activity))
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"D475's release at the front: {fronts.Count} \"the window is in front\" lines after the click ({string.Join("; ", fronts.Select(LineInWords))}), not one: with no text kept at try 1 the release raises both held texts once, and a later activation finds nothing held."));
+        }
+
+        return problems;
+    }
+
+    /// <summary>Whether <paramref name="line"/> is a raise of <paramref name="activity"/>: consulted, consulted after a wait, not consulted, or "not consulted at try 1".</summary>
+    private static bool IsRaiseOf(ColdSpeechLine line, string activity) =>
+        line.Activity == activity && line.Kind is ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait or ColdSpeechLineKind.RaisedNotConsulted or ColdSpeechLineKind.KeptAtTry1;
+
+    /// <summary>Whether <paramref name="line"/> says a start text of <paramref name="activity"/> was raised (<see cref="IsRaiseOf"/>) or the window in front ("the window is in front; {n} held raised.").</summary>
+    private static bool SaysRaisedOrInFront(ColdSpeechLine line, string activity) =>
+        IsRaiseOf(line, activity) || line.Kind == ColdSpeechLineKind.FrontRaised;
+
+    /// <summary>A raise's line or the window's "in front" line in a problem's words: what it says, and when it was logged. Lengths only.</summary>
+    private static string LineInWords(ColdSpeechLine line) => line.Kind switch
+    {
+        ColdSpeechLineKind.RaisedConsulted => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters consulted, logged at {When(line)}"),
+        ColdSpeechLineKind.RaisedConsultedAfterWait => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters consulted at try {line.Tries}, logged at {When(line)}"),
+        ColdSpeechLineKind.RaisedNotConsulted => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters not consulted, logged at {When(line)}"),
+        ColdSpeechLineKind.KeptAtTry1 => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters not consulted at try 1, logged at {When(line)}"),
+        ColdSpeechLineKind.FrontRaised => string.Create(CultureInfo.InvariantCulture, $"\"the window is in front; {line.Count} held raised.\", logged at {When(line)}"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"a {line.Kind} line, logged at {When(line)}"),
+    };
+
     /// <summary>The walk of <see cref="StartTexts"/> and <see cref="StartTextProblems"/>: the texts in the order of their first lines, and the problems of the lines in their order, the unpaired lines' last.</summary>
     private static (IReadOnlyList<ColdStartText> Texts, List<string> Problems) WalkStartTexts(IReadOnlyList<string> speechLines, string activity)
     {
@@ -1566,14 +1733,15 @@ public static partial class ColdHearing
     /// cold by design, or whose control expects no event, or whose control ran after a client had reached the app
     /// (<see cref="ColdVerdictKind.ColdWithLateControl"/>: its held control adds <see cref="LateControlHeld"/> where the cold
     /// part failed, in place of the sentence that makes the failure the app's), or that has no control of its own (then
-    /// <paramref name="warmHeard"/> says why).
+    /// <paramref name="warmHeard"/> says why: <see cref="ColdVerdictKind.WarmWithoutControl"/>, its steps not called cold, and
+    /// <see cref="ColdVerdictKind.ColdWithoutControl"/>, its steps called cold).
     /// </summary>
     public static string Verdict(string what, IReadOnlyList<string> cold, IReadOnlyList<string> warm, string warmHeard, string? warmNotRun = null, ColdVerdictKind kind = ColdVerdictKind.Cold)
     {
         ArgumentException.ThrowIfNullOrEmpty(what);
         ArgumentNullException.ThrowIfNull(cold);
         ArgumentNullException.ThrowIfNull(warm);
-        var noControl = kind == ColdVerdictKind.WarmWithoutControl;
+        var noControl = kind is ColdVerdictKind.WarmWithoutControl or ColdVerdictKind.ColdWithoutControl;
         if (!noControl && warmNotRun is null && warm.Count == 0 && string.IsNullOrWhiteSpace(warmHeard))
         {
             warmNotRun = "the control gave no held line and no problem";
@@ -1584,7 +1752,7 @@ public static partial class ColdHearing
             return string.Empty;
         }
 
-        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl or ColdVerdictKind.ColdWithLateControl;
+        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl or ColdVerdictKind.ColdWithLateControl or ColdVerdictKind.ColdWithoutControl;
         var lines = new List<string>
         {
             (coldSteps, cold.Count == 0) switch
