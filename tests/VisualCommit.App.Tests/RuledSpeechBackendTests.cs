@@ -1737,6 +1737,33 @@ public sealed class RuledSpeechBackendTests
         Assert.False(backend.IsWaitingForClient);
     }
 
+    /// <summary>
+    /// Beyond 15.8.5's list (the lead's ruling A; the second round's check): a withdrawal that removes
+    /// nothing reads nothing and raises nothing, also with no wait under way and a list that is not empty
+    /// while the window has come to the front without a <c>CameToFront</c> yet: G3's line held behind
+    /// another window stays held, and is raised at the front that comes.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_that_removes_nothing_reads_nothing_and_raises_nothing()
+    {
+        var (backend, raiser, log, _) = Timed();
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        raiser.InFront = true;
+        var reads = raiser.Reads;
+        var lines = log.Entries.Count;
+
+        backend.Withdraw([SpeechActivities.GitSetup]);
+
+        Assert.Equal(reads, raiser.Reads);
+        Assert.Empty(raiser.Raised);
+        Assert.Equal(lines, log.Entries.Count);
+        Assert.False(backend.IsWaitingForClient);
+
+        backend.CameToFront();
+        Assert.Equal([Checking], raiser.Raised);
+    }
+
     private static (RuledSpeechBackend Backend, FakeSpeechRaiser Raiser, RecordingLog Log) Make(RecordingLog? log = null)
     {
         log ??= new RecordingLog();
