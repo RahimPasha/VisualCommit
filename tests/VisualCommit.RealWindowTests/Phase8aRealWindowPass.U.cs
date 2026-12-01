@@ -75,7 +75,8 @@ public partial class Phase8aRealWindowPass
     /// 1 conflict", one channel (selected, its live setting Off, nothing else spoken with a row's words), none onto
     /// <c>GraphRows</c>, and UI Automation's focused element that row after it: the focus given back to the graph area
     /// lands on the row and rests there; when not exactly one such event came, UI Automation's focused element after the
-    /// listen is noted in run.txt, its id, control type, name and runtime id); a real Ctrl+J,
+    /// listen is noted in run.txt, its id, control type, name and runtime id, where "none" or "not readable" may mean either
+    /// that the focus was not placed or that the read failed on a route broken elsewhere); a real Ctrl+J,
     /// the activity log's two and the three splitters; a real Ctrl+F, the search bar's three, a real Esc; the real pointer
     /// onto <c>u-untracked.txt</c>'s row, its Stage and Discard (each the one on that row, D425), a real click on its Stage,
     /// the real pointer onto its staged row, its Unstage.</item>
@@ -192,11 +193,13 @@ public partial class Phase8aRealWindowPass
             }
             else
             {
-                // Not exactly one focus event onto the row (none, or more): where UI Automation's focus rests after the listen,
-                // so that run.txt tells a focus placed but not told of from one not placed (2026-11-30's run had none). A
+                // Not exactly one focus event onto the row (none, or more): where UI Automation's focus rests after the listen
+                // (2026-11-30's run had none). The row named tells a focus placed but not told of; "none" or "not readable" may
+                // mean either that the focus was not placed or that the read failed on a route broken elsewhere (inferred: UI
+                // Automation's GetFocusedElement may ask the element for its fragment root, by the same route as the event). A
                 // note only: the one-channel rule above has judged the step.
                 var (focusedId, focusedRuntime) = app.FocusedIdAndRuntimeId();
-                Note($"the resolver's close: not exactly one focus event onto {U.SelectedRowId} with \"{U.ConflictWorkingRow.Name}\"; UI Automation's focused element after the listen {app.FocusedInWords()}, its id {focusedId ?? "none"}, its runtime id {focusedRuntime ?? "none"}");
+                Note($"the resolver's close: not exactly one focus event onto {U.SelectedRowId} with \"{U.ConflictWorkingRow.Name}\"; UI Automation's focused element after the listen {app.FocusedInWords()}, its id {focusedId ?? "none"}, its runtime id {focusedRuntime ?? "none"} (\"none\" or \"not readable\": the focus not placed, or the read failed on a route broken elsewhere)");
             }
         }
 

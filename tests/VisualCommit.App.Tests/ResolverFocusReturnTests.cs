@@ -36,12 +36,23 @@ namespace VisualCommit.App.Tests;
 /// and UI Automation asks that node for its fragment root, which <c>AutomationNode.GetRoot</c> finds by
 /// following the peer's parents up to the window's peer (<c>AutomationPeer.GetAutomationRoot</c>). A
 /// peer whose parents end below the window has no fragment root (inferred: its event reaches no
-/// client). Each fact here therefore runs a <see cref="ClientModel"/>, which walks the window's tree as
-/// UI Automation's search does through the bridge (launch 13 searches the window at every step) and
-/// follows every focus change up its parents as the bridge does, and holds that the row's focus event
-/// reaches the window's peer by that route. The resolver's close hides the focused button, which
-/// clears the focus to nothing first (an event on no element, which <see cref="OnElements"/> leaves
-/// out); every event onto an element counts.
+/// client). Avalonia 12.1.3 drops a peer's parent when its parent's children are read again while its
+/// control is hidden, and a peer looks for its parent once: the graph's panel loses its parent whenever
+/// GraphAreaBody's children are read again while that panel is hidden, by a client's search or by
+/// Avalonia's own first look for a parent of any new peer under GraphAreaBody, and so do the
+/// resolver's and the list's panels while the graph shows, and the stage panel while the resolver
+/// spans its column. The app mends the route of every control that takes the focus, and the graph's
+/// peer its own (<c>AutomationRoute</c>).
+/// </para>
+/// <para>
+/// Each fact here therefore runs a <see cref="ClientModel"/>, which walks the window's tree as UI
+/// Automation's search does through the bridge (launch 13 searches the window at every step) and
+/// follows every focus change up its parents as the bridge does, and holds that the focus event the
+/// fact is about, and every focus event the client followed, reach the window's peer by that route.
+/// The resolver's close hides the focused button, which clears the focus to nothing first (an event on
+/// no element, which <see cref="OnElements"/> leaves out); every event onto an element counts. The
+/// frame after a close by the keys is phase 4's (the graph takes the focus with
+/// <c>NavigationMethod.Unspecified</c>), and no fact here holds it either way.
 /// </para>
 /// </remarks>
 public class ResolverFocusReturnTests
