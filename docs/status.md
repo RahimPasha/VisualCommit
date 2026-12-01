@@ -511,6 +511,20 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46599052016](https://github.com/RahimPasha/VisualCommit/actions/runs/46599052016), for `9fc87b5`
+  (the route repair merged at `594956e`, D485; the first code under `src/` since speech's merge):
+  **success in all six jobs**, at its first attempt. `windows-latest`: 9,115 tests, 9,108 passed, 7
+  skipped, Test step 43 min 37 s of 70. `macos-latest`: 9,112 tests, 9,109 passed, 3 skipped, Test
+  step 51 min 5 s, the longest of phase 8a there (47 min 44 s before; GitHub's note on the run says
+  macOS runners were short that hour) and under the 56 minutes at which the limit is raised.
+  `ubuntu-latest`: 9,112 tests, 9,108 passed, 4 skipped, Test step 5 min 55 s. The floor's job (git
+  2.34.1): 9,112 tests, 9,105 passed, 7 skipped, Test step 8 min 3 s; the two containers 9,112 tests
+  with 7 skipped each, Test steps 7 min 48 s with Microsoft's installer and 8 min 28 s with Ubuntu's
+  packages; the keychain steps passed. The 19 tests more are `ResolverFocusReturnTests`' 14 and
+  `AutomationRouteTests`' 5, which so pass on every platform with the handler in force in every
+  headless test. The guide's workflow ran for the same push (the app's source changed):
+  [46599052137](https://github.com/RahimPasha/VisualCommit/actions/runs/46599052137), success, 1 min
+  53 s. The pushes after it, `683b190` and `3b08d84`, changed only docs.
 - [46563744808](https://github.com/RahimPasha/VisualCommit/actions/runs/46563744808), for `cd6d96a`
   (A14's wait for the session's account; tests only): **success in all six jobs**, at its first
   attempt. `windows-latest`: 9,096 tests, 9,089 passed, 7 skipped, Test step 44 min 50 s of 70.
@@ -1636,10 +1650,11 @@ is "In progress" again since 2026-11-29.
   the click, and UI Automation's focused element after it is that row, with the event's runtime id;
   the click and the three moves before it gave four focus events onto the row, one each. So the
   repair holds in the real window, and what was inferred of UI Automation (no event for an element
-  without a fragment root) fits what was seen. Still to come for it: CI's run of the push, the
-  lagged list (once, with `start`'s merge), phase 8a's real-window part whole again, and its section
-  in the design, `docs/architecture.md` and the handoff's Known issues (the docs pass). The worktree
-  `C:/vc-wt/p8a-resolver-focus` and its branch are no longer needed.
+  without a fragment root) fits what was seen. CI's run of the push is green in all six jobs
+  (46599052016, the CI section). Still to come for it: the lagged list (once, with `start`'s merge),
+  phase 8a's real-window part whole again, and its section in the design, `docs/architecture.md` and
+  the handoff's Known issues (the docs pass). The worktree `C:/vc-wt/p8a-resolver-focus` and its
+  branch are no longer needed.
 - *`start`, built* (2026-12-01; run `wf_e6f54b5c-eeb`, its results outside the repository; neither
   branch pushed or merged). **The product** (`wip/p8a-start-texts` in `C:/vc-wt/p8a-start-texts`,
   six commits on `856b072`, one for each step of design 15.8.9: `fcbba6b`, `b613016`, `074e081`,
