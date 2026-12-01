@@ -1332,6 +1332,232 @@ public class ColdListenerRuleTests
             ColdHearing.FrontDuringTheWait(back, dropSeen: false, S(20.1)));
     }
 
+    // ---- The start kept behind (Cold_first_run_behind; the lead's rulings R2 and R4 of D487) ----
+
+    /// <summary>The activity of the first-run screen's start texts.</summary>
+    private const string GitSetup = "VisualCommit.GitSetup";
+
+    /// <summary>The click's begin in these tests: 03:19:33.618 and 0.4 ms, which the log's cut stamps write as 03:19:33.618.</summary>
+    private static readonly DateTimeOffset ClickBegan = new DateTimeOffset(2026, 12, 1, 3, 19, 33, 618, TimeSpan.FromHours(-7)).AddTicks(4_000);
+
+    /// <summary>
+    /// The lines of a start kept behind and released once at the click, each built from the app's format strings
+    /// (RuledSpeechBackend: the "held" line, a raise consulted with no wait under way, the "in front" line), as FileAppLog
+    /// writes an entry: the backend's line and the two texts held before the click at 03:19:33.618, then both raised and
+    /// consulted and the window's "in front" line after it.
+    /// </summary>
+    private static readonly string[] ReleasedOnce =
+    [
+        Behind("30.234", "speech: notifications for the window 0x681162 (MainWindow).", "INF"),
+        Behind("31.497", "speech: VisualCommit.GitSetup: held until the window is in front, 22 characters."),
+        Behind("31.499", "speech: VisualCommit.GitSetup: held until the window is in front, 145 characters."),
+        Behind("33.640", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+        Behind("33.642", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+        Behind("33.643", "speech: the window is in front; 2 held raised."),
+    ];
+
+    /// <summary>
+    /// A start kept behind whose texts were held and released once at the click, both consulted at their first raise: no
+    /// problem; the two texts consulted at try 1; and the "in front" line is read as the release of two.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_holds_a_start_held_behind_and_released_once_at_the_click()
+    {
+        Assert.Empty(ColdHearing.BehindStartProblems(ReleasedOnce, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 640) },
+                new ColdStartText(145, "consulted", 1, null, "OOHOOO", false) { EndedAt = BehindStamp(33, 642) },
+            ],
+            ColdHearing.StartTexts(ReleasedOnce, GitSetup));
+        Assert.Equal(new ColdSpeechLine(ColdSpeechLineKind.FrontRaised, BehindStamp(33, 643), Count: 2), ColdHearing.ReadSpeechLine(ReleasedOnce[^1]));
+    }
+
+    /// <summary>
+    /// The release missing: the two texts held before the click and nothing after it. D475's release is named (no "in front"
+    /// line at or after the click), and the texts' count after it; the condition held, so no problem says it was not met.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_D475s_release_when_no_in_front_line_follows_the_click()
+    {
+        Assert.Equal(
+            [
+                "D475's release at the front: no \"the window is in front; {n} held raised.\" line at or after the click at 2026-12-01 03:19:33.618 -07:00: the start texts held for the front were not released at the click on the title bar (D487).",
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): no start text in the app's speech lines.",
+            ],
+            ColdHearing.BehindStartProblems(ReleasedOnce[..3], GitSetup, ClickBegan));
+    }
+
+    /// <summary>
+    /// The texts raised before the click (the window came in front by itself at 03:19:32.1): one problem that says the
+    /// start's condition was not met and what the log held, and the release not judged, though no "in front" line follows the
+    /// click; the two texts, each consulted, are no problem of their own. Only one text held before the click: the condition
+    /// not met either, whatever the lines after the click say.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_says_the_starts_condition_was_not_met_when_the_texts_were_raised_before_the_click()
+    {
+        string[] inFrontByItself =
+        [
+            .. ReleasedOnce[..3],
+            Behind("32.100", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("32.101", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO)."),
+            Behind("32.102", "speech: the window is in front; 2 held raised."),
+        ];
+        var problem = Assert.Single(ColdHearing.BehindStartProblems(inFrontByItself, GitSetup, ClickBegan));
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 3 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters consulted, logged at 2026-12-01 03:19:32.100 -07:00; a raise of 145 characters consulted, logged at 2026-12-01 03:19:32.101 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:32.102 -07:00; the release at the click cannot be told apart from it, so it is not judged.",
+            problem);
+        Assert.StartsWith(ColdHearing.BehindConditionNotMet, problem, StringComparison.Ordinal);
+
+        string[] oneHeld = [ReleasedOnce[0], ReleasedOnce[1], .. ReleasedOnce[3..]];
+        Assert.Equal(
+            "the start's condition was not met: before the click at 2026-12-01 03:19:33.618 -07:00 the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindStartProblems(oneHeld, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// A dropped text: the title not consulted at try 1 at the click, the release of one ("1 held raised.", the walk stopped
+    /// at the kept title), then both dropped at the wait's limit. The release holds; the texts' problems name the drops.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_a_dropped_text()
+    {
+        string[] dropped =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.641", "speech: the window is in front; 1 held raised."),
+            Behind("43.700", "speech: VisualCommit.GitSetup: dropped, 22 characters: no raise consulted in 10011 ms in front, 68 tries."),
+            Behind("43.700", "speech: VisualCommit.GitSetup: dropped, 145 characters: no raise consulted in 10011 ms in front, 0 tries."),
+        ];
+        Assert.Equal(
+            [
+                "VisualCommit.GitSetup: 0 text(s) ended by a consulted raise, not 2 (design 15.8.6): 22 characters, dropped after 68 tries (no call); 145 characters, dropped after 0 tries (never raised).",
+                "VisualCommit.GitSetup: a text of 22 characters was dropped after 68 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+                "VisualCommit.GitSetup: a text of 145 characters was dropped after 0 tries, no raise of it consulted in 10011 ms in front: no client was reached within the wait's limit (design 15.8.2's cap).",
+            ],
+            ColdHearing.BehindStartProblems(dropped, GitSetup, ClickBegan));
+    }
+
+    /// <summary>
+    /// A text heard at a later try: the title not consulted at try 1 at the click and the release of one, then the title
+    /// consulted at try 2 and the body at its first raise, both while the wait was under way, and a second "in front" line
+    /// (the window's second WM_NCACTIVATE walks the kept list again). Allowed: no problem; the title's text reads consulted
+    /// at try 2, which the fact notes as the fix exercised.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_allows_a_text_heard_at_a_later_try_and_a_second_release_then()
+    {
+        string[] laterTry =
+        [
+            .. ReleasedOnce[..3],
+            Behind("33.640", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (OO); said again until a raise is consulted, for at most 10 s in front."),
+            Behind("33.641", "speech: the window is in front; 1 held raised."),
+            Behind("33.792", "speech: VisualCommit.GitSetup: raised, 22 characters, All, hr=0x00000000, consulted (OOHOOO) at try 2, 152 ms after the wait began."),
+            Behind("33.793", "speech: VisualCommit.GitSetup: raised, 145 characters, All, hr=0x00000000, consulted (OOHOOO) at try 1, 153 ms after the wait began."),
+            Behind("33.794", "speech: the window is in front; 2 held raised."),
+        ];
+        Assert.Empty(ColdHearing.BehindStartProblems(laterTry, GitSetup, ClickBegan));
+        Assert.Equal(
+            [
+                new ColdStartText(22, "consulted", 2, 152, "OOHOOO", false) { EndedAt = BehindStamp(33, 792) },
+                new ColdStartText(145, "consulted", 1, 153, "OOHOOO", false) { EndedAt = BehindStamp(33, 793) },
+            ],
+            ColdHearing.StartTexts(laterTry, GitSetup));
+    }
+
+    /// <summary>
+    /// The release's count: "1 held raised." when the first raise after the click was consulted (both texts were held, so
+    /// two); and a second "in front" line when no text was kept at try 1. Each is named.
+    /// </summary>
+    [Fact]
+    public void BehindStartProblems_names_a_release_of_another_count_or_a_second_one_with_nothing_kept()
+    {
+        string[] one = [.. ReleasedOnce[..^1], Behind("33.643", "speech: the window is in front; 1 held raised.")];
+        Assert.Equal(
+            "D475's release at the front: the first \"the window is in front\" line after the click, logged at 2026-12-01 03:19:33.643 -07:00, says 1 held raised, not 2 (the title and the body, both held for the front).",
+            Assert.Single(ColdHearing.BehindStartProblems(one, GitSetup, ClickBegan)));
+
+        string[] twice = [.. ReleasedOnce, Behind("33.800", "speech: the window is in front; 2 held raised.")];
+        Assert.Equal(
+            "D475's release at the front: 2 \"the window is in front\" lines after the click (\"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.643 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.800 -07:00), not one: with no text kept at try 1 the release raises both held texts once, and a later activation finds nothing held.",
+            Assert.Single(ColdHearing.BehindStartProblems(twice, GitSetup, ClickBegan)));
+    }
+
+    /// <summary>
+    /// The start's condition before the click (<see cref="ColdHearing.BehindConditionProblems"/>): met when no read found the
+    /// app's window in front and the log at +3,000 ms held the two texts held and nothing raised, nor just before the click;
+    /// each way of breaking it is one problem that begins "the start's condition was not met: " and says what was read; a
+    /// raise already at +3,000 ms is named once, there, not again just before the click.
+    /// </summary>
+    [Fact]
+    public void BehindConditionProblems_reads_the_foreground_and_the_log_before_the_click()
+    {
+        const string chrome = "hwnd=0x509AA root=0x509AA class \"Chrome_WidgetWin_1\" of chrome (15832), another program's window";
+        ColdFrontRead[] behind =
+        [
+            new("at the window first seen", 0.2, false, chrome),
+            new("+100 ms after the window first seen", 107.0, false, chrome),
+            new("+500 ms after the window first seen", 514.1, false, chrome),
+            new("+1,000 ms after the window first seen", 1013.6, false, chrome),
+            new("+3,000 ms after the window first seen", 3002.5, false, chrome),
+            new("just before the click", 4120.3, false, chrome),
+        ];
+        var held = ReleasedOnce[..3];
+        Assert.Empty(ColdHearing.BehindConditionProblems(behind, held, held, GitSetup));
+
+        ColdFrontRead[] inFront = [.. behind[..3], behind[3] with { InFront = true, Foreground = "hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window" }, .. behind[4..]];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read +1,000 ms after the window first seen (1013.6 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(inFront, held, held, GitSetup)));
+
+        Assert.Equal(
+            "the start's condition was not met: at +3,000 ms the app's log holds 1 \"held until the window is in front\" line(s) of VisualCommit.GitSetup, not 2 (D475's hold of the title and the body).",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held[..2], held, GitSetup)));
+
+        string[] raisedLate = [.. held, ReleasedOnce[3], ReleasedOnce[5]];
+        Assert.Equal(
+            "the start's condition was not met: just before the click the app's log holds 2 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters consulted, logged at 2026-12-01 03:19:33.640 -07:00; \"the window is in front; 2 held raised.\", logged at 2026-12-01 03:19:33.643 -07:00.",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, held, raisedLate, GitSetup)));
+
+        string[] raisedEarly = [.. held, Behind("32.100", "speech: VisualCommit.GitSetup: not consulted at try 1, 22 characters, All, hr=0x00000000 (no call); said again until a raise is consulted, for at most 10 s in front.")];
+        Assert.Equal(
+            "the start's condition was not met: at +3,000 ms the app's log holds 1 line(s) that say a start text of VisualCommit.GitSetup was raised or the window in front: a raise of 22 characters not consulted at try 1, logged at 2026-12-01 03:19:32.100 -07:00.",
+            Assert.Single(ColdHearing.BehindConditionProblems(behind, raisedEarly, [.. raisedEarly, ReleasedOnce[5]], GitSetup)));
+
+        Assert.Equal(
+            "the start's condition was not met: no read of the foreground was made after the app's window was first seen.",
+            Assert.Single(ColdHearing.BehindConditionProblems([], held, held, GitSetup)));
+    }
+
+    /// <summary>
+    /// <c>Cold_first_run_behind</c>'s verdict (<see cref="ColdVerdictKind.ColdWithoutControl"/>, D487): its steps called
+    /// cold, no control of its own, the reason given; a held part gives no verdict to write, and a failed one says that no
+    /// control vouches for anything, as the fallback's does, without calling its steps warm.
+    /// </summary>
+    [Fact]
+    public void The_verdict_of_a_cold_fact_with_no_control_calls_its_steps_cold_and_vouches_for_nothing()
+    {
+        const string why = "the release at the click happens once per start, and a control would run after a client had reached the app.";
+        Assert.Equal(string.Empty, ColdHearing.Verdict("the start kept behind", [], [], why, kind: ColdVerdictKind.ColdWithoutControl));
+        var failed = ColdHearing.Verdict("the start kept behind", ["at the click, the body: one channel: an event missing: …"], [], why, kind: ColdVerdictKind.ColdWithoutControl);
+        Assert.Equal(
+            "COLD PART (the start kept behind): FAILED, 1 problem(s); a screen reader that never reads below what it is handed does not hear it there on exactly one channel:\n"
+            + "  - at the click, the body: one channel: an event missing: …\n"
+            + "CONTROL: none: " + why,
+            failed);
+        Assert.DoesNotContain("not cold by design", failed, StringComparison.Ordinal);
+        Assert.DoesNotContain("NOT RUN", failed, StringComparison.Ordinal);
+    }
+
+    /// <summary>A made-up line of a start kept behind, as FileAppLog writes an entry: 2026-12-01 03:19:<paramref name="secondAndMillisecond"/> at -07:00.</summary>
+    private static string Behind(string secondAndMillisecond, string message, string level = "DBG") =>
+        $"2026-12-01 03:19:{secondAndMillisecond} -07:00 [{level}] {message}";
+
+    /// <summary>A made-up line's time stamp of a start kept behind: 2026-12-01 03:19:<paramref name="second"/>.<paramref name="millisecond"/> at -07:00.</summary>
+    private static DateTimeOffset BehindStamp(int second, int millisecond) => new(2026, 12, 1, 3, 19, second, millisecond, TimeSpan.FromHours(-7));
+
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
 
     [Fact]
