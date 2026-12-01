@@ -152,6 +152,9 @@ internal static partial class UiaInterop
     /// <summary><c>WM_GETOBJECT</c>.</summary>
     public const uint WmGetObject = 0x003D;
 
+    /// <summary><c>WM_NCACTIVATE</c>: the window's caption is to be drawn active (wParam not zero) or inactive (D487).</summary>
+    public const uint WmNcActivate = 0x0086;
+
     /// <summary><c>UiaRootObjectId</c>: <c>WM_GETOBJECT</c>'s object id, in the low 32 bits of its lParam, when UI Automation asks for a provider.</summary>
     public const int UiaRootObjectId = -25;
 
