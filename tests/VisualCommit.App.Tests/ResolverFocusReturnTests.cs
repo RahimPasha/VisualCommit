@@ -406,6 +406,44 @@ public class ResolverFocusReturnTests
     }
 
     /// <summary>
+    /// G1 with no search of the window between the resolver's close and its second opening: the client
+    /// only follows the focus events there, as a client that listens does. The one read of
+    /// GraphAreaBody's children in between is then the app's own: at the close the graph's peer mends
+    /// its route (<c>CommitGraphAutomationPeer.GetParentCore</c>, called by the repair at the row's
+    /// focus change and by the client as it follows the row's focus event), which reads them while the
+    /// resolver's panel is hidden and leaves that panel's peer with no parent; the repair at the
+    /// result's focus change gives it back. The result's focus event at the second open reaches the
+    /// window by its element's parents, and so do the focus given to the resolver's Close as Tab gives
+    /// it and a Tab from there, and every focus event the client followed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task G1b_the_resolver_shown_again_with_no_search_after_its_close_tells_a_client_the_results_focus_and_a_Tab_inside_it()
+    {
+        using var repo = await Scenarios.ConflictsStoppedAsync(Scenarios.ConflictsStop.Merge);
+        using var data = new TempDirectory("data");
+        using var app = await OpenAsync(data, repo.Path);
+        using var client = ClientModel.Of(app);
+        await OpenResolverByDoubleClickAsync(app, client);
+        app.ClickResolverButton(CloseButtonId);
+        await app.WaitForResolverClosedAsync(FocusWait);
+        await app.WaitForGraphFocusAsync("the focus back on the working-changes row", FocusWait);
+        await app.WaitForIdleAsync();
+
+        var mark = client.Count;
+        var notes = await app.FileRowAsync(UnstagedListId, NotesFile);
+        app.MoveToNeutral();
+        app.DoubleClick(notes);
+        await app.WaitForResolverAsync(NotesFile);
+        await app.WaitForIdleAsync();
+        app.MoveToNeutral();
+        Assert.True(app.ResultEditor.IsKeyboardFocusWithin, $"The second double-click did not leave the focus in the resolver's result: {app.DescribeFocus()}.");
+        client.AssertFocusReached(app, mark, "the resolver's second open with no search after its close");
+
+        await client.AssertTabInsideReachesAsync(app, app.ResolverView, app.FindByAutomationId(CloseButtonId), "the resolver's second showing with no search after its close");
+        client.AssertEveryRouteReached(0, "the resolver's second showing with no search after its close");
+    }
+
+    /// <summary>
     /// The interactive list shown a second time: opened with the focus on a graph row, closed by a click
     /// on its Cancel (the focus back on the row), the window searched by the client, then opened again.
     /// The focus event onto the list's top row at the second open reaches the window by its element's
