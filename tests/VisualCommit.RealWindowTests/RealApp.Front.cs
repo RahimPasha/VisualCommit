@@ -1,9 +1,9 @@
 // The two kinds of start of the cold listener's first-run facts (the lead's ruling R1 of D487, the package "start"'s third
-// part, "front"): "in front as soon as the window exists" (StartKind.InFront: Cold_first_run, Cold_first_run_unconsulted)
-// and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). What they rest on, measured by the lead on
-// 2026-12-01 (front-spike/run-2): a test process with no right to the foreground starts the app behind whatever is in front;
-// a click on the title bar of a window that started behind makes it the foreground window, and the window gets
-// WM_NCACTIVATE with a non-zero wParam then and nothing else (no WM_ACTIVATE, no Activated); SetWindowPos(HWND_TOPMOST,
+// part, "front"): "in front as soon as the window exists" (StartKind.InFront: Cold_first_run, Cold_first_run_unconsulted,
+// Cold_first_run_registering) and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). What they rest
+// on, measured by the lead on 2026-12-01 (front-spike/run-2): a test process with no right to the foreground starts the app
+// behind whatever is in front; a click on the title bar of a window that started behind makes it the foreground window, and
+// the window gets WM_NCACTIVATE with a non-zero wParam then and nothing else (no WM_ACTIVATE, no Activated); SetWindowPos(HWND_TOPMOST,
 // SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) puts the app's window above another program's maximised window without
 // changing the foreground, so that the click lands; after one real click of the test process the apps it starts come to
 // the front by themselves, and LockSetForegroundWindow(LSFW_LOCK) then succeeds and keeps the app behind.
@@ -14,7 +14,9 @@
 // SetCursorPos and SendInput (FlaUI's Mouse), and a read of the app's log file. No UI Automation call of the test's comes
 // before (RealApp.Start makes its UIA3Automation, attaches FlaUI and asks for the main window after FrontStart.Run): such a
 // call would touch the app before the moment under test. The listener registered before the start (ColdListener.BeforeLaunch)
-// is the fact's own, as before.
+// is the fact's own, as before. Cold_first_run_registering's listener is registered from the window's first sight, on a
+// thread of its own (FrontStart.AtFirstSight, RealApp.ColdRegistration; D488): its UI Automation calls run beside these
+// steps, which stay Win32 alone on the test's thread, so that the app's start texts are raised while a client registers.
 //
 // The topmost call (MakeTopmost: SetWindowPos on the app's window) is a call into the app's window: it is handled by the
 // app's UI thread, and it waits for that thread (INFERRED from the run that met the race, where it returned 504 ms after the
@@ -243,6 +245,15 @@ public sealed partial class RealApp
         /// <summary>The listener whose clock the click's time is read on too (<c>LaunchHeard</c> sets it); null without one.</summary>
         internal ColdListener? Listener { get; set; }
 
+        /// <summary>
+        /// What is begun at the main window's first sight, before any other step of the start: called with the app's process
+        /// id, it must return at once, with its words, which <see cref="Lines"/> marks at the moment it was called. For
+        /// <c>Cold_first_run_registering</c> (D488): the listener's registration on a thread of its own
+        /// (<see cref="ColdRegistration.Begin"/>), its UI Automation calls beside the start's steps, which stay Win32 alone.
+        /// Null: nothing is begun.
+        /// </summary>
+        internal Func<int, string>? AtFirstSight { get; set; }
+
         /// <summary>The main window's handle as first seen (Process.MainWindowHandle); zero until then.</summary>
         public IntPtr Window { get; private set; }
 
@@ -396,15 +407,22 @@ public sealed partial class RealApp
         /// <summary>
         /// The start's steps after <c>Process.Start</c>, Win32 alone, before any UI Automation call: the main window's handle
         /// polled every <see cref="PollEvery"/> (Process.Refresh, Process.MainWindowHandle) until it is not zero, then
-        /// <see cref="StartKind"/>'s steps. Throws <see cref="TimeoutException"/> when no main window is seen within
-        /// <see cref="WindowWithin"/>, and <see cref="InvalidOperationException"/> when the app exits first; the steps after the
-        /// first sight stop, noted, when the app exits during a wait. A click that another window refuses stops nothing here:
-        /// <see cref="Click"/> says so and the fact fails on it.
+        /// <see cref="AtFirstSight"/> when given, then <see cref="StartKind"/>'s steps. Throws <see cref="TimeoutException"/>
+        /// when no main window is seen within <see cref="WindowWithin"/>, and <see cref="InvalidOperationException"/> when the
+        /// app exits first; the steps after the first sight stop, noted, when the app exits during a wait. A click that
+        /// another window refuses stops nothing here: <see cref="Click"/> says so and the fact fails on it.
         /// </summary>
         internal void Run(Process process, string dataDirectory)
         {
             ArgumentNullException.ThrowIfNull(process);
             SeeTheWindow(process);
+            if (AtFirstSight is { } atFirstSight)
+            {
+                var ticks = Stopwatch.GetTimestamp();
+                var wall = DateTimeOffset.Now;
+                Mark(ticks, wall, atFirstSight(process.Id));
+            }
+
             if (Kind == StartKind.InFront)
             {
                 BringInFront(process);

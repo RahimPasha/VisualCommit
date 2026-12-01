@@ -373,6 +373,28 @@ public sealed partial class RealApp
         }
 
         /// <summary>
+        /// The registrations of <see cref="BeforeLaunch"/> (a UI Automation of its own, focus changes system-wide,
+        /// LiveRegionChanged and Notification on the desktop's subtree, the same constructor), made once the app runs, with
+        /// its process known from the first event on, so that no sender of the app's that arrives during the registration is
+        /// read as another program's: the spike's arm C's listener (SpikeColdStart's RegisterListener), which
+        /// <see cref="ColdRegistration"/> makes on a thread of its own for <c>Cold_first_run_registering</c> (D488).
+        /// </summary>
+        internal static ColdListener ForProcess(int processId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
+            var automation = new UIA3Automation();
+            try
+            {
+                return new ColdListener(automation, ownsAutomation: true, window: null, appProcessId: processId);
+            }
+            catch
+            {
+                automation.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
         /// The app's process, as <see cref="RealApp.LaunchHeard"/> knows it right after <c>Process.Start</c>: from now on its
         /// senders are the app's, their own properties read as they arrive.
         /// </summary>
@@ -716,6 +738,196 @@ public sealed partial class RealApp
             public object? Value { get; init; }
 
             public StructureChangeType? Change { get; init; }
+        }
+    }
+
+    /// <summary>
+    /// The cold listener's registration made on a thread of its own, begun at a moment the caller chooses
+    /// (<c>Cold_first_run_registering</c>; D488, the lead's ruling 10.9 of ruling 125: at the app's main window's first sight,
+    /// from <see cref="FrontStart.AtFirstSight"/>, while the start's steps go on beside it on the test's thread, Win32 alone):
+    /// <see cref="ColdListener.ForProcess"/>, the registrations of <see cref="ColdListener.BeforeLaunch"/> with the app's
+    /// process known, as the spike's arm C made them, so that the app's start texts are raised while a client registers (the
+    /// race by construction; in the spike's C-1 the registration took 1,029.5 ms). Its begin and its end on the wall clock (the
+    /// clock of the app's log's stamps) and as Stopwatch ticks. <see cref="Take"/> waits for its end and hands the listener
+    /// over; a listener not taken (the wait gave up, or the fact stopped first) is disposed, its handlers removed, by
+    /// <see cref="Dispose"/>, or by the registration's thread as soon as it is made when <see cref="Dispose"/> came first.
+    /// Nothing escapes the registration's thread: a failure there is kept, and <see cref="Take"/> throws it.
+    /// </summary>
+    public sealed class ColdRegistration : IDisposable
+    {
+        private readonly Lock _gate = new();
+        private readonly ManualResetEventSlim _ended = new(initialState: false);
+        private Thread? _thread;
+        private ColdListener? _listener;
+        private Exception? _failure;
+        private DateTimeOffset? _beganAt;
+        private DateTimeOffset? _endedAt;
+        private long _beganTicks;
+        private long _endedTicks;
+        private bool _taken;
+        private bool _abandoned;
+
+        /// <summary>The wall clock just before the registration's thread was started; null before <see cref="Begin"/>.</summary>
+        public DateTimeOffset? BeganAt
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _beganAt;
+                }
+            }
+        }
+
+        /// <summary>The wall clock just after the registrations returned, or failed; null while they run, and before.</summary>
+        public DateTimeOffset? EndedAt
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _endedAt;
+                }
+            }
+        }
+
+        /// <summary>How long the registration ran, by Stopwatch ticks, in milliseconds; null while it runs, and before.</summary>
+        public double? Milliseconds
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _endedAt is null ? null : (_endedTicks - _beganTicks) * 1000.0 / Stopwatch.Frequency;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Begins the registration for the app's process <paramref name="processId"/> on a thread of its own and returns at
+        /// once, with its words for run.txt. Once per object; made for <see cref="FrontStart.AtFirstSight"/>.
+        /// </summary>
+        public string Begin(int processId)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
+            var thread = new Thread(() => Register(processId)) { IsBackground = true, Name = "The cold listener's registration" };
+            lock (_gate)
+            {
+                if (_thread is not null)
+                {
+                    throw new InvalidOperationException("A ColdRegistration registers once: make a new one for each launch.");
+                }
+
+                _thread = thread;
+                _beganTicks = Stopwatch.GetTimestamp();
+                _beganAt = DateTimeOffset.Now;
+            }
+
+            thread.Start();
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the listener's registration begun on a thread of its own (FocusChanged system-wide, LiveRegionChanged and Notification on the desktop's subtree, as ColdListener.BeforeLaunch makes them, the app's process {processId} known from the first event on); the start's steps go on beside it");
+        }
+
+        /// <summary>
+        /// Waits at most <paramref name="within"/> for the registration's end and hands its listener over, to be disposed by
+        /// the caller. Throws <see cref="InvalidOperationException"/> when it was never begun or failed (its failure inside),
+        /// and <see cref="TimeoutException"/> when it did not end in time.
+        /// </summary>
+        public ColdListener Take(TimeSpan within)
+        {
+            lock (_gate)
+            {
+                if (_thread is null)
+                {
+                    throw new InvalidOperationException("The listener's registration was never begun: the start did not reach the main window's first sight.");
+                }
+            }
+
+            if (!_ended.Wait(within))
+            {
+                throw new TimeoutException(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"The listener's registration, begun at {BeganAt?.ToString(ColdHearing.LogTimeFormat, System.Globalization.CultureInfo.InvariantCulture)}, did not end within {within.TotalSeconds:0} s of the wait for it."));
+            }
+
+            lock (_gate)
+            {
+                if (_failure is { } failure)
+                {
+                    throw new InvalidOperationException($"The listener's registration failed: {failure.GetType().Name}: {failure.Message}", failure);
+                }
+
+                if (_abandoned || _listener is null)
+                {
+                    throw new InvalidOperationException("The listener's registration was given up before its listener was taken.");
+                }
+
+                _taken = true;
+                return _listener;
+            }
+        }
+
+        /// <summary>A listener made and not taken is disposed, now or, when it is not made yet, by the registration's thread as soon as it is.</summary>
+        public void Dispose()
+        {
+            ColdListener? left;
+            lock (_gate)
+            {
+                if (_abandoned)
+                {
+                    return;
+                }
+
+                _abandoned = true;
+                left = _taken ? null : _listener;
+                _listener = null;
+            }
+
+            left?.Dispose();
+
+            // The event is no longer used once it is set (the thread sets it last but for a dispose of its own listener).
+            if (_ended.IsSet)
+            {
+                _ended.Dispose();
+            }
+        }
+
+        /// <summary>The registration's thread: the listener made, its end kept, the event set; a listener given up meanwhile disposed. Nothing leaves it.</summary>
+        private void Register(int processId)
+        {
+            ColdListener? made = null;
+            Exception? failure = null;
+            try
+            {
+                made = ColdListener.ForProcess(processId);
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+
+            var endedTicks = Stopwatch.GetTimestamp();
+            var endedAt = DateTimeOffset.Now;
+            bool dispose;
+            lock (_gate)
+            {
+                _listener = made;
+                _failure = failure;
+                _endedTicks = endedTicks;
+                _endedAt = endedAt;
+                dispose = _abandoned;
+            }
+
+            _ended.Set();
+            if (dispose)
+            {
+                try
+                {
+                    made?.Dispose();
+                }
+                catch (Exception)
+                {
+                    // A background thread must not end the test process: a handler not removed here is the test process's
+                    // until it ends, and the fact that gave it up has failed already.
+                }
+            }
         }
     }
 
