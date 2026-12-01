@@ -1409,51 +1409,6 @@ public sealed class RuledSpeechBackendTests
     }
 
     /// <summary>
-    /// Beyond 15.8.5's list (the rules' reader's F1; 15.8.2, "A later request while texts wait" and
-    /// "Withdrawn"): a withdrawal made between calls that ends the wait leaves no request that waited
-    /// behind the kept text unraised with no try to come. In front, the list is walked as an
-    /// <c>Announce</c> walks it, so the status that waited is raised once, its line with no try; not in
-    /// front, the list goes back to the hold, and the status, which does not wait for the front, is
-    /// dropped; G3's line, which does, is raised at the front.
-    /// </summary>
-    [Fact]
-    public void A_withdrawal_that_ends_the_wait_raises_what_waited_behind_the_kept_text()
-    {
-        var (backend, raiser, log, clock) = Timed();
-        raiser.Calls.Enqueue(string.Empty);
-        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
-        Assert.Equal(SpeechOutcome.Held, backend.Announce(Fetched));
-        Assert.Equal([Title], raiser.Raised);
-
-        backend.Withdraw(SpeechActivities.GitSetup);
-
-        Assert.Equal([Title, Fetched], raiser.Raised);
-        AssertLine(log, LogLevel.Debug, ConsultedLine(Fetched));
-        Assert.False(backend.IsWaitingForClient);
-        clock.Advance(Speech.RetryPeriod);
-        backend.TryAgain();
-        backend.CameToFront();
-        Assert.Equal([Title, Fetched], raiser.Raised);
-
-        // Not in front at the withdrawal.
-        var (behind, behindRaiser, behindLog, _) = Timed();
-        behindRaiser.Calls.Enqueue(string.Empty);
-        Assert.Equal(SpeechOutcome.Held, behind.Announce(Title));
-        Assert.Equal(SpeechOutcome.Held, behind.Announce(Fetched));
-        Assert.Equal(SpeechOutcome.Held, behind.Announce(Checking));
-        behindRaiser.InFront = false;
-
-        behind.Withdraw(SpeechActivities.GitSetup);
-
-        AssertLine(behindLog, LogLevel.Debug, $"speech: {SpeechActivities.OperationStatus}: not raised, the window is not in front.");
-        Assert.Equal([Title], behindRaiser.Raised);
-        behindRaiser.InFront = true;
-        behind.CameToFront();
-        Assert.Equal([Title, Checking], behindRaiser.Raised);
-        Assert.False(behind.IsWaitingForClient);
-    }
-
-    /// <summary>
     /// Beyond 15.8.5's list (the tests' reader's F3; 15.8.2, "The wait and its budget"; 15.8.4, "One
     /// budget for the wait"): a body kept after its title was consulted shares the title's wait: it is
     /// dropped once the wait has had 10 s in front in all, not 10 s after its own first raise.

@@ -250,11 +250,7 @@ public sealed class RuledSpeechBackend : ISpeechBackend
     /// <summary>
     /// Every entry of <paramref name="activityId"/>, unraised or kept, and every request of it queued
     /// behind a raise under way, removed at once with a Debug line each; the wait ended when no kept entry
-    /// is left (15.8.2, "Withdrawn"). A withdrawal made between calls that ends the wait and leaves
-    /// entries that waited behind the kept texts reads the window, as an <c>Announce</c> does: in front the
-    /// list is walked as an <c>Announce</c> walks it, so that each is raised once (15.8.2, "A later request
-    /// while texts wait": no try would come to raise it); not in front it goes back to the hold (the
-    /// rules' reader's F1). Nothing after <see cref="Dispose"/> or a latch.
+    /// is left (15.8.2, "Withdrawn"). Nothing after <see cref="Dispose"/> or a latch.
     /// </summary>
     public void Withdraw(string activityId)
     {
@@ -263,7 +259,6 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             return;
         }
 
-        var waited = _waitBegan is not null;
         var removed = false;
         for (var index = 0; index < _list.Count;)
         {
@@ -293,34 +288,10 @@ public sealed class RuledSpeechBackend : ISpeechBackend
             LogWithdrawn(request, 0);
         }
 
-        if (!removed)
+        if (removed)
         {
-            return;
-        }
-
-        _withdrawals++;
-        SettleWait();
-
-        // During a raise the walk under way reads the list again after it; a wait still under way has
-        // its tries; with nothing left, nothing waits.
-        if (_raising || !waited || _waitBegan is not null || _list.Count == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            if (ReadFront() == true)
-            {
-                Walk(raiseKept: false);
-                SettleWait();
-            }
-
-            FinishCall();
-        }
-        finally
-        {
-            EndCall();
+            _withdrawals++;
+            SettleWait();
         }
     }
 
