@@ -511,6 +511,19 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [47101614964](https://github.com/RahimPasha/VisualCommit/actions/runs/47101614964), for `c7a4509`
+  (the docs after the route's and `start`'s merges, ruling 127, and comment corrections in four code
+  files with no change of behaviour; the build of the owner's second listen): **success in all six
+  jobs**, at its first attempt, with the same counts as the run before. `windows-latest`: 9,186
+  tests, 9,179 passed, 7 skipped, Test step 35 min 1 s of 70. `macos-latest`: 9,183 tests, 9,180
+  passed, 3 skipped, Test step 38 min 19 s. `ubuntu-latest`: 9,183 tests, 9,179 passed, 4 skipped,
+  Test step 6 min 33 s. The floor's job (git 2.34.1): 9,183 tests, 9,176 passed, 7 skipped, Test
+  step 8 min 53 s of 25, the longest of phase 8a there (8 min 34 s before; the lead raises the limit
+  at 20 minutes); the two containers 9,183 tests with 7 skipped each, Test steps 8 min 16 s with
+  Microsoft's installer and 7 min 35 s with Ubuntu's packages; the keychain steps passed. The
+  guide's workflow ran for the same push, which touched the app's source:
+  [47101615076](https://github.com/RahimPasha/VisualCommit/actions/runs/47101615076), success, 2 min
+  22 s. The push of `ee901ee` after it changed only this file and started no run.
 - [46691169781](https://github.com/RahimPasha/VisualCommit/actions/runs/46691169781), for `99a6eb3`
   (`start` merged: its product at `47a9ed6`, its proof at `933d800`; D486, D487, D488): **success in
   all six jobs**, at its first attempt. `windows-latest`: 9,186 tests, 9,179 passed, 7 skipped, Test
@@ -1896,11 +1909,11 @@ is "In progress" again since 2026-11-29.
   corrections in four code files and no change of behaviour (`ISpeechBackend.cs`,
   `ISpeechRaiser.cs`, the cold listener's head, `AvaloniaPinTests`' failure message, which now names
   D485's upgrade check and D487's hook): `AvaloniaPinTests` 1 of 1; the real-window project's
-  classes with no window 162 of 162 on the Release build of that commit; pushed, CI's run
-  47101614964 and the guide's 47101615076 under way at this writing (the CI section when read).
-  **Marks `[LEAD: …]` that stay** for the owner's listen and the gate: CLAUDE.md 2 (the pass's count
-  and time), architecture.md 2, plan.md 5, the handoff 15, the design 5, the report 55. **The build
-  for the listen**: `src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version
+  classes with no window 162 of 162 on the Release build of that commit; pushed, and CI's run
+  47101614964 green in all six jobs, the guide's 47101615076 too (the CI section). **Marks `[LEAD:
+  …]` that stay** for the owner's listen and the gate: CLAUDE.md 2 (the pass's count and time),
+  architecture.md 2, plan.md 5, the handoff 15, the design 5, the report 55. **The build for the
+  listen**: `src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version
   `0.1.0+c7a4509…`, so About reads 0.1.0 (c7a4509); both start files point at it and set
   `VISUALCOMMIT_SPEECH=` already; the walk's fixtures are as made (the session's two tabs,
   `repo-ops` with README.md changed and its stash, `repo-merge` with its conflict in notes.txt).
