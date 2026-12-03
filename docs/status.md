@@ -1873,14 +1873,50 @@ is "In progress" again since 2026-11-29.
   first raise; `Cold_first_run_registering` met the race (two looks with no delivery, the title
   delivered at try 3 after 344 ms, each text heard once). Then phase 8a's real-window part, **13 of
   13 in 6 min 30 s** (398 s with the lock): launch 13 again one focus event onto the working-changes
-  row at the resolver's close, UI Automation's focused element that row. **Under way** (run
-  `wf_8c8e4be2-507`): the docs pass finished (the design's two writers, a cross-file reader, its
-  mends). **Then**: the lead reads and commits the docs; the owner's page published; **back to the
-  owner for the listen with Narrator**. After the owner's answers: the gate again on the final
-  commit (the default run, a rest, the cold listener and launch 13 a second time on their own, the
-  real-window pass, the list of pictures and their inspection, the live command, the guide's site),
-  which needs GitHub's live token made again by the owner (it expired on 2026-11-29; Azure DevOps'
-  and GitLab's serve until 2026-12-04).
+  row at the resolver's close, UI Automation's focused element that row. **Ended since** (run
+  `wf_8c8e4be2-507`; the next item): the docs pass finished (the design's two writers, a cross-file
+  reader, its mends). **Then**: the lead reads and commits the docs; the owner's page published;
+  **back to the owner for the listen with Narrator**. After the owner's answers: the gate again on
+  the final commit (the default run, a rest, the cold listener and launch 13 a second time on their
+  own, the real-window pass, the list of pictures and their inspection, the live command, the
+  guide's site), which needs GitHub's live token made again by the owner (it expired on 2026-11-29;
+  Azure DevOps' and GitLab's serve until 2026-12-04).
+- *The docs pass committed, and back to the owner* (2026-12-03, 04:10 to 05:15; design 13.1's ruling
+  127). **The docs pass** (run `wf_8c8e4be2-507`, eight agents): the design's section 15 finished
+  (the sections before 15.8; 15.8 to the end with 15.8.11, 15.9.6 and 15.10.10 "As built" and the
+  new 15.11 for the route's repair), a fresh reader across the six files and the owner's page (18
+  findings: 2 major, 12 minor, 4 notes; every code fact, count and commit it checked held), a mender
+  for each file. **The lead's ruling 127** settles what was left: before the counted round
+  `Phase8aColdListener` whole twice and `Cold_rows` then `Cold_first_run` three times stand in place
+  of the two series of ten; D486's first case is recorded as not proven at the start's race with a
+  client; the speech recap is optional at the listen; one wording for where the "asked for" lines
+  fall; this file's 449 s, 399 s, 21 and 36 commits corrected to 448 s, 398 s, 20 and 35.
+  CLAUDE.md's bullet on `core.fsmonitor` now says how the daemons are told apart (by their pipes,
+  read on this machine: thirteen for thirteen daemons). **Committed as `c7a4509`** with comment
+  corrections in four code files and no change of behaviour (`ISpeechBackend.cs`,
+  `ISpeechRaiser.cs`, the cold listener's head, `AvaloniaPinTests`' failure message, which now names
+  D485's upgrade check and D487's hook): `AvaloniaPinTests` 1 of 1; the real-window project's
+  classes with no window 162 of 162 on the Release build of that commit; pushed, CI's run
+  47101614964 and the guide's 47101615076 under way at this writing (the CI section when read).
+  **Marks `[LEAD: …]` that stay** for the owner's listen and the gate: CLAUDE.md 2 (the pass's count
+  and time), architecture.md 2, plan.md 5, the handoff 15, the design 5, the report 55. **The build
+  for the listen**: `src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version
+  `0.1.0+c7a4509…`, so About reads 0.1.0 (c7a4509); both start files point at it and set
+  `VISUALCOMMIT_SPEECH=` already; the walk's fixtures are as made (the session's two tabs,
+  `repo-ops` with README.md changed and its stash, `repo-merge` with its conflict in notes.txt).
+  **The owner's page** published again for the second listen
+  (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, version `1796299413-5f6b`): every step's
+  expected words on the new route, what no one has heard yet, the build named. **Handed back to the
+  owner** at about 05:15: Narrator on first, then `narrator-walk.cmd`, step 20 with
+  `narrator-walk-no-git.cmd`; each step answered "as expected" or "different" with the words heard.
+  Nothing runs on the laptop meanwhile. **After the owner's answers**: the lead reads the app's
+  speech lines of the listen in `…/gate/hand/narrator/data/logs/` (step 20's start texts: each one's
+  ending line and its "not delivered" lines); a finding changes the code and its runs come again;
+  then the gate on the final commit, alone on the laptop, whose default run is also the first whole
+  run on .NET SDK 10.0.400: the default run, a rest, the cold listener and launch 13 a second time
+  on their own and `Cold_rows` then `Cold_first_run` three times (ruling 127), the real-window pass,
+  the list of pictures and their inspection, the live command (GitHub's token made again by the
+  owner first; Azure DevOps' and GitLab's serve until 2026-12-04), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -1905,10 +1941,12 @@ is "In progress" again since 2026-11-29.
   its risks), the handoff, CLAUDE.md's Commands and "What to know" (the cold listener,
   `VISUALCOMMIT_SPEECH`, the pass's count and time), both start files (`set "VISUALCOMMIT_SPEECH="`)
   and the owner's page (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh) brought up to the new
-  route. (8) The owner makes the three checks by hand, the walk-through with Narrator's speech recap
-  pasted after steps 8, 15 and 21a; their results go into the rows marked `[LEAD: the owner's
-  results]`, the other `[LEAD: …]` marks are filled (two in the handoff, three in plan.md), step 21
-  is ticked, and step 27 sets "Awaiting acceptance" with the new Gate commit.
+  route. (8) The owner makes the three checks by hand, **asked on 2026-12-03, before item (6)'s
+  gate, as the owner wished** (the item above), the walk-through answered step by step and
+  Narrator's speech recap pasted after steps 8, 15 and 21a only if the owner wishes (ruling 127);
+  their results go into the rows marked `[LEAD: the owner's results]`, the other `[LEAD: …]` marks
+  are filled (the item above counts them), step 21 is ticked, and step 27 sets "Awaiting acceptance"
+  with the new Gate commit.
 - *What the new round needs from the owner* ("Waiting on the owner", first bullet): GitHub's live
   token expired on 2026-11-29, before the new round can run, so the live command of the new counted
   round needs it made again (Azure DevOps' and GitLab's serve until 2026-12-04, and a round after
@@ -3378,29 +3416,32 @@ risks to watch.
 - **The gate's three checks by hand: the first listen is in, and they are made again after the fix
   (2026-11-29).** On 2026-11-29 the owner made steps 1 to 6 of the Narrator walk-through: Narrator
   spoke no row of the commit graph (the report's "Checks by hand" has the words heard), and the
-  owner asked for the fix before listening again. Nothing is asked of the owner until the fix is
-  built and the gate's passes have run again on its commit ("Next step"); the lead then says so,
-  with what to expect at each step on the owner's page, brought up to the new route. Then all three
-  checks are made on the new build: the walk-through from step 1, the second start and phase 6's
-  System step, which have no answer yet. **For the new round, from the owner:** GitHub's live token
-  expired on 2026-11-29, before the new round can run; the live command of the new counted round
-  needs a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through
-  the Environment Variables dialog or the lead's script that reads it from the clipboard, never
-  typed in a shell and never pasted into a chat (Azure DevOps' and GitLab's serve until 2026-12-04).
-  **Asked and not answered yet** (in the chat on 2026-11-29 and 2026-11-30): whether the lead may
-  start Narrator itself for about ten minutes on the fixed build before handing back. Without the
-  owner's yes the lead does not start it, and the owner's next listen is the first time Narrator is
-  heard on the fix; the hand-off then names five things as unproven (a position such as "1 of 9" on
-  a row, a row said twice as the focus enters the list, whether Narrator speaks a notification from
-  the hidden sender, a notification's order against Narrator's own focus speech, and its word for a
-  row that is not selected). **To look over:** D474 to D482 and rulings 117 and 118. D481 changes
-  what D474 (1) meant by "no row exposed": with rows and none selected the focus rests on the row
-  the first Down selects, read as not selected, which mends step 2's "No item in view"; D476 and
-  D482 add announcements beyond D463's (the command palette's entry as it opens and as it moves, "No
-  matches", a disabled entry's reason).
-  What the bullet said when the checks were first asked, still the way to make them, but for the
-  build, which will be the new round's: They are all that is left of step 21, and the phase is
-  "Blocked" on them: it cannot be set to "Awaiting acceptance" before them. (1) The Narrator
+  owner asked for the fix before listening again. **Asked on 2026-12-03: the second listen.** The
+  fix is built, proven by the automatic listener and merged (D474 to D488), and the owner asked to
+  listen before anything else, so the gate's passes follow the owner's answers. All three checks are
+  made on the Release build of `c7a4509` (About reads 0.1.0 (c7a4509)): the walk-through from step
+  1, with Narrator turned on before `narrator-walk.cmd` is started and `narrator-walk-no-git.cmd`
+  for step 20, then the second start and phase 6's System step, which have no answer yet. What to
+  expect at each step is on the owner's page, brought up to the new route; each step is answered "as
+  expected" or "different" with the words heard, and the speech recap is optional (ruling 127).
+  **For the new round, from the owner:** GitHub's live token expired on 2026-11-29, before the new
+  round can run; the live command of the new counted round needs a new one, made and set as phase
+  7a's design 14.6 says, as a Windows user variable through the Environment Variables dialog or the
+  lead's script that reads it from the clipboard, never typed in a shell and never pasted into a
+  chat (Azure DevOps' and GitLab's serve until 2026-12-04). **Asked and not answered** (in the chat
+  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
+  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
+  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
+  enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
+  order against Narrator's own focus speech, and its word for a row that is not selected). **To look
+  over:** D474 to D482 and rulings 117 and 118. D481 changes what D474 (1) meant by "no row
+  exposed": with rows and none selected the focus rests on the row the first Down selects, read as
+  not selected, which mends step 2's "No item in view"; D476 and D482 add announcements beyond
+  D463's (the command palette's entry as it opens and as it moves, "No matches", a disabled entry's
+  reason). What the bullet said when the checks were first asked, still the way to make them, but
+  for the build, which will be the new round's: They are all that is left of step 21, and the phase
+  is "Blocked" on them: it cannot be set to "Awaiting acceptance" before them. (1) The Narrator
   walk-through, 21 steps and step 21a, about 20 minutes: start
   `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
   (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
