@@ -511,6 +511,18 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [46691169781](https://github.com/RahimPasha/VisualCommit/actions/runs/46691169781), for `99a6eb3`
+  (`start` merged: its product at `47a9ed6`, its proof at `933d800`; D486, D487, D488): **success in
+  all six jobs**, at its first attempt. `windows-latest`: 9,186 tests, 9,179 passed, 7 skipped, Test
+  step 42 min 17 s of 70. `macos-latest`: 9,183 tests, 9,180 passed, 3 skipped, Test step 47 min 18
+  s. `ubuntu-latest`: 9,183 tests, 9,179 passed, 4 skipped, Test step 6 min 39 s. The floor's job
+  (git 2.34.1): 9,183 tests, 9,176 passed, 7 skipped, Test step 6 min 25 s; the two containers 9,183
+  tests with 7 skipped each, Test steps 7 min 19 s with Microsoft's installer and 6 min 31 s with
+  Ubuntu's packages; the keychain steps passed. The 71 tests more than the run before are `start`'s
+  headless facts, which so pass on every platform, and CI's Windows job compiles the real-window
+  project with the cold listener's twelve facts. The guide's workflow ran for the same push:
+  [46691169416](https://github.com/RahimPasha/VisualCommit/actions/runs/46691169416), success, about
+  2 minutes.
 - [46599052016](https://github.com/RahimPasha/VisualCommit/actions/runs/46599052016), for `9fc87b5`
   (the route repair merged at `594956e`, D485; the first code under `src/` since speech's merge):
   **success in all six jobs**, at its first attempt. `windows-latest`: 9,115 tests, 9,108 passed, 7
@@ -1840,6 +1852,35 @@ is "In progress" again since 2026-11-29.
   command needs GitHub's token made again by the owner. Worktrees left: `C:/vc-wt/p8a-start-texts`
   and `C:/vc-wt/p8a-start-proof` (merged, to be removed), `C:/vc-wt/p8a-start-try` (scratch) and
   `C:/vc-wt/p8a-spike-start` (the spike, `59b4640`), neither ever to be merged.
+- *After `start`'s merge: CI, the lagged list, a pause, and the whole real-window runs* (2026-12-01
+  and 2026-12-03). **CI** green in all six jobs on `99a6eb3` (46691169781, the CI section), the
+  guide's workflow too. **The lagged list** (2026-12-01, 09:28 to 10:24, one command at a time under
+  the lock, the route's two classes added to its `VisualCommit.App.Tests` line): seven commands,
+  none failed: phase 2's checks 25, the App.Tests classes 271, phase 6's 21, phase 7a's walk-through
+  206, phase 7b's 178, the hosting classes 126, phase 8a's walk-through 363 (which wrote its 89
+  scripted pictures again). **The pause**: the session's usage limit ended the work on 2026-12-01 at
+  about 10:00 with the docs pass half made (four writers done, the design's cut off; nothing of it
+  committed), and the owner resumed it on 2026-12-03. **The machine changed meanwhile**: .NET SDK
+  10.0.400 was installed on 2026-12-03 at about 03:24, and `global.json` in the working tree had
+  been changed to ask for it (10.0.100 to 10.0.400, at 03:20; not the lead's change). The lead asked
+  the owner, who chose to restore it: the committed 10.0.100 with `latestFeature` stands (CLAUDE.md:
+  the version stays in the first feature band for Ubuntu's packages), and the laptop builds with
+  10.0.400 all the same: `dotnet build` at the root, 0 warnings, 0 errors, 3 min 5 s. So the gate's
+  default run is also the first whole run on the new SDK. **The whole real-window runs on the merged
+  code** (2026-12-03, the owner told; the records in `…/gate/narrator/start/merge/`): the cold
+  listener whole, **12 of 12 in 6 min 33 s** (449 s with the lock and the build): every fact's
+  verdict PASS; `Cold_first_run` found the app in front by itself and both texts consulted at their
+  first raise; `Cold_first_run_registering` met the race (two looks with no delivery, the title
+  delivered at try 3 after 344 ms, each text heard once). Then phase 8a's real-window part, **13 of
+  13 in 6 min 30 s** (399 s with the lock): launch 13 again one focus event onto the working-changes
+  row at the resolver's close, UI Automation's focused element that row. **Under way** (run
+  `wf_8c8e4be2-507`): the docs pass finished (the design's two writers, a cross-file reader, its
+  mends). **Then**: the lead reads and commits the docs; the owner's page published; **back to the
+  owner for the listen with Narrator**. After the owner's answers: the gate again on the final
+  commit (the default run, a rest, the cold listener and launch 13 a second time on their own, the
+  real-window pass, the list of pictures and their inspection, the live command, the guide's site),
+  which needs GitHub's live token made again by the owner (it expired on 2026-11-29; Azure DevOps'
+  and GitLab's serve until 2026-12-04).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
