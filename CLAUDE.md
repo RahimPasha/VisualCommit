@@ -332,13 +332,15 @@ Linux, twice more in a bare Ubuntu 24.04 container and once in a bare Ubuntu 22.
 | Who holds the heavy-run lock, and stopping that run (Git Bash) | `cat "$(cygpath -u "$TMP")/VisualCommit.Tests/heavy-run.lock/holder"`; then `kill -TERM <pid>` (or `-INT`, `-HUP`), with the file's `pid=` (not its `windows_pid=`), stops that run's `dotnet test` and frees the lock |
 | Tests chosen by name | `dotnet test --project tests/VisualCommit.Git.Tests --filter-method "*Linear*"` |
 | One phase's scripted checks | `dotnet test --project tests/VisualCommit.VisualTests --filter-class "*Phase1Checks"` for phase 1 (`"*Phase2Checks"` for phase 2); phases 3 and 4 have a project each: `dotnet test --project tests/VisualCommit.VisualTests.Phase3` (one part of it: `--filter-class "*Phase3ChecksD"`), `dotnet test --project tests/VisualCommit.VisualTests.Phase4`; phase 5 has two: `dotnet test --project tests/VisualCommit.VisualTests.Phase5` (parts A, B, F and P) and `dotnet test --project tests/VisualCommit.VisualTests.Phase5Undo` (part U, the undo checks); phase 6 has two: `dotnet test --project tests/VisualCommit.VisualTests.Phase6` (parts W, K, S and G; one part of it: `--filter-class "*Phase6ChecksW"`) and `dotnet test --project tests/VisualCommit.VisualTests.Phase6Look` (part L, the look: one check `--filter-method "*Check_L27*"`); phase 7a has one: `dotnet test --project tests/VisualCommit.VisualTests.Phase7a` (one part of it: `--filter-class "*Phase7aChecksA"`); phase 7b has one: `dotnet test --project tests/VisualCommit.VisualTests.Phase7b` (one part of it: `--filter-class "*Phase7bChecksA"`); phase 8a has one: `dotnet test --project tests/VisualCommit.VisualTests.Phase8a` (parts A, B, F, G, I, K, L and U, with its support tests and 8a's other tests that start the app through `ShellDriver`, D416; one part of it: `--filter-class "*Phase8aChecksL"`). To run one of phase 1's checks alone, name its class: `--filter-method "*Phase1Checks.Check_13*"` (phase 2 has a `Check_13` too) |
-| Scripted visual walk-through only | `dotnet test --project tests/VisualCommit.VisualTests` (phases 0 to 2), then `dotnet test --project tests/VisualCommit.VisualTests.Phase3` (phase 3), `dotnet test --project tests/VisualCommit.VisualTests.Phase4` (phase 4), `dotnet test --project tests/VisualCommit.VisualTests.Phase5` and `dotnet test --project tests/VisualCommit.VisualTests.Phase5Undo` (phase 5), `dotnet test --project tests/VisualCommit.VisualTests.Phase6` and `dotnet test --project tests/VisualCommit.VisualTests.Phase6Look` (phase 6; both save into phase 6's one folder, so run them one after the other: one `dotnet test` at the root empties the folder once for all its projects, two separate commands at once would each empty it), `dotnet test --project tests/VisualCommit.VisualTests.Phase7a` (phase 7a), `dotnet test --project tests/VisualCommit.VisualTests.Phase7b` (phase 7b), `dotnet test --project tests/VisualCommit.VisualTests.Phase8a` (phase 8a) |
+| Scripted visual walk-through only | `dotnet test --project tests/VisualCommit.VisualTests` (phases 0 to 2), then `dotnet test --project tests/VisualCommit.VisualTests.Phase3` (phase 3), `dotnet test --project tests/VisualCommit.VisualTests.Phase4` (phase 4), `dotnet test --project tests/VisualCommit.VisualTests.Phase5` and `dotnet test --project tests/VisualCommit.VisualTests.Phase5Undo` (phase 5), `dotnet test --project tests/VisualCommit.VisualTests.Phase6` and `dotnet test --project tests/VisualCommit.VisualTests.Phase6Look` (phase 6; both save into phase 6's one folder, so run them one after the other: one `dotnet test` at the root empties the folder once for all its projects, but each separate command is a run of its own and empties it at its first picture, so after the two commands the folder holds the second one's pictures alone unless the first one's were kept aside and put back, as the lead did on 2026-11-30; "What to know"), `dotnet test --project tests/VisualCommit.VisualTests.Phase7a` (phase 7a), `dotnet test --project tests/VisualCommit.VisualTests.Phase7b` (phase 7b), `dotnet test --project tests/VisualCommit.VisualTests.Phase8a` (phase 8a) |
 | Time scripted checks alone (step times from `artifacts/visual/phase-N/timings/`) | `bash scripts/time-scripted-check.sh "<method filter>" [phase]`, for example `bash scripts/time-scripted-check.sh "*Check_01_commit_menu" 3` (the phase is 8a when left out, which runs `VisualCommit.VisualTests.Phase8a`, so a check of phase 7b needs `7b` named; `7b` runs `VisualCommit.VisualTests.Phase7b` and `7a` runs `VisualCommit.VisualTests.Phase7a`; a phase it does not know, `7` and `8` among them, exits 2 before anything is built; for phase 6, given as `6`, it runs `VisualCommit.VisualTests.Phase6`, or `VisualCommit.VisualTests.Phase6Look` when the filter names part L, such as `"*Check_L27*"`; for phase 5, given as `5`, it runs `VisualCommit.VisualTests.Phase5Undo` when the filter names part U, such as `"*Check_U16*"`, and `VisualCommit.VisualTests.Phase5` otherwise) |
 | Tests with the watcher's events held back (R8, D262; the lead's lagged runs at a wave's merges) | `VISUALCOMMIT_WATCHER_LAG_MS=1500` in front of a test command: every repository watcher then holds each file-system event for 1.5 s (0 to 10,000 ms; the app logs it at Info). Each phase's design keeps the list of tests the lead runs so: phase 7a's is `docs/phase-7a-design.md` 0.4 (first run at WP1's merge, `a4a388e`, with plain `dotnet test`), phase 7b's `docs/phase-7b-design.md` 0.4 (run through `scripts/heavy-run.sh`, one command at a time), phase 8a's `docs/phase-8a-design.md` 0.4 (run the same way, at each wave's last merge and at the merges of §5, §6, §9 and §10), and a later phase's design names its own, with the walk-through and the classes that start the app which that phase adds. For example `VISUALCOMMIT_WATCHER_LAG_MS=1500 bash scripts/heavy-run.sh --project tests/VisualCommit.VisualTests --filter-class "*Phase2Checks"` |
 | The real keychains' own tests (D270): on Windows and macOS only CI's steps "Keychain (…)" run them, because they write in the machine's real store, so never on the owner's laptop; on Linux the Secret Service's under a private bus with a throwaway keyring, safe on any machine (run so far only in CI's two containers, first on `8b02805`) | The Secret Service's command is under "What to know" below: a table cell cannot hold its pipe (it needs `dbus` and `gnome-keyring`, which `scripts/setup-linux.sh` installs; a container needs `--cap-add=IPC_LOCK`). CI's Windows and macOS steps run `--filter-class "*WindowsTokenStoreRealTests"` with `VISUALCOMMIT_KEYCHAIN_TESTS=windows` and `"*MacKeychainTokenStoreRealTests"` with `macos` |
-| Real-window pass (Windows only) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release`: the pass is a whole-project run, so on the laptop it runs under the heavy-run lock (D245) and no other heavy run starts beside it; without the lock it is `dotnet test --project tests/VisualCommit.RealWindowTests -c Release` (run through the script at phase 8a's gate, on `750eb33`, 2026-11-27: 145 tests in 40 min 56 s, 2,484 s with the lock and the build, `WaitForRuleTests`' 21 with no window among them and the performance series' five skipped without `VISUALCOMMIT_PERF_RUNS`; 77 in 33 min 35 s at phase 7b's gate) |
+| Real-window pass (Windows only) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release`: the pass is a whole-project run, so on the laptop it runs under the heavy-run lock (D245) and no other heavy run starts beside it; without the lock it is `dotnet test --project tests/VisualCommit.RealWindowTests -c Release` (run through the script at phase 8a's gate, on `750eb33`, 2026-11-27: 145 tests in 40 min 56 s, 2,484 s with the lock and the build, `WaitForRuleTests`' 21 with no window among them and the performance series' five skipped without `VISUALCOMMIT_PERF_RUNS`; 77 in 33 min 35 s at phase 7b's gate). Since that gate the pass also runs `Phase8aColdListener`'s twelve facts (D477; the cold listener's row below) and two more classes with no window, `ColdListenerRuleTests` and `GraphFocusShapeTests` (the row of the classes with no window below): [LEAD: the pass's count of tests and its time on the merged code, with the lock and the build] |
 | One real-window check alone (Windows only) | `dotnet test --project tests/VisualCommit.RealWindowTests -c Release --filter-method "*<test name>*"`, for example `--filter-method "*Check_S14*"` (run so at phase 6's gate for S14) |
-| A phase's own real-window checks alone (Windows only; D246's two runs) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase7aRealWindowPass"`: it takes the mouse like the pass and empties `artifacts/visual/phase-7a/real-window/` (first run for D246's two runs at phase 7a's gate, 2026-10-30: 2 min 55 s, 3 min 17 s with the build); phase 7b's: `--filter-class "*Phase7bRealWindowPass"`, which empties `artifacts/visual/phase-7b/real-window/` (five launches, design 14; first run for D246's two runs at phase 7b's gate, 2026-11-08: 3 min 50 s and 3 min 26 s, 250 s and 214 s with the build and the lock); phase 8a's: `--filter-class "*Phase8aRealWindowPass"`, which empties `artifacts/visual/phase-8a/real-window/` (13 launches, design 12; run whole on the merged tree on 2026-11-24: 13 tests in 4 min 44 s, 294 s with the lock and the build up to date; D246's two runs at phase 8a's gate, 2026-11-26: 13 of 13 each, 5 min 41 s and 5 min 5 s) |
+| A phase's own real-window checks alone (Windows only; D246's two runs) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase7aRealWindowPass"`: it takes the mouse like the pass and empties `artifacts/visual/phase-7a/real-window/` (first run for D246's two runs at phase 7a's gate, 2026-10-30: 2 min 55 s, 3 min 17 s with the build); phase 7b's: `--filter-class "*Phase7bRealWindowPass"`, which empties `artifacts/visual/phase-7b/real-window/` (five launches, design 14; first run for D246's two runs at phase 7b's gate, 2026-11-08: 3 min 50 s and 3 min 26 s, 250 s and 214 s with the build and the lock); phase 8a's: `--filter-class "*Phase8aRealWindowPass"`, which empties `artifacts/visual/phase-8a/real-window/` (13 launches, design 12; run whole on the merged tree on 2026-11-24: 13 tests in 4 min 44 s, 294 s with the lock and the build up to date; D246's two runs at phase 8a's gate, 2026-11-26: 13 of 13 each, 5 min 41 s and 5 min 5 s; after proof's merge, on `bab03e2`, 2026-11-30: 12 of 13 in 6 min 38 s, 486 s with the lock, made while an agent's leftover file search held a processor core, launch 13 failing at the resolver's close, which D485 repaired; launch 13 alone, `--filter-method "*Check_U_graph_row_and_names"`, on the repair's merge, 2026-12-01: passed in 1 min 8 s; whole on `start`'s merged code, on `99a6eb3`, 2026-12-03: 13 of 13 in 6 min 30 s, 398 s with the lock) |
+| The cold listener alone (Windows only; D474 (3), D477, D486 to D488; the lead's, the owner told: it takes the keyboard and the mouse and starts the app twelve times) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"`: its twelve facts in their own order (`Phase8aColdOrder`), each a fresh process of the app, and `run.txt` in `artifacts/visual/phase-8a-cold/real-window/`, which it empties alone, with no picture ("What to know" says what a fact meets; D477: before a gate's counted round it and launch 13 run twice on their own). On `start`'s merged code, on `99a6eb3`, 2026-12-03: 12 of 12 in 6 min 33 s, 448 s with the lock and the build; with the nine facts it had then, on `ccd0c36`, 2026-11-30: 6 min 10 s, 380 s with the lock, eight of nine held. One fact alone: `--filter-method "*Phase8aColdListener.Cold_first_run"`. The race met on purpose: `--filter-method "*Phase8aColdListener.Cold_rows" --filter-method "*Phase8aColdListener.Cold_first_run"` in one command, so that `Cold_first_run` runs after `Cold_rows` in the same test process and the app takes the front by itself, as at a user's start (first run so on 2026-12-01; 1 min 57 s on `start`'s merged code) |
+| The real-window project's classes with no window (Windows only, where the project builds; they open no window and take neither the mouse nor the keyboard, so they are safe on any Windows machine) | `dotnet test --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*ColdListenerRuleTests" --filter-class "*Phase8aOrderTests" --filter-class "*WaitForRuleTests" --filter-class "*GraphFocusShapeTests"`: the cold listener's rules (`ColdHearing`), the order of phase 8a's part, the rule of the pass's waits (`RealApp.Poll`, D473) and the rule of the graph focus's shape (`RealApp.ShapeOf`), on made-up inputs; each class also runs in the whole pass (first run of the four on 2026-11-30: 135 tests; on `start`'s merged code, `933d800`, 2026-12-01: 162 tests, `ColdListenerRuleTests` 96, `Phase8aOrderTests` 10, `WaitForRuleTests` 21 and `GraphFocusShapeTests` 35, in 2.7 s once built) |
 | The performance series (Windows only; phase 8a's measures M2 to M7, its design 10.3.4 to 10.3.6, D457; the lead's, the owner told: it takes the desktop for about 8 minutes and clicks Fetch) | `VISUALCOMMIT_PERF_RUNS=5 bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aPerformance"` (five runs of each measure; `1` for one). Before it: `dotnet build tests/VisualCommit.RealWindowTests -c Release` on the very commit, at least ten minutes earlier, and nothing committed in between (after a new commit the command builds again, and a start straight after a build is slow); no agent at work; Windows' Task Scheduler read for what is due ("What to know"). It writes `artifacts/perf/phase-8a/series-<date>-<commit>.txt` and holds each counted run to the bounds in `Phase8aPerformance` (first taken on 2026-11-22, three times: 7 min 4 s, 433 s with the lock, with the build made beforehand; 549 s and 520 s when the command built first) |
 | The start-up measures alone, for two builds run alternately (Windows only; D436, D458, D461; the lead's, the owner told: each run of the command takes the desktop for about a minute and a half) | `VISUALCOMMIT_PERF_RUNS=1 bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-method "*Phase8aPerformance.M2_*" --filter-method "*Phase8aPerformance.M3_*"`, in each build's worktree by turns, the builds' order alternating by pair (odd pairs the base first, even pairs the other; D461): one counted run of M2 and one of M3 per command, each after a warm-up launch of its own (four starts of the app), written to that worktree's `artifacts/perf/phase-8a/series-<date>-<commit>.txt`. Both worktrees' Release builds are made at least ten minutes before and nothing is committed in either; before each run wait out what the scheduler has due within five minutes, any task that started in the last five minutes and still runs, and 90 s after any task's start, and after it read what ran from 60 s before its begin: a run that met a task is taken again with its pair. The lead's script for it is outside the repository (`D:/Projects/Personal/phase8-work/wave4/restore/series2/run_series2.sh <first pair> <last pair>`; it expects the two builds' worktrees at `D:/Projects/Personal/vc-wt/p8a-restore-base` and `p8a-restore`, which are removed: make them again or change its `BASE` and `FIX`, as the 8a handoff's Known issues say); the first series' script waited for less, and one of its kept runs could not be vouched for (D461) (first taken for the restore order on 2026-11-23: nine pairs in 67 minutes with the waits, four of them taken again, a run 62 to 112 s; taken again on 2026-11-24 with the second script, `run_series2.sh 1 10` and then one call for each void pair under its number plus ten: ten pairs and two taken again in 94 minutes, a run 43 to 83 s, D467) |
 | The opt-in live command against real GitHub, Azure DevOps and GitLab (Windows only; the owner's sandbox tokens, D250, D260, D346) | `bash scripts/heavy-run.sh --project tests/VisualCommit.LiveHostingTests -c Release`, the whole project (a gate's runs, D335); one provider's classes with `--filter-class "*GitHubLiveTests"`, `"*AzureDevOpsLiveTests"` or `"*GitLabLiveTests"` (phase 7b's stage 1 is the last two, `docs/phase-7b-design.md` 15.9). Always run the offline row below first, on the same commit: its failure stops the run with the tokens. GitHub's alone took about a minute with its build (63 s on 2026-10-30, 33 s with the build up to date), and Azure DevOps' and GitLab's classes with stage 2's `Check_3` 91 s together with the build up to date (11 tests in 1 min 26 s, 2026-11-08); the whole project, the gate's run, 596 tests in 3 min 4 s at phase 8a's gate (195 s with the lock, 2026-11-27, on `750eb33`; 2 min 20 s at phase 7b's gate, 146 s with the lock and the build up to date, 2026-11-08); its findings in `artifacts/live/github/run.txt`, `artifacts/live/azure-devops/run.txt` and `artifacts/live/gitlab/run.txt`; without the variables every live test fails at once by design (a session started before the owner set them: "What to know") |
@@ -400,8 +402,10 @@ What to know about them:
   6 min 23 s) and 7 min 41 s and 8 min 19 s in the containers (Test steps 5 min 28 s and 5 min 51 s);
   at phase 7a's gate (run 41190572421) 24 min 6 s, 34 min 11 s, 6 min 26 s, 6 min 28 s and 6 min 6 s;
   during phase 7b the Windows Test step took up to 41 min 6 s and macOS's up to 46 min 21 s, and
-  during phase 8a up to 45 min 28 s on Windows (the gate's run), 47 min 44 s on macOS
-  (45528731262), 8 min 51 s in a bare container and 8 min 27 s in the floor's job
+  during phase 8a up to 46 min 31 s on Windows (46553082461), 51 min 5 s on macOS (46599052016,
+  in an hour that GitHub's note on the run says was short of macOS runners), 8 min 51 s in a bare
+  container and 8 min 34 s in the floor's job (46496206533); the run of `99a6eb3`, 46691169781,
+  passes none of them (42 min 17 s on Windows, 47 min 18 s on macOS)
   (`docs/plan.md`'s risk 8). The Test steps of Windows, macOS and Linux have a limit of 70 minutes
   and their jobs 80 (D377, amending D232); the bare containers' limits stay (14 and 25), and the
   floor's job has 25 and 35 (D420). The lead raises a limit when a Test step passes four fifths of
@@ -420,10 +424,12 @@ What to know about them:
   read-only agents, two picture inspectors, a download of CI's pictures and a headless browser ran
   beside it (the cause is not established); the second attempt, with nothing else running, passed.
   Before the second, five leftover `git fsmonitor--daemon` processes were stopped, as phase 3's and
-  4's handoffs say ("Running the visual gate"). Snagit's editor, found before that round's
-  real-window pass, had held a processor core for about 23 hours (81,887 s on one thread) and
-  stopped by itself between 22:23 and 22:35, so every run of 2026-11-26 before then was made under
-  it and the gate's counted round of 2026-11-27 without it (ruling 115; the performance series'
+  4's handoffs say ("Running the visual gate"); such a daemon may also be one of the owner's own
+  repositories', so none is stopped blindly (the bullet on `core.fsmonitor` below). Snagit's
+  editor, found before that round's real-window pass, had held a processor core for about 23 hours
+  (81,887 s on one thread) and stopped by itself between 22:23 and 22:35, so every run of
+  2026-11-26 before then was made under it and the gate's counted round of 2026-11-27 without it
+  (ruling 115; the performance series'
   bullet below says how such a process is found). The script's lock is the folder `heavy-run.lock`
   in the tests' temporary root (`VisualCommit.Tests` in `%TMP%` on Windows, `$TMPDIR` or `/tmp`
   elsewhere); a second run waits, says once who holds the lock and looks again every 10 seconds,
@@ -433,6 +439,35 @@ What to know about them:
   started with `&` from a shell without job control ignores SIGINT. A run ended outright keeps the
   lock until its `dotnet test` ends. CI does not use the script; it has not run on Linux or macOS
   yet.
+- The owner's global git configuration has `core.fsmonitor=true`, so git starts a
+  `git fsmonitor--daemon` for every working tree it runs in, the owner's own repositories among
+  them, and the daemon outlives the program that started it (phase 3's handoff, "Running the visual
+  gate"); the tests' repositories are isolated from that configuration and start none. So a daemon
+  is never stopped blindly. Phase 4's and 6's handoffs give the PowerShell that lists them
+  (`Get-CimInstance Win32_Process -Filter "Name='git.exe'" | Where-Object { $_.CommandLine -match 'fsmonitor--daemon run' }`)
+  and the pipe that stops every one listed
+  (`| ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`); stop only a leftover, a daemon of a
+  worktree or another temporary repository of this project's work, and never by that list alone,
+  whose command lines name no repository. The pipe each daemon serves tells them apart: it is named
+  after the git directory the daemon watches, the drive's colon written `_` (PowerShell, read only:
+  `[System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'fsmonitor--daemon\.ipc$' }`;
+  on 2026-12-03 it listed thirteen pipes for thirteen daemons: the main tree's, two worktrees'
+  under `.git\worktrees\`, the hand checks' two repositories', two source clones' in the session's
+  scratch folder, and six of the owner's other projects and their tests' temporary repositories). A
+  daemon whose pipe names a path of this project's work is stopped through git,
+  `git -C <working tree> fsmonitor--daemon stop`, which reaches that one alone
+  (`git -C <path> fsmonitor--daemon status` says whether one runs; phase 3's handoff), and a
+  worktree's before the worktree is removed; a pipe under any other path is the owner's and is left.
+  A pipe whose folder is gone would name a leftover but not its process: none was on that list, and
+  stopping one by its process id needs the pipe's server process read first (Windows'
+  `GetNamedPipeServerProcessId`), which no session has done.
+- An agent never searches a whole disk and never uses a browser tool. A file search that one of the
+  agents of 2026-11-30 left running (`find / -maxdepth 6`) held a processor core from 19:34 until
+  the lead stopped it at 21:43, and the real-window runs of that evening after 19:34 (phase 8a's and
+  phase 6's parts, the first-run fact's three repeats) and the end of the lagged list were made
+  under it (design 13.1's ruling 123). A browser that an agent drives can take the front, and the
+  window in front at a real-window start decides what the start meets (the cold listener's bullet
+  below; ruling 124).
 - The build trims the platform-specific files that packages bring under `runtimes/`, above all
   SkiaSharp's and HarfBuzzSharp's native libraries for 21 platforms (`Directory.Build.targets`,
   D239): it copies no native `.pdb` file (all of them are those two packages'), and on Windows, in
@@ -447,7 +482,15 @@ What to know about them:
   8b). Builds on macOS and Linux keep every platform's libraries.
 - The scripted walk-through saves its screenshots under `artifacts/visual/phase-N/scripted/`.
   Every run that takes screenshots, `dotnet test` at the root included, empties that folder
-  first and writes it again. `docs/test-reports/phase-N-pictures.sha256` lists the pictures that
+  first and writes it again. So does every separate filtered `dotnet test` of a walk-through
+  project (a `--filter-class` or `--filter-method` run, the lagged list's lines among them): it
+  empties the phase's folder at its first picture and writes only its own pictures there
+  (`VisualRun.StartRun`; one `dotnet test` command is one run, whatever projects it starts). On
+  2026-12-01, after a run of six of phase 8a's classes, the main tree's
+  `artifacts/visual/phase-8a/scripted/` held part U's six pictures alone. After any filtered run a
+  phase's folder is whole again only after its project's whole run (phase 6's: both its projects,
+  the Commands row says how), and the real-window pass compares its captures with those pictures.
+  `docs/test-reports/phase-N-pictures.sha256` lists the pictures that
   phase N's gate inspected; in Git Bash at the repo root,
   `tr -d '\r' < docs/test-reports/phase-N-pictures.sha256 | sha256sum -c` shows which pictures of
   a later run are the same files (the `tr` removes the line endings a Windows checkout adds,
@@ -461,18 +504,22 @@ What to know about them:
   (`tr -d '\r' < docs/test-reports/phase-N-pictures.sha256 | grep '/scripted/' | sha256sum -c --quiet`
   prints nothing); it writes the list again after that pass.
 - The real-window pass is Windows-only and is not part of `dotnet test` at the root. It opens the
-  app on the desktop and moves the real mouse for about 41 minutes (phases 0 to 8a, 145 tests;
-  40 min 56 s at phase 8a's gate, 33 min 35 s for phases 0 to 7b at phase 7b's gate): tell the owner
-  before starting it, and run it only as part of the gate. It needs an unlocked desktop, Windows'
-  high contrast off and the scripted screenshots, so run `dotnet test` first. The command builds the
-  app and the pass in Release; do not add `--no-build`: the solution leaves the pass's project out,
-  so `dotnet build` at the root does not rebuild it, and a stale build of the pass would run. Its
+  app on the desktop and moves the real mouse for about 41 minutes at phase 8a's gate (phases 0 to
+  8a, 145 tests, 40 min 56 s; 33 min 35 s for phases 0 to 7b at phase 7b's gate), and since then
+  also for the cold listener's twelve launches (D477; [LEAD: the pass's count of tests and its time
+  on the merged code]): tell the owner before starting it, and run it only as part of the gate. It
+  needs an unlocked desktop, Windows' high contrast off and the scripted screenshots, so run
+  `dotnet test` first. The command builds the app and the pass in Release; do not add
+  `--no-build`: the solution leaves the pass's project out, so `dotnet build` at the root does not
+  rebuild it, and a stale build of the pass would run. Its
   screenshots, the pictures of the differences and `run.txt` (scaling, sizes, how much each
-  screenshot differs from the scripted one) land under `artifacts/visual/phase-N/real-window/`. Its
+  screenshot differs from the scripted one) land under `artifacts/visual/phase-N/real-window/` (the
+  cold listener's `run.txt` alone under `artifacts/visual/phase-8a-cold/real-window/`). Its
   waits (`RealApp.WaitFor`, by the rule of `RealApp.Poll`) take a look that fails in UI Automation
   as "not yet", and a time-out after such looks says how many failed and with what (D473). The rule
   is held with no window by `WaitForRuleTests` (21 tests): they run in the whole pass and under
-  their own `--filter-class "*WaitForRuleTests"`.
+  their own `--filter-class "*WaitForRuleTests"`, and with the project's other classes with no
+  window under the Commands row that names the four.
 - One real-window check run alone (`--filter-method`) empties its phase's `real-window/` folder,
   as the whole pass does, and takes over the mouse just the same: tell the owner before starting
   it, and run the whole pass again before a gate writes its list of pictures.
@@ -504,6 +551,44 @@ What to know about them:
   desktop's children through UI Automation: such a search asks every program on the desktop, and on
   2026-11-24 it held launch 6's wait past its 15 s in about two runs of five
   (`docs/phase-8a-design.md` 13.1, ruling 105).
+- The cold listener (`Phase8aColdListener`, D474 (3), D477; `docs/phase-8a-design.md` 15.4 and 15.8
+  to 15.10) runs in every real-window pass as a class of its own, outside `Phase8aOrder` and in its
+  own order (`Phase8aColdOrder`); no variable turns it on or off. Each of its twelve facts starts
+  the app in a fresh process. Eleven listen to the app as a screen reader that never reads below
+  what UI Automation hands it (a focus event, a notification, a live region's event) and require
+  one channel for each step; `Cold_first_run_unconsulted` has no listener and reads the app's log
+  alone. It needs no screen reader running, and none may run: a warm client, one that reads below
+  what it is handed or tests a point over the window, makes Avalonia's bridge build the nodes (the
+  graph's row's among them) that a cold listen must find unbuilt, and so voids the listen; the
+  class looks for 13 process names of such programs (`ColdHearing.WarmClientNames`: Narrator's,
+  Magnifier's, Inspect's, NVDA's and JAWS's among them) and refuses to run beside one, as it does
+  before Windows 10 1709. Every run of it, a filtered one among them, empties only its own folder,
+  `artifacts/visual/phase-8a-cold/real-window/`, at its first fact's first line; a fact's lines in
+  that folder's `run.txt` hold its steps, the app's `speech: ` lines copied from the app's log after
+  the app's exit, and its verdict; it takes no picture. **Who has the front at a start decides what
+  a first-run fact meets.** Windows lets a program take the foreground when the process that
+  started it has the right to it: a test process started from a shell whose ancestors do not own
+  the foreground window starts the app behind whatever is in front (so it did on 2026-12-01, with
+  another program's maximised window in front), while after one real click of the test process, as
+  when another fact has run before it in the same process, the app it starts comes to the front by
+  itself. So the first-run facts decide it with Win32 alone before any UI Automation call
+  (`RealApp.Front.cs`, D487): `Cold_first_run`, `Cold_first_run_unconsulted` and
+  `Cold_first_run_registering` make the window topmost without activation and give it one click on
+  its title bar when it is not in front by itself, and `Cold_first_run_behind` keeps it behind with
+  `LockSetForegroundWindow` and clicks its title bar once the app's log holds the two held texts'
+  lines: 3 s after the window's first sight, or at the look that finds them, up to 15 s, after which
+  the fact fails with nothing clicked. `Cold_first_run` run alone from a test process without the
+  right is clicked to the front at the window's first sight, which has its listener connected before
+  the texts are asked, and meets no race; run after `Cold_rows` in the same process (the Commands
+  row's two `--filter-method` arguments) it finds the app in front by itself, as at a user's start,
+  and the start texts may be raised while a client's connection is half made (one start of three on
+  2026-12-01, design 13.1's ruling 125); `Cold_first_run_registering` meets that by construction.
+  Each first-run fact's notes in `run.txt` say which case its start met: "the window came in front
+  by itself", "the window came in front by the click on its title bar", or "kept behind: …". Never
+  leave another program's maximised window over the middle of the screen's top while the spike's
+  arms run (`wip/p8a-spike-start`, never merged): on 2026-12-01 at 03:11 such a window lay over the
+  spike's launcher and the app's title bar, the harness refused every click, and the run measured
+  nothing (ruling 124).
 - The performance series (`Phase8aPerformance`, opt-in through `VISUALCOMMIT_PERF_RUNS`; without the
   variable the real-window pass shows its five facts skipped) measures the start with one and with
   ten restored 100,000-commit tabs, memory, the reload after an outside commit and after a fetch,
@@ -608,15 +693,21 @@ What to know about them:
   and `VISUALCOMMIT_GITLAB_URL=none`, which turn Azure DevOps and GitLab off in the same way: left
   unset, each reaches its service (dev.azure.com and `<organization>.visualstudio.com`, gitlab.com),
   and `http://127.0.0.1:<port>/` points it at a fake (`docs/phase-7b-design.md` 1.8). Every test
-  process starts with all four. Since phase 8a's fix of the screen reader's route (D474, D475), the
-  app on Windows 10 1709 and later also raises UI Automation notifications for what takes no focus
-  (the status bar's start and result of an operation, a selected row of the graph that moves while
-  the focus is elsewhere, the command palette's highlighted entry, the first-run screen's texts, the
-  single-instance notice's status), from a hidden child window of its window, while a client such as
-  Narrator listens and the window is in front; `VISUALCOMMIT_SPEECH=off` turns them off, and the
-  polite live regions speak instead, as on macOS and Linux (the palette's highlight has none;
-  `docs/architecture.md`, "Screen readers: the graph's row and the announcements"). Every test
-  process starts without that variable: `GitIsolation.MachineIndependence` removes it.
+  process starts with all four. Since phase 8a's fix of the screen reader's route (D474, D475, D486
+  to D488), the app on Windows 10 1709 and later also raises UI Automation notifications for what
+  takes no focus (the status bar's start and result of an operation, a selected row of the graph
+  that moves while the focus is elsewhere, the command palette's highlighted entry, the first-run
+  screen's texts, the single-instance notice's status), from a hidden child window of its window,
+  while its window is in front; no rule reads whether a client listens. A text asked while the
+  window is behind another is not said, except the first-run screen's texts: they are held and
+  raised when the window comes to the front (by Avalonia's `Activated` or the window's own
+  `WM_NCACTIVATE`, D487). The first-run screen's title and body as it shows are raised again every
+  150 ms until UI Automation's calls of the app's provider show them delivered, for at most 10 s of
+  time in front (D486, D488); every other text is raised once. `VISUALCOMMIT_SPEECH=off` turns the
+  notifications off, and the polite live regions speak instead, as on macOS and Linux (the
+  palette's highlight has none; `docs/architecture.md`, "Screen readers: the graph's row and the
+  announcements"). Every test process starts without that variable:
+  `GitIsolation.MachineIndependence` removes it.
 - Windows cleans the temp folder under the tests when a disk is low: Storage Sense, on with "delete
   temporary files that my apps aren't using", removes empty folders under `%TEMP%`, and a git folder
   whose refs are all packed, or that has no commit yet, is no repository without its empty `refs`
@@ -697,6 +788,6 @@ so no machine runs 2.36 any more (D248).
 | `docs/phase-6-design.md` | Phase 6's design, kept as history; phase 6's decisions (the design's D203 to D230), report, handoff, status and plan cite its sections as "design N.N"; its "As built" notes and the lead's rulings say what the build and the review settled (what the gate found is in the report's "Found by the gate" and the handoff); its section 16.2 holds the plan's changes, section 18 the work packages |
 | `docs/phase-7a-design.md` | Phase 7a's design, kept as history: its decisions D265 to D338 and, in its sections 19 to 21, what D339 to D343 settled; its naming (0.3) and lagged list (0.4), the shared contracts (section 1), one section per work package (2 to 14) with its files, tests and "done when", the open points (15) and, as built, what each wave's build and reviews (16 to 18), the review before the gate (19), the live run (20) and the gate (21) settled; the phase's report, handoff and status cite its sections as "design N.N" |
 | `docs/phase-7b-design.md` | Phase 7b's design, kept as history: its decisions D357 to D372, its review's D377 and D378; its scope (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), the shared contracts (section 1), one section per work package (2 to 15) with its files, tests and "done when" and, as built, what its build, hunts and reviews settled (D379 to D390 among them), and the open points (16): what the live command, measurements and the lead settled, what was accepted with what would reopen it (D392 among them) and what waited on the owner; the phase's report, handoff, status and plan cite its sections as "design N.N" (what the gate found is in the report's "Found by the gate") |
-| `docs/phase-8a-design.md` | Phase 8a's design, kept as history: its decisions D416 to D446, its review's D447 to D452 and D453, the owner's answer on winget, and, as built, D454 to D473 (D460 and D469 the owner's answers) and, for the fix of the screen reader's route after the owner's first listen, D474 to D484; its scope against the plan's Delivers list (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), what it asks of the owner (0.8), the shared contracts (section 1, the lead's first package), one section per work package (2 to 12, and 14 for the restore order of ruling 76, written in wave 4, its 14.10 as built, proven and merged, the proof's series taken again by D461) with its files, behaviour, tests, checks and "done when", in section 13 the lead's rulings in short form (75 before the build, 116 by 2026-11-27, 120 by 2026-11-30), what waits on the owner, the open points with what the lead settled and what the review of 2026-11-19 changed (13.5), and in section 15 the narrator package, written on 2026-11-30 before its code: the shared contracts and the contract commit's list (15.1), the packages rows, speech and proof (15.2 to 15.5), what the gate needs after the build and which docs change (15.6), and the open points and decisions as the lead settled them (15.7); the phase's report, handoff and status cite its sections as "design N.N" |
+| `docs/phase-8a-design.md` | Phase 8a's design, kept as history: its decisions D416 to D446, its review's D447 to D452 and D453, the owner's answer on winget, and, as built, D454 to D473 (D460 and D469 the owner's answers) and, for the fix of the screen reader's route after the owner's first listen, D474 to D488 (D485 the focus event's route repaired, D486 to D488 the first-run screen's start texts); its scope against the plan's Delivers list (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), what it asks of the owner (0.8), the shared contracts (section 1, the lead's first package), one section per work package (2 to 12, and 14 for the restore order of ruling 76, written in wave 4, its 14.10 as built, proven and merged, the proof's series taken again by D461) with its files, behaviour, tests, checks and "done when", in section 13 the lead's rulings in short form (75 before the build, 116 by 2026-11-27, 123 by 2026-11-30, 126 by 2026-12-01), what waits on the owner, the open points with what the lead settled and what the review of 2026-11-19 changed (13.5), and in section 15 the narrator package, written on 2026-11-30 before its code: the shared contracts and the contract commit's list (15.1), the packages rows, speech and proof (15.2 to 15.5), what the gate needs after the build and which docs change (15.6), and the open points and decisions as the lead settled them (15.7); then the package start, written after the first real runs, each part before its code: the first-run screen's start texts said again until UI Automation consults their sender (15.8, D486, written on 2026-11-30), front, the release at the front and who has the front at a start (15.9, D487, 2026-12-01), and delivery, a start text that ends at a full consult or when a contact follows a partial one (15.10, D488, 2026-12-01); and the route's repair, the focus event's route to the window mended for every control (15.11, D485); the phase's report, handoff and status cite its sections as "design N.N" |
 | `docs/phase-8b-questions.md` | For the start of phase 8b: the questions it asks the owner before its design (plan.md's "Phase 8b"), each with the options, the recommendation and the corrections of the research made for the lead on 2026-11-18, carried here from a folder outside the repository; its prices, versions and terms are of that day, and it records no decision (the 8a handoff's "Do first") |
 | `docs/review-before-phase-7.md` | The review of phase 6's cost in time, tokens and disk (2026-10-26), kept as history: what was measured, the causes and the ranked proposals; D239 to D248 cite its sections and proposal ids, and a proposal that no decision names is still only a proposal |

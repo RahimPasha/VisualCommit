@@ -34,7 +34,7 @@ public interface ISpeechRaiser : IDisposable
 
     /// <summary>
     /// Raised on the UI thread when the window may have come to the front by a way Avalonia's
-    /// <c>Activated</c> does not report (docs/phase-8a-design.md 15.8; D487): on Windows at the top-level
+    /// <c>Activated</c> does not report (docs/phase-8a-design.md 15.9; D487): on Windows at the top-level
     /// window's <c>WM_NCACTIVATE</c> with a non-zero wParam, from inside its window procedure. A handler
     /// does nothing there but post.
     /// </summary>

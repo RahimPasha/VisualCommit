@@ -1728,7 +1728,7 @@ is "In progress" again since 2026-11-29.
   designed from what they show (the product, and the proof's two kinds of start), built on the
   second round's result, reviewed; then the merges and the runs as the item above lists them.
 - *The front* (2026-12-01, 02:30 to 03:40; design 15.9, D487, 13.1's ruling 124). **The second round
-  of the product is ready** (run `wf_0e9d50f5-9a4`; `wip/p8a-start-texts` at `9318482`, 21 commits
+  of the product is ready** (run `wf_0e9d50f5-9a4`; `wip/p8a-start-texts` at `9318482`, 20 commits
   on `856b072`): one withdrawal for a hide that takes its activities together and then walks what
   waited; the window procedure's scope a barrier frame; the answer before its log line; each with
   facts written first, no speech line changed. **The measurement** (the spike's six launches, twice;
@@ -1808,7 +1808,7 @@ is "In progress" again since 2026-11-29.
   heard once; fresh readers on the round, a fixer, a final check; then the two merges into the
   phase's branch and what follows them, as the item "The front" lists.
 - *D488 in the real window* (2026-12-01, 06:40 to 08:00; 13.1's ruling 126; the records in
-  `…/gate/narrator/start/try3/`). Built: the product at `0b1cbc0` (`wip/p8a-start-texts`, 36 commits
+  `…/gate/narrator/start/try3/`). Built: the product at `0b1cbc0` (`wip/p8a-start-texts`, 35 commits
   on `856b072`; `RuledSpeechBackendTests` 62 facts), the proof at `d5574bc` (`wip/p8a-start-proof`,
   17 commits; the twelfth fact `Cold_first_run_registering`). On a fresh scratch merge, the owner
   told: the classes with no window 158 of 158, and **nine real-window runs, all passed, each start
@@ -1868,11 +1868,11 @@ is "In progress" again since 2026-11-29.
   10.0.400 all the same: `dotnet build` at the root, 0 warnings, 0 errors, 3 min 5 s. So the gate's
   default run is also the first whole run on the new SDK. **The whole real-window runs on the merged
   code** (2026-12-03, the owner told; the records in `…/gate/narrator/start/merge/`): the cold
-  listener whole, **12 of 12 in 6 min 33 s** (449 s with the lock and the build): every fact's
+  listener whole, **12 of 12 in 6 min 33 s** (448 s with the lock and the build): every fact's
   verdict PASS; `Cold_first_run` found the app in front by itself and both texts consulted at their
   first raise; `Cold_first_run_registering` met the race (two looks with no delivery, the title
   delivered at try 3 after 344 ms, each text heard once). Then phase 8a's real-window part, **13 of
-  13 in 6 min 30 s** (399 s with the lock): launch 13 again one focus event onto the working-changes
+  13 in 6 min 30 s** (398 s with the lock): launch 13 again one focus event onto the working-changes
   row at the resolver's close, UI Automation's focused element that row. **Under way** (run
   `wf_8c8e4be2-507`): the docs pass finished (the design's two writers, a cross-file reader, its
   mends). **Then**: the lead reads and commits the docs; the owner's page published; **back to the

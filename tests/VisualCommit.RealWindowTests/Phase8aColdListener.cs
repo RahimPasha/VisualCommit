@@ -14,8 +14,8 @@
 // app's speech window, with its activity and processing (design 15.1.4), and no focus event of the app's within U.EventWait
 // after it; no live region's event (L) from the app anywhere. Fallback_live_regions alone runs without the backend
 // (VISUALCOMMIT_SPEECH=off) and requires an (L) where the others require an (N) (ColdRoute.LiveRegions). Each fact but the
-// fallback's, the start kept behind's and the start met while a client registers ends with a one-channel control (design
-// 15.4.5): the element read on purpose, its
+// fallback's, the unconsulted start's (no listener: it ends through EndUnconsulted), the start kept behind's and the start
+// met while a client registers ends with a one-channel control (design 15.4.5): the element read on purpose, its
 // live setting Off, the same move once more, exactly one event of the expected kind and no (L). Each fact copies the app's
 // "speech: " log lines into run.txt after the app's exit, and none may hold a word the fact expected (D475's log rule,
 // checked before the verdict and again on the whole copy; a failure of the speech front among them is a problem of the fact,
@@ -40,8 +40,8 @@
 //
 // In every real-window pass: the class runs whenever tests/VisualCommit.RealWindowTests runs whole, as a class of its own
 // outside Phase8aOrder; no variable turns it on or off (D477: a gate check that skips unless a variable is set can pass a
-// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app twelve times, about 5 to 6
-// minutes by the builders' estimate, not yet measured; the first run's time is to be written here):
+// gate unrun). Run alone (Windows only; it takes the keyboard and the mouse and starts the app twelve times: 6 min 33 s at
+// its first whole run with twelve facts, on 2026-12-03, 448 s with the heavy-run lock and the build):
 //   bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"
 // one fact alone with --filter-method "*Phase8aColdListener.Cold_rows". Its run.txt lands in
 // artifacts/visual/phase-8a-cold/real-window/run.txt, a folder of its own that only this class empties. No picture is taken.

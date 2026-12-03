@@ -28,7 +28,7 @@ public interface ISpeechBackend : IDisposable
 
     /// <summary>
     /// The raiser's <see cref="ISpeechRaiser.FrontGained"/>, passed on while the backend is neither
-    /// disposed nor latched (docs/phase-8a-design.md 15.8; D487): <see cref="Speech"/> posts the window's
+    /// disposed nor latched (docs/phase-8a-design.md 15.9; D487): <see cref="Speech"/> posts the window's
     /// <see cref="CameToFront"/> job for it as for the window's <c>Activated</c>. Raised on the UI thread;
     /// a recorder never raises it by itself.
     /// </summary>
