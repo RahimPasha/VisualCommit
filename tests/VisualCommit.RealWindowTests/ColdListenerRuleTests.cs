@@ -1324,6 +1324,25 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
+    /// A focus event of the app's onto its own window (no id, a Window named with the window's title), as UI Automation
+    /// would report a window's activation were it to report one, fails as one onto another element: after a click that
+    /// brought the window back, where one more event onto the button holds, and at a start with no click alike (design
+    /// 15.13.4 allows none; none came at the activations the listener has heard, the run of 2026-12-06 at 05:14).
+    /// </summary>
+    [Fact]
+    public void StartFocusProblems_fails_a_focus_event_onto_the_apps_own_window_also_after_a_click_that_brought_it_back()
+    {
+        var window = FocusOn(string.Empty, "Window", "MainWindow", "VisualCommit", 2550);
+        var elsewhere = $"at start: the start focus: 1 focus event(s) of the app's onto another element than GitSetupWingetButton, each of which a screen reader speaks: {ColdHearing.Brief(window)}.";
+        Assert.Equal(
+            elsewhere,
+            Assert.Single(ColdHearing.StartFocusProblems("at start", Seen(OntoButton(1200), window, OntoButton(2600)) with { ReactivatedAt = Ms(2500) }, F.WingetId, Message).Problems));
+        Assert.Equal(
+            elsewhere,
+            Assert.Single(ColdHearing.StartFocusProblems("at start", Seen(OntoButton(1200), window), F.WingetId, Message).Problems));
+    }
+
+    /// <summary>
     /// A notification of <c>VisualCommit.GitSetup</c> at a start whose focus is given fails (G1 as amended: nothing is asked
     /// when the focus is inside the screen), and so does a live region's event of the app's; a notification whose sender's
     /// process could not be read, carrying GitSetup's activity, fails as one whose source cannot be told.

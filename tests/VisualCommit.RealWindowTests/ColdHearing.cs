@@ -1133,7 +1133,10 @@ public static partial class ColdHearing
     /// <item>No focus event of the app's onto another element than the first button; at most one onto it, none allowed and
     /// noted (the focus came before a client asked for the window's root); with a click on the title bar that had to bring
     /// the window back (<see cref="ColdStartSeen.ReactivatedAt"/>), at most one before the click and one more at or after it
-    /// (the activation gives the remembered focus back).</item>
+    /// (the activation gives the remembered focus back). A focus event onto the app's own window is one onto another
+    /// element, at or after such a click too: the design allows none (15.13.4), and at the activations the listener has
+    /// heard, the start in front and the main window's reactivation as Windows' Open dialog closes (the run of 2026-12-06 at
+    /// 05:14), none came, the reactivation giving the remembered button's event alone.</item>
     /// <item>UI Automation's focused element the app's first button; then its context in the control view, the first of its
     /// ancestors that <see cref="IsPassedOver"/> does not pass over (those passed over noted): the element <c>GitSetup</c>, a
     /// Group (<see cref="GroupType"/>, <see cref="GroupWord"/>), named <paramref name="screenName"/>, its help text empty. The
