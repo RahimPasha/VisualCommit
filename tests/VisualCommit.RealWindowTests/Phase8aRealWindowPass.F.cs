@@ -465,7 +465,9 @@ public partial class Phase8aRealWindowPass
     /// <summary>
     /// The screen's texts as UI Automation names them, noted in run.txt, then asserted: the title, the
     /// body, the path and git's words (null: not shown), the guidance; no command, Copy or error shown.
-    /// The screen's own name and help text (its title and body, design 5.3) are noted, not asserted.
+    /// The screen's own name and help text are noted, not asserted: its name is its message (the title,
+    /// the body, and the path when one shows) and it has no help text (D490, docs/phase-8a-design.md
+    /// 15.13.2 S4), which the cold listener judges.
     /// </summary>
     private void AssertFirstRunScreen(RealApp app, string step, string title, string body, string? path, string? gitSaid, string guidance)
     {
