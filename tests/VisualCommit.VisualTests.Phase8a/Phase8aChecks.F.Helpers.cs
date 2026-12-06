@@ -106,10 +106,12 @@ public sealed partial class Phase8aChecksF
 
         Assert.Equal(gitSaid is not null, app.GitSetupView().GetVisualDescendants().OfType<TextBlock>().Any(text => text.Name == "GitSetupGitSaidLabel" && text.IsEffectivelyVisible && text.Text == F.GitSaid));
 
-        // The screen's name and help text are the state's title and body; the screen takes no focus.
+        // The screen's name is its message as it shows, the state's title, body and path, and it has
+        // no help text (D490, amending D450; docs/phase-8a-design.md 15.13.2's S4); the screen takes no
+        // focus.
         var view = app.GitSetupView();
-        Assert.Equal(title, AutomationProperties.GetName(view));
-        Assert.Equal(body, AutomationProperties.GetHelpText(view));
+        Assert.Equal(GitSetupStartFocusTests.ScreenMessage(title, body, path), AutomationProperties.GetName(view));
+        Assert.True(string.IsNullOrEmpty(AutomationProperties.GetHelpText(view)), $"The screen has the help text \"{AutomationProperties.GetHelpText(view)}\".");
         Assert.False(view.Focusable);
 
         // Nothing of the screen is pushed out of its width, where the graph area would cut it off.
