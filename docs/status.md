@@ -1965,11 +1965,21 @@ is "In progress" again since 2026-11-29.
   `d7b7c0c`: the as-built docs, design 15.12.6, architecture.md's three statements, the handoff's
   limits row, plan.md's risk 53, the report's record of the two facts' run and CLAUDE.md's map; left
   for the docs pass after the third listen: the ranges that name the route's decisions as D474 to
-  D488 and the handoff's own account of D489; (f) the Release build of the fix's commit and the
-  owner's page for the third listen: steps 21 and 21a, and 17 and 20 as the recaps decide; (g) the
-  gate on the final commit, as the item above lists it (ruling 127's runs among them), with all
-  three live tokens made again by the owner first: GitHub's expired on 2026-11-29, Azure DevOps' and
-  GitLab's on 2026-12-04.
+  D488 and the handoff's own account of D489; (f) done on 2026-12-06 for step 21: the Release build
+  of `8a14f52`, whose code is `d7b7c0c`'s
+  (`src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version `0.1.0+8a14f52…`, so
+  About reads 0.1.0 (8a14f52)), which both start files point at, and the owner's page published for
+  the third listen (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, version `1796560162-efa6`;
+  the second listen's page is the version before it, `1796299413-5f6b`): steps 20, 21 and 21a alone,
+  about five minutes, Narrator on first; step 21 with Narrator+0 before Enter and two Enters, each
+  answered by the title as an announcement; step 21a with Narrator+0 on "Choose git.exe…" after the
+  refusal, whose description is the refusal, to tell whether Narrator reads a button's description
+  on this screen at all; step 20 as the way there, its expected words unchanged until its recap is
+  read. The page says that steps 17 and 20 wait for the recaps, and that step 5 was right. A change
+  the recaps bring means a new Release build and the page again, for those steps; (g) the gate on
+  the final commit, as the item above lists it (ruling 127's runs among them), with all three live
+  tokens made again by the owner first: GitHub's expired on 2026-11-29, Azure DevOps' and GitLab's
+  on 2026-12-04.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3480,15 +3490,18 @@ risks to watch.
   **The second listen is in (2026-12-06):** 18 of the walk's 22 steps as expected, the second start,
   the System step and the icon's look as expected; steps 5, 17, 20 and 21 DIFFERENT ("Next step":
   step 5 no finding, step 21 mended by D489). **Asked on 2026-12-06:** the speech recaps of steps 17
-  and 20, which the owner kept and offered. **A third listen** of the changed steps (21 and 21a, and
-  17 and 20 as the recaps decide) follows the fix, on its build, asked when it is ready. **For the
-  new round, from the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure
-  DevOps' and GitLab's on 2026-12-04); the live command of the new counted round needs each made
-  again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a Windows user
-  variable through the Environment Variables dialog or the lead's script that reads it from the
-  clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and GitLab's as
-  phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat on
-  2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  and 20, which the owner kept and offered. **A third listen, ready for step 21 (asked on
+  2026-12-06):** the owner's page, on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)):
+  steps 20, 21 and 21a alone, about five minutes, Narrator turned on before
+  `narrator-walk-no-git.cmd` is started; it may be taken now or after the recaps are read, as the
+  owner likes. Steps 17 and 20 follow their recaps, and are asked again on a new build if they need
+  a change. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
+  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
+  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
+  Windows user variable through the Environment Variables dialog or the lead's script that reads it
+  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
+  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
+  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
   the fixed build before handing back. Without the owner's yes the lead did not start it, so the
   owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
   five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
