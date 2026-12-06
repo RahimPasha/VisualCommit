@@ -8655,6 +8655,31 @@ points to the lead.
   were made on `99a6eb3`'s code, which differs from this commit's in those comments and that message
   alone; the build the owner listens to is this commit's.
 
+**The owner's second listen, on the Release build of `c7a4509`, as the lead reads it, and what it
+changes (the lead, 2026-12-06; D489; 15.12).** 128. Of the walk's 22 steps 18 were answered "as
+expected", and so were the second start, phase 6's System step and the icon's look; steps 5, 17, 20
+and 21 were answered DIFFERENT. *Step 5 is no finding*: the words the owner gives are the step's own
+(Home and End as expected; PageDown on the last row moved nothing and Narrator was silent), and the
+PageUp and PageDown the owner pressed beyond the step ("Working changes", then "Initial commit, Test
+Author, 2026-01-01 12:00") are the keys' designed moves; the page's line for PageDown now says
+"silence, nothing moves". *Step 21 holds two findings*: silence after Enter on "Check again", which
+D489 mends (the title is announced after a search that ends on the state it began on, and the
+notice's status after every unanswered try, which rested on the same premise); and "No advanced
+information available" on Narrator+0, where the title was expected as the button's description,
+whose cause is not established (15.12.5): the next listen presses Narrator+0 before Enter, and on
+"Choose git.exe…" after its refusal. *Steps 17 and 20* wait for the speech recaps the owner kept and
+offered: [LEAD: what the recaps show, and what follows]. The app's log of the listen
+(`…/gate/hand/narrator/data/logs/visualcommit-20261206.log`, local time): at step 20 four starts
+without git (04:26:52, 04:29:30, 04:30:36, 04:33:31), in each the title (22 characters) and the body
+(145) raised once and consulted in full (`OOHOOO`) at their first raise, 0.4 to 0.7 s after the
+window opened, then four requests for the speech window's provider within 40 ms: each delivered once
+to a client, by D488's rule; at step 21 twelve searches from 04:34:48 to 04:35:42 and no `speech:`
+line; at step 21a the error line's two texts (9 and 92 characters) raised and consulted. The owner
+gave no speech recap after steps 8, 15 and 21a (optional by ruling 127) and did not answer whether
+the lead may start Narrator, so the lead has not started it. The fix changes the app, so ruling
+127's runs and the gate's passes come on its commit, and the owner listens to the changed steps a
+third time.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -17909,3 +17934,95 @@ The limits, recorded and not engineered around (13.1's ruling 122; D485):
    `AvaloniaPinTests` fails at an upgrade and names, among what to read again,
    `ControlAutomationPeer`'s parent and children and `KeyboardDevice.SetFocusedElement`; it does not
    name this check (read at `99a6eb3`). Reporting the defect to Avalonia is the owner's.
+
+### 15.12 again: an outcome that leaves the words as they were is said again (D489)
+
+Written on 2026-12-06, before its code, after the owner's second listen (13.1's ruling 128).
+
+#### 15.12.1 What the listen met, and the cause
+
+At step 21 the owner pressed Tab to "Check again" and heard it, pressed Enter and heard nothing, and
+on Narrator+0 heard "No advanced information available". The app's log of the listen holds twelve
+searches between 04:34:48 and 04:35:42, each ended on the state it began on (the walk's second start
+file sets `VISUALCOMMIT_GIT_STAND_IN=none`), and no `speech:` line among them: D476 asked for
+nothing there, because the focus would speak.
+
+The focus event is raised. The cold listener's record of 2026-12-03 (`cold-whole-01.run.txt`,
+`Cold_first_run`, "Enter on Check again") has it 24 ms after the key, from
+`GitSetupCheckAgainButton`, its help text the title, with the runtime id of the focus event that Tab
+had raised onto the button before (42.10162230.4.57058880, both). While the button is disabled the
+focus is on nothing, and for no focus Avalonia's bridge raises no event; so a client is told once,
+of the element it already holds as focused. Narrator said nothing at it, twelve times. That a reader
+says nothing at a focus event onto the element it is on is inferred from this listen: no source of
+Narrator's is open to read.
+
+So D476's reason for the silence does not hold on Narrator ("Try again's focus answers it, as Check
+again's does after a search that ends on the same state"). The outcome reached a reader only as the
+button's description (D463 (3)), which Narrator reads with its "advanced detail" setting on or on
+Narrator+0, and there it gave none (15.12.5).
+
+#### 15.12.2 The rules
+
+- **G4** (the first-run screen, where its window announces). A run of "Check again"'s command
+  (`MainWindowViewModel.CheckGitAgainCommand`: "Check again", "Use the Git on the PATH" and "Use the
+  Git it found", a file Choose accepted, the settings' change of the program) that began while the
+  view was effectively visible, and that ends with the screen shown, its showing told and no title
+  asked since the run began (neither G1's nor G2's), asks the title: `VisualCommit.GitSetup`,
+  MostRecent, held for the front, in the title's slot of the view's turn, so that the turn's job
+  says it (Background), after the focus is given back (Loaded). A run during which the title was
+  asked says what G1 or G2 asked and nothing more. The body is not asked again.
+- **N1, amended** (the single-instance notice, where its window announces). The end of every
+  unanswered try (`IsTrying` false with no outcome) asks the status, when it is not empty:
+  `VisualCommit.InstanceNotice`, MostRecent, in the status's slot of the window's turn. The first
+  try's new status and its end fall in one turn and make one request.
+- Nothing else changes: G1 to G3, the hold for the front, the withdrawal when the screen hides, the
+  buttons' descriptions (D463 (3)), and, without the backend, the polite live regions, which speak a
+  text that changes and so say nothing here (15.12.5).
+
+#### 15.12.3 The code
+
+`Views/Shell/GitSetupView.axaml.cs`: a count of the title's asks (G1's and G2's), read in
+`OnCheckAgainChanged` when the command starts running and at its end; G4's ask there, beside the
+post that gives the focus back. `Views/InstanceNoticeWindow.axaml.cs`: the ask at the try's end, in
+`OnNoticeChanged`. No view model, text, XAML or backend changes.
+
+#### 15.12.4 The tests
+
+Written first, each failing before the code:
+
+- `GitSetupSpeechTests` (the walk-through's project, headless, a recording backend): fact 2 holds,
+  after a search that ends on the state it began on, the title asked once, MostRecent, held, where
+  it held nothing, and once more after a second such search; a search that ends on another state
+  still asks its title once (G2 alone, not G4 beside it).
+- `InstanceNoticeSpeechTests`: fact 1 holds the status asked at the second unanswered try too, after
+  Try again had the focus back.
+- The cold listener (`Phase8aColdListener`): `Cold_first_run`'s "Enter on Check again" requires one
+  notification, `VisualCommit.GitSetup`, MostRecent, the title, after the focus event onto the
+  button; `Cold_notice_status`' control, its second Enter, requires the status's notification once
+  more, after the focus event onto Try again, and no live region's event, so that the control is one
+  that hears (`ColdVerdictKind.Cold`; `ColdWithSilentControl` goes, with its rule tests).
+- Unchanged and still required: `OutcomeAtFocusTests` (the focus event after each outcome, and each
+  button's description), and, without the backend, `GitSetupShellTests`' and
+  `InstanceNoticeLiveRegionTests`' facts (a same-state end and a second unanswered try raise no Name
+  change).
+
+#### 15.12.5 What is not known, and the limits
+
+1. Why Narrator+0 answered "No advanced information available" on "Check again". The listener read
+   the title as the help text of that element at both focus events, and steps 4 and 6, whose words
+   include the graph row's description on Narrator+0, were answered as expected. Two readings are
+   open: Narrator gives no description that repeats the name of the group the button is in (the
+   screen is a group named by its title), or it gives no description of a button here at all. The
+   next listen tells them apart: Narrator+0 on "Check again" before Enter, and on "Choose git.exe…"
+   after its refusal, whose description is the refusal and repeats no name. Nothing is changed for
+   it meanwhile: with G4 the outcome no longer rests on the description.
+2. Without the backend (macOS, Linux, Windows before 10 1709, `VISUALCOMMIT_SPEECH=off`) a
+   same-state end and a second unanswered try still say nothing by themselves. The live region's
+   text does not change, and the Windows bridge raises a live region's event from a peer's Name
+   change alone (`Avalonia.Win32.Automation` names the event; `Avalonia.Controls` and
+   `Avalonia.Base` of 12.1.3 name none to raise by hand). D476's limit stays there.
+3. A reader that does speak a focus event onto its own element says the button and then the title.
+4. Several presses in a row each ask; MostRecent lets a newer one take an unsaid older one's place.
+5. A press made while the start texts are still said again (D486) queues its title behind them.
+6. Narrator has heard none of this: the owner's third listen is its proof, with the app's `speech:`
+   lines.

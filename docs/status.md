@@ -1930,6 +1930,34 @@ is "In progress" again since 2026-11-29.
   on their own and `Cold_rows` then `Cold_first_run` three times (ruling 127), the real-window pass,
   the list of pictures and their inspection, the live command (GitHub's token made again by the
   owner first; Azure DevOps' and GitLab's serve until 2026-12-04), the guide's site, CI.
+- *The owner's second listen, and D489* (2026-12-06; design 13.1's ruling 128, 15.12). **The
+  listen**: the owner made all three checks on 2026-12-06 on the Release build of `c7a4509`. Of the
+  walk's 22 steps 18 were answered "as expected", and so were the second start, phase 6's System
+  step and the icon's look; steps 5, 17, 20 and 21 were answered DIFFERENT. Step 5 is no finding:
+  the words given are the step's own (PageDown on the last row moves nothing and is silent). Step 21
+  holds two findings: nothing heard after Enter on "Check again" (twelve presses, each a search by
+  the app's log; the focus event after the search goes onto the element Narrator is already on,
+  which it does not speak), and "No advanced information available" on Narrator+0, where the title
+  was expected as the button's description (cause not established). Steps 17 and 20: the owner kept
+  a speech recap of each and asked to be asked for them; asked in the chat on 2026-12-06, not given
+  yet. The app's log of the listen: at step 20 both start texts raised once and consulted in full at
+  the first raise in each of four starts; at step 21a the error line's two texts. **D489** (written
+  before its code, in this commit, with design 15.12, ruling 128, the report's changed expectations
+  and the second listen's answers in the step table): where the window announces, the first-run
+  screen's title is said again after a search the user started that ends on the state it began on,
+  and the single-instance notice's status after every unanswered try, which rested on the same
+  premise. **Next, in order**: (a) the tests, failing first: `GitSetupSpeechTests`' fact 2,
+  `InstanceNoticeSpeechTests`' fact 1, the cold listener's "Enter on Check again" and
+  `Cold_notice_status`' control, the verdict kind's rule tests; (b) the code:
+  `Views/Shell/GitSetupView.axaml.cs` (G4) and `Views/InstanceNoticeWindow.axaml.cs` (N1 amended);
+  (c) the touched classes, the real-window project's classes with no window, then `Cold_first_run`
+  and `Cold_notice_status` alone on the desktop, the owner told; commit, push, CI read and recorded;
+  (d) the recaps of steps 17 and 20 read, and what they need; (e) the as-built docs: design 15.12's
+  "As built", architecture.md, the handoff, plan.md's risk 53, the report's part U; (f) the Release
+  build of the fix's commit and the owner's page for the third listen: steps 21 and 21a, and 17 and
+  20 as the recaps decide; (g) the gate on the final commit, as the item above lists it (ruling
+  127's runs among them), with all three live tokens made again by the owner first: GitHub's expired
+  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3437,26 +3465,32 @@ risks to watch.
   for step 20, then the second start and phase 6's System step, which have no answer yet. What to
   expect at each step is on the owner's page, brought up to the new route; each step is answered "as
   expected" or "different" with the words heard, and the speech recap is optional (ruling 127).
-  **For the new round, from the owner:** GitHub's live token expired on 2026-11-29, before the new
-  round can run; the live command of the new counted round needs a new one, made and set as phase
-  7a's design 14.6 says, as a Windows user variable through the Environment Variables dialog or the
-  lead's script that reads it from the clipboard, never typed in a shell and never pasted into a
-  chat (Azure DevOps' and GitLab's serve until 2026-12-04). **Asked and not answered** (in the chat
-  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  **The second listen is in (2026-12-06):** 18 of the walk's 22 steps as expected, the second start,
+  the System step and the icon's look as expected; steps 5, 17, 20 and 21 DIFFERENT ("Next step":
+  step 5 no finding, step 21 mended by D489). **Asked on 2026-12-06:** the speech recaps of steps 17
+  and 20, which the owner kept and offered. **A third listen** of the changed steps (21 and 21a, and
+  17 and 20 as the recaps decide) follows the fix, on its build, asked when it is ready. **For the
+  new round, from the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure
+  DevOps' and GitLab's on 2026-12-04); the live command of the new counted round needs each made
+  again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a Windows user
+  variable through the Environment Variables dialog or the lead's script that reads it from the
+  clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and GitLab's as
+  phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat on
+  2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
   the fixed build before handing back. Without the owner's yes the lead did not start it, so the
   owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
   five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
   enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
   order against Narrator's own focus speech, and its word for a row that is not selected). **To look
-  over:** D474 to D482 and rulings 117 and 118. D481 changes what D474 (1) meant by "no row
-  exposed": with rows and none selected the focus rests on the row the first Down selects, read as
-  not selected, which mends step 2's "No item in view"; D476 and D482 add announcements beyond
-  D463's (the command palette's entry as it opens and as it moves, "No matches", a disabled entry's
-  reason). What the bullet said when the checks were first asked, still the way to make them, but
-  for the build, which will be the new round's: They are all that is left of step 21, and the phase
-  is "Blocked" on them: it cannot be set to "Awaiting acceptance" before them. (1) The Narrator
-  walk-through, 21 steps and step 21a, about 20 minutes: start
-  `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
+  over:** D474 to D482 and rulings 117 and
+  118. D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
+  rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
+  view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and
+  as it moves, "No matches", a disabled entry's reason). What the bullet said when the checks were
+  first asked, still the way to make them, but for the build, which will be the new round's: They
+  are all that is left of step 21, and the phase is "Blocked" on them: it cannot be set to "Awaiting
+  acceptance" before them. (1) The Narrator walk-through, 21 steps and step 21a, about 20 minutes:
+  start `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
   (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
   `narrator-walk-no-git.cmd` beside it. (2) A second start behind another window: start
   `D:/Projects/Personal/phase8-work/gate/hand/second-start/second-start.cmd` twice, the second time
