@@ -515,6 +515,46 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
     }
 
     /// <summary>
+    /// A window has one look (docs/phase-8a-design.md 13.1's ruling 131): a look that gave no focus ends
+    /// the rule as one that gave it does. The window inactive as the screen shows, the screen hidden by
+    /// "Continue without it" before the look, which says "no button to take it"; then the screen shown
+    /// again by the status bar's command, with nothing focused since the window opened: no second look
+    /// and no focus, the log holds the one Debug line, and the showing is announced once.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_look_that_gave_no_focus_is_the_windows_only_look_and_a_later_showing_is_announced()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit));
+        var hold = probe.HoldNext();
+        var recorder = new RecordingSpeech();
+        using var app = ShellDriver.Start(data.Path, gitProbe: probe, askPassHelper: F.MissingHelper, speech: recorder);
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        PlatformCallback(app.Window, "Deactivated")();
+        PlatformCallback(app.Window, "LostFocus")();
+        hold.Release();
+        await app.WaitUntilReadyAsync();
+        await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
+        app.GitSetupScreen.ContinueCommand.Execute(null);
+        await app.WaitForAsync(() => !app.ShowsGitSetupView(), "the screen to hide");
+        app.Settle();
+        PlatformCallback(app.Window, "Activated")();
+        app.Settle();
+        Assert.Equal([("DBG", "Start focus: none (no button to take it).")], StartFocusLines(app));
+        Assert.Null(app.FocusedElement);
+        var mark = recorder.Count;
+
+        // "Details…" by the shell's command: a click would give the button the focus.
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
+        await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
+        app.Settle();
+
+        Assert.Equal([("DBG", "Start focus: none (no button to take it).")], StartFocusLines(app));
+        Assert.True(app.FocusedElement is null, $"The later showing gave the focus to {app.DescribeFocus()}.");
+        Assert.Equal([Showing(F.HelperMissingTitle), Showing(F.HelperMissingBody)], recorder.Since(mark));
+    }
+
+    /// <summary>
     /// The screen's message as its automation name has it (S4): the title; then a full stop, a space and
     /// the body; then a space and the path, when the screen shows one.
     /// </summary>

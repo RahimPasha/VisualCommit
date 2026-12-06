@@ -36,6 +36,13 @@ public partial class MainWindow : IWindowKeyActions
     /// </summary>
     private bool _hadFocus;
 
+    /// <summary>
+    /// The start focus's look has run in this window, whether or not it gave a focus: a window has one
+    /// look (docs/phase-8a-design.md 13.1's ruling 131), so a later showing of the first-run screen is
+    /// told by its announcement and gets no focus by the rule.
+    /// </summary>
+    private bool _startLooked;
+
     /// <summary>The window's key router (6.3).</summary>
     private KeyRouter Router => _router ??= new KeyRouter(this);
 
@@ -60,7 +67,8 @@ public partial class MainWindow : IWindowKeyActions
     /// <summary>
     /// The first-run screen's start focus (D490; docs/phase-8a-design.md 15.13.2's S1 to S3), which the
     /// screen's view offers as a showing first lies in the window: when an element has had the keyboard
-    /// focus since the window opened, <paramref name="then"/> at once; else a look once the window is
+    /// focus since the window opened, or the window's one look has run (ruling 131),
+    /// <paramref name="then"/> at once; else a look once the window is
     /// active (<see cref="FocusReturn.WhenActive"/>: at once for a window that started behind another,
     /// which Avalonia holds active), which reads the rule's conditions again (nothing has had the
     /// focus, nothing or the window has it, no dialog is open, <paramref name="target"/> gives an
@@ -74,7 +82,7 @@ public partial class MainWindow : IWindowKeyActions
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(then);
-        if (_hadFocus)
+        if (_hadFocus || _startLooked)
         {
             then();
             return;
@@ -82,7 +90,14 @@ public partial class MainWindow : IWindowKeyActions
 
         FocusReturn.WhenActive(this, () =>
         {
-            GiveStartFocus(target);
+            // The first look to run is the window's only one: another that waited beside it for the
+            // window's activation only goes on.
+            if (!_startLooked)
+            {
+                _startLooked = true;
+                GiveStartFocus(target);
+            }
+
             then();
         });
     }

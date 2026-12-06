@@ -8810,6 +8810,55 @@ and D460"), and the owner is told with the hand-back. Its decision is D490 and i
 written before its code; three designs were drawn up independently and judged on 2026-12-06 before
 it was written.
 
+**D490 built, reviewed and merged; a window has one look for the start focus (the lead,
+2026-12-06).** 131. The packages `focus`, `retire` and `cold` (15.13.7) were built from `f5603c8` in
+two worktrees by three Opus builders, tests first, read by three Opus reviewers (the rules against
+the code, the tests, the contract between the two branches), and their confirmed findings fixed by
+two more; the lead merged `wip/p8a-focus` (`bcc4a40`) and then `wip/p8a-cold` (`1e13baf`), with no
+conflict. **What the review found and what was done.** (1) A fault: a showing's decision read the
+focus at Background without regard to the window's activation, so a deactivation between the start
+focus (at Loaded) and the decision asked the title and the body while the window was inactive, and
+Avalonia gave the focus back to the first button at the next activation: the message twice. The
+decision now waits through `FocusReturn.WhenActive`, as the focus moves do (`b039511`), held by a
+fact that failed before. (2) Gaps in the tests closed, each new fact shown to fail under its
+mutation: a title that changes and a search that starts while a decision is pending; the look at
+Loaded and the decision at Background; the walk stopped by a withdrawal made during another
+activity's raise. (3) In the real-window project: a focus event onto the app's own window at a start
+is a problem, also after a click that brought the window back (pinned by a rule test; the cold
+listener's run of 2026-12-06, 05:14, shows none at a real reactivation); the start kept behind
+splits its events at the click by when each came (`ColdHearing.SplitAtTheClick`); the buttons'
+context in the control view, the button, then the screen's own scroll viewer (unnamed, without an
+id, a Pane to UI Automation), then `GitSetup`, is held headless by `GitSetupControlViewTests`, and
+the cold rule passes over such a Pane. **Deviations taken as built.** The withdrawn line reads
+"speech: {activity}: withdrawn, N characters." without its count of tries, and the cold listener
+reads it in both forms; `RuledSpeechBackend` and `Speech.UseBackend` lose their clocks, which served
+the wait and the tries alone; an offer made after an element has had the focus goes on at once and
+writes no line, so the Debug reason "an element has had the focus" is written only when the flag is
+set between the offer and the look; `AskTitleAgain` (G4) waits for a pending decision as
+`OnTitleChanged` does; part F's `AssertScreen` holds the screen's name as its message and no help
+text (D490 amends D450); the cold listener's "three presses to Check again" is computed from the
+screen's buttons as read. Two of the look's reasons, "the focus is on an element" and "a dialog is
+open", have no fact: no path reaches them with the flag unset, and they stay as defence. **The
+ruling: one look.** The review found the start focus given later than the start in one case that
+15.13.2 does not mean: a look that gave none ("no button to take it": the window inactive as the
+screen showed, and the screen hidden before its activation), then a later showing with still nothing
+focused, which got a second look and the focus. D490 (1) says "looked at once": a look that gave no
+focus ends the rule as one that gave it. The window keeps a second flag, set by the first look that
+runs, and an offer made after it goes on at once; a look that waited beside the first for the
+window's activation only goes on too (the lead's fix in `MainWindow.Keys.cs`, with a fact in
+`GitSetupStartFocusTests` that failed before it). A first showing later than the start, in a window
+in which nothing has had the focus and no look has run (the first switch to an empty tab, made with
+nothing focused), gets the start focus: it is S1's trigger as written, the switch theory holds it,
+and 15.13.2's "no later showing of the screen does" means a showing after the look. **Runs on the
+merged code with the fix** (2026-12-06, the lead): the solution and the real-window project
+(Release) build with no warning; `GitSetupStartFocusTests`, `GitSetupSpeechTests`,
+`GitSetupControlViewTests` and `GitSetupShellTests` 56 of 56; the real-window project's four classes
+with no window 158 of 158 (`ColdListenerRuleTests` 92 where it had 96: twenty facts of the retired
+rules gone, sixteen of the start focus's added); the app's speech classes with the screen's view
+model's 197 of 197. The whole walk-through with its pictures against the gate's list, and the
+desktop's runs (the cold listener's three first-run facts, `Cold_notice_status`, launch 7), follow
+and are recorded with their results.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
