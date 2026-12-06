@@ -18184,3 +18184,349 @@ route's decisions as D474 to D488 (the handoff, plan.md, architecture.md's headi
 passages of 15.1.4, 15.3.2 and 15.3.7 that state D476's rule as it stood, which are history; the
 sentences that were statements of what is built (architecture.md's three, the handoff's limits row,
 plan.md's risk 53, the report's step 21 and its note on the notice) are brought up to D489.
+
+### 15.13 focus: the first-run screen's first button takes the focus at a start (D490)
+
+Written on 2026-12-06, before its code, after the owner's third listen and the probe starts (13.1's
+ruling 130), and after three designs drawn up independently and judged by three readers (15.13.9).
+
+#### 15.13.1 What the listens met, and why the announcement's route ends at a start
+
+Since D476 the first-run screen's title and body are announced as the screen comes to show (G1), and
+D486 to D488 made each reach a client: held for the front, raised again until UI Automation's calls
+showed a delivery. The test's listener heard them at every start. Narrator spoke them at none: not
+in the four starts of the second listen, not at 12:05 in the third, where each was raised once,
+consulted with six calls and ended as delivered. The probe starts say why no rule of that kind can
+work (ruling 130): Narrator spoke no notification raised before 4.3 s after the window came to the
+front in one start and before about 5.8 s in the other, and nothing the app sees marks the moment it
+begins: not the calls on the provider (nine came 0.6 s before the first spoken probe once and 5.5 s
+before it once), not the sender's contacts, not `WM_GETOBJECT` as far as it was noted, not a raise's
+duration. An empty notification, the one probe that could have asked silently, is spoken as
+"disabled,", and UI Automation never advises the provider of a listener. No source documents when
+Narrator begins to take a new window's notifications.
+
+The same research found what a start lacks. Nothing has the keyboard focus at a start: UI
+Automation's focused element is the window, no code gives a focus at any start, and "VisualCommit
+window, New tab, button" is Narrator reading the window's first element by itself. A keyboard user
+needs nine Tabs there, with two tabs restored, or two F6, to reach the screen's first button. Design
+5.3 gave the screen its automation name and help text "so that a screen reader speaks them when the
+screen shows with the focus on its first button", and the single-instance notice works so since
+D448: "Try again" takes the focus as the notice opens and nothing is announced. For the screen
+nothing ever placed that focus.
+
+And the owner's recap of the third listen holds what Narrator makes of that focus: when the focus
+entered the screen it said "VisualCommit needs Git custom, Install with winget…, button,", the
+container's name, its type's word and the button, and not the container's help text. Microsoft's own
+page says that Narrator "will always announce a keyboard focus change … and that will interrupt
+whatever Narrator was saying (or about to say)". Of the properties Avalonia 12.1.3's Windows
+provider answers (25 ids; no IsDialog, FullDescription, DescribedBy or LabeledBy, and an
+application's peer cannot add one), the name of the immediate container is the one that a reader was
+heard to speak with the focus; NVDA's code speaks a named Group so, and never a Custom or Pane
+container.
+
+So the screen's words go to a reader by the focus, the route design 15.8.10's 10.9 (b) kept as the
+fallback for "a reader [that] drops or cuts a consulted text", which is what Narrator did.
+
+#### 15.13.2 The rules
+
+- **S1, the start focus.** When the first-run screen's view first lies in its window, effectively
+  visible, in a main window in which no element has had the keyboard focus since it opened, the
+  screen's first button takes the keyboard focus: the graph area's focus target
+  (`CommitGraphView.GraphAreaFocusTarget()`, the first shown button marked `KeyRegion.IsMain`), when
+  it lies inside the view. The look is posted at `DispatcherPriority.Loaded` from the layout pass
+  that first shows the view, and runs through `FocusReturn.WhenActive`. Everything is read again at
+  the look: no element has had the focus (the window's own flag, set by its `GotFocus` handler at
+  the first focus of any element but the window itself, so by a Tab, an F6, a click, a dialog, the
+  palette, a menu, and by the start focus itself); the focus manager's focused element is nothing or
+  the window; no dialog is open (`Dialogs.IsOpen`, which the palette sets too); the target is shown
+  and enabled. The focus is given with `NavigationMethod.Unspecified`. One line at Info says it,
+  `Start focus: {the button's AutomationId}.`, and one at Debug says why none was given, `Start
+  focus: none ({reason}).`, the reason one of `an element has had the focus`, `the focus is on an
+  element`, `a dialog is open`, `no button to take it`; neither holds a word of the screen. It is
+  given once in a window's life: the first focus anywhere, its own among them, ends the rule. No
+  other start gets a focus by this rule (a restored repository, the welcome page, a dashboard:
+  15.13.8, limit 6), and no later showing of the screen does: each follows an act of the user's, and
+  D462's rules place the focus then. - **S2, the window behind another.** The focus is given at the
+  same moment whether or not the window is in Windows' foreground: `WhenActive` reads Avalonia's
+  `IsActive`, which is true for a window that started behind another (15.9.1), so the look runs at
+  once. Avalonia raises the focus event then, and none when the window later comes to the front (its
+  focused element has not changed, and a front by `WM_NCACTIVATE` alone brings no activation). A
+  reader finds the focus by its own reading at the front. No second event is raised and the focus is
+  not moved to make one. - **S3, no frame.** `NavigationMethod.Unspecified` shows no keyboard frame
+  (the screen's buttons frame only at `:focus-visible`), as Windows shows no focus cue until a key
+  is used, and as ruling 102 has a focus the app gives by itself. No picture changes. The first Tab
+  goes to the second button, framed. - **S4, the screen's name and type.** The view is a Group
+  (`AutomationProperties.ControlTypeOverride="Group"`: control type 50026, the type's word "group"),
+  where a `UserControl` is Custom by default and Narrator said "custom". Its automation name is the
+  screen's message as it shows, `GitSetupViewModel.ScreenName`: the title; then a full stop, a space
+  and the body, when the state has a body; then a space and the path, when the screen shows one (the
+  bodies that end in a colon are completed by it). For the state without git on Windows:
+  "VisualCommit needs Git. VisualCommit works through the Git installed on this computer, and it
+  found none: not on the PATH, nor in Git for Windows' usual install folders." The view has no help
+  text any more: the body was there (D450) and no reader was heard to speak a container's help text,
+  and NVDA, which speaks one by default, would say the body twice. The view stays not focusable. The
+  buttons keep their descriptions (D463 (3): Choose by the error line, "Check again" by the title).
+  - **G1, amended: one channel for a showing.** As a showing begins, the view first lets the turn's
+  focus moves happen (S1's look, D462's `FocusAfterSwitch`, both at Loaded), then decides at
+  Background: when the keyboard focus lies inside the view (`IsKeyboardFocusWithin`), nothing is
+  asked, because the focus's context says the screen's message; otherwise the title and then the
+  body are asked as before, `VisualCommit.GitSetup`, All, held for the front, once each. Either way
+  the showing counts as told (the title asked for G2's and G4's rules). No text is said again until
+  consulted: `SaidUntilConsulted` goes. A title that changes while a showing's decision is pending
+  waits for the decision, which reads the title as it is then. - **What goes.** D486's and D488's
+  rules, which G1 alone used: the mark `SaidUntilConsulted`; a kept text and an awaiting one; the
+  wait and its budget of time in front; the tries every 150 ms and their timer; the last try and the
+  drop at the limit; the guard; the delivery calls, the look, the delivery wait and the bound of
+  twenty looks; the sender's contacts (`ISpeechRaiser.SenderContacts` and the provider's count);
+  `ISpeechBackend.IsWaitingForClient` and `TryAgain`; the log lines "not consulted at try 1", "not
+  delivered", "dropped", and the guard's and the bound's Warnings. - **What stays.** G2, G3 and G4
+  (D476, D489) as they are, each held for the front; the hold and its limit of eight; the release at
+  the front by Avalonia's `Activated` and by the window's own `WM_NCACTIVATE` (D487), which no text
+  of a start needs any more and which stays for a text asked while the window is behind; the
+  withdrawal as the screen hides; the latch; the letters of a raise in its log line and the speech
+  window's count of answers, which the reading of a listen's log needs (six calls against nine); the
+  live regions' rule (D474 (2)); the notice (D448, D489).
+
+#### 15.13.3 The code
+
+- `ViewModels/GitSetup/GitSetupViewModel.cs`: `ScreenName`, composed as S4 says (the joiners as
+  constants in `GitSetupTexts`), raised with `Content`. - `Views/Shell/GitSetupView.axaml`: the root
+  takes `AutomationProperties.ControlTypeOverride="Group"`, its name binds `ScreenName`, its help
+  text goes; the comments say S4 and G1 as amended. - `Views/MainWindow.Keys.cs`: the flag "an
+  element has had the focus", set in the `GotFocus` handler that feeds the regions' memory, when the
+  event's source is not the window; `OfferStartFocus(Func<InputElement?> target, Action then)`: when
+  the flag is set, `then()` at once; else `FocusReturn.WhenActive(this, look)`, the look reading
+  S1's conditions again, giving the focus or not, writing S1's line, and calling `then()` in every
+  case. - `Views/Shell/GitSetupView.axaml.cs`: where a showing was asked at once
+  (`AskShowingWhenShown`), the view marks the showing as pending and posts at Loaded the window's
+  `OfferStartFocus` with its target (the graph area's target when it lies inside the view) and, as
+  `then`, a post at Background of the decision; in a window that is no `MainWindow` the decision is
+  posted directly. The decision: nothing when the showing has ended; else the title counted as
+  asked, and G1's two requests only when the focus is not inside the view. `OnTitleChanged` does
+  nothing while a decision is pending; a hide ends a pending decision. G1's requests lose the mark.
+  The class summary is written again. - The speech layer, in a commit of its own after that
+  (15.13.7): `Accessibility/SpeechRequest.cs` without `SaidUntilConsulted`; `RuledSpeechBackend.cs`
+  without what 15.13.2's "What goes" lists, its `Withdraw` simpler by it; `ISpeechBackend.cs`
+  without `IsWaitingForClient` and `TryAgain`; `Speech.cs` without the tries (`RetryPeriod`,
+  `ArmTries`, `StopTries`, `Try`, the generation); `ISpeechRaiser.cs` without `SenderContacts`;
+  `Win32/UiaSpeechRaiser.cs`, `SpeechProvider.cs` and `SpeechWindow.cs` without the contacts, with
+  the letters and the window's answers kept for the log. Nothing else of the layer changes: the
+  hold, `CameToFront`, `FrontGained` and the `WM_NCACTIVATE` hook, `Withdraw`, the latch. - No text
+  of the screen changes, no picture, no other view.
+
+#### 15.13.4 The tests
+
+Written first, each new or changed fact failing on the code as it stands.
+
+- **New, headless** (`GitSetupStartFocusTests`, the walk-through's project): at a start the first
+  button of each state takes the focus, a theory over design 5.3's table (Windows without git with
+  and without winget, the chosen git gone with and without another found, too old found and chosen,
+  not working, a configuration fault; macOS with the Command Line Tools missing and otherwise;
+  Linux; the helper missing): the focused element's id, no `:focus-visible`, exactly one `GotFocus`
+  in the window up to the look, and no request of `VisualCommit.GitSetup` in the recorder; two
+  restored tabs give the focus once, to the active tab's screen; a focus placed before the screen
+  shows stays, and G1 is asked once, title then body, All, held, without a mark; the palette open as
+  the screen shows keeps its focus, and G1 is asked once; a window that is not active gets the start
+  focus once it is active, and no G1; a later showing (Details… after "Continue without it"; a
+  search from the settings that ends on a screen state) gives no start focus; G1 is decided after
+  the turn's focus moves (a switch of tabs that gives the first button the focus asks nothing; one
+  with the focus outside the regions asks G1 once); the lines `Start focus: …` as S1 has them, with
+  no word of the screen. - **Changed, headless.** `GitSetupShellTests`: the view's peer a Group with
+  "group", its name `ScreenName` for each state (title, body and path as shown), its help text
+  empty, not focusable; "Check again"'s help text still the title. `AccessibleNameSweepTests`
+  (`LookAtTheScreen`): the same name and the empty help text, in its states 10 to 13.
+  `GitSetupSpeechTests`: fact 1 becomes "a start whose focus is given announces nothing"; facts 6,
+  8, 9 and 10 follow G1 as amended; the helper `Showing()` loses the mark; G2's, G3's and G4's facts
+  unchanged. `FirstRunFocusTests` and `OutcomeAtFocusTests`: their helper that focuses a button by
+  Tab moves the focus away and back when the button already has it without the frame (Avalonia
+  ignores a `Focus` on the element that has the focus), as `KeyboardPassTests`' does; a fact for the
+  start focus without the frame. `Check_U4` (with git: nothing asked and nothing focused at a start)
+  unchanged. - **Removed or cut, headless** (with the speech layer's commit).
+  `RuledSpeechBackendTests`: the facts of D486 and D488 (the mark, the wait, the tries, the cap, the
+  guard, the budget, the partial consult, the look, the bound) and the withdrawals built on kept
+  texts; the general facts lose the mark; D487's facts stay. `SpeechSeamTests`: the tries' facts;
+  the facts of `Withdraw` and of the front adjusted. `SpeechProviderTests`: the contacts' asserts;
+  the letters stay. The test doubles follow. - **The cold listener**
+  (`tests/VisualCommit.RealWindowTests`; eleven facts where there were twelve). A new judged rule,
+  `ColdHearing.StartFocusProblems`, beside `Speaks`, which stays a function of one event: before the
+  first key, no notification and no live region's event of the app's; at most one focus event of the
+  app's, onto the screen's first button (none is allowed and noted: the focus came before a client
+  asked for the window's root), and one more onto the same button allowed after a click that had to
+  bring a deactivated window back; UI Automation's focused element that button; its parent in the
+  control view the element `GitSetup`, a Group, "group", named by the screen's message, its help
+  text empty; the app's log with the line `Start focus: GitSetupWingetButton.` and no line of
+  `VisualCommit.GitSetup` before the first key. `Cold_first_run`: that rule at the start; then Tab
+  to "Check again", the bound stays 12 and three presses are required as a judged problem, not a
+  throw, so that a start without its focus still gives the fact's later steps; "Check again" (G4),
+  Choose (G3) and the control as they are. `Cold_first_run_behind`: the start kept behind; before
+  the click the log's `Start focus:` line, no notification, a focus event noted; after one click on
+  the title bar no notification, at most one focus event onto the same button, noted, and UI
+  Automation's focused element the button in its group. `Cold_first_run_registering`: a client whose
+  registration begins at the window's first sight finds the button focused, with at most one focus
+  event onto it and no notification. `Cold_first_run_unconsulted` goes with its subject, and with it
+  the start texts' rules (`StartTextProblems`, `BehindStartProblems`, the unconsulted start's, the
+  delivery calls) and their rule tests in `ColdListenerRuleTests`; new rule tests hold
+  `StartFocusProblems` on made-up inputs (one event onto the button passes; none with the button
+  focused passes, noted; an event onto another element fails; two events without an activation click
+  fail; a notification of `VisualCommit.GitSetup` at a start fails; a wrong name or type of the
+  group fails; the missing log line fails). The facts with git, `Cold_notice_status` and
+  `Fallback_live_regions` are unchanged. D487's release keeps its headless facts and has no fact in
+  the real window any more (15.13.8, limit 5). - **The checks and the pictures.** Part F's F13 and
+  part G's G2 press F6 once without looking and again while the first button has not the focus, at
+  most four presses: from a start with the focus on the first button that is two presses (the left
+  panel, then the graph area's remembered button), so the loops end as before. Part F's eleven
+  pictures taken as the screen shows, the guide's ten shots of it and the real window's `f1a`, `f5a`
+  and `f6a` are expected unchanged, each the same file as in the gate's list where the list has it.
+  The real window's launch 7 reads UI Automation's focused element once the window is in front: the
+  screen's first button. - **The lead's runs**, after the packages' merge: the changed classes; the
+  walk-through's project whole (its pictures against the gate's list); the real-window project's
+  classes with no window; on the desktop, the owner told, the cold listener's three first-run facts
+  and `Cold_notice_status`, and launch 7.
+
+#### 15.13.5 What the owner hears: the hand check's steps 20, 21 and 21a
+
+The words below are what is expected, with what is noted and is no finding. The page for the listen
+says them; the report's "Changes to expected results" has the entry (2026-12-06, D490).
+
+- **Step 20, a start in front by itself.** By the focus, once: "VisualCommit, window"; then the
+  group, "VisualCommit needs Git. VisualCommit works through the Git installed on this computer, and
+  it found none: not on the PATH, nor in Git for Windows' usual install folders." and "group"; then
+  "Install with winget…, button". Noted and no finding: "Scan off"; the window's first element read
+  first ("New tab, button", or the restored tab's folder name), when Narrator read the window before
+  the focus came, as long as the group and the button follow. Not to be heard: the message twice;
+  "custom"; "New tab, button" as the last words; an announcement of the title or the body after the
+  button. - **Step 20 again, a start behind another window.** The owner starts the app from
+  Explorer, clicks back into Explorer's window at once so that the app's window opens behind it, and
+  brings it to the front by its button on the taskbar, the way Narrator was heard at in the third
+  listen (a click on the title bar is noted as such if used). Expected after it comes to the front:
+  the same words as in front. Noted and no finding: the same words heard while the window is still
+  behind (a reader that speaks a focus event of a window that is not in front), then at the front
+  the window alone or the words again. - **The control, after either start.** Shift+Tab once, then
+  Tab once: the focus leaves the group and comes back, and Narrator says the group's message and
+  "group" again before "Install with winget…, button". It tells a group that Narrator does not speak
+  as the context from a start whose reading left the context out. - **Step 21.** From the first
+  button, Tab three times: "Download Git for Windows, button", "Choose git.exe…, button", "Check
+  again, button", none with the group's words again. On "Check again" Narrator may now add its
+  description, "VisualCommit needs Git", which no longer repeats the name of the group: noted either
+  way. Narrator+0 before Enter: noted. Enter: no "Checking…"; then the title by an announcement,
+  once for each Enter (D489). - **Step 21a.** As it was; as Windows' Open dialog closes Narrator may
+  read the window and the group's message again before "Choose git.exe…, button"; then the refusal
+  by an announcement, once. Narrator+0 on the button after the refusal: noted, and this time written
+  down. - Also asked: the speech recap of both starts; how Narrator's scan mode stood at each start
+  ("Scan" or "Scan off" heard); step 17's line.
+
+#### 15.13.6 What is not known, what would show the design wrong, and what follows then
+
+Not known until Narrator is heard: (1) that its own reading as a window comes to the front gives the
+focused button with its group (the start behind; the start in front when the focus comes before
+Narrator's first look); (2) that it takes the app's focus event when that comes after its first
+look, within the seconds in which it took no notification; (3) that it says a name of about 170
+characters whole; (4) that it says "group" for a Group as it said "custom" (the control tells); (5)
+whether it speaks a focus event raised while the window is behind; (6) what it says of "Check
+again"'s description now. NVDA's part rests on its code and JAWS's on nothing.
+
+What would show it wrong, and the next step for each: (a) at a start in front, "New tab, button"
+last and nothing of the screen: the focus event was not taken; the app's `Start focus:` line and the
+cold listener's run on the same build tell an event that was never raised from one Narrator did not
+speak, and the probe build's late focus (below) tells whether a later one is spoken. (b) At the
+start behind, the window and the button without the group, or "New tab, button", or silence: the
+reading at the front does not find the focus; the probe build's two variants for the front tell
+which signal Narrator takes there. (c) The title heard and the body cut: the name goes back to the
+title alone, and the body's route is decided anew. (d) The message twice: the second channel is
+found in the recap and the log.
+
+**A probe build for the same sitting.** Each of these next steps would otherwise cost the owner a
+sitting. So the page's second part, taken only when a start of the first part lacks the screen's
+words, starts a probe build (a branch of its own from the fix's commit, never merged, as the
+listening spike of ruling 129): `VISUALCOMMIT_SPIKE_START=front-event` tells clients the focus again
+as the window comes to the front after a start behind (`NotifyWinEvent(EVENT_OBJECT_FOCUS)` on the
+window at its first `WM_NCACTIVATE`, the remedy one outside report names for a window that gets no
+activation); `at-front` gives the start focus only as the window comes to the front; `late:<ms>`
+gives it that long after the front. None is the product's behaviour, and each that helps gets its
+own decision, which answers D489's rejection of a focus moved to be spoken.
+
+#### 15.13.7 The packages, their order and "done when"
+
+1. **Docs first** (the lead): this section, D490, the report's entry under "Changes to expected
+   results", status. Done when committed before any code. 2. **`focus`**, the product's change and
+   its headless tests: S1 to S4 and G1 as amended; the new class and the changed facts of 15.13.4,
+   written first; the mark still exists and no request sets it. Done when the changed classes and
+   the walk-through's parts F, G and U pass, and part F's pictures are the gate's files. 3.
+   **`retire`**, the speech layer without D486 and D488, on top of `focus`, in a commit of its own
+   that can be reverted alone: the code of 15.13.3's fifth item and the tests cut with it. Done when
+   `VisualCommit.App.Tests`' speech classes and the walk-through's speech classes pass and no line
+   of `src/` names what went. 4. **`cold`**, the real-window project: the rule, the three first-run
+   facts, the rule tests, launch 7's read; compiled by its builder, run by the lead alone. Done when
+   it builds, its classes with no window pass, and the lead's run of the first-run facts and
+   `Cold_notice_status` passes on the desktop. 5. **Reviews** of the three, each finding verified,
+   the confirmed ones fixed with a test. 6. **Docs as built** (after the lead's runs): the report's
+   walk-through text, step table, cold table, U4's and R7's rows; architecture.md ("What it
+   announces", "Screen readers"); CLAUDE.md (the variables' bullet, the cold listener's bullet and
+   Commands rows: eleven facts); plan.md's risk 53; the handoff; the guide's page on the keyboard
+   and screen readers; this section's "As built". 7. The Release build of the merged commit, the
+   owner's page and start files, the probe build; then the owner's fourth listen; then the gate on
+   the final commit.
+
+#### 15.13.8 What this changes in the record, what was rejected, and the limits
+
+**Amended.** D450: the screen's automation name is its message, and it has no help text. D474 (2)
+and D476: the screen's title and body are announced as it shows only when the focus does not carry
+the showing. D486 and D488: retired, their premise, that a text delivered to a client is heard,
+measured false for Narrator at a start. D477: the cold listener has eleven facts, three of them
+about the start focus. Kept as they are: D448, D462, D463 (3), D475's hold, D487, D489.
+
+**Against two rejections on record.** D489 rejected "moving the focus away and back to force its
+speech (a trick on the focus, with two events…)": S1 places a first focus where none was, on the
+screen's main action, as the platform's own guidance has an app's first focus, and moves nothing to
+be spoken. D474 rejected words carried as a help text, "which Narrator reads on request only": S4
+uses the name, and removes a help text.
+
+**Rejected here.** Another rule on the notification's route (a calls' sign: nine calls came seconds
+before the speech; a delay: 4.3 s and 5.8 s on one machine, late or twice for a reader that listens;
+a silent probe: spoken). The start texts kept beside the focus as a second chance (two channels for
+one message, against D475's and D477's rule, and heard twice by a reader that takes both). The body
+left to reading on request (D476's reason, that the message is what a new user must hear, still
+holds, and the name is a route that was heard). The body as the first button's help text (the button
+before its reason; Choose and "Check again" are first in some states and have descriptions of their
+own; one observation, "Close tab", for it). A Pane (NVDA speaks no Pane as the context). The frame
+at a start (eleven pictures, ten guide shots and three captures would change, and no key was used).
+The focus on the screen itself (not the main action, and Enter would do nothing). A focus for every
+start (it would change what every repository start says and every fact with git; limit 6). D487's
+hook removed (it is where a remedy for the start behind would live, and a text asked behind still
+needs its release). The mark kept unused (code that nothing reaches, tested as if it ran).
+
+**Limits.** (1) What Narrator says is unheard until the fourth listen (15.13.6). (2) The message is
+said again whenever the focus comes into the screen from outside: after F6, after Windows' Open
+dialog, on a return from another window. (3) A key pressed in the instant the screen shows acts on
+the first button: the look runs at Loaded, before pending input; no first button acts without a
+confirmation of its own except Download, which opens a page. (4) In a window too low for the screen
+the focus scrolls its button into view, as a Tab onto it does. (5) D487's release has no fact in the
+real window any more; its headless facts hold it. (6) Every other start still begins with the focus
+on nothing, a repository's and the welcome page's: a reader reads the window's first element, and
+the keyboard needs F6. A first focus for those is not this fix's (it would change step 1, U4 and the
+facts with git) and is noted for phase 8b. (7) In the helper-missing state the first button is
+"Check again", whose description is the title: a reader that speaks descriptions says the title
+after the message. (8) The name's change reaches VoiceOver and Orca too, unheard there, as all of
+this route is.
+
+#### 15.13.9 The three designs and their judges
+
+On 2026-12-06 six readers and three skeptics established the facts of 15.13.1 (ruling 130), and
+three designers, given those facts and nothing of each other, each drew up a whole design: one for
+what a reader's user hears, one for the least change at the gate, one for the code and the record as
+they should stand. Three judges read all three: one for the evidence about readers, one against this
+code, one against the record. This section is the first design's, with the judges' corrections.
+
+Taken from the judges: the look at Loaded and not at Background, since Avalonia's bridge answers a
+client's call at the dispatcher's default priority, between the two, so that a look of Narrator's
+that waits behind the layout finds the focus given; the way to the front named on the owner's page,
+the taskbar's button, where Narrator was heard, a click on the title bar having been measured to
+send nothing but `WM_NCACTIVATE`; the control step; expected words that note and do not fail what a
+reader may add; the probe build for the same sitting; the helper that focuses by Tab mended,
+`AccessibleNameSweepTests` named, a judged rule beside `Speaks`, one more focus event allowed after
+a re-activation, and the Tab count judged, not thrown; D477 named as amended; eleven facts, not ten.
+
+Not taken: the least-change design's start texts kept beside the focus and its container left Custom
+until a listen (a Group is what NVDA speaks, and the control step tells Narrator's part); the
+coherent design's rule for every showing with a free focus, its look at Background, its body left to
+reading, and its removal of D487.

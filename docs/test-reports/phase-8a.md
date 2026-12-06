@@ -6319,6 +6319,48 @@ so A1's capture at that size is not run there (run.txt says so).
   expected; the Narrator row names the build, the date and what was not given. Steps 17 and 20 keep
   a mark for the speech recaps the owner kept, and steps 21 and 21a one for the third listen.
   Reason: the owner's message of 2026-12-06.
+- **The Narrator walk-through, steps 20, 21 and 21a; U4 and U2; the cold listener's first-run
+  facts** (2026-12-06; D490; design 15.13, 13.1's ruling 130). Written before the code. Step 20
+  expects the screen's words by the focus and no announcement: after "VisualCommit, window", the
+  screen's message as a group's name, "VisualCommit needs Git. VisualCommit works through the Git
+  installed on this computer, and it found none: not on the PATH, nor in Git for Windows' usual
+  install folders." with "group", then the focused first button, "Install with winget…, button";
+  where the focused control was expected to be the tab's button and the title and the body were
+  expected by two notifications. The step is taken twice, in front by itself and started behind
+  another window and brought to the front by the taskbar's button, the way Narrator was heard at in
+  the third listen (a click on the title bar noted as such), and a control follows either start:
+  Shift+Tab, then Tab, and the group's words again before the button. Noted and no finding: "Scan
+  off"; the window's first element read before the group ("New tab, button"), as long as the group
+  and the button follow; the words heard while the window is still behind. Not to be heard: the
+  message twice, "custom", "New tab, button" as the last words, a notification of the title or the
+  body. Step 21 starts on the first button: three Tabs to "Check again", none with the group's words
+  again; "Check again"'s description, the title, no longer repeats the group's name and may now be
+  spoken, noted either way; Enter as since D489. Step 21a may hear the window and the group's
+  message again as Windows' Open dialog closes; its Narrator+0 on the button is written down this
+  time. U4's real-window part loses "the first-run screen's title and body at start, each heard
+  once, also when they meet a client still connecting and when the window started behind another"
+  and holds that a start announces nothing of the screen while its focus carries it. The cold
+  listener has eleven facts where it had twelve: `Cold_first_run` requires at a start no
+  notification, at most one focus event of the app's, onto the screen's first button, UI
+  Automation's focused element that button in a Group named by the screen's message, and the log's
+  `Start focus:` line, where it required one notification of the title and one of the body; it
+  requires three Tabs to "Check again" where it allowed twelve; and its row's "Check again: no
+  `Checking…`, no title" was stale since D489 (the title's notification after the focus event is
+  required). `Cold_first_run_behind` and `Cold_first_run_registering` hold the same focus for a
+  start kept behind and for a client that registers during the start; `Cold_first_run_unconsulted`
+  goes with its subject. U2's sweep and `GitSetupShellTests` hold the screen's name as its message
+  and its help text empty, where the name was the title and the help text the body. Step 21's text
+  said "the screen is a group named by its title" while the screen was a Custom container, which
+  Narrator read as "custom"; it is a Group now. Part F's and part G's pictures and F6 loops are
+  expected unchanged: the focus comes without the keyboard's frame, and the loops take two presses
+  from the first button. The texts of steps 20 to 21a, the step table, U4's row and the cold table
+  are brought up to this entry with the docs as built (design 15.13.7, item 6); until then this
+  entry is the expectation. Reason: the owner's second and third listens and the probe starts.
+  Narrator spoke the start texts at no start, and it takes no notification of a window that has just
+  come to the front for seconds that nothing the app sees can time (4.3 s and about 5.8 s measured);
+  at a start nothing had the keyboard focus; when the focus entered the screen Narrator said the
+  container's name. So the words go by the focus, the route design 15.8.10's 10.9 (b) kept as the
+  fallback, and the rules that said a start text again until delivered (D486, D488) are retired.
 
 ### Wave 1's comparison with phase 7b's references (2026-11-20)
 

@@ -2038,16 +2038,19 @@ is "In progress" again since 2026-11-29.
   the focus entered the screen Narrator said its name, "VisualCommit needs Git custom, Install with
   winget…, button,"; Avalonia 12.1.3 answers no IsDialog or full description. **The mend takes the
   focus**: the screen's first button gets the keyboard focus as the screen shows at a start (design
-  15.8.10's 10.9 (b), the pull route). **Next, in order**: (a) D490 and design 15.13 written before
-  the code, after three independent designs and three judges (a workflow, running on 2026-12-06 at
-  13:00): the focus's rule and its conditions, the window started behind, the container's type, the
-  body, what is still announced, what of D486 to D488 stays; (b) the report's expected results
-  changed with their reasons, then tests first and the code on a work branch, reviewed, the cold
-  listener's first-run facts brought up to it; (c) the lead's runs: the changed classes, part F's
-  pictures against the gate's list, the cold listener's first-run facts on the desktop (announced);
-  (d) the Release build of that commit and the owner's page for the fourth listen: step 20 in front
-  by itself and started behind, step 21, 21a's Narrator+0, step 17's line; (e) the docs pass and the
-  gate on the final commit (the item above's (f)).
+  15.8.10's 10.9 (b), the pull route). **Next, in order**: (a) done on 2026-12-06: D490 and design
+  15.13, after three independent designs and three judges (their texts in the lead's scratch folder,
+  `design1/`): the screen's first button takes the focus at a start, looked at Loaded, without the
+  frame, also for a window behind another; the screen a Group named by its whole message, without a
+  help text; a showing told by one channel; D486's and D488's rules retired, D487 kept; the report's
+  entry under "Changes to expected results"; a probe build with three variants for the same sitting;
+  the packages `focus`, `retire` and `cold`, then the docs as built (15.13.7); (b) the report's
+  expected results changed with their reasons, then tests first and the code on a work branch,
+  reviewed, the cold listener's first-run facts brought up to it; (c) the lead's runs: the changed
+  classes, part F's pictures against the gate's list, the cold listener's first-run facts on the
+  desktop (announced); (d) the Release build of that commit and the owner's page for the fourth
+  listen: step 20 in front by itself and started behind, step 21, 21a's Narrator+0, step 17's line;
+  (e) the docs pass and the gate on the final commit (the item above's (f)).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
