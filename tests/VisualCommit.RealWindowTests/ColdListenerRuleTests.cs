@@ -1552,6 +1552,28 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
+    /// A start kept behind's events split at its click (<see cref="ColdHearing.SplitAtTheClick"/>) by when each came, not
+    /// by when the listener's reader read it: a focus event and a notification that came before the button's down are the
+    /// start's while behind, the notification read after the down among them; an event at the click's own time and one
+    /// after it are the click's; each side in its order.
+    /// </summary>
+    [Fact]
+    public void SplitAtTheClick_places_each_event_by_when_it_came_not_by_when_it_was_read()
+    {
+        var behind = OntoButton(1200);
+        var readAfterTheDown = Said(F.MissingTitle, 1990, U.Activities.GitSetup, U.Processings.All) with { ReadAt = Ms(2040) };
+        var atTheClick = OntoButton(2000);
+        var afterIt = FocusOn(string.Empty, "Window", "MainWindow", "VisualCommit", 2100);
+        var (before, atOrAfter) = ColdHearing.SplitAtTheClick([behind, readAfterTheDown, atTheClick, afterIt], Ms(2000));
+        Assert.Equal([behind, readAfterTheDown], before);
+        Assert.Equal([atTheClick, afterIt], atOrAfter);
+
+        var (none, noneAfter) = ColdHearing.SplitAtTheClick([], Ms(2000));
+        Assert.Empty(none);
+        Assert.Empty(noneAfter);
+    }
+
+    /// <summary>
     /// The start as the product made it before D490 (the cold listener's run of 2026-12-06 at 05:14: nothing focused at the
     /// start, UI Automation's focused element the window itself, the title and the body announced by two notifications of
     /// <c>VisualCommit.GitSetup</c>, their speech lines in the log, no start focus line): the rule fails it four times, the

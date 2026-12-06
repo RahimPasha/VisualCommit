@@ -736,7 +736,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// no notification and no live region's event of the app's, any focus event of the app's noted, and the app's log just
     /// before the click holding its start focus line. Then one real click on the title bar
     /// (<see cref="RealApp.ClickTitleBarTimed"/>, the class's check of the point) and the fact's event wait,
-    /// <c>U.EventWait</c>, past it; then the start judged on what came after the click (<see cref="JudgeTheStart"/>,
+    /// <c>U.EventWait</c>, past it, each event placed before or after the click by when it came
+    /// (<see cref="ColdHearing.SplitAtTheClick"/>); then the start judged on what came after the click (<see cref="JudgeTheStart"/>,
     /// <see cref="ColdHearing.StartFocusProblems"/>): no notification, at most one focus event of the app's, onto the screen's
     /// first button (noted), none onto another element, UI Automation's focused element that button in its group, and over
     /// the whole log the line <c>Start focus: {that button}.</c> and no speech line of <c>GitSetup</c>. No control of its own
@@ -2110,24 +2111,24 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     // ---- Cold_first_run_behind's steps ----
 
     /// <summary>
-    /// <c>Cold_first_run_behind</c>'s cold part (D490; docs/phase-8a-design.md 15.13.2 S2, 15.13.4). The events from the start
-    /// to the click taken and noted. The start's condition, read before the click: the foreground once more
-    /// (<see cref="RealApp.FrontStart.ReadForeground"/>, kept with the start's reads), and
-    /// <see cref="ColdHearing.BehindConditionProblems"/> over the start's reads; not met, its problems are written and nothing
-    /// is clicked. Met: what the app did while behind (<see cref="ColdHearing.BeforeTheClickProblems"/>: no notification, no
-    /// live region's event, its focus events noted, and the app's log just before the click holding its start focus line);
-    /// then one real click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>), the fact's event wait,
-    /// <c>U.EventWait</c>, from the listener's clock just before the button's down; then the start judged on what came after
-    /// the click (<see cref="JudgeTheStart"/>), with no click that had to bring a deactivated window back: a window that
-    /// started behind comes to the front at a click on its title bar by <c>WM_NCACTIVATE</c> alone (design 15.9.1).
+    /// <c>Cold_first_run_behind</c>'s cold part (D490; docs/phase-8a-design.md 15.13.2 S2, 15.13.4). The start's condition,
+    /// read before the click: the foreground once more (<see cref="RealApp.FrontStart.ReadForeground"/>, kept with the
+    /// start's reads), and <see cref="ColdHearing.BehindConditionProblems"/> over the start's reads; not met, its problems are
+    /// written, the events from the start taken and noted, and nothing is clicked. Met: the app's log read just before the
+    /// click; one real click on the title bar (<see cref="RealApp.ClickTitleBarTimed"/>) and the fact's event wait,
+    /// <c>U.EventWait</c>, from the listener's clock just before the button's down; then the events from the start split at
+    /// that time by when each came (<see cref="ColdHearing.SplitAtTheClick"/>), so that one read between the start's last
+    /// look and the down is no event of the click's. What came before it is what the app did while behind
+    /// (<see cref="BeforeTheClick"/>: no notification, no live region's event, its focus events noted, and the log just
+    /// before the click holding its start focus line); the start is judged on what came at or after it
+    /// (<see cref="JudgeTheStart"/>), with no click that had to bring a deactivated window back: a window that started behind
+    /// comes to the front at a click on its title bar by <c>WM_NCACTIVATE</c> alone (design 15.9.1). A click refused judges
+    /// the events from the start as before the click.
     /// </summary>
     private void FocusedAtTheClick(RealApp app, RealApp.ColdListener ears, List<string> problems, RealApp.FrontStart start)
     {
         const string label = "at the click";
         string[] words = [F.MissingTitle, F.MissingBodyWindows, MissingScreenMessage];
-        var before = TakeHeard(ears);
-        NoteEvents("from the start to the click", before, TimeSpan.Zero, words);
-        NoteHeardFromTheStart("from the start to the click", before);
 
         // The start's condition, read before the click: the foreground once more.
         start.ReadForeground("just before the click");
@@ -2136,6 +2137,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var condition = ColdHearing.BehindConditionProblems(start.Reads);
         if (condition.Count > 0)
         {
+            NoteFromTheStartToTheClick(TakeHeard(ears), words);
             ProblemsOf(problems, condition);
             Note("nothing was clicked: with the start's condition not met, what the click finds is not judged");
             return;
@@ -2143,7 +2145,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
         Note(string.Create(CultureInfo.InvariantCulture, $"the start's condition met: the app's window not the foreground window at any of the {start.Reads.Count} reads after it was first seen, the last just before the click"));
 
-        // What the app did while behind, and its log just before the click.
+        // The app's log just before the click.
         IReadOnlyList<string> logNow;
         try
         {
@@ -2155,19 +2157,11 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             logNow = [];
         }
 
-        Remember(words);
-        var behind = ColdHearing.BeforeTheClickProblems("before the click", before, logNow);
-        foreach (var note in behind.Notes)
-        {
-            Note(note);
-        }
-
-        ProblemsOf(problems, behind.Problems);
-
         // The click: the class's check of the point, no wait after it, its times kept.
         var click = app.ClickTitleBarTimed(ears);
         if (click.Refused is { } refused)
         {
+            BeforeTheClick(problems, TakeHeard(ears), logNow, words);
             Problem(problems, $"{label}: the click on the title bar was refused: {refused}.");
             return;
         }
@@ -2176,10 +2170,39 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         var sinceFirstSeen = start.FirstSeenAt is { } seen ? string.Create(CultureInfo.InvariantCulture, $", {(click.Began - seen).TotalMilliseconds:0} ms after the window was first seen") : string.Empty;
         Note(string.Create(CultureInfo.InvariantCulture, $"{label}: one real click on the title bar's middle at ({click.X}, {click.Y}): the left button's down about to be sent at {click.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}{sinceFirstSeen}, the listener's clock {clickAt.TotalMilliseconds:0} ms; its up sent at {click.Ended.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, the click's end"));
 
-        // The fact's event wait past the click, then the start judged on what came after it.
+        // The fact's event wait past the click; the events from the start split at the click by when each came, whenever the
+        // listener's reader read it: what came before the down is the start's while behind, the rest the click's.
         var heard = Listen(app, ears, clickAt, _ => false, U.EventWait);
         Note(string.Create(CultureInfo.InvariantCulture, $"{label}: listened {U.EventWait.TotalSeconds:0} s past the click"));
-        JudgeTheStart(app, ears, problems, label, heard, clickAt, reactivatedAt: null);
+        var (before, atOrAfter) = ColdHearing.SplitAtTheClick(heard.Events, clickAt);
+        BeforeTheClick(problems, before, logNow, words);
+        JudgeTheStart(app, ears, problems, label, heard with { Events = atOrAfter }, clickAt, reactivatedAt: null);
+    }
+
+    /// <summary>
+    /// A start kept behind's events from its start to its click (<paramref name="before"/>), noted
+    /// (<see cref="NoteFromTheStartToTheClick"/>) and judged with the app's log as it was read just before the click
+    /// (<see cref="ColdHearing.BeforeTheClickProblems"/>): its notes written to run.txt, its problems added to
+    /// <paramref name="problems"/>; <paramref name="words"/> remembered for the log's rule.
+    /// </summary>
+    private void BeforeTheClick(List<string> problems, IReadOnlyList<ColdEvent> before, IReadOnlyList<string> logBeforeTheClick, string[] words)
+    {
+        NoteFromTheStartToTheClick(before, words);
+        Remember(words);
+        var behind = ColdHearing.BeforeTheClickProblems("before the click", before, logBeforeTheClick);
+        foreach (var note in behind.Notes)
+        {
+            Note(note);
+        }
+
+        ProblemsOf(problems, behind.Problems);
+    }
+
+    /// <summary>A start kept behind's events from its start to its click noted, and whether the listener registered before the start heard the app at all (<see cref="NoteHeardFromTheStart"/>).</summary>
+    private void NoteFromTheStartToTheClick(IReadOnlyList<ColdEvent> before, IReadOnlyCollection<string> words)
+    {
+        NoteEvents("from the start to the click", before, TimeSpan.Zero, words);
+        NoteHeardFromTheStart("from the start to the click", before);
     }
 
     // ---- Cold_first_run_registering's steps ----

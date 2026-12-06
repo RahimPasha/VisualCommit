@@ -1333,6 +1333,20 @@ public static partial class ColdHearing
     }
 
     /// <summary>
+    /// A start kept behind's events split at its click on the title bar (D490; docs/phase-8a-design.md 15.13.4): those that
+    /// came before <paramref name="clickAt"/>, the listener's clock just before the left button's down, and those that came
+    /// at or after it, each in its order. An event goes by its own time (<see cref="ColdEvent.At"/>), not by when the
+    /// listener's reader read it or a step took it, so that an event of the start while behind that was read after the click
+    /// is judged with the start while behind (<see cref="BeforeTheClickProblems"/>), not as the click's
+    /// (<see cref="StartFocusProblems"/>, which splits at a click that brought the window back by the same time).
+    /// </summary>
+    public static (IReadOnlyList<ColdEvent> Before, IReadOnlyList<ColdEvent> AtOrAfter) SplitAtTheClick(IReadOnlyList<ColdEvent> events, TimeSpan clickAt)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        return (events.Where(heard => heard.At < clickAt).ToList(), events.Where(heard => heard.At >= clickAt).ToList());
+    }
+
+    /// <summary>
     /// <see cref="StartFocusProblems"/>' rule on the app's start focus lines: exactly one, <c>Start focus: {button}.</c> (with
     /// no button known, any one with a button); none, a line with no button, a line in neither form, a second line with a
     /// button and a line naming another button each a problem. The lines with a button are noted.
