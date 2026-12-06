@@ -2052,14 +2052,25 @@ is "In progress" again since 2026-11-29.
   the window's activation) and its test gaps mended on the branches; the lead's ruling and fix after
   the merge: a window has one look for the start focus. The two worktrees (`C:/vc-wt/p8a-focus`,
   `C:/vc-wt/p8a-cold`) and their local branches are merged and wait for the closing's clean-up; (c)
-  under way: the lead's runs on the merged code. Done: the builds, the first-run screen's four
-  classes (56 of 56), the real-window project's classes with no window (158 of 158), the app's
-  speech classes (197 of 197). Next: the cold listener's three first-run facts and
-  `Cold_notice_status` on the desktop (announced), the whole walk-through project through
-  `scripts/heavy-run.sh` with its pictures against the gate's list, launch 7 on the desktop
-  (announced), the push and CI's run; (d) the Release build of that commit and the owner's page for
-  the fourth listen: step 20 in front by itself and started behind, step 21, 21a's Narrator+0, step
-  17's line; (e) the docs pass and the gate on the final commit (the item above's (f)).
+  done on 2026-12-06 (ruling 132): the lead's runs on `140d794`. The builds; the first-run screen's
+  four classes (56 of 56), the real-window project's classes with no window (158 of 158), the app's
+  speech classes (197 of 197); the whole walk-through project, 394 of 394 in 17 min 57 s, 84 of its
+  89 pictures the gate's files (parts F and G whole) and five of part K different by a caret, a
+  fake's port or the bar's segment; on the desktop the cold listener's three first-run facts and
+  `Cold_notice_status`, 4 of 4, and phase 8a's part of the real-window pass, 13 of 13 in 6 min 30 s;
+  pushed, CI's run 47718248371 and the guide's 47718248388 under way; (d) done on 2026-12-06: the
+  Release build of `140d794` in the main tree (About reads 0.1.0 (140d794)), the probe build
+  `ce7f144` on `wip/p8a-spike-start-focus` in `C:/vc-wt/p8a-focus` with its four variants checked by
+  the cold listener (`front-event` gives a UI Automation client nothing; `front-refocus`, `at-front`
+  and `late:<ms>` each give one focus event), its three start files, and the owner's page for the
+  fourth listen, published as version `1796600875-edc1`; (e) under way: the docs as built (design
+  15.13.7, item 6), written by a workflow of the lead's in `C:/vc-wt/p8a-docs` on
+  `wip/p8a-docs-d490` (five writers, two reviewers, two fixers, all Opus; nothing committed there by
+  the agents: the lead reads the diff, commits and merges it), then CI's run read and recorded; (f)
+  the owner's fourth listen, then what it asks for, then the gate on the final commit (the item
+  above's (f)): the whole default run, a rest, ruling 127's runs, the real-window pass, the list of
+  pictures and the inspection, the live command (the three tokens made again by the owner), the
+  guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3582,20 +3593,28 @@ risks to watch.
   heard, step 21a as expected, step 20 as that build has it ("Next step"; ruling 130); no line on
   step 17, and at 21a not which answer Narrator+0 gave on "Choose git.exe…" after the refusal.
   **Asked again on 2026-12-06, in the chat:** those two lines; neither holds the work up.
-  **Coming:** a fourth listen, on step 20's mend by the focus (D490), with the owner's page brought
-  up to it. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
-  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
-  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
-  Windows user variable through the Environment Variables dialog or the lead's script that reads it
-  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
-  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
-  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
-  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
-  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
-  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
-  enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
-  order against Narrator's own focus speech, and its word for a row that is not selected). **To look
-  over:** D474 to D482 and rulings 117 and
+  **Asked on 2026-12-06, on the owner's page (the fourth listen;** about ten minutes, Narrator on
+  first; the page's version `1796600875-edc1`, design 13.1's ruling 132): on the Release build of
+  `140d794` (About reads 0.1.0 (140d794)), step 20 (a start in front, `narrator-walk-no-git.cmd`:
+  the screen's message as the name of the group, then "Install with winget…, button"), 20a (the
+  control: Shift+Tab, then Tab), 21 (three Tabs to "Check again", Narrator+0, two Enters), 21a
+  (Choose, with Narrator+0 written down), 20b (the same start behind another window, brought forward
+  by its taskbar button), the speech recap, and one line on step 17; and, only if a start lacks the
+  screen's words, three probe starts of the lead's probe build (`ce7f144`):
+  `narrator-start-probe-a.cmd` (the focus given again at the front), `-b.cmd` (the focus given only
+  at the front) and `-c.cmd` (the focus six seconds after the front). **For the new round, from the
+  owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on
+  2026-12-04); the live command of the new counted round needs each made again: GitHub's is a new
+  one, made and set as phase 7a's design 14.6 says, as a Windows user variable through the
+  Environment Variables dialog or the lead's script that reads it from the clipboard, never typed in
+  a shell and never pasted into a chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says,
+  in the same way. **Asked and not answered** (in the chat on 2026-11-29 and 2026-11-30): whether
+  the lead may start Narrator itself for about ten minutes on the fixed build before handing back.
+  Without the owner's yes the lead did not start it, so the owner's listen of 2026-12-03 is the
+  first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
+  such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
+  a notification from the hidden sender, a notification's order against Narrator's own focus speech,
+  and its word for a row that is not selected). **To look over:** D474 to D482 and rulings 117 and
   118. D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
   view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and

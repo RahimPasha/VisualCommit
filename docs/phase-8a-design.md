@@ -8859,6 +8859,51 @@ model's 197 of 197. The whole walk-through with its pictures against the gate's 
 desktop's runs (the cold listener's three first-run facts, `Cold_notice_status`, launch 7), follow
 and are recorded with their results.
 
+**The merged code run, the probe build checked by the cold listener, and the page for the fourth
+listen (the lead, 2026-12-06).** 132. **The runs on `140d794`.** The whole walk-through project
+through `scripts/heavy-run.sh`: 394 of 394 in 17 min 57 s (1,135 s with the lock). Of its 89
+pictures 84 are the gate's files by the list (`docs/test-reports/phase-8a-pictures.sha256`), parts
+F's 19 and G's 4 among them, so D490's "no picture changes" holds; five of part K differ, each
+compared pixel by pixel with the gate's round and each of a kind that varies from run to run:
+`k6a-summary-kept`, `k7a-committing` and `k7b-committed` by a caret (16, 16 and 15 pixels in one
+column), `k5a-chosen` by the fake's port (940 pixels in the address's line), `k3a-palette-cancel` by
+the palette's caret, two edge pixels of its card and the bar's segment (151 pixels). On the desktop,
+the owner told before each: the cold listener's `Cold_first_run`, `Cold_first_run_behind`,
+`Cold_first_run_registering` and `Cold_notice_status` in one command at 16:04, 4 of 4 in 1 min 54 s
+(158 s with the lock and the build), at their first run on the new code; phase 8a's part of the
+real-window pass, 13 of 13 in 6 min 30 s (411 s with the lock), its launch 7 reading UI Automation's
+focused element as `GitSetupWingetButton` with the window in front and no click. What the first-run
+facts met: the start in front was brought to the front by the click on its title bar and the start
+focus line came 517 ms after the front, with one focus event of the app's onto the button; the start
+kept behind was given its focus while behind (the line and one focus event before the click, noted)
+and no event followed the click; the start met while registering came in front by itself, one focus
+event; in each, the focused element's context in the control view was `GitSetup`, a Group, "group",
+named by the screen's message, with no help text, behind one unnamed Pane whose type's word is
+"scroll viewer". **The probe build** (15.13.6; `wip/p8a-spike-start-focus`, `ce7f144`, never merged,
+in `C:/vc-wt/p8a-focus`; `Views/SpikeStartFocus.cs`, its lines in the log under "speech: spike
+start: " so that the cold listener copies them). It has four variants where 15.13.6 names three,
+because the cold listener's `Cold_first_run_behind`, run on it with the variable set, measured the
+first one empty: with `front-event` the app raised `NotifyWinEvent(EVENT_OBJECT_FOCUS, OBJID_CLIENT,
+CHILDID_SELF)` on its window once it was the foreground window (3,191 ms after the look; found by a
+look every 25 ms, not at `WM_NCACTIVATE` itself), and the listener heard no event after the click,
+in two runs: UI Automation hands its clients nothing for it, so the remedy the outside report names
+does not reach a reader that listens through UI Automation. The variant stays in the build and is
+not on the owner's page. `front-refocus`, added for it: the focus as the product gives it, then
+cleared and given again to the same element once the window is the foreground window; the listener
+heard one focus event onto the button 91 ms after the click, and none onto the window. `at-front`:
+the look 35 ms after the window was found in front, one focus event 104 ms after the click (the fact
+fails there by design: no start focus line before the click). `late:3000`, with `Cold_first_run`:
+the line 3,529 ms after the front, one focus event, the fact passes. The owner's three probe starts
+are `narrator-start-probe-a.cmd` (`front-refocus`), `-b.cmd` (`at-front`) and `-c.cmd`
+(`late:6000`), beside the walk's start files, outside the repository. **The page.** The owner's page
+for the fourth listen is published (version `1796600875-edc1`): part 1 on the Release build of
+`140d794` (About reads 0.1.0 (140d794)), steps 20 (a start in front), 20a (the control: Shift+Tab,
+then Tab), 21, 21a (with Narrator+0 written down), 20b (the same start behind another window,
+brought forward by its taskbar button), the speech recap and step 17's line; part 2, taken only if a
+start lacks the screen's words, the three probe starts. Each variant that helps gets its own
+decision (15.13.6). **Pushed**: `140d794`, whose CI run is 47718248371 and whose guide run is
+47718248388, read and recorded when they end.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
