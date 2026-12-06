@@ -8085,20 +8085,21 @@ listen, the gate).
   wrapped at 100 columns.
 - *Accepted as limits*, each recorded for plan.md's risks or the handoff. A second unanswered try at
   the single-instance notice announces nothing and is heard by Try again's focus, as Check again is
-  after a search that ends on the same state; palette entries with equal labels sound alike, as
-  their peers' names do today; a row changed while a dialog over the graph has the focus is
-  announced and spoken again at the return, which is rare (a menu gives no such pair); R3's priority
-  is unproven on macOS and Linux; Orca's attach and "N of M" stay limits; no fact stages touch or
-  pen. The owner's listen or a later finding that one of them leaves a reader without what was shown
-  reopens it; on Windows a failure of `Cold_rows`' two keys in one input reopens R3's priority.
-  Three more, each reopened as it says: with nothing selected the menu key on the entry row opens
-  the empty graph area's menu, not the row's, the keys staying as they are (D474 (1), D481),
-  reopened by the owner's listen or a reader who reports looking for the row's menu there; a
-  disabled palette entry without a reason is announced by its label and key alone, with no word for
-  "disabled" (D482), reopened by a disabled entry a user can meet for longer than a start-up moment
-  without a reason; a multi-selection whose focus commit is not in the loaded rows counts as none
-  selected, the entry row exposed while those rows are drawn selected, inferred to arise only while
-  pages load, reopened by a state a user can stay in.
+  after a search that ends on the same state [changed by D489 on 2026-12-06, after the owner's
+  second listen: neither focus is spoken by Narrator, and both are announced; 15.12]; palette
+  entries with equal labels sound alike, as their peers' names do today; a row changed while a
+  dialog over the graph has the focus is announced and spoken again at the return, which is rare (a
+  menu gives no such pair); R3's priority is unproven on macOS and Linux; Orca's attach and "N of M"
+  stay limits; no fact stages touch or pen. The owner's listen or a later finding that one of them
+  leaves a reader without what was shown reopens it; on Windows a failure of `Cold_rows`' two keys
+  in one input reopens R3's priority. Three more, each reopened as it says: with nothing selected
+  the menu key on the entry row opens the empty graph area's menu, not the row's, the keys staying
+  as they are (D474 (1), D481), reopened by the owner's listen or a reader who reports looking for
+  the row's menu there; a disabled palette entry without a reason is announced by its label and key
+  alone, with no word for "disabled" (D482), reopened by a disabled entry a user can meet for longer
+  than a start-up moment without a reason; a multi-selection whose focus commit is not in the loaded
+  rows counts as none selected, the entry row exposed while those rows are drawn selected, inferred
+  to arise only while pages load, reopened by a state a user can stay in.
 - *Still unproven.* What Narrator says: a position on the rows, a row twice as the focus enters the
   list, the hidden, disabled sender, a notification's order against its focus speech, and its word
   for the entry row, which is not selected. The cold listener proves that the events arrive, not
@@ -14699,7 +14700,8 @@ it.
    disabled entry's reason follows its label and key with the same separator, and no word is added
    for "disabled". Written into 15.1.4 (P1 to P4), 15.3.2, 15.3.3, 15.3.6, 15.3.7, 15.4.2, 15.4.4
    (fact 6), 15.4.8, 15.4.9, 15.5.4, 15.6 and the report's step 16, U4 and `Cold_palette`'s row.
-7. **A second unanswered try at the notice announces nothing**, since its status does not change
+7. **A second unanswered try at the notice announces nothing** [changed by D489 on 2026-12-06: it
+   announces the status again; 15.12], since its status does not change
    (`InstanceNoticeLiveRegionTests`, read); the user then hears only Try again's focus, with the
    status as its description, which Narrator reads only with advanced detail on. Announcing at each
    unanswered try would answer every press with the same words. Settled by the lead on 2026-11-30:
@@ -18026,3 +18028,30 @@ Written first, each failing before the code:
 5. A press made while the start texts are still said again (D486) queues its title behind them.
 6. Narrator has heard none of this: the owner's third listen is its proof, with the app's `speech:`
    lines.
+
+#### 15.12.6 As built (2026-12-06)
+
+Built by the lead on 2026-12-06, the docs first (`a6a5a38`), then the tests and the code in one
+commit (`d7b7c0c`). The two headless facts failed on the unchanged product and pass with it. The
+code is as 15.12.3 has it: `GitSetupView` counts G1's and G2's asks of the title (`_titleAsks`),
+reads the count as the command starts running and asks the title again at its end when the count is
+unchanged, the view showed at the start and the screen is still shown with its showing told
+(`AskTitleAgain`); `InstanceNoticeWindow` asks the status at every unanswered try's end, in the slot
+its new status uses.
+
+Run on the change: `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`, `GitSetupShellTests` and
+`InstanceNoticeLiveRegionTests`, 29 of 29; `OutcomeAtFocusTests`, `FirstRunFocusTests` and the
+walk-through's parts F, I and U, 42 of 42; the real-window project's classes with no window, 162 of
+162 (the verdict kinds' rule test changed, none added); and `Cold_first_run` with
+`Cold_notice_status` in one command on the desktop, the owner told and the laptop idle, 2 of 2 in 1
+min 38 s (`…/gate/narrator/again/cold-two-01.run.txt`). After Enter on "Check again" the listener
+heard the focus event onto the button 26 ms after the key and the title's notification 7 ms after
+that event, one channel; at the notice the status's notification came 28 ms after the focus event at
+the first unanswered try and 7 ms after it at the second, the control's, which now vouches for the
+listener's hearing (`ColdVerdictKind.Cold`; `ColdWithSilentControl` is gone).
+
+Not changed with it, left for the docs pass that follows the third listen: the ranges that name the
+route's decisions as D474 to D488 (the handoff, plan.md, architecture.md's heading), and the
+passages of 15.1.4, 15.3.2 and 15.3.7 that state D476's rule as it stood, which are history; the
+sentences that were statements of what is built (architecture.md's three, the handoff's limits row,
+plan.md's risk 53, the report's step 21 and its note on the notice) are brought up to D489.

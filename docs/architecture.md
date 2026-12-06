@@ -606,8 +606,9 @@ Program.Main                        src/VisualCommit.App/Program.cs
   code 2. Where the window announces, a new status that is not empty is told to a screen reader
   after "Try again" has the focus back, through a `SpeechTurn` over `InstanceNoticeStatus`
   (`VisualCommit.InstanceNotice`, MostRecent; D476), and a status already there when the window
-  follows the notice is no news; a second unanswered try, whose status does not change, asks for
-  nothing, and Try again's focus, which the status describes, answers it (see "Screen readers: the
+  follows the notice is no news; the end of every unanswered try asks for the status again, changed
+  or not, in the same slot, so that a try asks once (D489): the focus given back to "Try again" goes
+  onto the element a reader is already on, which Narrator does not speak (see "Screen readers: the
   graph's row and the announcements"). The rest of what a screen reader hears of it is in
   "Conventions".
 - `Program.Main` logs unhandled exceptions to the same log file.
@@ -741,8 +742,11 @@ start, join and probe a chosen file is under "Start-up and composition".
   for at most 10 s in front, since it is asked with no act of the user's before it, while a client's
   connection may still be under way (D486, D488); while the screen shows, a title other than the
   last one asked for (MostRecent; while the turn still holds the showing's body, the showing again
-  with the new state's title and body), so that a search that ends on the same state asks for
-  nothing; and each new text of the error line that is not empty, on an activity of its own
+  with the new state's title and body), which a search that ends on the same state does not ask;
+  after such a search, when it began while the view showed and the screen still shows, the title
+  again (MostRecent; D489, design 15.12): the focus given back to the button that started it goes
+  onto the element a reader is already on, which Narrator does not speak, and a press must have an
+  audible answer; and each new text of the error line that is not empty, on an activity of its own
   (`VisualCommit.GitSetupError`, MostRecent), so that "Checking…" gives way to the refusal and never
   takes the title's place, a line emptied taking back what it asked in the turn. A switch of tabs
   neither begins nor ends a showing: the screen is the window's. What is held waits until the window
@@ -8202,23 +8206,25 @@ rows.
   path and its note joined by a full stop and a space (such as
   `C:\Program Files\Git\cmd\git.exe. Found on the PATH.`), raised with the status and with the
   choice, so that the focus that comes back after a Browse that passes tells the chosen file and its
-  note, and a Tab onto Browse tells which git the row shows (`GitProgramViewModelTests`). With the
-  backend these descriptions also answer what no announcement says again: a second unanswered try at
-  the notice, whose status does not change, and a search that ends on the state the first-run screen
-  showed before (D476). The window's peer raises a focus change at every move of the focus, and
-  Windows' bridge in Avalonia 12.1.3 makes the focused peer's node at that event
+  note, and a Tab onto Browse tells which git the row shows (`GitProgramViewModelTests`). Until D489
+  these descriptions were also meant to answer, with the backend, what no announcement said again: a
+  second unanswered try at the notice, whose status does not change, and a search that ends on the
+  state the first-run screen showed before (D476). The owner's second listen (2026-12-06) showed
+  that Narrator says nothing at a focus event onto the element it is on, so both are announced now
+  (D489), and the descriptions stay for a reader that asks for them; without the backend they are
+  still all a reader has there. The window's peer raises a focus change at every move of the focus,
+  and Windows' bridge in Avalonia 12.1.3 makes the focused peer's node at that event
   (`RootAutomationNode`), once the app has mended the focused control's route to the window (D485;
   see "Screen readers: the graph's row and the announcements"), so the description reaches a reader
   with the focus, as a form's field is described by its error, also where no client had reached the
   button before: UI Automation's HelpText on Windows, `accessibilityHelp` on macOS. What a reader
-  says is the gate's listen (D460).
-  The tests take each peer as a client reaches it, walking down from the window's peer, and each
-  focus event as the bridge takes it, with the focused element's automation id, name and help text
-  (`ClientWalk`, whose `RecordFocus` gives a `FocusRecorder` of `FocusEvent`s, in
-  `VisualCommit.VisualTests.Phase8a`; `GitSetupShellTests`, `InstanceNoticeLiveRegionTests`,
-  `OutcomeAtFocusTests`, `FirstRunFocusTests`), and what each element asks the window's backend
-  through a `RecordingSpeech` (`StatusBarSpeechTests`, `PaletteSpeechTests`, `GitSetupSpeechTests`,
-  `InstanceNoticeSpeechTests`).
+  says is the gate's listen (D460). The tests take each peer as a client reaches it, walking down
+  from the window's peer, and each focus event as the bridge takes it, with the focused element's
+  automation id, name and help text (`ClientWalk`, whose `RecordFocus` gives a `FocusRecorder` of
+  `FocusEvent`s, in `VisualCommit.VisualTests.Phase8a`; `GitSetupShellTests`,
+  `InstanceNoticeLiveRegionTests`, `OutcomeAtFocusTests`, `FirstRunFocusTests`), and what each
+  element asks the window's backend through a `RecordingSpeech` (`StatusBarSpeechTests`,
+  `PaletteSpeechTests`, `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`).
 - Since phase 8a a command whose button must keep the keyboard focus while it runs allows concurrent
   runs (`AllowConcurrentExecutions`), so that its button stays enabled: a disabled button would lose
   the focus. A second press runs it again. These are commands whose run waits on something outside
