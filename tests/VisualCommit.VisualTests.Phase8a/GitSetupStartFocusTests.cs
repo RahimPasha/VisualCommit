@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
@@ -194,6 +195,68 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
         Assert.True(app.FocusedAutomationId() == F.WingetId, $"Once active the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
         Assert.False(app.FocusVisible);
         Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// The window made inactive between the start focus (at Loaded) and the showing's decision (at
+    /// Background), as a click into another window just after the screen shows would make it: the
+    /// platform's Deactivated and LostFocus, handled as input is, take the focus from the first button.
+    /// The decision waits for the window's activation, as the focus moves do, and reads the focus that
+    /// Avalonia gives back then: the first button's, so nothing is announced, neither while the window
+    /// is inactive nor once it is active again, and the message is not told twice (docs/phase-8a-design.md
+    /// 15.13.2's G1 as amended, 15.13.6's (d)).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_deactivation_between_the_start_focus_and_the_decision_announces_nothing()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing);
+        var hold = probe.HoldNext();
+        var recorder = new RecordingSpeech();
+        using var app = ShellDriver.Start(data.Path, gitProbe: probe, speech: recorder);
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        var window = app.Window;
+        var deactivations = 0;
+
+        // At the start focus's GotFocus, inside its look: the deactivation posted at Input, which runs
+        // after the look's Loaded job and before the decision's Background job. Only this test's window.
+        using (InputElement.GotFocusEvent.AddClassHandler<Button>(
+            (button, e) =>
+            {
+                if (deactivations == 0 && ReferenceEquals(e.Source, button) && ReferenceEquals(TopLevel.GetTopLevel(button), window)
+                    && AutomationProperties.GetAutomationId(button) == F.WingetId)
+                {
+                    deactivations++;
+                    Dispatcher.UIThread.Post(
+                        () =>
+                        {
+                            PlatformCallback(window, "Deactivated")();
+                            PlatformCallback(window, "LostFocus")();
+                        },
+                        DispatcherPriority.Input);
+                }
+            },
+            RoutingStrategies.Bubble,
+            handledEventsToo: true))
+        {
+            hold.Release();
+            await app.WaitUntilReadyAsync();
+            await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
+        }
+
+        Assert.Equal(1, deactivations);
+        Assert.False(window.IsActive, "The window is still active after its platform reported it deactivated.");
+        Assert.True(app.FocusedElement is null, $"While the window is inactive the focus is on {app.DescribeFocus()}.");
+        Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+
+        PlatformCallback(window, "Activated")();
+        app.Settle();
+
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"Once active the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.False(app.FocusVisible);
         Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
         Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
     }

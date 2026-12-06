@@ -27,7 +27,8 @@ namespace VisualCommit.App.Views.Shell;
 /// without it", and at the first switch to an empty tab of a showing that began while a repository tab
 /// was active), it offers its window the start focus (<c>MainWindow.OfferStartFocus</c>, at Loaded):
 /// in a window where nothing has had the keyboard focus, the screen's first button takes it. Then, at
-/// Background, after the turn's focus moves, it decides: with the keyboard focus inside the screen,
+/// Background, after the turn's focus moves, and once the window is active, it decides: with the
+/// keyboard focus inside the screen,
 /// whose group's name is its message (S4), the focus says the showing and nothing is announced;
 /// otherwise, where the window announces (D474 (2), D476), its title and then its body, each held for
 /// the window's front, once. Either way the showing counts as its title asked, for G2 and G4.
@@ -192,7 +193,11 @@ public partial class GitSetupView : UserControl
     /// (<c>MainWindow.OfferStartFocus</c>, with <see cref="StartTarget"/>), which then posts the
     /// decision at Background (<see cref="DecideShowing"/>), after the turn's other focus moves (a
     /// switch of tabs gives its focus at Loaded too). In a window that is no <see cref="MainWindow"/> the
-    /// decision is posted at once.
+    /// decision is posted at once. The decision reads the focus once the window is active
+    /// (<see cref="FocusReturn.WhenActive"/>), as the focus moves do: the platform's deactivation takes
+    /// the focus from the window (Avalonia's <c>TopLevel</c> sets it to nothing) and its activation gives
+    /// it back, so a decision read in between would find no focus and announce a showing that the focus
+    /// given back tells too, the message twice (docs/phase-8a-design.md 15.13.6's (d)).
     /// </summary>
     private void AskShowingWhenShown()
     {
@@ -205,7 +210,7 @@ public partial class GitSetupView : UserControl
         WatchLayout();
         _decisionPending = true;
         var showing = ++_showings;
-        void PostDecision() => Dispatcher.UIThread.Post(() => DecideShowing(showing), DispatcherPriority.Background);
+        void PostDecision() => Dispatcher.UIThread.Post(() => FocusReturn.WhenActive(topLevel, () => DecideShowing(showing)), DispatcherPriority.Background);
         if (topLevel is MainWindow window)
         {
             Dispatcher.UIThread.Post(() => window.OfferStartFocus(StartTarget, PostDecision), DispatcherPriority.Loaded);
