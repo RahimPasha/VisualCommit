@@ -2044,13 +2044,19 @@ is "In progress" again since 2026-11-29.
   frame, also for a window behind another; the screen a Group named by its whole message, without a
   help text; a showing told by one channel; D486's and D488's rules retired, D487 kept; the report's
   entry under "Changes to expected results"; a probe build with three variants for the same sitting;
-  the packages `focus`, `retire` and `cold`, then the docs as built (15.13.7); (b) the report's
-  expected results changed with their reasons, then tests first and the code on a work branch,
-  reviewed, the cold listener's first-run facts brought up to it; (c) the lead's runs: the changed
-  classes, part F's pictures against the gate's list, the cold listener's first-run facts on the
-  desktop (announced); (d) the Release build of that commit and the owner's page for the fourth
-  listen: step 20 in front by itself and started behind, step 21, 21a's Narrator+0, step 17's line;
-  (e) the docs pass and the gate on the final commit (the item above's (f)).
+  the packages `focus`, `retire` and `cold`, then the docs as built (15.13.7); (b) under way since
+  2026-12-06, 14:50 (D490's docs are `f5603c8`): the packages built from `f5603c8` in two worktrees
+  by a workflow of the lead's (three builders, three reviewers, two fixers, all Opus), tests first:
+  `focus` and then `retire` on `wip/p8a-focus` in `C:/vc-wt/p8a-focus`, `cold` (the real-window
+  project alone, built and never run by its builder) on `wip/p8a-cold` in `C:/vc-wt/p8a-cold`; both
+  local, not pushed. A session that finds them unmerged reads their logs (`git log
+  f5603c8..wip/p8a-focus`, `..wip/p8a-cold`) against design 15.13.7 and goes on from there: the lead
+  merges `wip/p8a-focus` and then `wip/p8a-cold` into the phase's branch with `--no-ff`; (c) the
+  lead's runs: the changed classes, part F's pictures against the gate's list, the cold listener's
+  first-run facts on the desktop (announced); (d) the Release build of that commit and the owner's
+  page for the fourth listen: step 20 in front by itself and started behind, step 21, 21a's
+  Narrator+0, step 17's line; (e) the docs pass and the gate on the final commit (the item above's
+  (f)).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
