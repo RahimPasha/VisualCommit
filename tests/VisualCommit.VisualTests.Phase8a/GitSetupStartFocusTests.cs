@@ -392,6 +392,83 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
     }
 
     /// <summary>
+    /// The look runs at Loaded (docs/phase-8a-design.md 15.13.2's S1, 15.13.9): a job at the
+    /// dispatcher's default priority, where Avalonia's bridge answers a client's call, posted as the
+    /// screen comes to show (the switch to the empty tab, nothing focused since the window opened)
+    /// runs after the layout and the look, and finds the start focus given. (A look at Background would
+    /// run after such a call, which would find no focus.)
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_call_at_the_default_priority_as_the_screen_shows_finds_the_start_focus_given()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit), FakeGitAnswer.TooOld(F.WindowsGit));
+        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path, null], gitProbe: probe, speech: recorder);
+        await app.WaitForRepositoryAsync();
+        var shell = app.Session.Shell;
+        await shell.CheckGitAgainCommand.ExecuteAsync(null);
+        app.Settle();
+        Assert.True(app.GitSetupScreen.IsShown, "The search did not end on the screen's state.");
+        Assert.Null(app.FocusedElement);
+
+        // The switch by the shell's command (a key press of the headless window runs every job).
+        shell.ActivateTabCommand.Execute(shell.Tabs[1]);
+        string? focusedAtTheCall = "(the call did not run)";
+        Dispatcher.UIThread.Post(() => focusedAtTheCall = app.FocusedAutomationId(), DispatcherPriority.Default);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Default);
+
+        Assert.True(app.ShowsGitSetupView(), "The screen is not shown after the switch.");
+        Assert.Equal(F.WingetId, focusedAtTheCall);
+        app.Settle();
+        Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// The decision runs at Background, after input (15.13.2's G1 as amended): the focus moved out of
+    /// the screen, to the filter box, by a job at Input posted from the start focus's GotFocus (a key or
+    /// a click handled after the look), is where the decision finds it, and the showing is announced
+    /// once, its title then its body. (A decision at Loaded would run before that input and leave the
+    /// showing told by no channel.)
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_focus_moved_out_of_the_screen_after_the_start_focus_and_before_the_decision_has_the_showing_announced()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing);
+        var hold = probe.HoldNext();
+        var recorder = new RecordingSpeech();
+        using var app = ShellDriver.Start(data.Path, gitProbe: probe, speech: recorder);
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        var window = app.Window;
+        var moves = 0;
+        using (InputElement.GotFocusEvent.AddClassHandler<Button>(
+            (button, e) =>
+            {
+                if (moves == 0 && ReferenceEquals(e.Source, button) && ReferenceEquals(TopLevel.GetTopLevel(button), window)
+                    && AutomationProperties.GetAutomationId(button) == F.WingetId)
+                {
+                    moves++;
+                    Dispatcher.UIThread.Post(() => app.FindByAutomationId("FilterBox").Focus(NavigationMethod.Unspecified), DispatcherPriority.Input);
+                }
+            },
+            RoutingStrategies.Bubble,
+            handledEventsToo: true))
+        {
+            hold.Release();
+            await app.WaitUntilReadyAsync();
+            await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
+        }
+
+        Assert.Equal(1, moves);
+        Assert.Equal("FilterBox", app.FocusedAutomationId());
+        Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
+        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
     /// The lines of a look that gives no start focus, at Debug, with the reason and no word of the
     /// screen, the window made inactive as the screen shows so that the look waits: an element focused
     /// meanwhile ("an element has had the focus"; the showing then announced once), or the screen
