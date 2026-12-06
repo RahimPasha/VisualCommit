@@ -23,10 +23,12 @@ namespace VisualCommit.RealWindowTests;
 /// IRawElementProviderAdviseEvents), UI Automation's focused element, and reads of the properties of the focused element and
 /// of event senders, their own properties alone (one <c>GetCurrentPropertyValueEx</c> each, no cache; a focus sender's class
 /// and live setting among them, which the bridge answers from the sender's own peer). None returns another element of the
-/// app's tree: no search, no walk, no parent, no Selection pattern, no point. One call reads an element a test found on
-/// purpose, and only a control or a fact warm by design makes it: <see cref="LiveSettingOf"/>. The keys of one input
-/// (<see cref="PressInOneInput"/>) and a start whose process the listener knows from its first instant
-/// (<see cref="LaunchHeard"/>) are the listener's too.
+/// app's tree (no search, no walk, no Selection pattern, no point) but one: <see cref="FocusedWithContext"/> reads the
+/// focused element's ancestors in the control view, as a screen reader reads the context it says with the focus, and only
+/// the first-run facts call it (D490, docs/phase-8a-design.md 15.13.4), whose screen has no graph row whose node it could
+/// make. One call reads an element a test found on purpose, and only a control or a fact warm by design makes it:
+/// <see cref="LiveSettingOf"/>. The keys of one input (<see cref="PressInOneInput"/>) and a start whose process the listener
+/// knows from its first instant (<see cref="LaunchHeard"/>) are the listener's too.
 /// </summary>
 public sealed partial class RealApp
 {
@@ -42,8 +44,8 @@ public sealed partial class RealApp
     /// session written first when one is given; none written when <paramref name="session"/> is null), for a listener
     /// registered before the start (<see cref="ColdListener.BeforeLaunch"/>): the listener is told the app's process the
     /// moment <c>Process.Start</c> returns, before the app can have made a window or raised an event, so that its reader
-    /// reads the app's senders as they arrive from the first one on (a notification held for the front and raised at the
-    /// start, design 15.4.4 fact 7). The rest is <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/>'s own
+    /// reads the app's senders as they arrive from the first one on (the first-run screen's start focus, D490,
+    /// docs/phase-8a-design.md 15.13.4). The rest is <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/>'s own
     /// body (<c>Start</c>, one method for both): the main window waited for, kept above every other window, the app idle; a
     /// listener that refuses the process (one that listens to another already) stops the app before the exception leaves.
     /// The caller then calls <see cref="ColdListener.Attach"/>.
@@ -85,6 +87,78 @@ public sealed partial class RealApp
         var name = ReadOr(() => focused.Properties.Name.ValueOrDefault, NotReadable);
         var whose = process is null ? ", process unknown" : string.Empty;
         return $"{(string.IsNullOrEmpty(id) ? "(no id)" : id)} ({type}) \"{name}\"{whose}";
+    }
+
+    /// <summary>How many ancestors of the focused element <see cref="FocusedWithContext"/> reads at most: the window's own children lie fewer steps away.</summary>
+    private const int MostAncestors = 8;
+
+    /// <summary>
+    /// UI Automation's focused element and its context, read as a screen reader reads them when it says the focus (D490,
+    /// docs/phase-8a-design.md 15.13.4): <c>GetFocusedElement</c>, its own properties (<see cref="ColdElement"/>), then its
+    /// ancestors in the control view, nearest first (<c>GetParent</c> of UI Automation's control view walker, each read by its
+    /// own properties), up to and including the first that <see cref="ColdHearing.IsPassedOver"/> does not pass over, at most
+    /// <see cref="MostAncestors"/>. For an element of another program its process alone, and no ancestor (another program is
+    /// asked nothing more). Null and none when nothing has the focus or the read fails. UI Automation's focused element is the
+    /// desktop's: call it only while the app's window is the foreground window, or it reads another program's.
+    /// </summary>
+    public (ColdElement? Focused, IReadOnlyList<ColdElement> Ancestors) FocusedWithContext()
+    {
+        if (FocusedElement() is not { } focused)
+        {
+            return (null, []);
+        }
+
+        var element = ElementOf(focused);
+        if (!element.FromApp && element.ProcessId is not null)
+        {
+            return (element, []);
+        }
+
+        List<ColdElement> ancestors = [];
+        var walker = _automation.TreeWalkerFactory.GetControlViewWalker();
+        var at = focused;
+        for (var step = 0; step < MostAncestors; step++)
+        {
+            var parent = ReadOr<AutomationElement?>(() => walker.GetParent(at), null);
+            if (parent is null)
+            {
+                break;
+            }
+
+            var read = ElementOf(parent);
+            ancestors.Add(read);
+            if (!ColdHearing.IsPassedOver(read))
+            {
+                break;
+            }
+
+            at = parent;
+        }
+
+        return (element, ancestors);
+    }
+
+    /// <summary>
+    /// One element by its own properties (<see cref="ColdElement"/>): its process id first; for another program's nothing
+    /// more; else its automation id, control type, localized control type, name and help text, each
+    /// <see cref="NotReadable"/> where its read fails.
+    /// </summary>
+    private ColdElement ElementOf(AutomationElement element)
+    {
+        var process = ReadOr<int?>(() => element.Properties.ProcessId.ValueOrDefault, null);
+        if (process is { } other && other != _process.Id)
+        {
+            return new ColdElement(FromApp: false, other, null, null, null, null, null);
+        }
+
+        return new ColdElement(
+            FromApp: process is not null,
+            process,
+            ReadOr(() => element.Properties.AutomationId.ValueOrDefault, NotReadable),
+            ReadOr(() => element.Properties.ControlType.ValueOrDefault.ToString(), NotReadable),
+            ReadOr(() => element.Properties.LocalizedControlType.ValueOrDefault, NotReadable),
+            ReadOr(() => element.Properties.Name.ValueOrDefault, NotReadable),
+            ReadOr(() => element.Properties.HelpText.ValueOrDefault ?? string.Empty, NotReadable));
     }
 
     /// <summary>
@@ -353,8 +427,8 @@ public sealed partial class RealApp
         /// <summary>
         /// A listener registered before the app starts (design 15.4.2, D477): a UI Automation of its own, focus changes
         /// system-wide, and LiveRegionChanged and Notification on the desktop's subtree, registered now, so that, as a screen
-        /// reader's that runs before the app, its registrations are in place when the app makes its window and raises its
-        /// first texts (design 15.8.6). Every sender counts as another program's until the app's process is known:
+        /// reader's that runs before the app, its registrations are in place when the app makes its window and gives its
+        /// first focus (D490, docs/phase-8a-design.md 15.13.4). Every sender counts as another program's until the app's process is known:
         /// <see cref="RealApp.LaunchHeard"/> tells it the moment the process starts, and <see cref="Attach"/> registers the
         /// window's record-only events.
         /// </summary>
@@ -377,7 +451,7 @@ public sealed partial class RealApp
         /// LiveRegionChanged and Notification on the desktop's subtree, the same constructor), made once the app runs, with
         /// its process known from the first event on, so that no sender of the app's that arrives during the registration is
         /// read as another program's: the spike's arm C's listener (SpikeColdStart's RegisterListener), which
-        /// <see cref="ColdRegistration"/> makes on a thread of its own for <c>Cold_first_run_registering</c> (D488).
+        /// <see cref="ColdRegistration"/> makes on a thread of its own for <c>Cold_first_run_registering</c>.
         /// </summary>
         internal static ColdListener ForProcess(int processId)
         {
@@ -743,11 +817,12 @@ public sealed partial class RealApp
 
     /// <summary>
     /// The cold listener's registration made on a thread of its own, begun at a moment the caller chooses
-    /// (<c>Cold_first_run_registering</c>; D488, the lead's ruling 10.9 of ruling 125: at the app's main window's first sight,
-    /// from <see cref="FrontStart.AtFirstSight"/>, while the start's steps go on beside it on the test's thread, Win32 alone):
+    /// (<c>Cold_first_run_registering</c>; the lead's ruling 10.9 of ruling 125: at the app's main window's first sight, from
+    /// <see cref="FrontStart.AtFirstSight"/>, while the start's steps go on beside it on the test's thread, Win32 alone):
     /// <see cref="ColdListener.ForProcess"/>, the registrations of <see cref="ColdListener.BeforeLaunch"/> with the app's
-    /// process known, as the spike's arm C made them, so that the app's start texts are raised while a client registers (the
-    /// race by construction; in the spike's C-1 the registration took 1,029.5 ms). Its begin and its end on the wall clock (the
+    /// process known, as the spike's arm C made them, so that the first-run screen's start focus is given while a client
+    /// registers (D490, docs/phase-8a-design.md 15.13.4; in the spike's C-1 the registration took 1,029.5 ms). Its begin and
+    /// its end on the wall clock (the
     /// clock of the app's log's stamps) and as Stopwatch ticks. <see cref="Take"/> waits for its end and hands the listener
     /// over; a listener not taken (the wait gave up, or the fact stopped first) is disposed, its handlers removed, by
     /// <see cref="Dispose"/>, or by the registration's thread as soon as it is made when <see cref="Dispose"/> came first.

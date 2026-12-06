@@ -1,6 +1,6 @@
 // The two kinds of start of the cold listener's first-run facts (the lead's ruling R1 of D487, the package "start"'s third
-// part, "front"): "in front as soon as the window exists" (StartKind.InFront: Cold_first_run, Cold_first_run_unconsulted,
-// Cold_first_run_registering) and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). What they rest
+// part, "front"): "in front as soon as the window exists" (StartKind.InFront: Cold_first_run, Cold_first_run_registering)
+// and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). What they rest
 // on, measured by the lead on 2026-12-01 (front-spike/run-2): a test process with no right to the foreground starts the app
 // behind whatever is in front; a click on the title bar of a window that started behind makes it the foreground window, and
 // the window gets WM_NCACTIVATE with a non-zero wParam then and nothing else (no WM_ACTIVATE, no Activated); SetWindowPos(HWND_TOPMOST,
@@ -15,8 +15,9 @@
 // before (RealApp.Start makes its UIA3Automation, attaches FlaUI and asks for the main window after FrontStart.Run): such a
 // call would touch the app before the moment under test. The listener registered before the start (ColdListener.BeforeLaunch)
 // is the fact's own, as before. Cold_first_run_registering's listener is registered from the window's first sight, on a
-// thread of its own (FrontStart.AtFirstSight, RealApp.ColdRegistration; D488): its UI Automation calls run beside these
-// steps, which stay Win32 alone on the test's thread, so that the app's start texts are raised while a client registers.
+// thread of its own (FrontStart.AtFirstSight, RealApp.ColdRegistration): its UI Automation calls run beside these steps,
+// which stay Win32 alone on the test's thread, so that the start focus is given while a client registers (D490,
+// docs/phase-8a-design.md 15.13.4).
 //
 // The topmost call (MakeTopmost: SetWindowPos on the app's window) is a call into the app's window: it is handled by the
 // app's UI thread, and it waits for that thread (INFERRED from the run that met the race, where it returned 504 ms after the
@@ -51,9 +52,10 @@ public sealed partial class RealApp
         /// Kept behind at the start: LockSetForegroundWindow(LSFW_LOCK) before Process.Start; at the main window's first
         /// sight the foreground read, the window made topmost without activation (so that a later click lands), no click,
         /// the foreground read 100, 500, 1,000 and 3,000 ms after the first sight, and the app's log read at the last of them;
-        /// when that log does not hold the two "held until the window is in front" lines of the activity the start names, a
-        /// look every <see cref="FrontStart.BehindLookEveryMs"/> ms until <see cref="FrontStart.BehindHeldWithinMs"/> ms after
-        /// the first sight, each one read of the foreground and one of the log, until it does.
+        /// when that log holds no start focus line (D490, design 15.13.2 S1 and S2: the first-run screen's first button takes
+        /// the focus whether or not the window is in Windows' foreground; <see cref="ColdHearing.StartFocusLines"/>, either
+        /// form), a look every <see cref="FrontStart.BehindLookEveryMs"/> ms until <see cref="FrontStart.BehindLineWithinMs"/>
+        /// ms after the first sight, each one read of the foreground and one of the log, until it does.
         /// LockSetForegroundWindow(LSFW_UNLOCK) at the fact's end when the lock succeeded (<see cref="FrontStart.Release"/>).
         /// </summary>
         KeptBehind,
@@ -62,7 +64,8 @@ public sealed partial class RealApp
     /// <summary>
     /// <see cref="StartKind"/>'s start of <paramref name="session"/>, as <see cref="Launch(string, SessionState, IReadOnlyDictionary{string, string?}?)"/>
     /// starts it, with <paramref name="start"/>'s steps made between <c>Process.Start</c> and the first UI Automation call
-    /// (<see cref="FrontStart.Run"/>). For a fact with no listener (<c>Cold_first_run_unconsulted</c>).
+    /// (<see cref="FrontStart.Run"/>). For a fact with no listener at the start (<c>Cold_first_run_registering</c>, whose
+    /// listener registers from the window's first sight).
     /// </summary>
     public static RealApp Launch(string dataDirectory, SessionState session, IReadOnlyDictionary<string, string?>? environment, FrontStart start)
     {
@@ -99,7 +102,7 @@ public sealed partial class RealApp
     /// why), with no wait after it: the pointer put there (SetCursorPos), then the left button's down and its up (one
     /// SendInput each), the wall clock and, with <paramref name="ears"/>, the listener's clock read just before the down,
     /// the wall clock again just after the up. For <c>Cold_first_run_behind</c>'s click (D487), which is timed against the
-    /// app's log.
+    /// listener's events.
     /// </summary>
     public TitleBarClick ClickTitleBarTimed(ColdListener? ears = null) => ClickTitleBarOf(Handle, ears, inFrontJustBefore: null);
 
@@ -184,20 +187,20 @@ public sealed partial class RealApp
     /// (<see cref="Click"/>) and, kept behind, the app's log as the start last read it (<see cref="LogAtLastRead"/>) and
     /// LockSetForegroundWindow's results. The fact makes it, hands it to <c>Launch</c> or <c>LaunchHeard</c>, notes its lines
     /// after the launch and, kept behind, calls <see cref="Release"/> in a finally at its end; disposing it releases the lock
-    /// too (once). One start per object. A start kept behind names <paramref name="heldActivity"/>, the activity whose two
-    /// "held until the window is in front" lines its wait looks for (the lead's ruling on F4); a start in front names none.
+    /// too (once). One start per object. A start kept behind waits for the app's start focus line (D490, design 15.13.4; the
+    /// lead's ruling on F4).
     /// </summary>
-    public sealed class FrontStart(StartKind kind, string? heldActivity = null) : IDisposable
+    public sealed class FrontStart(StartKind kind) : IDisposable
     {
         /// <summary>Kept behind: the reads of the foreground after the window's first sight, in milliseconds (R1).</summary>
         public static IReadOnlyList<int> BehindReadsMs { get; } = [100, 500, 1_000, 3_000];
 
         /// <summary>
-        /// Kept behind: how long after the window's first sight the start waits for the two "held until the window is in
-        /// front" lines when the log read at the last of <see cref="BehindReadsMs"/> does not hold them (the lead's ruling on
-        /// F4): a correct app may ask its texts later than that.
+        /// Kept behind: how long after the window's first sight the start waits for the app's start focus line when the log
+        /// read at the last of <see cref="BehindReadsMs"/> does not hold one (the lead's ruling on F4): a correct app may show its
+        /// first-run screen later than that.
         /// </summary>
-        public const int BehindHeldWithinMs = 15_000;
+        public const int BehindLineWithinMs = 15_000;
 
         /// <summary>Kept behind: during that wait a look this often, in milliseconds, each one read of the foreground and one of the app's log.</summary>
         public const int BehindLookEveryMs = 100;
@@ -218,11 +221,6 @@ public sealed partial class RealApp
 
         private readonly List<(long Ticks, DateTimeOffset Wall, string Text)> _marks = [];
         private readonly List<ColdFrontRead> _reads = [];
-
-        /// <summary>The activity whose two held lines a start kept behind waits for; null for a start in front.</summary>
-        private readonly string? _heldActivity = kind != StartKind.KeptBehind || !string.IsNullOrEmpty(heldActivity)
-            ? heldActivity
-            : throw new ArgumentException("A start kept behind names the activity whose two \"held until the window is in front\" lines its wait looks for.", nameof(heldActivity));
 
         private long? _firstSeenTicks;
         private int _processId;
@@ -248,7 +246,7 @@ public sealed partial class RealApp
         /// <summary>
         /// What is begun at the main window's first sight, before any other step of the start: called with the app's process
         /// id, it must return at once, with its words, which <see cref="Lines"/> marks at the moment it was called. For
-        /// <c>Cold_first_run_registering</c> (D488): the listener's registration on a thread of its own
+        /// <c>Cold_first_run_registering</c>: the listener's registration on a thread of its own
         /// (<see cref="ColdRegistration.Begin"/>), its UI Automation calls beside the start's steps, which stay Win32 alone.
         /// Null: nothing is begun.
         /// </summary>
@@ -280,8 +278,8 @@ public sealed partial class RealApp
 
         /// <summary>
         /// Kept behind: the app's log as the start last read it with success: at the read +3,000 ms after the window's first
-        /// sight, or, when that log did not hold the two held lines, at the look of the wait that found them, or at the wait's
-        /// last look (<see cref="LogReadAfterFirstSeenMs"/> says when); null when no read of it succeeded (<see cref="LogReadFailure"/> says why).
+        /// sight, or, when that log held no start focus line, at the look of the wait that found one, or at the wait's last look
+        /// (<see cref="LogReadAfterFirstSeenMs"/> says when); null when no read of it succeeded (<see cref="LogReadFailure"/> says why).
         /// </summary>
         public IReadOnlyList<string>? LogAtLastRead { get; private set; }
 
@@ -303,7 +301,7 @@ public sealed partial class RealApp
             StartKind.InFront when Click?.Refused is { } refused => $"the window is not in front: the click on its title bar was refused, {refused}",
             StartKind.InFront when Click is not null => "the window is not in front: no read after the click on its title bar found it in front",
             StartKind.InFront => "the window is not in front: the start's steps stopped before their end",
-            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}; {(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $"the app's log last read {logMs:0.0} ms after the window was first seen, holding {ColdHearing.HeldLinesOf(LogAtLastRead ?? [], _heldActivity ?? string.Empty)} \"held until the window is in front\" line(s) of {_heldActivity}") : "the app's log not read")}"),
+            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}; {(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $"the app's log last read {logMs:0.0} ms after the window was first seen, holding {ColdHearing.StartFocusLines(LogAtLastRead ?? []).Count} start focus line(s)") : "the app's log not read")}"),
         };
 
         /// <summary>
@@ -522,10 +520,10 @@ public sealed partial class RealApp
 
         /// <summary>
         /// Kept behind (R1, and the lead's ruling on F4): the read at the first sight, topmost without activation, no click, the
-        /// reads at +100 to +3,000 ms, the app's log at the last; when that log does not hold the two held lines of the
-        /// activity, a look every <see cref="BehindLookEveryMs"/> ms until <see cref="BehindHeldWithinMs"/> ms after the first
-        /// sight, each one read of the foreground (kept with the others: the fact's condition reads every one) and one of the
-        /// log, until the log holds them.
+        /// reads at +100 to +3,000 ms, the app's log at the last; when that log holds no start focus line (D490), a look every
+        /// <see cref="BehindLookEveryMs"/> ms until <see cref="BehindLineWithinMs"/> ms after the first sight, each one read of
+        /// the foreground (kept with the others: the fact's condition reads every one) and one of the log, until the log holds
+        /// one.
         /// </summary>
         private void KeepBehind(Process process, string dataDirectory)
         {
@@ -543,38 +541,38 @@ public sealed partial class RealApp
                 ReadForeground(when, seen);
             }
 
-            var held = ReadTheLog(dataDirectory, seen, string.Create(CultureInfo.InvariantCulture, $"at the read +{BehindReadsMs[^1]:#,0} ms after the window first seen"), noteSuccess: true);
-            if (held >= 2)
+            var lines = ReadTheLog(dataDirectory, seen, string.Create(CultureInfo.InvariantCulture, $"at the read +{BehindReadsMs[^1]:#,0} ms after the window first seen"), noteSuccess: true);
+            if (lines > 0)
             {
                 return;
             }
 
-            Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log {(held is { } count ? $"holds {count}" : "could not be read, so it holds no known")} \"held until the window is in front\" line(s) of {_heldActivity}, not 2: the start waits for them, a look every {BehindLookEveryMs} ms until {BehindHeldWithinMs:#,0} ms after the window first seen, each look one read of the foreground (Win32 alone) and one of the app's log file"));
-            for (var at = BehindReadsMs[^1] + BehindLookEveryMs; at <= BehindHeldWithinMs; at += BehindLookEveryMs)
+            Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log {(lines is null ? "could not be read, so it holds no known" : "holds no")} start focus line: the start waits for one, a look every {BehindLookEveryMs} ms until {BehindLineWithinMs:#,0} ms after the window first seen, each look one read of the foreground (Win32 alone) and one of the app's log file"));
+            for (var at = BehindReadsMs[^1] + BehindLookEveryMs; at <= BehindLineWithinMs; at += BehindLookEveryMs)
             {
-                var when = string.Create(CultureInfo.InvariantCulture, $"+{at:#,0} ms after the window first seen (a look of the wait for the held lines)");
+                var when = string.Create(CultureInfo.InvariantCulture, $"+{at:#,0} ms after the window first seen (a look of the wait for the start focus line)");
                 if (!SleepUntil(process, seen + Ticks(at), $"the wait for the look {when}"))
                 {
                     return;
                 }
 
                 ReadForeground(when, seen);
-                held = ReadTheLog(dataDirectory, seen, $"at the look {when}", noteSuccess: false);
-                if (held >= 2)
+                lines = ReadTheLog(dataDirectory, seen, $"at the look {when}", noteSuccess: false);
+                if (lines > 0)
                 {
-                    Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read at the look {when} holds {held} \"held until the window is in front\" line(s) of {_heldActivity}: the wait ends"));
+                    Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read at the look {when} holds {lines} start focus line(s): the wait ends"));
                     return;
                 }
             }
 
-            Mark(string.Create(CultureInfo.InvariantCulture, $"the wait for the two held lines ran out at {BehindHeldWithinMs:#,0} ms after the window first seen: the app's log as last read{(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $", {logMs:0.0} ms after the window first seen,") : string.Empty)} holds {ColdHearing.HeldLinesOf(LogAtLastRead ?? [], _heldActivity!)} of them"));
+            Mark(string.Create(CultureInfo.InvariantCulture, $"the wait for the start focus line ran out at {BehindLineWithinMs:#,0} ms after the window first seen: the app's log as last read{(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $", {logMs:0.0} ms after the window first seen,") : string.Empty)} holds none"));
         }
 
         /// <summary>
         /// Kept behind: one read of the app's log file (no window is asked), kept as <see cref="LogAtLastRead"/> with its time
-        /// from the first sight; returns how many "held until the window is in front" lines of the start's activity it holds,
-        /// or null when the read failed (noted, with why, in <see cref="LogReadFailure"/>). A read that succeeded is noted
-        /// when <paramref name="noteSuccess"/>.
+        /// from the first sight; returns how many start focus lines it holds (<see cref="ColdHearing.StartFocusLines"/>, either
+        /// form), or null when the read failed (noted, with why, in <see cref="LogReadFailure"/>). A read that succeeded is
+        /// noted when <paramref name="noteSuccess"/>.
         /// </summary>
         private int? ReadTheLog(string dataDirectory, long seen, string when, bool noteSuccess)
         {
@@ -586,13 +584,13 @@ public sealed partial class RealApp
                 LogAtLastRead = lines;
                 LogReadAfterFirstSeenMs = Milliseconds(ticks - seen);
                 LogReadFailure = null;
-                var held = ColdHearing.HeldLinesOf(lines, _heldActivity!);
+                var startFocus = ColdHearing.StartFocusLines(lines).Count;
                 if (noteSuccess)
                 {
-                    Mark(ticks, wall, string.Create(CultureInfo.InvariantCulture, $"the app's log read {when}: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines, {held} \"held until the window is in front\" line(s) of {_heldActivity}"));
+                    Mark(ticks, wall, string.Create(CultureInfo.InvariantCulture, $"the app's log read {when}: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines, {startFocus} start focus line(s)"));
                 }
 
-                return held;
+                return startFocus;
             }
             catch (IOException ex)
             {

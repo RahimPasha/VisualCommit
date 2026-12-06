@@ -41,6 +41,9 @@ public partial class Phase8aRealWindowPass
     /// <summary>The log line a winget start writes (design 5.3): none may come in launch 7 (design 12.3.2).</summary>
     private const string StartedInTerminal = "Started in a terminal:";
 
+    /// <summary>Launch 7's failure when its window cannot be brought in front for the read of the start focus (D490).</summary>
+    private const string StartFocusNotInFront = "The app's window is not the foreground window, even after a click on its title bar: UI Automation's focused element would be another program's, so the start focus is not read.";
+
     /// <summary>The programs a winget start would run, none of which the app may have started in launch 7 (design 12.3.2).</summary>
     private static readonly string[] WingetStartPrograms = ["cmd.exe", "winget.exe"];
 
@@ -69,7 +72,9 @@ public partial class Phase8aRealWindowPass
     /// <item>F1: the restore fails as the twin's (one <c>New tab</c>); a wait until the screen shows with
     /// Missing W's guidance, <c>Choose git.exe…</c> and the winget button; the screen's texts, its four
     /// buttons and its link; <c>GitStatus</c> <c>Git not found</c> with no help text, <c>Set up Git…</c>;
-    /// the stand-in's Warning for <c>none</c> once; <c>f1a-missing-windows</c>.</item>
+    /// the stand-in's Warning for <c>none</c> once; once the window is in front, UI Automation's focused
+    /// element the screen's first button, the winget button (D490's start focus, <see cref="StartFocusOnFirstButton"/>);
+    /// <c>f1a-missing-windows</c>.</item>
     /// <item>F2: a real click on the winget button; the confirm <c>Install Git with winget?</c>, Cancel
     /// focused; <c>f2a-winget-confirm</c>; a real click on Cancel; no confirm within 5 s, else the method
     /// fails before any further key; no <c>Started in a terminal:</c> line, no <c>cmd.exe</c> or
@@ -115,6 +120,7 @@ public partial class Phase8aRealWindowPass
         var searches = CountLogLines(app, NotLookedForLine);
         Note($"F1: the log has the stand-in's Warning \"{F.StandInNoneLine}\" {standInWarnings} times and \"{NotLookedForLine}\" {searches} times");
         Assert.Equal(1, standInWarnings);
+        StartFocusOnFirstButton(app, "F1", MissingWithWinget[0].Id);
         Picture(app, F.F1aMissingWindows, keepPointer: false, _ => []);
 
         // F2: the winget confirm by a real click; f2a; its Cancel by a real click; nothing started.
@@ -401,6 +407,21 @@ public partial class Phase8aRealWindowPass
         }
 
         Note(string.Create(CultureInfo.InvariantCulture, $"the first-run screen shows with its guidance after {clock.Elapsed.TotalSeconds:0.0} s"));
+    }
+
+    /// <summary>
+    /// The start focus's read in launch 7 (D490; docs/phase-8a-design.md 15.13.2 S1 and S3, 15.13.4): once the app's window is
+    /// the foreground window (<see cref="EnsureForegroundBeforeFirstKey"/>: one real click on its title bar when it is not,
+    /// since UI Automation's focused element is the desktop's and would be another program's), UI Automation's focused
+    /// element is <paramref name="firstButton"/>, the first of the screen's buttons in the order part F's offers hold,
+    /// waited for at most <see cref="StepTimeout"/> (a time-out says what has the focus) and noted. The start focus shows no
+    /// keyboard frame (S3), so the capture after this read is the same picture as before D490.
+    /// </summary>
+    private void StartFocusOnFirstButton(RealApp app, string step, string firstButton)
+    {
+        EnsureForegroundBeforeFirstKey(app, (foreground, _) => foreground, "the app's window the foreground window", StartFocusNotInFront, $"{step}, before the read of the start focus");
+        app.WaitForFocusOn(firstButton, StepTimeout);
+        Note($"{step}: UI Automation's focused element {FocusNow(app)}, the screen's first button: the start focus (D490)");
     }
 
     /// <summary>One look for <see cref="WaitForFirstRunScreen"/>: what has not come yet, or null.</summary>
