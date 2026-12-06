@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App.Accessibility;
@@ -18,14 +19,15 @@ using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
 namespace VisualCommit.VisualTests.Phase8a;
 
 /// <summary>
-/// The first-run screen where the window announces (D474 (2), D486; docs/phase-8a-design.md 15.1.4's
-/// G1 to G3, 15.1.5, 15.3.2, 15.3.3, 15.8.2; the facts of 15.3.6, numbered as there, and fact 26 of
-/// 15.8.5): a showing's title and body, held for the front and said until consulted, once the view is
-/// in the window and shown, and withdrawn when the screen hides; a search that ends on
-/// another state, its title, and one that ends where it began, the title again (D489; 15.12.2's
-/// G4); Choose's error line on an activity of its own; nothing for a switch of tabs. Through <see cref="FakeGitSetupProbe"/>, as
-/// <c>GitSetupShellTests</c> starts the screen, with the window's backend a <see cref="RecordingSpeech"/>
-/// from its start. No picture.
+/// The first-run screen where the window announces (D474 (2), D490; docs/phase-8a-design.md 15.1.4's
+/// G1 to G3, 15.1.5, 15.3.2, 15.3.3, 15.13.2's G1 as amended; the facts of 15.3.6, numbered as there,
+/// and fact 26 of 15.8.5): a showing told by one channel, decided once the view is in the window and
+/// shown and the turn's focus has moved: nothing when the focus is inside the screen (at a start its
+/// first button takes it), else its title and body, held for the front, once; its texts withdrawn
+/// when the screen hides; a search that ends on another state, its title, and one that ends where it
+/// began, the title again (D489; 15.12.2's G4); Choose's error line on an activity of its own; nothing
+/// for a switch of tabs. Through <see cref="FakeGitSetupProbe"/>, as <c>GitSetupShellTests</c> starts
+/// the screen, with the window's backend a <see cref="RecordingSpeech"/> from its start. No picture.
 /// </summary>
 public sealed class GitSetupSpeechTests : Phase8aChecks
 {
@@ -33,16 +35,20 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
 
     private static string TooOldBody => string.Format(CultureInfo.InvariantCulture, F.TooOldBodyFormat, GitVersion.Minimum, F.TooOldVersion);
 
-    /// <summary>Fact 1 (15.3.6; G1): the screen at start announces its title, then its body, each GitSetup, All, held for the front; nothing else.</summary>
+    /// <summary>
+    /// Fact 1 (15.3.6; 15.13.2's S1 and G1 as amended): a start whose focus is given announces nothing:
+    /// the screen's first button has the focus, and its group's name says the screen's message.
+    /// </summary>
     [AvaloniaFact]
-    public async Task The_screen_at_start_announces_its_title_then_its_body_held_for_the_front()
+    public async Task A_start_whose_focus_is_given_announces_nothing()
     {
         using var data = new TempDirectory("phase8a gitsetup speech");
         var recorder = new RecordingSpeech();
         using var app = await StartEmptyAsync(data, gitProbe: new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing), speech: recorder);
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
 
-        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the start the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.Empty(recorder.Requests);
     }
 
     /// <summary>
@@ -60,7 +66,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing, FakeGitAnswer.TooOld(F.WindowsGit));
         using var app = await StartEmptyAsync(data, gitProbe: probe, speech: recorder);
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
-        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
         var button = (Button)app.GitSetupPart(F.CheckAgainId)!;
         var mark = recorder.Count;
 
@@ -127,9 +133,9 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
-    /// Fact 4 (15.3.6; 15.3.2): after the start's announcement and a refusal on the error line, a
-    /// search that finds git hides the screen and announces nothing: neither the screen's going nor
-    /// the error line the new state clears.
+    /// Fact 4 (15.3.6; 15.3.2): after a start that announced nothing (its focus given) and a refusal on
+    /// the error line, a search that finds git hides the screen and announces nothing: neither the
+    /// screen's going nor the error line the new state clears.
     /// </summary>
     [AvaloniaFact]
     public async Task When_git_is_found_the_screen_hides_and_announces_nothing_more()
@@ -140,7 +146,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
             .AnswerFor(F.Old, FakeGitAnswer.TooOld(F.Old, GitSource.Setting, F.TooOldVersion));
         using var app = await StartEmptyAsync(data, gitProbe: probe, speech: recorder);
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows, choose: F.ChooseGitExe);
-        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
 
         app.Folders.AnswerFile(F.Old);
         app.Click(app.GitSetupPart(F.ChooseId)!);
@@ -161,7 +167,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Empty(recorder.Since(mark));
     }
 
-    /// <summary>Fact 5 (15.3.6; 15.3.2): with two empty tabs on the screen, a switch between them announces nothing after the start's showing.</summary>
+    /// <summary>Fact 5 (15.3.6; 15.3.2): with two empty tabs on the screen, a switch between them announces nothing, as the start, whose focus is given, did not.</summary>
     [AvaloniaFact]
     public async Task A_switch_to_another_tab_on_the_screen_announces_nothing()
     {
@@ -171,17 +177,21 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         await app.WaitUntilReadyAsync();
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
         var shell = app.Session.Shell;
-        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
 
         app.PressCtrlTab();
         Assert.Same(shell.Tabs[1], shell.ActiveTab);
         Assert.True(app.ShowsGitSetupView(), "The second empty tab does not show the screen.");
         app.PressCtrlTab();
         Assert.Same(shell.Tabs[0], shell.ActiveTab);
-        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
     }
 
-    /// <summary>Fact 6 (15.3.6; G1, 15.7.1 item 9): in the helper's state, "Continue without it" hides the screen and "Details…" shows it again: its title and body again.</summary>
+    /// <summary>
+    /// Fact 6 (15.3.6; G1 as amended, 15.7.1 item 9): in the helper's state, whose start announces
+    /// nothing ("Check again" takes the focus), "Continue without it" hides the screen and "Details…"
+    /// shows it again with the focus on "Details…", outside the screen: its title and body, once.
+    /// </summary>
     [AvaloniaFact]
     public async Task Details_after_Continue_without_it_announces_the_title_and_body_again()
     {
@@ -189,7 +199,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         var recorder = new RecordingSpeech();
         using var app = await StartEmptyAsync(data, gitProbe: new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit)), askPassHelper: F.MissingHelper, speech: recorder);
         await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
-        Assert.Equal([Showing(F.HelperMissingTitle), Showing(F.HelperMissingBody)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
         var mark = recorder.Count;
 
         app.Click(app.GitSetupPart(F.ContinueId)!);
@@ -259,9 +269,12 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
-    /// Fact 8 (15.3.6; G1, 15.3.2): the screen's state set by a search while a repository tab is
-    /// shown makes no view and announces nothing; the first switch to the empty tab announces the
-    /// title and the body, once; switching back and forth again, nothing.
+    /// Fact 8 (15.3.6; G1 as amended, 15.3.2): the screen's state set by a search while a repository
+    /// tab is shown makes no view and announces nothing; the first switch to the empty tab, with the
+    /// focus on the toolbar's settings button, outside the regions, where the switch leaves it,
+    /// announces the title and the body, once; switching back and forth again, nothing. (With the
+    /// focus in a region, or on nothing, the switch gives the screen's first button the focus and
+    /// nothing is announced: <c>GitSetupStartFocusTests</c>.)
     /// </summary>
     [AvaloniaFact]
     public async Task A_screen_that_first_shows_while_a_repository_tab_is_active_is_announced_at_the_first_switch_to_an_empty_tab()
@@ -281,10 +294,14 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Same(shell.Tabs[0], shell.ActiveTab);
         Assert.Empty(app.Window.GetVisualDescendants().OfType<GitSetupView>());
         Assert.Empty(recorder.Since(mark));
+        var settings = app.FindByAutomationId("SettingsButton");
+        Assert.True(settings.Focus(NavigationMethod.Tab), "The settings button takes no focus.");
+        app.Settle();
 
         app.PressCtrlTab();
         Assert.Same(shell.Tabs[1], shell.ActiveTab);
         await app.WaitForGitSetupAsync(guidance: F.TooOldGuidanceWindows);
+        Assert.True(ReferenceEquals(app.FocusedElement, settings), $"After the switch the focus is on {app.DescribeFocus()}, not the settings button.");
         Assert.Equal([Showing(TooOldTitle), Showing(TooOldBody)], recorder.Since(mark));
 
         app.PressCtrlTab();
@@ -295,12 +312,14 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
-    /// Fact 9 (15.3.6; 15.3.3): when the screen's view is given its data context it is in no window
-    /// yet (a handler of the test's reads its top level null there), and the start's two requests are
-    /// recorded all the same, once the view is in the window and shown.
+    /// Fact 9 (15.3.6; 15.3.3, 15.13.3): when the screen's view is given its data context it is in no
+    /// window yet (a handler of the test's reads its top level null there), and the start's showing is
+    /// decided all the same, once the view is in the window and shown: its first button takes the
+    /// start focus, which the log says, and nothing is announced. (Decided with no window, it would
+    /// give no start focus and announce the title and body.)
     /// </summary>
     [AvaloniaFact]
-    public async Task The_screens_showing_is_asked_for_once_its_view_is_in_the_window_not_when_its_data_context_comes()
+    public async Task The_screens_showing_is_decided_once_its_view_is_in_the_window_not_when_its_data_context_comes()
     {
         using var data = new TempDirectory("phase8a gitsetup speech");
         var recorder = new RecordingSpeech();
@@ -325,16 +344,20 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
             var mine = seen.Where(each => ReferenceEquals(TopLevel.GetTopLevel(each.View), app.Window)).ToList();
             Assert.NotEmpty(mine);
             Assert.All(mine, each => Assert.Null(each.TopLevel));
-            Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Requests);
+            Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the start the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+            Assert.Contains(app.LogLines(), line => line.EndsWith($"[INF] Start focus: {F.WingetId}.", StringComparison.Ordinal));
+            Assert.Empty(recorder.Requests);
         }
     }
 
     /// <summary>
-    /// Fact 10 (15.3.6; G1, G2): two states applied to the screen in the turn in which a showing's
-    /// title and body were asked, before the dispatcher runs its job: the title and the body of the
-    /// second state, All, in that order, and nothing of the first. The showing is the helper's state's,
-    /// shown again by "Details…"; the two states come through the screen's own last step of a search
-    /// (<see cref="GitSetupViewModel.ShowAsync"/>), which returns at once once the guidance is read.
+    /// Fact 10 (15.3.6; G1 as amended, G2): two states applied to the screen while a showing's decision
+    /// is pending, after the layout that showed it and before the dispatcher's Background job: the
+    /// title and the body of the second state, All, in that order, and nothing of the first. The
+    /// showing is the helper's state's, shown again by "Details…" (its command, with the focus left
+    /// outside the screen by "Continue without it"); the two states come through the screen's own last
+    /// step of a search (<see cref="GitSetupViewModel.ShowAsync"/>), which returns at once once the
+    /// guidance is read.
     /// </summary>
     [AvaloniaFact]
     public async Task Two_states_in_one_turn_give_one_title_and_the_body_of_the_last()
@@ -343,13 +366,13 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         var recorder = new RecordingSpeech();
         using var app = await StartEmptyAsync(data, gitProbe: new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit)), askPassHelper: F.MissingHelper, speech: recorder);
         await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
-        Assert.Equal([Showing(F.HelperMissingTitle), Showing(F.HelperMissingBody)], recorder.Requests);
+        Assert.Empty(recorder.Requests);
         app.Click(app.GitSetupPart(F.ContinueId)!);
         await app.WaitForAsync(() => !app.ShowsGitSetupView(), "the screen to hide");
         app.Settle();
         var mark = recorder.Count;
 
-        // Details…: the screen shows again; the layout runs (the showing asked), its turn's job not.
+        // Details…: the screen shows again; the layout runs (the showing's decision posted), the decision not.
         app.Session.Shell.ShowGitSetupCommand.Execute(null);
         Dispatcher.UIThread.RunJobs(DispatcherPriority.Loaded);
         Assert.True(app.ShowsGitSetupView(), "The screen is not shown after Details… and the layout.");
@@ -438,8 +461,8 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         Assert.Equal(0, mixedRecorder.WithdrawCalls);
     }
 
-    /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front, said until consulted (15.8.2).</summary>
-    private static SpeechRequest Showing(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
+    /// <summary>A showing's text (G1 as amended, 15.13.2): <c>GitSetup</c>, All, held for the front, said once.</summary>
+    private static SpeechRequest Showing(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true);
 
     /// <summary>A new title while the screen shows (G2), or the title again after a search that ends where it began (G4, D489): <c>GitSetup</c>, MostRecent, held for the front.</summary>
     private static SpeechRequest TitleChange(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true);

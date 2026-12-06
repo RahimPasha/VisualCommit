@@ -73,7 +73,7 @@ public sealed partial class GitSetupViewModel : ObservableObject
 
     /// <summary>What the screen shows for <see cref="State"/>; null when it shows none.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(Title), nameof(Body), nameof(PathText), nameof(ShowsPath), nameof(GitSaid), nameof(ShowsGitSaid))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(Title), nameof(Body), nameof(PathText), nameof(ShowsPath), nameof(ScreenName), nameof(GitSaid), nameof(ShowsGitSaid))]
     [NotifyPropertyChangedFor(nameof(GuidanceText), nameof(Command), nameof(ShowsCommand), nameof(ShowsWinget), nameof(WingetText), nameof(ShowsDownload))]
     [NotifyPropertyChangedFor(nameof(ShowsCommandLineTools), nameof(ShowsShowFile), nameof(ShowsChoose), nameof(ChooseText), nameof(ShowsUsePath), nameof(UsePathText))]
     [NotifyPropertyChangedFor(nameof(ShowsContinue), nameof(ShowsMoreLink), nameof(GuideLinkText))]
@@ -110,6 +110,37 @@ public sealed partial class GitSetupViewModel : ObservableObject
     public string? PathText => Content?.Path;
 
     public bool ShowsPath => !string.IsNullOrEmpty(PathText);
+
+    /// <summary>
+    /// The screen's message as it shows, its automation name (D490; docs/phase-8a-design.md 15.13.2's
+    /// S4), which a screen reader speaks as the context of a focus on one of its buttons: the title;
+    /// then <see cref="GitSetupTexts.ScreenNameBodyJoiner"/> and the body, when the state has one; then
+    /// <see cref="GitSetupTexts.ScreenNamePathJoiner"/> and the path, when the screen shows one. Empty
+    /// while the screen shows nothing.
+    /// </summary>
+    public string ScreenName
+    {
+        get
+        {
+            if (Content is not { } content)
+            {
+                return string.Empty;
+            }
+
+            var name = content.Title;
+            if (!string.IsNullOrEmpty(content.Body))
+            {
+                name += GitSetupTexts.ScreenNameBodyJoiner + content.Body;
+            }
+
+            if (ShowsPath)
+            {
+                name += GitSetupTexts.ScreenNamePathJoiner + content.Path;
+            }
+
+            return name;
+        }
+    }
 
     public string? GitSaid => Content?.GitSaid;
 

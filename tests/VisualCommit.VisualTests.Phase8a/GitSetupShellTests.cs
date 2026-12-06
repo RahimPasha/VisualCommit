@@ -13,10 +13,12 @@ using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
 namespace VisualCommit.VisualTests.Phase8a;
 
 /// <summary>
-/// The first-run screen in the shell, no picture (docs/phase-8a-design.md 5.4): in each state, at
-/// 1100×700 and at 1000×560, no text is cut off, and the screen's automation name and help text are
-/// the state's title and body, which a screen reader speaks when the focus lands on its first button.
-/// One app start per state, the fake probe's answer and guidance the state's.
+/// The first-run screen in the shell, no picture (docs/phase-8a-design.md 5.4, 15.13.2's S4; D490): in
+/// each state, at 1100×700 and at 1000×560, no text is cut off; the screen is a group, not focusable,
+/// whose automation name is its message as it shows (the title, the body, the path when it shows one)
+/// and which has no help text, so that a screen reader speaks the message as the focus's context when
+/// the focus comes onto its first button; "Check again" is still described by the title. One app start
+/// per state, the fake probe's answer and guidance the state's.
 /// </summary>
 public sealed class GitSetupShellTests : Phase8aChecks
 {
@@ -28,10 +30,10 @@ public sealed class GitSetupShellTests : Phase8aChecks
 
     [AvaloniaTheory]
     [MemberData(nameof(States))]
-    public async Task Each_state_fits_at_both_sizes_and_names_the_screen_by_its_title_and_body(string state)
+    public async Task Each_state_fits_at_both_sizes_and_the_screen_is_a_group_named_by_its_message(string state)
     {
         using var data = new TempDirectory("phase8a gitsetup");
-        var (probe, helper, title, body, guidance) = Setup(state);
+        var (probe, helper, title, body, path, guidance) = Setup(state);
         if (state.StartsWith("chosen", StringComparison.Ordinal))
         {
             new VisualCommit.App.Services.JsonSettingsStore(Path.Combine(data.Path, "settings.json")).Update(settings => settings with { GitExecutable = F.Chosen });
@@ -41,11 +43,19 @@ public sealed class GitSetupShellTests : Phase8aChecks
         await app.WaitForGitSetupAsync(guidance: guidance);
 
         var view = app.GitSetupView();
-        Assert.Equal(title, AutomationProperties.GetName(view));
-        Assert.Equal(body, AutomationProperties.GetHelpText(view));
         Assert.Equal(title, app.GitSetupText(F.TitleId));
         Assert.Equal(body, app.GitSetupText(F.BodyId));
+        Assert.Equal(path, app.GitSetupText(F.PathId));
+        var message = GitSetupStartFocusTests.ScreenMessage(title, body, path);
+        Assert.Equal(message, AutomationProperties.GetName(view));
+        Assert.True(string.IsNullOrEmpty(AutomationProperties.GetHelpText(view)), $"The screen has the help text \"{AutomationProperties.GetHelpText(view)}\".");
         Assert.False(view.Focusable);
+        var screen = ClientWalk.Find(ClientWalk.Reach(app.Window), F.ScreenId)
+            ?? throw new InvalidOperationException("A client walking down from the window does not reach the first-run screen.");
+        Assert.Equal(
+            (AutomationControlType.Group, "group", message, string.Empty, false),
+            (screen.GetAutomationControlType(), screen.GetLocalizedControlType(), screen.GetName(), screen.GetHelpText(), screen.IsKeyboardFocusable()));
+        Assert.Equal(title, ClientWalk.Find(ClientWalk.Reach(screen), F.CheckAgainId)?.GetHelpText());
         AssertNoClippedText(app);
         AssertInsideTheScreen(app);
 
@@ -66,7 +76,7 @@ public sealed class GitSetupShellTests : Phase8aChecks
     public async Task A_hovered_links_text_takes_the_accent_made_for_the_hover_background()
     {
         using var data = new TempDirectory("phase8a gitsetup");
-        var (probe, helper, _, _, guidance) = Setup("missing on macos without the tools");
+        var (probe, helper, _, _, _, guidance) = Setup("missing on macos without the tools");
         using var app = await StartEmptyAsync(data, gitProbe: probe, askPassHelper: helper);
         await app.WaitForGitSetupAsync(guidance: guidance);
 
@@ -201,25 +211,26 @@ public sealed class GitSetupShellTests : Phase8aChecks
         }
     }
 
-    private static (FakeGitSetupProbe Probe, string? Helper, string Title, string Body, string Guidance) Setup(string state)
+    /// <summary>The state's probe and helper, and its title, body, path (null for none) and guidance as the screen shows them.</summary>
+    private static (FakeGitSetupProbe Probe, string? Helper, string Title, string Body, string? Path, string Guidance) Setup(string state)
     {
         var windows = FakeGitSetupProbe.Windows();
         var tooOld = string.Format(System.Globalization.CultureInfo.InvariantCulture, F.TooOldTitleFormat, F.TooOldVersion);
         var tooOldBody = string.Format(System.Globalization.CultureInfo.InvariantCulture, F.TooOldBodyFormat, GitVersion.Minimum, F.TooOldVersion);
         return state switch
         {
-            "missing on windows" => (new(windows, FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyWindows, F.MissingGuidanceWindows),
-            "missing on macos without the tools" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.CommandLineToolsMissing), null, F.MissingTitle, F.MissingBodyMacOS + F.MissingBodyMacOSToolsMissing, F.MissingGuidanceMacOSToolsMissing),
-            "missing on ubuntu" => (new(FakeGitSetupProbe.Linux(FakeGitSetupProbe.Ubuntu), FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyLinux, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.MissingGuidanceLinuxKnownFormat, F.UbuntuPrettyName)),
-            "missing on alpine" => (new(FakeGitSetupProbe.Linux(FakeGitSetupProbe.Alpine), FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyLinux, F.MissingGuidanceLinuxUnknown),
-            "chosen gone" => (new(windows, FakeGitAnswer.ChosenMissing(F.WindowsGit)), null, F.ChosenMissingTitle, F.ChosenMissingBody, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.ChosenMissingGuidanceFormat, F.WindowsGit)),
-            "chosen gone, no candidate" => (new(windows, FakeGitAnswer.ChosenMissing(null)), null, F.ChosenMissingTitle, F.ChosenMissingBody, F.ChosenMissingGuidanceNone),
-            "too old on windows" => (new(windows, FakeGitAnswer.TooOld(F.WindowsGit)), null, tooOld, tooOldBody, F.TooOldGuidanceWindows),
-            "too old on macos" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.TooOld(F.UnixGit)), null, tooOld, tooOldBody, F.TooOldGuidanceMacOS),
-            "config fault" => (new(windows, FakeGitAnswer.ConfigFault(F.WindowsGit, F.DemoGitConfig, 1)), null, F.NotWorkingTitle, F.NotWorkingBody, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.ConfigFaultGuidanceFormat, 1, F.DemoGitConfig)),
-            "not started" => (new(windows, FakeGitAnswer.NotStarted(F.WindowsGit)), null, F.NotWorkingTitle, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.NotStartedBodyFormat, F.NotStartedMessage), F.NotWorkingGuidanceWindows),
-            "macos tools broken" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.NotWorking(F.UnixGit, F.ToolsBrokenWords, 1)), null, F.NotWorkingTitle, F.NotWorkingBody, F.NotWorkingGuidanceMacOSToolsBroken),
-            _ => (new(windows, FakeGitAnswer.RealAt(F.WindowsGit)), F.MissingHelper, F.HelperMissingTitle, F.HelperMissingBody, F.HelperMissingGuidance),
+            "missing on windows" => (new(windows, FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyWindows, null, F.MissingGuidanceWindows),
+            "missing on macos without the tools" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.CommandLineToolsMissing), null, F.MissingTitle, F.MissingBodyMacOS + F.MissingBodyMacOSToolsMissing, null, F.MissingGuidanceMacOSToolsMissing),
+            "missing on ubuntu" => (new(FakeGitSetupProbe.Linux(FakeGitSetupProbe.Ubuntu), FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyLinux, null, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.MissingGuidanceLinuxKnownFormat, F.UbuntuPrettyName)),
+            "missing on alpine" => (new(FakeGitSetupProbe.Linux(FakeGitSetupProbe.Alpine), FakeGitAnswer.Missing), null, F.MissingTitle, F.MissingBodyLinux, null, F.MissingGuidanceLinuxUnknown),
+            "chosen gone" => (new(windows, FakeGitAnswer.ChosenMissing(F.WindowsGit)), null, F.ChosenMissingTitle, F.ChosenMissingBody, F.Chosen, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.ChosenMissingGuidanceFormat, F.WindowsGit)),
+            "chosen gone, no candidate" => (new(windows, FakeGitAnswer.ChosenMissing(null)), null, F.ChosenMissingTitle, F.ChosenMissingBody, F.Chosen, F.ChosenMissingGuidanceNone),
+            "too old on windows" => (new(windows, FakeGitAnswer.TooOld(F.WindowsGit)), null, tooOld, tooOldBody, F.WindowsGit, F.TooOldGuidanceWindows),
+            "too old on macos" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.TooOld(F.UnixGit)), null, tooOld, tooOldBody, F.UnixGit, F.TooOldGuidanceMacOS),
+            "config fault" => (new(windows, FakeGitAnswer.ConfigFault(F.WindowsGit, F.DemoGitConfig, 1)), null, F.NotWorkingTitle, F.NotWorkingBody, F.WindowsGit, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.ConfigFaultGuidanceFormat, 1, F.DemoGitConfig)),
+            "not started" => (new(windows, FakeGitAnswer.NotStarted(F.WindowsGit)), null, F.NotWorkingTitle, string.Format(System.Globalization.CultureInfo.InvariantCulture, F.NotStartedBodyFormat, F.NotStartedMessage), F.WindowsGit, F.NotWorkingGuidanceWindows),
+            "macos tools broken" => (new(FakeGitSetupProbe.MacOS, FakeGitAnswer.NotWorking(F.UnixGit, F.ToolsBrokenWords, 1)), null, F.NotWorkingTitle, F.NotWorkingBody, F.UnixGit, F.NotWorkingGuidanceMacOSToolsBroken),
+            _ => (new(windows, FakeGitAnswer.RealAt(F.WindowsGit)), F.MissingHelper, F.HelperMissingTitle, F.HelperMissingBody, F.MissingHelper, F.HelperMissingGuidance),
         };
     }
 }

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -8,6 +9,7 @@ using Avalonia.VisualTree;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Commands;
 using VisualCommit.App.Views.Shell;
+using VisualCommit.Core.Logging;
 
 namespace VisualCommit.App.Views;
 
@@ -26,6 +28,13 @@ public partial class MainWindow : IWindowKeyActions
 
     /// <summary>Where the focus lay as the active tab began to change: its region, that region's root (the panel) and whether it showed the keyboard's frame; null outside every region.</summary>
     private (KeyRegionRole Role, Control Root, bool Framed)? _focusAtSwitch;
+
+    /// <summary>
+    /// An element of the window other than the window itself has had the keyboard focus since the
+    /// window opened: by a key, a click, a dialog, the palette, a menu or the start focus itself. Once
+    /// set, no start focus is given (<see cref="OfferStartFocus"/>).
+    /// </summary>
+    private bool _hadFocus;
 
     /// <summary>The window's key router (6.3).</summary>
     private KeyRouter Router => _router ??= new KeyRouter(this);
@@ -49,6 +58,73 @@ public partial class MainWindow : IWindowKeyActions
     public void MoveFocusToRegion(bool backwards) => _regions.Move(this, FocusManager?.GetFocusedElement(), backwards);
 
     /// <summary>
+    /// The first-run screen's start focus (D490; docs/phase-8a-design.md 15.13.2's S1 to S3), which the
+    /// screen's view offers as a showing first lies in the window: when an element has had the keyboard
+    /// focus since the window opened, <paramref name="then"/> at once; else a look once the window is
+    /// active (<see cref="FocusReturn.WhenActive"/>: at once for a window that started behind another,
+    /// which Avalonia holds active), which reads the rule's conditions again (nothing has had the
+    /// focus, nothing or the window has it, no dialog is open, <paramref name="target"/> gives an
+    /// element shown and enabled), gives that element the focus without the keyboard's frame
+    /// (<see cref="NavigationMethod.Unspecified"/>, as Windows shows no focus cue before a key is used),
+    /// writes one line, and calls <paramref name="then"/> in every case. The line names the element by
+    /// its automation id at Info, or says at Debug why no focus was given; neither holds a word of the
+    /// screen.
+    /// </summary>
+    internal void OfferStartFocus(Func<InputElement?> target, Action then)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(then);
+        if (_hadFocus)
+        {
+            then();
+            return;
+        }
+
+        FocusReturn.WhenActive(this, () =>
+        {
+            GiveStartFocus(target);
+            then();
+        });
+    }
+
+    /// <summary>The look of <see cref="OfferStartFocus"/>: the focus given to <paramref name="target"/>'s element when the rule's conditions hold, and its line.</summary>
+    private void GiveStartFocus(Func<InputElement?> target)
+    {
+        var log = _shell?.Services.Log ?? NullAppLog.Instance;
+        var focused = FocusManager?.GetFocusedElement();
+        var why = _hadFocus ? "an element has had the focus"
+            : focused is not null && !ReferenceEquals(focused, this) ? "the focus is on an element"
+            : _shell is { Dialogs.IsOpen: true } ? "a dialog is open"
+            : null;
+        if (why is null)
+        {
+            if (target() is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } element && element.Focus(NavigationMethod.Unspecified))
+            {
+                log.Info($"Start focus: {(element is Control control ? AutomationProperties.GetAutomationId(control) : null) ?? element.GetType().Name}.");
+                return;
+            }
+
+            why = "no button to take it";
+        }
+
+        log.Debug($"Start focus: none ({why}).");
+    }
+
+    /// <summary>
+    /// Any element's <c>GotFocus</c>, as it bubbles to the window: the region it lies in remembers it
+    /// (6.6), and a focus of any element but the window ends the start focus's rule (<see cref="_hadFocus"/>).
+    /// </summary>
+    private void OnGotFocusInWindow(object? sender, FocusChangedEventArgs args)
+    {
+        if (!ReferenceEquals(args.Source, this))
+        {
+            _hadFocus = true;
+        }
+
+        _regions.Remember(args.Source);
+    }
+
+    /// <summary>
     /// The window's data context is set (once, by the session): the window's actions are its
     /// view model's (6.3), from then on each region remembers its last focused element (6.6), and a
     /// press by the keys that takes the focus away puts it somewhere (D462).
@@ -59,7 +135,7 @@ public partial class MainWindow : IWindowKeyActions
         if (!_focusFollowed)
         {
             _focusFollowed = true;
-            AddHandler(GotFocusEvent, (_, args) => _regions.Remember(args.Source), RoutingStrategies.Bubble, handledEventsToo: true);
+            AddHandler(GotFocusEvent, OnGotFocusInWindow, RoutingStrategies.Bubble, handledEventsToo: true);
 
             // A press by the keys that takes the focus away puts it somewhere (D462).
             FocusReturn.FollowKeyboardPresses(this);
