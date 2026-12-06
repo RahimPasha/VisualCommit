@@ -12,10 +12,10 @@ namespace VisualCommit.App.Accessibility;
 public readonly record struct RaiseResult(int HResult, string Calls)
 {
     /// <summary>
-    /// A non-negative HRESULT and <c>GetHostRawElementProvider</c> among the calls (D486). Necessary,
-    /// not sufficient, for a client to hear the raise: a start text ends at a consulted raise with a
-    /// delivery's calls, or when a contact follows a partial one (docs/phase-8a-design.md 15.10.2;
-    /// D488). A result with no calls given (the struct's default) is not consulted.
+    /// A non-negative HRESULT and <c>GetHostRawElementProvider</c> among the calls: UI Automation asked
+    /// the sender for its host during the raise. Necessary, not sufficient, for a client to hear the
+    /// raise (docs/phase-8a-design.md 15.13.1), so the raise's log line says it and no rule reads it. A
+    /// result with no calls given (the struct's default) is not consulted.
     /// </summary>
     public bool Consulted => HResult >= 0 && Calls is { } calls && calls.Contains('H', StringComparison.Ordinal);
 }
@@ -39,15 +39,6 @@ public interface ISpeechRaiser : IDisposable
     /// does nothing there but post.
     /// </summary>
     event Action? FrontGained;
-
-    /// <summary>
-    /// How often a client has contacted the sender outside raises: the speech window's
-    /// <c>WM_GETOBJECT</c> answers for UI Automation's root object, plus the provider's member calls
-    /// made on any thread outside a counted raise of it and outside the window's procedure; 0 before
-    /// the window is made. Read for the guard and for the looks at a start text's partial consult
-    /// (15.8.2, 15.10.2).
-    /// </summary>
-    int SenderContacts { get; }
 
     /// <summary>
     /// Raises <paramref name="request"/>: its HRESULT, non-negative raised, negative refused, and the

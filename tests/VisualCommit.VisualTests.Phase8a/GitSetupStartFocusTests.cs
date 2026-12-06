@@ -113,7 +113,7 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
     /// <summary>
     /// F6 pressed while the start's search is held places the focus before the screen shows: it stays
     /// there, no start focus is given and nothing of it is logged, and the showing is announced once,
-    /// its title and then its body, each <c>GitSetup</c>, All, held for the front, not said until consulted.
+    /// its title and then its body, each <c>GitSetup</c>, All, held for the front.
     /// </summary>
     [AvaloniaFact]
     public async Task A_focus_placed_before_the_screen_shows_stays_and_the_showing_is_announced_once()

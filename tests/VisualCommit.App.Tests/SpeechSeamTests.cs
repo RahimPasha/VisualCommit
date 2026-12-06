@@ -310,7 +310,6 @@ public sealed class SpeechSeamTests
                 Assert.Equal(["RunJobs(Background)"], backend.Disposes);
                 Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
                 Assert.Empty(backend.Announces);
-                Assert.Empty(backend.TryAgains);
             }
             finally
             {
@@ -355,7 +354,6 @@ public sealed class SpeechSeamTests
             Assert.False(Speech.IsAnnouncing(live));
             Assert.Equal(SpeechOutcome.NoBackend, Speech.Announce(live, Request));
             Assert.Empty(backend.Announces);
-            Assert.Empty(backend.TryAgains);
 
             // The window counts as one without a backend: its close disposes nothing more.
             window.Close();
@@ -702,266 +700,27 @@ public sealed class SpeechSeamTests
     }
 
     /// <summary>
-    /// Fact 20 (15.8.5; 15.8.3's 3.4, "The period"): while the window's backend waits for a client, one
-    /// try per <see cref="Speech.RetryPeriod"/>: a one-shot timer of the window's clock whose callback
-    /// posts the try in a job at Background, armed again after each try; none once the backend no longer
-    /// waits.
+    /// Fact 25 (15.8.5; the lead's ruling A, its fact 7, as docs/phase-8a-design.md 15.13.2 leaves it):
+    /// <see cref="Speech.Withdraw"/> reaches the source's window's backend in one call, made inside it,
+    /// carrying its activities in the order given, a null id among them passed on; a null source or a
+    /// null array throws; without a backend nothing is called.
     /// </summary>
     [AvaloniaFact]
-    public void A_backend_that_waits_for_a_client_is_tried_once_per_period_in_a_job_at_Background()
+    public void Withdraw_reaches_the_backend_in_one_call_with_its_activities_in_order()
     {
         var stages = new Stages();
-        var clock = new ManualTimeProvider();
-        var live = LiveElement();
-        var window = ShowWindow(live);
-        try
-        {
-            var backend = new ScriptedSpeech(stages) { InAnnounce = scripted => scripted.IsWaitingForClient = true };
-            Speech.UseBackend(window, backend, clock);
-            Assert.Equal(0, clock.ArmedTimers);
-
-            Assert.Equal(SpeechOutcome.Raised, Speech.Announce(live, Request));
-            Assert.Equal(1, clock.ArmedTimers);
-
-            // 149 ms: no job.
-            clock.Advance(Speech.RetryPeriod - TimeSpan.FromMilliseconds(1));
-            RunJobsByStages(stages);
-            Assert.Empty(backend.TryAgains);
-
-            // 150 ms: the callback posts the try, which runs in a job at Background, and arms again.
-            clock.Advance(TimeSpan.FromMilliseconds(1));
-            Assert.Empty(backend.TryAgains);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
-            Assert.Equal(1, clock.ArmedTimers);
-
-            // The second try finds the backend no longer waiting: no timer after it, and no third try.
-            backend.InTryAgain = scripted => scripted.IsWaitingForClient = false;
-            clock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)", "RunJobs(Background)"], backend.TryAgains);
-            Assert.Equal(0, clock.ArmedTimers);
-            clock.Advance(Speech.RetryPeriod * 3);
-            RunJobsByStages(stages);
-            Assert.Equal(2, backend.TryAgains.Count);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// Fact 21 (15.8.5; 15.8.3's 3.4): the window's close, a drop of its backend and a backend put in
-    /// its place stop the tries: no timer is left armed, and a callback that had already posted its job
-    /// posts one that calls nothing.
-    /// </summary>
-    [AvaloniaFact]
-    public void The_tries_stop_at_the_close_at_a_drop_and_when_the_backend_is_replaced()
-    {
-        foreach (var way in new[] { "close", "drop", "replaced" })
-        {
-            foreach (var due in new[] { false, true })
-            {
-                // Each in a window of its own.
-                var stages = new Stages();
-                var clock = new ManualTimeProvider();
-                var live = LiveElement();
-                var window = ShowWindow(live);
-                try
-                {
-                    var backend = new ScriptedSpeech(stages) { InAnnounce = scripted => scripted.IsWaitingForClient = true };
-                    var other = new ScriptedSpeech(stages);
-                    Speech.UseBackend(window, backend, clock);
-                    Assert.Equal(SpeechOutcome.Raised, Speech.Announce(live, Request));
-                    Assert.Equal(1, clock.ArmedTimers);
-                    if (due)
-                    {
-                        // The callback has posted its try's job, which has not run.
-                        clock.Advance(Speech.RetryPeriod);
-                    }
-
-                    switch (way)
-                    {
-                        case "close":
-                            window.Close();
-                            break;
-                        case "drop":
-                            backend.IsBroken = true;
-                            Assert.False(Speech.IsAnnouncing(live));
-                            break;
-                        default:
-                            Speech.UseBackend(window, other, clock);
-                            break;
-                    }
-
-                    Assert.Equal(0, clock.ArmedTimers);
-                    clock.Advance(Speech.RetryPeriod * 2);
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.Empty(backend.TryAgains);
-                    Assert.Empty(other.TryAgains);
-                    Assert.Equal(0, clock.ArmedTimers);
-                }
-                finally
-                {
-                    CloseIfOpen(window);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Fact 22 (15.8.5; 15.8.3's 3.4; the reviewer's R4): a try's job posted by a timer that has since
-    /// been disposed and replaced (the backend stopped waiting and waited again before the job ran)
-    /// calls nothing; the new timer stays armed and makes its own try.
-    /// </summary>
-    [AvaloniaFact]
-    public void A_try_job_whose_timer_was_replaced_calls_nothing()
-    {
-        var stages = new Stages();
-        var clock = new ManualTimeProvider();
-        var live = LiveElement();
-        var window = ShowWindow(live);
-        try
-        {
-            var backend = new ScriptedSpeech(stages);
-            Speech.UseBackend(window, backend, clock);
-            backend.IsWaitingForClient = true;
-            Speech.Announce(live, Request);
-            clock.Advance(Speech.RetryPeriod);
-
-            // Before the posted job runs: no longer waiting, then waiting again, by two Announces.
-            backend.IsWaitingForClient = false;
-            Speech.Announce(live, Request);
-            Assert.Equal(0, clock.ArmedTimers);
-            backend.IsWaitingForClient = true;
-            Speech.Announce(live, Request);
-            Assert.Equal(1, clock.ArmedTimers);
-
-            RunJobsByStages(stages);
-            Assert.Empty(backend.TryAgains);
-            Assert.Equal(1, clock.ArmedTimers);
-
-            clock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// Fact 23 (15.8.5; 15.8.3's 3.4; 15.3.4's sixth path): a backend that latches in a try is dropped by
-    /// that job itself, its live elements Polite at once, and disposed once, in a job of its own at
-    /// Background; no try follows.
-    /// </summary>
-    [AvaloniaFact]
-    public void A_backend_that_latches_in_a_try_is_dropped_after_that_job()
-    {
-        const string AfterTheMarker = "a job at Background after the try's job";
-        var stages = new Stages();
-        var clock = new ManualTimeProvider();
-        var live = LiveElement();
-        var window = ShowWindow(live);
-        try
-        {
-            AutomationLiveSetting? atTheMarker = null;
-            var backend = new ScriptedSpeech(stages)
-            {
-                InAnnounce = scripted => scripted.IsWaitingForClient = true,
-                InTryAgain = scripted =>
-                {
-                    scripted.IsBroken = true;
-                    Dispatcher.UIThread.Post(
-                        () =>
-                        {
-                            atTheMarker = AutomationProperties.GetLiveSetting(live);
-                            stages.Now = AfterTheMarker;
-                        },
-                        DispatcherPriority.Background);
-                },
-            };
-            Speech.UseBackend(window, backend, clock);
-            Speech.Announce(live, Request);
-            Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
-
-            clock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(stages);
-
-            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
-            Assert.Equal(AutomationLiveSetting.Polite, atTheMarker);
-            Assert.Equal([AfterTheMarker], backend.Disposes);
-            Assert.Equal(0, clock.ArmedTimers);
-            Assert.False(Speech.IsAnnouncing(live));
-
-            clock.Advance(Speech.RetryPeriod * 2);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Single(backend.TryAgains);
-            Assert.Single(backend.Disposes);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>Fact 24 (15.8.5; 15.8.3's 3.3), a guard: a recorder, which never waits for a client, arms no timer, at an announcement, a withdrawal or an activation.</summary>
-    [AvaloniaFact]
-    public void A_recorder_arms_no_timer()
-    {
-        var clock = new ManualTimeProvider();
-        var live = LiveElement();
-        var window = ShowWindow(live);
-        try
-        {
-            var recorder = new RecordingSpeech();
-            Speech.UseBackend(window, recorder, clock);
-            Assert.Equal(SpeechOutcome.Raised, Speech.Announce(live, Request));
-            Speech.Withdraw(live, SpeechActivities.GitSetup);
-            Activate(window);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.Equal(0, clock.ArmedTimers);
-            clock.Advance(Speech.RetryPeriod * 4);
-            Dispatcher.UIThread.RunJobs();
-            Assert.Equal([Request], recorder.Requests);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
-    /// Fact 25 (15.8.5; 15.8.3's 3.4; the lead's ruling A, its fact 7): <see cref="Speech.Withdraw"/>
-    /// reaches the source's window's backend in one call carrying its activities in the order given, a
-    /// null id among them passed on; the tries stop when the backend no longer waits after it; a null
-    /// source or a null array throws; without a backend nothing is called.
-    /// </summary>
-    [AvaloniaFact]
-    public void Withdraw_reaches_the_backend_and_the_tries_stop_when_nothing_waits()
-    {
-        var stages = new Stages();
-        var clock = new ManualTimeProvider();
         var live = LiveElement();
         var window = ShowWindow(live);
         var bare = ShowWindow();
         try
         {
-            var backend = new ScriptedSpeech(stages) { InAnnounce = scripted => scripted.IsWaitingForClient = true };
-            Speech.UseBackend(window, backend, clock);
+            var backend = new ScriptedSpeech(stages);
+            Speech.UseBackend(window, backend);
             Speech.Announce(live, Request);
-            Assert.Equal(1, clock.ArmedTimers);
 
-            // The backend stops waiting inside the withdrawal: Speech reads it after the call (T4).
-            backend.InWithdraw = scripted => scripted.IsWaitingForClient = false;
-            Assert.Equal(1, clock.ArmedTimers);
             Speech.Withdraw(live, SpeechActivities.GitSetup, SpeechActivities.GitSetupError);
             Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], Assert.Single(backend.WithdrawCalls));
             Assert.Equal([(TestStage, SpeechActivities.GitSetup), (TestStage, SpeechActivities.GitSetupError)], backend.Withdrawals);
-            Assert.Equal(0, clock.ArmedTimers);
 
             // A null id is passed on, in its place, for the backend to pass over.
             Speech.Withdraw(live, null!, SpeechActivities.GitSetup);
@@ -977,7 +736,8 @@ public sealed class SpeechSeamTests
             Speech.Withdraw(live, SpeechActivities.GitSetupError);
             Speech.Withdraw(bare, SpeechActivities.GitSetup);
             Assert.Equal(2, backend.WithdrawCalls.Count);
-            Assert.Empty(backend.TryAgains);
+            Assert.Single(backend.Announces);
+            Assert.Empty(backend.CameToFronts);
         }
         finally
         {
@@ -987,104 +747,50 @@ public sealed class SpeechSeamTests
     }
 
     /// <summary>
-    /// Beyond 15.8.5's list (the lead's ruling A, its fact 7; 15.3.4's paths, as fact 23 holds for a
-    /// try): a backend that latches inside <see cref="Speech.Withdraw"/> (a raise refused in the
-    /// withdrawal's walk) is dropped by that call itself: its live elements Polite at once, its tries
-    /// stopped, and disposed once, in a job of its own at Background.
+    /// Beyond 15.8.5's list (the lead's ruling A, its fact 7; 15.3.4's paths): a backend that latches
+    /// inside <see cref="Speech.Withdraw"/> (a raise refused in the withdrawal's walk) is dropped by that
+    /// call itself: its live elements Polite at once, and disposed once, in a job of its own at
+    /// Background; it is called nothing more.
     /// </summary>
     [AvaloniaFact]
     public void A_backend_that_latches_inside_Withdraw_is_dropped_after_that_call()
     {
         const string AfterTheMarker = "a job at Background after the withdrawal";
         var stages = new Stages();
-        var clock = new ManualTimeProvider();
         var live = LiveElement();
         var window = ShowWindow(live);
         try
         {
             var backend = new ScriptedSpeech(stages)
             {
-                InAnnounce = scripted => scripted.IsWaitingForClient = true,
                 InWithdraw = scripted =>
                 {
                     scripted.IsBroken = true;
                     Dispatcher.UIThread.Post(() => stages.Now = AfterTheMarker, DispatcherPriority.Background);
                 },
             };
-            Speech.UseBackend(window, backend, clock);
+            Speech.UseBackend(window, backend);
             Speech.Announce(live, Request);
             Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(live));
-            Assert.Equal(1, clock.ArmedTimers);
 
             Speech.Withdraw(live, SpeechActivities.GitSetup, SpeechActivities.GitSetupError);
 
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(live));
-            Assert.Equal(0, clock.ArmedTimers);
             Assert.Empty(backend.Disposes);
             RunJobsByStages(stages);
             Assert.Equal([AfterTheMarker], backend.Disposes);
             Assert.False(Speech.IsAnnouncing(live));
 
-            clock.Advance(Speech.RetryPeriod * 2);
+            Speech.Withdraw(live, SpeechActivities.GitSetup);
+            Activate(window);
             Dispatcher.UIThread.RunJobs();
-            Assert.Empty(backend.TryAgains);
             Assert.Single(backend.WithdrawCalls);
+            Assert.Empty(backend.CameToFronts);
             Assert.Single(backend.Disposes);
         }
         finally
         {
             window.Close();
-        }
-    }
-
-    /// <summary>
-    /// Beyond 15.8.5's list (the tests' reader's F1; 15.8.3's 3.4, its first bullet): the tries are
-    /// armed after the activation's <c>CameToFront</c> job when the backend waits after it (a kept text
-    /// raised again at the front's return), and at once when <see cref="Speech.UseBackend"/> puts in a
-    /// backend that waits already; each makes its try one period later, in a job at Background.
-    /// </summary>
-    [AvaloniaFact]
-    public void The_tries_resume_after_the_activations_job_and_for_a_backend_put_in_that_waits()
-    {
-        var stages = new Stages();
-        var clock = new ManualTimeProvider();
-        var window = ShowWindow();
-        try
-        {
-            var backend = new ScriptedSpeech(stages) { InCameToFront = scripted => scripted.IsWaitingForClient = true };
-            Speech.UseBackend(window, backend, clock);
-            Assert.Equal(0, clock.ArmedTimers);
-
-            Activate(window);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
-            Assert.Equal(1, clock.ArmedTimers);
-
-            clock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
-        }
-        finally
-        {
-            window.Close();
-        }
-
-        var putInStages = new Stages();
-        var putInClock = new ManualTimeProvider();
-        var putIn = ShowWindow();
-        try
-        {
-            var waiting = new ScriptedSpeech(putInStages) { IsWaitingForClient = true };
-            Speech.UseBackend(putIn, waiting, putInClock);
-            Assert.Equal(1, putInClock.ArmedTimers);
-
-            putInClock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(putInStages);
-            Assert.Equal(["RunJobs(Background)"], waiting.TryAgains);
-        }
-        finally
-        {
-            putIn.Close();
         }
     }
 
@@ -1125,7 +831,6 @@ public sealed class SpeechSeamTests
             RunJobs(stages, DispatcherPriority.Background);
             Assert.Equal(["RunJobs(Background)", "RunJobs(Background)"], backend.CameToFronts);
             Assert.Empty(backend.Announces);
-            Assert.Empty(backend.TryAgains);
         }
         finally
         {
@@ -1258,39 +963,6 @@ public sealed class SpeechSeamTests
     }
 
     /// <summary>
-    /// The front's signal (D487; its fact (vii)): when the backend waits for a client after the
-    /// signal's <c>CameToFront</c> (a kept text raised again at the front), the tries' timer is armed,
-    /// as after the activation's job, and its try comes one period later in a job at Background.
-    /// </summary>
-    [AvaloniaFact]
-    public void The_tries_are_armed_after_the_signals_job_when_the_backend_waits()
-    {
-        var stages = new Stages();
-        var clock = new ManualTimeProvider();
-        var window = ShowWindow();
-        try
-        {
-            var backend = new ScriptedSpeech(stages) { InCameToFront = scripted => scripted.IsWaitingForClient = true };
-            Speech.UseBackend(window, backend, clock);
-            Assert.Equal(0, clock.ArmedTimers);
-
-            backend.RaiseFrontGained();
-            Assert.Equal(0, clock.ArmedTimers);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.CameToFronts);
-            Assert.Equal(1, clock.ArmedTimers);
-
-            clock.Advance(Speech.RetryPeriod);
-            RunJobsByStages(stages);
-            Assert.Equal(["RunJobs(Background)"], backend.TryAgains);
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>
     /// The front's signal (D487; its fact (viii)): a backend that latches in the signal's
     /// <c>CameToFront</c> is dropped by that job itself, its live elements Polite at once, disposed once in
     /// a job of its own at Background, and its next signal calls nothing.
@@ -1346,20 +1018,19 @@ public sealed class SpeechSeamTests
     /// <summary>
     /// The front's signal (D487; its fact (ix)): a recorder put in has the window's handler on its
     /// <see cref="RecordingSpeech.FrontGained"/>; its signal's job runs without a failure and the recorder,
-    /// which keeps no <c>CameToFront</c>, records nothing for it, arms no timer and stays the window's;
-    /// at the close the handler is gone.
+    /// which keeps no <c>CameToFront</c>, records nothing for it and stays the window's; at the close the
+    /// handler is gone.
     /// </summary>
     [AvaloniaFact]
     public void A_recorder_put_in_follows_the_front_signal_and_records_nothing_for_it()
     {
-        var clock = new ManualTimeProvider();
         var live = LiveElement();
         var window = ShowWindow(live);
         var recorder = new RecordingSpeech();
         try
         {
             Assert.Equal(0, recorder.FrontGainedHandlers);
-            Speech.UseBackend(window, recorder, clock);
+            Speech.UseBackend(window, recorder);
             Assert.Equal(1, recorder.FrontGainedHandlers);
             Assert.Equal(SpeechOutcome.Raised, Speech.Announce(live, Request));
 
@@ -1368,7 +1039,6 @@ public sealed class SpeechSeamTests
 
             Assert.Equal([Request], recorder.Requests);
             Assert.Empty(recorder.Withdrawn);
-            Assert.Equal(0, clock.ArmedTimers);
             Assert.True(Speech.IsAnnouncing(live));
             Assert.False(recorder.IsDisposed);
         }
@@ -1463,10 +1133,9 @@ public sealed class SpeechSeamTests
     }
 
     /// <summary>
-    /// A backend whose next outcome, whose <see cref="IsBroken"/> and whose <see cref="IsWaitingForClient"/>
-    /// are settable, also from inside its <see cref="Announce"/>, <see cref="CameToFront"/>,
-    /// <see cref="TryAgain"/> and <see cref="Withdraw"/>, and which keeps, for each of its <see cref="Announce"/>,
-    /// <see cref="CameToFront"/>, <see cref="TryAgain"/>, <see cref="Withdraw"/> and
+    /// A backend whose next outcome and whose <see cref="IsBroken"/> are settable, also from inside its
+    /// <see cref="Announce"/>, <see cref="CameToFront"/> and <see cref="Withdraw"/>, and which keeps, for
+    /// each of its <see cref="Announce"/>, <see cref="CameToFront"/>, <see cref="Withdraw"/> and
     /// <see cref="Dispose"/> calls, the stage it came in (a withdrawal with each of its activities, in
     /// the order given); its <see cref="FrontGained"/> is raised by the test (<see cref="RaiseFrontGained"/>),
     /// and its handlers counted.
@@ -1480,18 +1149,12 @@ public sealed class SpeechSeamTests
 
         public bool IsBroken { get; set; }
 
-        public bool IsWaitingForClient { get; set; }
-
         public Action<ScriptedSpeech>? InAnnounce { get; init; }
 
         public Action<ScriptedSpeech>? InCameToFront { get; init; }
 
-        public Action<ScriptedSpeech>? InTryAgain { get; set; }
-
         /// <summary>Run inside <see cref="Withdraw"/>, after the call is recorded.</summary>
         public Action<ScriptedSpeech>? InWithdraw { get; set; }
-
-        public List<string> TryAgains { get; } = [];
 
         public List<(string Stage, string ActivityId)> Withdrawals { get; } = [];
 
@@ -1528,12 +1191,6 @@ public sealed class SpeechSeamTests
         {
             CameToFronts.Add(stages.Now);
             InCameToFront?.Invoke(this);
-        }
-
-        public void TryAgain()
-        {
-            TryAgains.Add(stages.Now);
-            InTryAgain?.Invoke(this);
         }
 
         public void Withdraw(IReadOnlyList<string> activityIds)

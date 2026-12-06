@@ -46,9 +46,6 @@ public sealed class RecordingSpeech : ISpeechBackend
     /// <summary>False, unless a test sets it: then <see cref="Speech"/> drops the recorder at its next read.</summary>
     public bool IsBroken { get; set; }
 
-    /// <summary>False: the recorder keeps nothing until a client consults it, so <see cref="Speech"/> arms no tries for it.</summary>
-    public bool IsWaitingForClient => false;
-
     /// <summary>Whether <see cref="Dispose"/> has run: the window closed, or the recorder was replaced or dropped.</summary>
     public bool IsDisposed { get; private set; }
 
@@ -91,11 +88,6 @@ public sealed class RecordingSpeech : ISpeechBackend
 
     /// <summary>Nothing: the recorder holds nothing for the front.</summary>
     public void CameToFront()
-    {
-    }
-
-    /// <summary>Nothing: the recorder keeps nothing to try again.</summary>
-    public void TryAgain()
     {
     }
 

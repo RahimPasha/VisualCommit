@@ -1,7 +1,7 @@
 namespace VisualCommit.App.Accessibility;
 
 /// <summary>
-/// What says a window's requests (D474 (2), D475, D486; docs/phase-8a-design.md 15.1.3, 15.8.3): on
+/// What says a window's requests (D474 (2), D475; docs/phase-8a-design.md 15.1.3, 15.8.3): on
 /// Windows the notifications of 15.1.4, in a test a recorder. <see cref="Speech"/> keeps one per
 /// top-level window. Called on the UI thread alone; never throws.
 /// </summary>
@@ -14,14 +14,6 @@ public interface ISpeechBackend : IDisposable
     /// backend there (15.1.3).
     /// </summary>
     bool IsBroken { get; }
-
-    /// <summary>
-    /// The backend keeps texts until a raise is consulted (a wait is under way) or a start text awaits
-    /// the look at its delivery (15.10.2), and the last read found the window in front:
-    /// <see cref="Speech"/> then calls <see cref="TryAgain"/> once per <see cref="Speech.RetryPeriod"/>,
-    /// in a job at Background (15.8.3). A recorder: false.
-    /// </summary>
-    bool IsWaitingForClient { get; }
 
     /// <summary>Says <paramref name="request"/>, or holds or drops it by the backend's rules, and answers what became of it.</summary>
     SpeechOutcome Announce(SpeechRequest request);
@@ -43,16 +35,9 @@ public interface ISpeechBackend : IDisposable
     void CameToFront();
 
     /// <summary>
-    /// One try (15.8.2, 15.10.2): the list raised by the try's walk, which looks at a start text awaiting
-    /// its delivery; nothing with neither a wait under way nor a text awaiting. Called by
-    /// <see cref="Speech"/>'s posted job alone, never inside a call of the backend; a recorder: nothing.
-    /// </summary>
-    void TryAgain();
-
-    /// <summary>
-    /// Every entry of each of the activities, held, kept or waiting, removed, the activities in the
-    /// order given (15.8.2, "Withdrawn"): one withdrawal for a screen's hide, which takes its activities
-    /// together; a null list, or a null id in it, is ignored. A recorder records the ids.
+    /// Every entry of each of the activities, held or queued behind a raise, removed, the activities in
+    /// the order given (15.8.2, "Withdrawn"): one withdrawal for a screen's hide, which takes its
+    /// activities together; a null list, or a null id in it, is ignored. A recorder records the ids.
     /// </summary>
     void Withdraw(IReadOnlyList<string> activityIds);
 }

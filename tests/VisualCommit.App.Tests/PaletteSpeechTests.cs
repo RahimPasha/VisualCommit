@@ -807,8 +807,6 @@ public sealed class PaletteSpeechTests
 
         public bool IsBroken => false;
 
-        public bool IsWaitingForClient => false;
-
         /// <summary>Never raised: the fake has no raiser (D487).</summary>
         public event Action? FrontGained
         {
@@ -825,10 +823,6 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront()
-        {
-        }
-
-        public void TryAgain()
         {
         }
 
@@ -860,8 +854,6 @@ public sealed class PaletteSpeechTests
 
         public bool IsBroken => Recorder.IsBroken;
 
-        public bool IsWaitingForClient => Recorder.IsWaitingForClient;
-
         /// <summary>The recorder's own (D487).</summary>
         public event Action? FrontGained
         {
@@ -881,8 +873,6 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront() => Recorder.CameToFront();
-
-        public void TryAgain() => Recorder.TryAgain();
 
         public void Withdraw(IReadOnlyList<string> activityIds) => Recorder.Withdraw(activityIds);
 
@@ -932,8 +922,6 @@ public sealed class PaletteSpeechTests
 
         public bool IsBroken => false;
 
-        public bool IsWaitingForClient => false;
-
         /// <summary>Never raised: the fake has no raiser (D487).</summary>
         public event Action? FrontGained
         {
@@ -952,10 +940,6 @@ public sealed class PaletteSpeechTests
         }
 
         public void CameToFront()
-        {
-        }
-
-        public void TryAgain()
         {
         }
 

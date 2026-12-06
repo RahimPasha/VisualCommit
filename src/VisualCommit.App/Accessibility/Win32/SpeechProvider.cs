@@ -10,9 +10,10 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// <c>VisualCommitSpeech</c>, control type Text, no pattern, every other property left to its host,
 /// the host provider of its hidden child window, asked at each call; none for a provider made with no
 /// window or off Windows, so the tests can make and query it on any system. It notes each call of its
-/// members by the calling thread's top frame alone: in a counting frame of its own (<see cref="BeginCounting"/>,
-/// a raise's letters), not at all under the speech window's procedure's barrier
-/// (<see cref="InWindowProcedure"/>), and otherwise as a contact (<see cref="Contacts"/>).
+/// members by the calling thread's top frame alone: its letter in a counting frame of its own
+/// (<see cref="BeginCounting"/>, a raise's letters, which the raise's log line carries), and nothing
+/// otherwise: under the speech window's procedure's barrier (<see cref="InWindowProcedure"/>), under
+/// another provider's frame, or with none.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,19 +21,19 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// thread for that reason). These answer constants, or ask <c>UiaHostProviderFromHwnd</c> for the
 /// window given at the making, and read no Avalonia object; the generated object has no apartment, so
 /// any thread is safe. Each first notes its call: the frames are the calling thread's own
-/// (<see cref="ThreadStaticAttribute"/>), so a thread touches only its own frames, and
-/// <see cref="Contacts"/>, the one field threads share, changes only by <see cref="Interlocked"/>.
-/// Nothing in the note can throw. The generated stubs turn an exception into a failing HRESULT, and the
-/// host's member catches its own besides: nothing leaves for UI Automation.
+/// (<see cref="ThreadStaticAttribute"/>), so a thread touches only its own frames, and no field of the
+/// provider changes. Nothing in the note can throw. The generated stubs turn an exception into a
+/// failing HRESULT, and the host's member catches its own besides: nothing leaves for UI Automation.
 /// </para>
 /// <para>
 /// Frames nest (15.8.3's 3.6; a raise of another window's backend inside a raise's nested message loop
 /// pushes and pops its own frame): a call is noted by the thread's top frame alone: counted when that
 /// frame is this provider's, nothing when it is the window procedure's barrier (a frame of no provider,
-/// the lead's ruling B), a contact when it is another provider's or there is none. So a raise begun
-/// inside the procedure, its frame above the barrier, counts its letters as any raise. Each frame, a
-/// barrier as a counting one, is popped by its own end alone, lazily: the thread's top is its first frame
-/// not popped, so a frame ended before one begun above it leaves that one on top until its own end.
+/// the lead's ruling B), another provider's, or there is none. So a raise begun inside the procedure,
+/// its frame above the barrier, counts its letters as any raise, and a call made by the procedure's
+/// answer during a raise is no letter of that raise. Each frame, a barrier as a counting one, is popped
+/// by its own end alone, lazily: the thread's top is its first frame not popped, so a frame ended
+/// before one begun above it leaves that one on top until its own end.
 /// </para>
 /// <para>
 /// Public, with its interface implemented explicitly, only for its tests: the app has no
@@ -55,9 +56,6 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
     /// <summary>The hidden child window whose host provider this provider names; zero for none.</summary>
     private readonly nint _window;
 
-    /// <summary>The calls made while their thread's top frame was neither a counting frame of this provider nor the window procedure's barrier; <see cref="Interlocked"/> alone changes it.</summary>
-    private int _contacts;
-
     /// <summary>A provider for the hidden child window <paramref name="window"/>; zero for none.</summary>
     public SpeechProvider(nint window)
     {
@@ -65,19 +63,12 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
     }
 
     /// <summary>
-    /// Calls of this provider's members made, on any thread, while that thread's top frame was neither a
-    /// counting frame of it nor the barrier of <see cref="InWindowProcedure"/> (no frame, or another
-    /// provider's), since the provider was made (docs/phase-8a-design.md 15.8.3; the lead's ruling B).
-    /// </summary>
-    public int Contacts => Volatile.Read(ref _contacts);
-
-    /// <summary>
     /// Pushes, on the calling thread, a barrier frame, a frame of no provider (the lead's ruling B): while
-    /// it is the thread's top frame, calls on the calling thread are neither counted nor contacts; a
-    /// counting frame begun inside the scope is the top frame above it and counts as any. The speech
-    /// window's procedure holds it around <c>UiaReturnRawElementProvider</c> (<c>WM_GETOBJECT</c>) and
-    /// around <c>WM_DESTROY</c>'s clean-up (15.8.3). Scopes nest; the scope's disposal pops its barrier as
-    /// <see cref="Counting.End"/> pops a frame.
+    /// it is the thread's top frame, calls on the calling thread are not counted, also not in a counting
+    /// frame below it; a counting frame begun inside the scope is the top frame above it and counts as
+    /// any. The speech window's procedure holds it around <c>UiaReturnRawElementProvider</c>
+    /// (<c>WM_GETOBJECT</c>) and around <c>WM_DESTROY</c>'s clean-up (15.8.3). Scopes nest; the scope's
+    /// disposal pops its barrier as <see cref="Counting.End"/> pops a frame.
     /// </summary>
     public static ProcedureScope InWindowProcedure() => new(Push(provider: null));
 
@@ -186,25 +177,15 @@ public sealed partial class SpeechProvider : IRawElementProviderSimple
     }
 
     /// <summary>
-    /// One call of a member, by the thread's top frame alone: nothing under the window procedure's
-    /// barrier; its letter when the frame is this provider's; a contact when it is another provider's or
-    /// there is none.
+    /// One call of a member, by the thread's top frame alone: its letter when the frame is this
+    /// provider's; nothing under the window procedure's barrier, another provider's frame, or none.
     /// </summary>
     private void Note(char letter)
     {
-        var frame = TopFrame();
-        if (frame is { Provider: null })
-        {
-            return;
-        }
-
-        if (frame is not null && ReferenceEquals(frame.Provider, this))
+        if (TopFrame() is { } frame && ReferenceEquals(frame.Provider, this))
         {
             frame.Add(letter);
-            return;
         }
-
-        Interlocked.Increment(ref _contacts);
     }
 
     /// <summary>A counting frame of one provider on one thread (<see cref="BeginCounting"/>).</summary>

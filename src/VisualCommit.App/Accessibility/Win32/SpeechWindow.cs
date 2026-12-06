@@ -33,12 +33,11 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// <para>
 /// Both branches run inside <see cref="SpeechProvider.InWindowProcedure"/> (D486;
 /// docs/phase-8a-design.md 15.8.3's 3.7): the provider's calls made there, by UI Automation's answer to
-/// <c>WM_GETOBJECT</c> or by the clean-up at <c>WM_DESTROY</c>, are no raise's and no contact (a raise
-/// begun there counts its own, the lead's ruling B). The window counts its answers
-/// (<see cref="Answered"/>, a contact of the guard's) and writes a Debug line for each of its first
-/// <see cref="AnswersLogged"/>, after the answer is made and in a try of its own, so that a failing log
-/// never loses an answer (the lead's ruling C), and so that the log shows when a client reached the
-/// sender (15.8.2).
+/// <c>WM_GETOBJECT</c> or by the clean-up at <c>WM_DESTROY</c>, are no letters of a raise under way (a
+/// raise begun there counts its own, the lead's ruling B). The window counts its answers and writes a
+/// Debug line for each of its first <see cref="AnswersLogged"/>, after the answer is made and in a try
+/// of its own, so that a failing log never loses an answer (the lead's ruling C), and so that the log
+/// shows when a client reached the sender (15.8.2); the line of its destruction gives the count.
 /// </para>
 /// </remarks>
 [SupportedOSPlatform("windows")]
@@ -63,14 +62,10 @@ internal sealed unsafe class SpeechWindow : IDisposable
     /// <summary>The procedure's failure was logged: once per process.</summary>
     private static int _procedureFailureLogged;
 
-    /// <summary>The window's entry of the table, kept here too, so that its count reads after <c>WM_DESTROY</c> has removed it.</summary>
-    private readonly Entry _entry;
-
-    private SpeechWindow(nint handle, Entry entry)
+    private SpeechWindow(nint handle, SpeechProvider provider)
     {
         Handle = handle;
-        Provider = entry.Provider;
-        _entry = entry;
+        Provider = provider;
     }
 
     /// <summary>The window's handle.</summary>
@@ -78,9 +73,6 @@ internal sealed unsafe class SpeechWindow : IDisposable
 
     /// <summary>The window's provider, the notifications' sender.</summary>
     public SpeechProvider Provider { get; }
-
-    /// <summary>How many times the window handed its provider out for UI Automation's root object (<c>WM_GETOBJECT</c>); the UI thread alone changes it.</summary>
-    public int Answered => _entry.Answered;
 
     /// <summary>The window is still this one in the table: not destroyed, by <see cref="Dispose"/> or by Windows with its parent.</summary>
     public bool IsAlive => LiveWindows.TryGetValue(Handle, out var entry) && ReferenceEquals(entry.Provider, Provider);
@@ -120,7 +112,7 @@ internal sealed unsafe class SpeechWindow : IDisposable
         var entry = new Entry(new SpeechProvider(handle), log);
         LiveWindows[handle] = entry;
         hr = 0;
-        return new SpeechWindow(handle, entry);
+        return new SpeechWindow(handle, entry.Provider);
     }
 
     /// <summary>
@@ -252,6 +244,7 @@ internal sealed unsafe class SpeechWindow : IDisposable
 
         public IAppLog Log { get; } = log;
 
+        /// <summary>How many times the window handed its provider out for UI Automation's root object (<c>WM_GETOBJECT</c>); the UI thread alone changes it.</summary>
         public int Answered { get; set; }
     }
 }
