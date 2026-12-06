@@ -511,6 +511,19 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [47648569079](https://github.com/RahimPasha/VisualCommit/actions/runs/47648569079), for `d7b7c0c`
+  (D489's code: the first-run screen's title said again after a search that ends on the same state,
+  the notice's status at every unanswered try, their tests and the cold listener's two steps):
+  **success in all six jobs**, at its first attempt, with the same counts as the run before (two
+  facts changed, none added). `windows-latest`: 9,186 tests, 9,179 passed, 7 skipped, Test step 43
+  min 40 s of 70. `macos-latest`: 9,183 tests, 9,180 passed, 3 skipped, Test step 43 min 23 s.
+  `ubuntu-latest`: 9,183 tests, 9,179 passed, 4 skipped, Test step 8 min 0 s. The floor's job (git
+  2.34.1): 9,183 tests, 9,176 passed, 7 skipped, Test step 7 min 0 s of 25; the two containers 9,183
+  tests with 7 skipped each, Test steps 8 min 2 s with Microsoft's installer and 7 min 45 s with
+  Ubuntu's packages; the keychain steps passed. The guide's workflow ran for the same push:
+  [47648569090](https://github.com/RahimPasha/VisualCommit/actions/runs/47648569090), success, 2 min
+  2 s. The pushes after it (`8a14f52`, `a12541a`, `60c6a5c` and this one) changed only docs and
+  started no run.
 - [47101614964](https://github.com/RahimPasha/VisualCommit/actions/runs/47101614964), for `c7a4509`
   (the docs after the route's and `start`'s merges, ruling 127, and comment corrections in four code
   files with no change of behaviour; the build of the owner's second listen): **success in all six
@@ -1960,26 +1973,26 @@ is "In progress" again since 2026-11-29.
   min 38 s (109 s with the lock; records in `…/gate/narrator/again/cold-two-01.log` and `.run.txt`):
   after Enter on "Check again" the focus event onto the button at +26 ms and the title's
   notification 7 ms after it; at the notice the status's notification 28 ms after the focus event at
-  the first try and 7 ms after it at the second. **Next, in order**: (c) the push's CI run read and
-  recorded; (d) the recaps of steps 17 and 20 read, and what they need; (e) done in the commit after
-  `d7b7c0c`: the as-built docs, design 15.12.6, architecture.md's three statements, the handoff's
-  limits row, plan.md's risk 53, the report's record of the two facts' run and CLAUDE.md's map; left
-  for the docs pass after the third listen: the ranges that name the route's decisions as D474 to
-  D488 and the handoff's own account of D489; (f) done on 2026-12-06 for step 21: the Release build
-  of `8a14f52`, whose code is `d7b7c0c`'s
-  (`src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version `0.1.0+8a14f52…`, so
-  About reads 0.1.0 (8a14f52)), which both start files point at, and the owner's page published for
-  the third listen (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, version `1796560162-efa6`;
-  the second listen's page is the version before it, `1796299413-5f6b`): steps 20, 21 and 21a alone,
-  about five minutes, Narrator on first; step 21 with Narrator+0 before Enter and two Enters, each
-  answered by the title as an announcement; step 21a with Narrator+0 on "Choose git.exe…" after the
-  refusal, whose description is the refusal, to tell whether Narrator reads a button's description
-  on this screen at all; step 20 as the way there, its expected words unchanged until its recap is
-  read. The page says that steps 17 and 20 wait for the recaps, and that step 5 was right. A change
-  the recaps bring means a new Release build and the page again, for those steps; (g) the gate on
-  the final commit, as the item above lists it (ruling 127's runs among them), with all three live
-  tokens made again by the owner first: GitHub's expired on 2026-11-29, Azure DevOps' and GitLab's
-  on 2026-12-04.
+  the first try and 7 ms after it at the second. **Next, in order**: (c) done: the push's CI run
+  47648569079 green in all six jobs (the CI section); (d) done in the item below: the recaps of
+  steps 17 and 20 read, and what they need; (e) done in the commit after `d7b7c0c`: the as-built
+  docs, design 15.12.6, architecture.md's three statements, the handoff's limits row, plan.md's risk
+  53, the report's record of the two facts' run and CLAUDE.md's map; left for the docs pass after
+  the third listen: the ranges that name the route's decisions as D474 to D488 and the handoff's own
+  account of D489; (f) done on 2026-12-06 for step 21: the Release build of `8a14f52`, whose code is
+  `d7b7c0c`'s (`src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`, product version
+  `0.1.0+8a14f52…`, so About reads 0.1.0 (8a14f52)), which both start files point at, and the
+  owner's page published for the third listen (https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh,
+  version `1796560162-efa6`; the second listen's page is the version before it, `1796299413-5f6b`):
+  steps 20, 21 and 21a alone, about five minutes, Narrator on first; step 21 with Narrator+0 before
+  Enter and two Enters, each answered by the title as an announcement; step 21a with Narrator+0 on
+  "Choose git.exe…" after the refusal, whose description is the refusal, to tell whether Narrator
+  reads a button's description on this screen at all; step 20 as the way there, its expected words
+  unchanged until its recap is read. The page says that steps 17 and 20 wait for the recaps, and
+  that step 5 was right. A change the recaps bring means a new Release build and the page again, for
+  those steps; (g) the gate on the final commit, as the item above lists it (ruling 127's runs among
+  them), with all three live tokens made again by the owner first: GitHub's expired on 2026-11-29,
+  Azure DevOps' and GitLab's on 2026-12-04.
 - *The recaps read, and the probe starts* (2026-12-06, from 05:40; design 13.1's ruling 129). The
   owner pasted the two recaps. **Step 20 is a finding**: at a fresh start Narrator said
   "VisualCommit window, New tab, button," and neither announcement. The listen's log shows why the
@@ -1998,16 +2011,17 @@ is "In progress" again since 2026-11-29.
   Narrator on (`narrator-probe-1.cmd`, `narrator-probe-2.cmd` in `…/gate/hand/narrator/`), the first
   number heard at each and the speech recap; part 2, steps 20 (to open the screen), 21 and 21a on
   the Release build of `8a14f52`; and one line on what differed at step 17. **Next, in order**: (a)
-  CI's run 47648569079 read and recorded when it ends; (b) the owner's probe answers and the log's
-  `speech: spike:` lines of those two starts read (the two starts are the last in
-  `…/gate/hand/narrator/data/logs/`; the lead's own 13-second check start of 06:01 is before them):
-  from which probe Narrator speaks, the letters and contacts at that probe, the top-level window's
-  `WM_GETOBJECT` before it, the empty ones; (c) D490 and its design section written before its code:
-  the start texts raised for the reader that listens in full (by the measured signal), tests first,
-  the cold listener's facts brought up to it; (d) step 17 as the owner's line decides; (e) the
-  Release build of that commit and the page for the listen of steps 17, 20, 21 and 21a as they stand
-  then; (f) the docs pass and the gate on the final commit (the item above's (g)). The spike's
-  worktree and branch are removed at closing, or named in the handoff's Known issues.
+  done: CI's run 47648569079 on `d7b7c0c` is green in all six jobs (the CI section); (b) the owner's
+  probe answers and the log's `speech: spike:` lines of those two starts read (the two starts are
+  the last in `…/gate/hand/narrator/data/logs/`; the lead's own 13-second check start of 06:01 is
+  before them): from which probe Narrator speaks, the letters and contacts at that probe, the
+  top-level window's `WM_GETOBJECT` before it, the empty ones; (c) D490 and its design section
+  written before its code: the start texts raised for the reader that listens in full (by the
+  measured signal), tests first, the cold listener's facts brought up to it; (d) step 17 as the
+  owner's line decides; (e) the Release build of that commit and the page for the listen of steps
+  17, 20, 21 and 21a as they stand then; (f) the docs pass and the gate on the final commit (the
+  item above's (g)). The spike's worktree and branch are removed at closing, or named in the
+  handoff's Known issues.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
