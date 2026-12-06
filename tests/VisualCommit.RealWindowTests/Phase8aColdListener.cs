@@ -625,8 +625,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// began, the letters, an "asked for" line after it), with the fix and the amendment exercised counted (D488, design
     /// 15.10.6); a text consulted and not heard whose raise
     /// fell inside Attach's span is limit 1, met during the test's own registration. Tab until <c>Check again</c> (its help
-    /// text the title); Enter: no counted <c>Checking…</c>, no (N) of <c>GitSetup</c>, the focus back on it, its help text the
-    /// title. Shift+Tab until <c>Choose git.exe…</c>; Enter; Windows' Open dialog given <c>whoami.exe</c> (found through UI
+    /// text the title); Enter: no counted <c>Checking…</c>, the focus back on it, its help text the title, then one (N) of
+    /// <c>GitSetup</c>, <c>MostRecent</c>, the title again (D489; design 15.12.2's G4). Shift+Tab until <c>Choose git.exe…</c>; Enter; Windows' Open dialog given <c>whoami.exe</c> (found through UI
     /// Automation, not cold); then the focus back on Choose, its help text the refusal, and one or two (N) of
     /// <c>GitSetupError</c>, <c>MostRecent</c>, a <c>Checking…</c> allowed before the focus event, the last after it, the
     /// refusal, one channel. The control: <c>GitSetupTitle</c> and <c>GitSetupError</c> found on purpose, their live settings
@@ -976,8 +976,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <c>InstanceNoticeTryAgain</c> focused, else one click on its title bar. No (N) of <c>InstanceNotice</c> before the
     /// try. Enter onto Try again: within <c>I.StatusShowsWithin</c> a focus event onto Try again, its help text the status, and
     /// after it one channel (N) <c>InstanceNotice</c>, <c>MostRecent</c>, "It still did not answer.". The control:
-    /// <c>InstanceNoticeStatus</c> found on purpose, its live setting Off; a second Enter: no (N) and no (L) of the status, the
-    /// focus back on Try again. Its end is its own: the verdict, then a real click on Close, exit code 2.
+    /// <c>InstanceNoticeStatus</c> found on purpose, its live setting Off; a second Enter: the focus back on Try again and the
+    /// status's (N) once more, no (L) (D489; design 15.12.2: every unanswered try says the status). Its end is its own: the
+    /// verdict, then a real click on Close, exit code 2.
     /// </summary>
     [Fact]
     public void Cold_notice_status()
@@ -1018,7 +1019,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                     Problem(cold, $"from the start to the first key: a notification from the app before any try, while the status line is empty: {ColdHearing.Brief(early)}.");
                 }
 
-                NoticeTry(app, ears, cold, "Enter on Try again", first: true);
+                NoticeTry(app, ears, cold, "Enter on Try again");
                 tried = true;
             });
 
@@ -1040,15 +1041,15 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                     var status = app.Find(I.StatusId);
                     Note($"control: {I.StatusId} found on purpose: {Describe(status)}");
                     ReadLiveSetting(app, status, I.StatusId, "Off", control);
-                    NoticeTry(app, ears, control, "the control's Enter on Try again", first: false);
+                    NoticeTry(app, ears, control, "the control's Enter on Try again");
                     return control.Count == before
-                        ? $"after {I.StatusId} was read on purpose, its live setting read Off, and a second unanswered try, whose status does not change, gave no notification and no live region's event, the focus back on {I.TryAgainId}."
+                        ? $"after {I.StatusId} was read on purpose, its live setting read Off, a second unanswered try, whose status does not change, gave exactly one notification (N) with the status once more, after the focus event onto {I.TryAgainId}, and no live region's event."
                         : string.Empty;
                 });
 
-            // Its end is its own: the verdict, then Close by the real mouse, exit code 2. Its control expects no event, so a
-            // held control does not vouch for the listener's hearing (ColdVerdictKind.ColdWithSilentControl).
-            EndFact(app, ears, "the notice's status after an unanswered try", cold, control, outcome, ColdVerdictKind.ColdWithSilentControl, I.ClosedExitCode, () =>
+            // Its end is its own: the verdict, then Close by the real mouse, exit code 2. Since D489 its control hears the
+            // status once more, so a held control vouches for the listener's hearing (ColdVerdictKind.Cold).
+            EndFact(app, ears, "the notice's status after an unanswered try", cold, control, outcome, ColdVerdictKind.Cold, I.ClosedExitCode, () =>
             {
                 var clock = Stopwatch.StartNew();
                 try
@@ -1987,18 +1988,21 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     }
 
     /// <summary>
-    /// Enter on Check again (<see cref="KeysOn"/>): within <see cref="LoadTimeout"/>, one more search logged and a focus
-    /// event onto Check again after it, its help text the title; no counted event with <c>Checking…</c>, the title or the
-    /// body, and no (N) of <c>GitSetup</c> (the search ends on the same state, D476).
+    /// Enter on Check again (<see cref="KeysOn"/>): within <see cref="LoadTimeout"/>, one more search logged, a focus event
+    /// onto Check again after it, its help text the title, and after that focus event one channel (N) <c>GitSetup</c>,
+    /// <c>MostRecent</c>, the title: the search ends on the state it began on, and its title is said again (D489; design
+    /// 15.12.2's G4), because a reader that is on the button says nothing at the focus given back to it. No counted event
+    /// with <c>Checking…</c> or the body.
     /// </summary>
     private void CheckAgain(RealApp app, RealApp.ColdListener ears, List<string> problems)
     {
         const string label = "Enter on Check again";
         int Searches() => app.LogLines().Count(line => line.Contains(NotLookedForLine, StringComparison.Ordinal));
         var searches = Searches();
+        var title = Said(F.MissingTitle, U.Activities.GitSetup, U.Processings.MostRecent);
 
-        // Done once the search is logged and the focus is back on the button; or, the search logged, U.EventWait after it
-        // with no focus event onto the button, which is then a problem below (the wait does not run on to LoadTimeout).
+        // Done once the search is logged, the focus is back on the button and the title's (N) has come; or, the search
+        // logged, U.EventWait after it without them, which is then a problem below (the wait does not run on to LoadTimeout).
         TimeSpan? logged = null;
         bool Ended(IReadOnlyList<ColdEvent> events)
         {
@@ -2007,7 +2011,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
                 logged = ears.Now;
             }
 
-            return logged is { } at && (events.Any(item => ColdHearing.IsFocusOnto(item, F.CheckAgainId)) || ears.Now - at >= U.EventWait);
+            return logged is { } at
+                && ((events.Any(item => ColdHearing.IsFocusOnto(item, F.CheckAgainId)) && ColdHearing.ChannelEvents(events, title).Count > 0) || ears.Now - at >= U.EventWait);
         }
 
         var heard = Step(
@@ -2016,8 +2021,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             problems,
             label,
             () => KeysOn(app, F.CheckAgainId, VirtualKeyShort.RETURN),
-            [Nothing],
-            [F.Checking, F.MissingTitle, F.MissingBodyWindows],
+            [title],
+            [F.Checking, F.MissingBodyWindows],
             LoadTimeout,
             done: Ended);
         var after = Searches();
@@ -2037,9 +2042,10 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             Problem(problems, $"{label}: the focus event onto {F.CheckAgainId} after the search has the help text \"{back.HelpText}\", not the title \"{F.MissingTitle}\".");
         }
 
-        foreach (var title in heard.Events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId == U.Activities.GitSetup))
+        // The title after the focus given back: what a reader that speaks the focus says first, the outcome after it.
+        if (back is not null)
         {
-            Problem(problems, $"{label}: a notification of {U.Activities.GitSetup}, where the search ends on the same state (D476): {ColdHearing.Brief(title)}.");
+            FocusedBefore(problems, label, heard.Events, item => ReferenceEquals(item, back), F.CheckAgainId, title);
         }
 
         var focused = app.FocusedId();
@@ -2565,32 +2571,25 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     // ---- Cold_notice_status's steps ----
 
     /// <summary>
-    /// Enter on Try again (<see cref="KeysOn"/>). The <paramref name="first"/> try: within <c>I.StatusShowsWithin</c> a focus event
-    /// onto Try again, its help text the status, and after it one channel (N) <c>InstanceNotice</c>, <c>MostRecent</c>, the
-    /// status, listened to <c>U.EventWait</c> past it. A second try: listened to for the whole of <c>I.StatusShowsWithin</c>, no
-    /// (N) and no (L) of the status, a focus event onto Try again, which UI Automation's focus rests on after it. Returns whether
-    /// the try ended as required.
+    /// Enter on Try again (<see cref="KeysOn"/>), at the first unanswered try and at every later one alike (D489; design
+    /// 15.12.2): within <c>I.StatusShowsWithin</c> a focus event onto Try again, its help text the status, and after it one
+    /// channel (N) <c>InstanceNotice</c>, <c>MostRecent</c>, the status, listened to <c>U.EventWait</c> past it; no (L) of the
+    /// status; UI Automation's focus rests on Try again after it. Returns whether the try ended as required.
     /// </summary>
-    private bool NoticeTry(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, bool first)
+    private bool NoticeTry(RealApp app, RealApp.ColdListener ears, List<string> problems, string label)
     {
         var before = problems.Count;
         var status = Said(I.StillNoAnswer, U.Activities.InstanceNotice, U.Processings.MostRecent);
-        Func<IReadOnlyList<ColdEvent>, bool> done = _ => false;
-        if (first)
-        {
-            done = events => events.Any(item => ColdHearing.IsFocusOnto(item, I.TryAgainId)) && ColdHearing.ChannelEvents(events, status).Count > 0;
-        }
-
         var heard = Step(
             app,
             ears,
             problems,
             label,
             () => KeysOn(app, I.TryAgainId, VirtualKeyShort.RETURN),
-            [first ? status : Nothing],
+            [status],
             [I.StillNoAnswer],
             I.StatusShowsWithin,
-            done: done);
+            done: events => events.Any(item => ColdHearing.IsFocusOnto(item, I.TryAgainId)) && ColdHearing.ChannelEvents(events, status).Count > 0);
         var back = heard.Events.LastOrDefault(item => ColdHearing.IsFocusOnto(item, I.TryAgainId));
         if (back is null)
         {
@@ -2601,14 +2600,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             Problem(problems, $"{label}: the focus event onto {I.TryAgainId} has the help text \"{back.HelpText}\", not the status \"{I.StillNoAnswer}\" (D463 (3)).");
         }
 
-        if (first && back is not null)
+        if (back is not null)
         {
             FocusedBefore(problems, label, heard.Events, item => ReferenceEquals(item, back), I.TryAgainId, status);
-        }
-
-        foreach (var said in heard.Events.Where(item => item.FromApp && item.Kind == ColdEventKind.Notification && item.ActivityId == U.Activities.InstanceNotice && !first))
-        {
-            Problem(problems, $"{label}: a notification of {U.Activities.InstanceNotice} at a try whose status does not change: {ColdHearing.Brief(said)}.");
         }
 
         var focused = app.FocusedId();

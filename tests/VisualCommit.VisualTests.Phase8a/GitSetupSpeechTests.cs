@@ -22,8 +22,8 @@ namespace VisualCommit.VisualTests.Phase8a;
 /// G1 to G3, 15.1.5, 15.3.2, 15.3.3, 15.8.2; the facts of 15.3.6, numbered as there, and fact 26 of
 /// 15.8.5): a showing's title and body, held for the front and said until consulted, once the view is
 /// in the window and shown, and withdrawn when the screen hides; a search that ends on
-/// another state, its title; Choose's error line on an activity of its own; nothing for a switch of
-/// tabs or a search that ends where it began. Through <see cref="FakeGitSetupProbe"/>, as
+/// another state, its title, and one that ends where it began, the title again (D489; 15.12.2's
+/// G4); Choose's error line on an activity of its own; nothing for a switch of tabs. Through <see cref="FakeGitSetupProbe"/>, as
 /// <c>GitSetupShellTests</c> starts the screen, with the window's backend a <see cref="RecordingSpeech"/>
 /// from its start. No picture.
 /// </summary>
@@ -46,11 +46,14 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
-    /// Fact 2 (15.3.6; G2): a search that ends on another state announces its title, MostRecent,
-    /// held, and nothing while it runs; a search that ends on the same state, nothing.
+    /// Fact 2 (15.3.6; G2, and 15.12.2's G4, D489): a search that ends on another state announces
+    /// its title, MostRecent, held, once (G2 alone, no G4 beside it), and nothing while it runs; a
+    /// search that ends on the state it began on announces the title again in the same shape, once
+    /// for each search, where it announced nothing until the owner's second listen (Narrator says
+    /// nothing at the focus given back to a button it is on).
     /// </summary>
     [AvaloniaFact]
-    public async Task A_search_that_ends_on_another_state_announces_its_title_and_one_that_ends_on_the_same_state_nothing()
+    public async Task A_search_that_ends_on_another_state_announces_its_title_and_one_that_ends_on_the_same_state_the_title_again()
     {
         using var data = new TempDirectory("phase8a gitsetup speech");
         var recorder = new RecordingSpeech();
@@ -71,14 +74,25 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
         await CheckAgainEndedAsync(app, probe, 2, TooOldTitle);
         Assert.Equal([TitleChange(TooOldTitle)], recorder.Since(mark));
 
-        // The same state again: nothing.
+        // The same state again: the title again (G4), once, and nothing while the search runs.
+        mark = recorder.Count;
+        hold = probe.HoldNext();
+        app.Click(button);
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        app.Settle();
+        Assert.Empty(recorder.Since(mark));
+        hold.Release();
+        await CheckAgainEndedAsync(app, probe, 3, TooOldTitle);
+        Assert.Equal([TitleChange(TooOldTitle)], recorder.Since(mark));
+
+        // And once more for the next search: each press has its answer.
         mark = recorder.Count;
         hold = probe.HoldNext();
         app.Click(button);
         await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
         hold.Release();
-        await CheckAgainEndedAsync(app, probe, 3, TooOldTitle);
-        Assert.Empty(recorder.Since(mark));
+        await CheckAgainEndedAsync(app, probe, 4, TooOldTitle);
+        Assert.Equal([TitleChange(TooOldTitle)], recorder.Since(mark));
     }
 
     /// <summary>
@@ -427,7 +441,7 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     /// <summary>A showing's text (G1): <c>GitSetup</c>, All, held for the front, said until consulted (15.8.2).</summary>
     private static SpeechRequest Showing(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true);
 
-    /// <summary>A new title while the screen shows (G2): <c>GitSetup</c>, MostRecent, held for the front.</summary>
+    /// <summary>A new title while the screen shows (G2), or the title again after a search that ends where it began (G4, D489): <c>GitSetup</c>, MostRecent, held for the front.</summary>
     private static SpeechRequest TitleChange(string text) => new(text, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true);
 
     /// <summary>The error line's text (G3): <c>GitSetupError</c>, MostRecent, held for the front.</summary>

@@ -149,8 +149,7 @@ public sealed record ColdEvent
 
 /// <summary>
 /// How a fact's verdict words its parts (<see cref="ColdHearing.Verdict"/>): <see cref="Cold"/>, cold steps and a
-/// one-channel control that hears the element; <see cref="ColdWithSilentControl"/>, cold steps and a control that expects no
-/// event (the notice's second try), which does not show that the listener hears the element; <see cref="ColdWithLateControl"/>,
+/// one-channel control that hears the element (the notice's second try among them since D489); <see cref="ColdWithLateControl"/>,
 /// cold steps and a one-channel control that ran after a client had reached the app (<c>Cold_first_run</c>: the control
 /// reads the screen long after its start texts), so a held control does not say whose a failure at the start is (design
 /// 15.8.6; D486); <see cref="WarmStepsWithControl"/>, steps not cold by design (the rows found through UI Automation) and a
@@ -161,7 +160,6 @@ public sealed record ColdEvent
 public enum ColdVerdictKind
 {
     Cold,
-    ColdWithSilentControl,
     ColdWithLateControl,
     WarmStepsWithControl,
     WarmWithoutControl,
@@ -2036,7 +2034,7 @@ public static partial class ColdHearing
     /// twice, or not at all. A control that could not be run (<paramref name="warmNotRun"/>, its reason), or that gave no
     /// held line and no problem (an empty <paramref name="warmHeard"/>), fails the verdict too, whatever the cold part did:
     /// without it the cold part's result cannot be weighed. <paramref name="kind"/> words the parts for a fact that is not
-    /// cold by design, or whose control expects no event, or whose control ran after a client had reached the app
+    /// cold by design, or whose control ran after a client had reached the app
     /// (<see cref="ColdVerdictKind.ColdWithLateControl"/>: its held control adds <see cref="LateControlHeld"/> where the cold
     /// part failed, in place of the sentence that makes the failure the app's), or that has no control of its own (then
     /// <paramref name="warmHeard"/> says why: <see cref="ColdVerdictKind.WarmWithoutControl"/>, its steps not called cold, and
@@ -2058,7 +2056,7 @@ public static partial class ColdHearing
             return string.Empty;
         }
 
-        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithSilentControl or ColdVerdictKind.ColdWithLateControl or ColdVerdictKind.ColdWithoutControl;
+        var coldSteps = kind is ColdVerdictKind.Cold or ColdVerdictKind.ColdWithLateControl or ColdVerdictKind.ColdWithoutControl;
         var lines = new List<string>
         {
             (coldSteps, cold.Count == 0) switch
@@ -2083,7 +2081,7 @@ public static partial class ColdHearing
         else if (warm.Count == 0)
         {
             lines.Add($"CONTROL (one channel): held: {warmHeard}"
-                + (cold.Count == 0 || kind == ColdVerdictKind.ColdWithSilentControl
+                + (cold.Count == 0
                     ? string.Empty
                     : kind == ColdVerdictKind.ColdWithLateControl
                         ? " " + LateControlHeld

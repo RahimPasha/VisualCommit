@@ -26,11 +26,14 @@ namespace VisualCommit.App.Views.Shell;
 /// once the view is in its window and shown, each said again until UI Automation consults the window's
 /// sender (G1: at start, after a search that ends on one of its states while git had worked, after
 /// "Details…" undoes "Continue without it", and at the first switch to an empty tab of a showing that
-/// began while a repository tab was active); a new title while it shows (G2); and each new text of the
-/// error line (G3). When the screen hides, the window withdraws its texts, the showing's and the error
-/// line's, so that a text of a screen that has gone is never said, held or kept. The title and the
-/// error line are polite live regions only where the window has no backend (their
-/// <c>Speech.LiveText</c>).
+/// began while a repository tab was active); a new title while it shows (G2); each new text of the
+/// error line (G3); and the title again after a search that began while the view showed and ended on
+/// the state it began on (G4; D489; docs/phase-8a-design.md 15.12): the focus given back to the button
+/// that started it goes onto the element a reader is already on, which Narrator does not speak, so
+/// without G4 a press of "Check again" has no audible answer. When the screen hides, the window
+/// withdraws its texts, the showing's and the error line's, so that a text of a screen that has gone is
+/// never said, held or kept. The title and the error line are polite live regions only where the window
+/// has no backend (their <c>Speech.LiveText</c>); there a search that ends where it began says nothing.
 /// </para>
 /// </summary>
 public partial class GitSetupView : UserControl
@@ -60,8 +63,14 @@ public partial class GitSetupView : UserControl
     /// <summary>The view handles its own <see cref="Layoutable.LayoutUpdated"/>: only while a showing is untold.</summary>
     private bool _watchesLayout;
 
-    /// <summary>The title last asked for, by G1 or G2: a title other than it is a new state's (G2).</summary>
+    /// <summary>The title last asked for, by G1, G2 or G4: a title other than it is a new state's (G2).</summary>
     private string? _titleAsked;
+
+    /// <summary>How many times G1 or G2 has asked for the title: a search's end reads whether its run asked one (G4).</summary>
+    private int _titleAsks;
+
+    /// <summary><see cref="_titleAsks"/> as the running search started.</summary>
+    private int _titleAsksAtSearchStart;
 
     /// <summary>The error line's text as last seen: a new text that is not empty is asked for (G3).</summary>
     private string? _errorSeen;
@@ -190,6 +199,7 @@ public partial class GitSetupView : UserControl
         _showingUntold = false;
         WatchLayout();
         _titleAsked = viewModel.Title;
+        _titleAsks++;
         _turn.Ask(TitleSlot, new SpeechRequest(viewModel.Title, SpeechActivities.GitSetup, SpeechProcessing.All, WaitsForFront: true, SaidUntilConsulted: true));
         if (string.IsNullOrEmpty(viewModel.Body))
         {
@@ -247,6 +257,31 @@ public partial class GitSetupView : UserControl
         }
 
         _titleAsked = title;
+        _titleAsks++;
+        _turn.Ask(TitleSlot, new SpeechRequest(title, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true));
+    }
+
+    /// <summary>
+    /// G4 (D489; docs/phase-8a-design.md 15.12.2): a search that began while the view showed has ended
+    /// with the screen still shown, its showing told, and no title asked since the search began (a
+    /// search that changed the state asked its title by G2, one that began a showing by G1): the title
+    /// again, MostRecent, held for the front, in the title's slot, so that the turn's job says it after
+    /// the focus is given back. The body is not asked again.
+    /// </summary>
+    private void AskTitleAgain()
+    {
+        if (!_shown || _showingUntold || _titleAsks != _titleAsksAtSearchStart || _viewModel is not { IsShown: true } viewModel)
+        {
+            return;
+        }
+
+        var title = viewModel.Title;
+        if (string.IsNullOrEmpty(title))
+        {
+            return;
+        }
+
+        _titleAsked = title;
         _turn.Ask(TitleSlot, new SpeechRequest(title, SpeechActivities.GitSetup, SpeechProcessing.MostRecent, WaitsForFront: true));
     }
 
@@ -280,6 +315,7 @@ public partial class GitSetupView : UserControl
         if (command.IsRunning)
         {
             _shownWhenSearchStarted = IsEffectivelyVisible;
+            _titleAsksAtSearchStart = _titleAsks;
             return;
         }
 
@@ -289,6 +325,9 @@ public partial class GitSetupView : UserControl
             var withKeys = _pressedWithKeys;
             _pressedWithKeys = false;
             Dispatcher.UIThread.Post(() => GiveFocusBack(withKeys), DispatcherPriority.Loaded);
+
+            // After the post: the turn's job (Background) says it once the focus is back (Loaded).
+            AskTitleAgain();
         }
     }
 

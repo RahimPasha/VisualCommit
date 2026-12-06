@@ -15,19 +15,21 @@ namespace VisualCommit.VisualTests.Phase8a;
 
 /// <summary>
 /// The single-instance notice where its window announces (D474 (2); docs/phase-8a-design.md 15.1.4's
-/// N1, 15.1.5, 15.3.2, 15.3.3; the facts of 15.3.6, numbered as there): its status once it shows,
-/// after "Try again" has the focus back, and nothing for its opening or a second unanswered try. The
+/// N1, 15.1.5, 15.3.2, 15.3.3; the facts of 15.3.6, numbered as there; 15.12.2, D489): its status
+/// after every unanswered try, once "Try again" has the focus back, and nothing for its opening. The
 /// notice through <see cref="InstanceNoticeHost"/>, its backend put in before the window shows.
 /// </summary>
 public sealed class InstanceNoticeSpeechTests
 {
     /// <summary>
-    /// Fact 1 (15.3.6; N1, 15.3.2): the opening announces nothing; the first unanswered try, its
-    /// status, <c>InstanceNotice</c>, MostRecent, asked after "Try again" had the focus back; the
-    /// second, whose status does not change, nothing.
+    /// Fact 1 (15.3.6; N1, 15.3.2; 15.12.2, D489): the opening announces nothing; the first
+    /// unanswered try, its status, <c>InstanceNotice</c>, MostRecent, once, asked after "Try again"
+    /// had the focus back; the second, whose status does not change, the status again, in the same
+    /// way (it announced nothing until the owner's second listen: a reader that is on "Try again"
+    /// says nothing at the focus given back to it).
     /// </summary>
     [AvaloniaFact]
-    public async Task The_notice_opening_announces_nothing_its_first_unanswered_try_its_status_and_its_second_nothing()
+    public async Task The_notice_opening_announces_nothing_and_every_unanswered_try_its_status_once()
     {
         var speech = new FocusNotingSpeech();
         using var host = InstanceNoticeHost.Show(GuidancePlatform.Windows, I.WindowsFolder, ThemeVariant.Dark, speech: speech);
@@ -44,7 +46,10 @@ public sealed class InstanceNoticeSpeechTests
 
         await UnansweredTryAsync(host, status, tryAgain);
         Assert.Equal(2, host.Try.Asked);
-        Assert.Single(speech.Notes);
+        Assert.Equal(2, speech.Notes.Count);
+        var again = speech.Notes[1];
+        Assert.Equal(new SpeechRequest(I.StillNoAnswer, SpeechActivities.InstanceNotice, SpeechProcessing.MostRecent), again.Request);
+        Assert.Same(tryAgain, again.Focused);
     }
 
     /// <summary>

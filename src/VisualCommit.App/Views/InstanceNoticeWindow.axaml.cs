@@ -12,9 +12,10 @@ namespace VisualCommit.App.Views;
 /// as a dialog's button does when the window opens and gets it back after an unanswered try; the
 /// window closes itself once the notice has ended, and a close by the title bar or Alt+F4 ends the
 /// notice as "Close" does. The app shows it as its only window, with no session. Where the window
-/// announces (D474 (2), docs/phase-8a-design.md 15.1.4's N1, 15.3.3), a new status is told to a
-/// screen reader after "Try again" has the focus back; a second unanswered try, whose status does not
-/// change, asks for nothing.
+/// announces (D474 (2), docs/phase-8a-design.md 15.1.4's N1, 15.3.3; D489, 15.12.2), the status is
+/// told to a screen reader after every unanswered try, once "Try again" has the focus back: the first
+/// try's new status, and the same status again at each later try, because the focus given back goes
+/// onto the element a reader is already on, which Narrator does not speak.
 /// </summary>
 public partial class InstanceNoticeWindow : Window
 {
@@ -78,8 +79,9 @@ public partial class InstanceNoticeWindow : Window
 
     /// <summary>
     /// An unanswered try: "Try again" keeps the focus, given back if its disabling took it; a status
-    /// that is new and not empty is asked for (N1: <c>InstanceNotice</c>, MostRecent), said after the
-    /// turn's focus move.
+    /// that is new and not empty is asked for (N1: <c>InstanceNotice</c>, MostRecent), and so is the
+    /// status at every unanswered try's end, changed or not (D489), in the same slot, so that a try
+    /// asks once; said after the turn's focus move.
     /// </summary>
     private void OnNoticeChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -94,8 +96,14 @@ public partial class InstanceNoticeWindow : Window
             _statusSeen = status;
         }
 
-        if (e.PropertyName == nameof(InstanceNoticeViewModel.IsTrying) && _notice is { IsTrying: false, Outcome: null })
+        if (e.PropertyName == nameof(InstanceNoticeViewModel.IsTrying) && _notice is { IsTrying: false, Outcome: null } unanswered)
         {
+            var status = unanswered.StatusLine;
+            if (!string.IsNullOrEmpty(status))
+            {
+                _turn.Ask(StatusSlot, new SpeechRequest(status, SpeechActivities.InstanceNotice, SpeechProcessing.MostRecent));
+            }
+
             Dispatcher.UIThread.Post(
                 () =>
                 {

@@ -2458,7 +2458,7 @@ public class ColdListenerRuleTests
     }
 
     [Fact]
-    public void The_verdict_words_a_fact_not_cold_by_design_a_silent_control_and_a_fact_with_no_control()
+    public void The_verdict_words_a_fact_not_cold_by_design_the_notices_control_that_hears_and_a_fact_with_no_control()
     {
         // The rows found through UI Automation (Cold_ref_click): its steps are not called cold.
         var refs = ColdHearing.Verdict("a branch clicked", ["a click on main: one channel: an event missing: …"], [], "after … a click on main gave exactly one notification (N) …", kind: ColdVerdictKind.WarmStepsWithControl);
@@ -2467,11 +2467,11 @@ public class ColdListenerRuleTests
         Assert.EndsWith("so the failure above is the app's, not the listener's.", refs, StringComparison.Ordinal);
         Assert.Equal(string.Empty, ColdHearing.Verdict("a branch clicked", [], [], "held", kind: ColdVerdictKind.WarmStepsWithControl));
 
-        // A control that expects no event (the notice's second try) does not vouch for the listener's hearing.
-        var notice = ColdHearing.Verdict("the notice's status", ["Enter on Try again: one channel: an event missing: …"], [], "after InstanceNoticeStatus was read on purpose, … gave no notification …", kind: ColdVerdictKind.ColdWithSilentControl);
+        // The notice's control, a second unanswered try, hears the status once more since D489: a held control vouches for
+        // the listener's hearing, as any one-channel control does.
+        var notice = ColdHearing.Verdict("the notice's status", ["Enter on Try again: one channel: an event missing: …"], [], "after InstanceNoticeStatus was read on purpose, … gave exactly one notification (N) …");
         Assert.Contains("COLD PART (the notice's status): FAILED, 1 problem(s)", notice, StringComparison.Ordinal);
-        Assert.EndsWith("CONTROL (one channel): held: after InstanceNoticeStatus was read on purpose, … gave no notification …", notice, StringComparison.Ordinal);
-        Assert.DoesNotContain("the failure above is the app's", notice, StringComparison.Ordinal);
+        Assert.EndsWith("so the failure above is the app's, not the listener's.", notice, StringComparison.Ordinal);
 
         // No control of its own (the fallback's): its steps not called cold, the reason given, nothing vouched for.
         const string why = "the fact is warm by design, and it is the listener's hearing of (L) in every pass.";

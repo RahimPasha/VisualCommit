@@ -1946,18 +1946,27 @@ is "In progress" again since 2026-11-29.
   and the second listen's answers in the step table): where the window announces, the first-run
   screen's title is said again after a search the user started that ends on the state it began on,
   and the single-instance notice's status after every unanswered try, which rested on the same
-  premise. **Next, in order**: (a) the tests, failing first: `GitSetupSpeechTests`' fact 2,
-  `InstanceNoticeSpeechTests`' fact 1, the cold listener's "Enter on Check again" and
-  `Cold_notice_status`' control, the verdict kind's rule tests; (b) the code:
-  `Views/Shell/GitSetupView.axaml.cs` (G4) and `Views/InstanceNoticeWindow.axaml.cs` (N1 amended);
-  (c) the touched classes, the real-window project's classes with no window, then `Cold_first_run`
-  and `Cold_notice_status` alone on the desktop, the owner told; commit, push, CI read and recorded;
-  (d) the recaps of steps 17 and 20 read, and what they need; (e) the as-built docs: design 15.12's
-  "As built", architecture.md, the handoff, plan.md's risk 53, the report's part U; (f) the Release
-  build of the fix's commit and the owner's page for the third listen: steps 21 and 21a, and 17 and
-  20 as the recaps decide; (g) the gate on the final commit, as the item above lists it (ruling
-  127's runs among them), with all three live tokens made again by the owner first: GitHub's expired
-  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04.
+  premise. **Built on 2026-12-06** (the commit after the docs' `a6a5a38`): the tests first, the two
+  headless facts failing on the unchanged product (`GitSetupSpeechTests`' fact 2,
+  `InstanceNoticeSpeechTests`' fact 1), then the code, `Views/Shell/GitSetupView.axaml.cs` (G4) and
+  `Views/InstanceNoticeWindow.axaml.cs` (N1 amended), and the cold listener's two steps with the
+  verdict kinds (`ColdWithSilentControl` gone). Run on the change: `GitSetupSpeechTests`,
+  `InstanceNoticeSpeechTests`, `GitSetupShellTests` and `InstanceNoticeLiveRegionTests` 29 of 29;
+  `OutcomeAtFocusTests`, `FirstRunFocusTests` and parts F, I and U of the walk-through 42 of 42 (a
+  filtered run: the main tree's `artifacts/visual/phase-8a/scripted/` now holds those parts'
+  pictures alone); the real-window project's classes with no window 162 of 162; and, the owner told
+  in the chat, the laptop idle for 22 minutes, `Cold_first_run` and `Cold_notice_status` in one
+  command on the desktop, 2 of 2 in 1 min 38 s (109 s with the lock; records in
+  `…/gate/narrator/again/cold-two-01.log` and `.run.txt`): after Enter on "Check again" the focus
+  event onto the button at +26 ms and the title's notification 7 ms after it; at the notice the
+  status's notification 28 ms after the focus event at the first try and 7 ms after it at the
+  second. **Next, in order**: (c) the push's CI run read and recorded; (d) the recaps of steps 17
+  and 20 read, and what they need; (e) the as-built docs: design 15.12's "As built",
+  architecture.md, the handoff, plan.md's risk 53, the report's part U; (f) the Release build of the
+  fix's commit and the owner's page for the third listen: steps 21 and 21a, and 17 and 20 as the
+  recaps decide; (g) the gate on the final commit, as the item above lists it (ruling 127's runs
+  among them), with all three live tokens made again by the owner first: GitHub's expired on
+  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
