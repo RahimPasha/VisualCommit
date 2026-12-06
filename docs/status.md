@@ -1980,6 +1980,34 @@ is "In progress" again since 2026-11-29.
   the final commit, as the item above lists it (ruling 127's runs among them), with all three live
   tokens made again by the owner first: GitHub's expired on 2026-11-29, Azure DevOps' and GitLab's
   on 2026-12-04.
+- *The recaps read, and the probe starts* (2026-12-06, from 05:40; design 13.1's ruling 129). The
+  owner pasted the two recaps. **Step 20 is a finding**: at a fresh start Narrator said
+  "VisualCommit window, New tab, button," and neither announcement. The listen's log shows why the
+  app took them for delivered: the eight start raises have six calls (`OOHOOO`) and two answers, the
+  thirteen raises Narrator spoke have nine (`OOHOOOOOO`) and six; at a start Narrator does not yet
+  listen in full, and D488's full consult is one registration's. **Step 17 is open**: its recap
+  holds every expected line, with "Theme" and the section names a second time, and nothing after the
+  window's reading; what the owner meant is asked, and the step by the keys in the headless window
+  does what it says. **The spike** (`wip/p8a-spike-listen`, local, never merged; worktree
+  `C:/vc-wt/p8a-spike-listen`, commit `68ad3ca`, its Release build at
+  `…/src/VisualCommit.App/bin/Release/net10.0/VisualCommit.exe`): numbered probes after the front,
+  with their letters, the top-level window's `WM_GETOBJECT` and the advise calls in the log
+  (`VISUALCOMMIT_SPIKE_PROBES`). With the test's listener (three runs on the desktop, the owner
+  told): `AdviseEventAdded` is never called, an empty notification is raised and delivered as any.
+  **Asked of the owner** on the page (version `1796562194-950d`): part 1, the two probe starts with
+  Narrator on (`narrator-probe-1.cmd`, `narrator-probe-2.cmd` in `…/gate/hand/narrator/`), the first
+  number heard at each and the speech recap; part 2, steps 20 (to open the screen), 21 and 21a on
+  the Release build of `8a14f52`; and one line on what differed at step 17. **Next, in order**: (a)
+  CI's run 47648569079 read and recorded when it ends; (b) the owner's probe answers and the log's
+  `speech: spike:` lines of those two starts read (the two starts are the last in
+  `…/gate/hand/narrator/data/logs/`; the lead's own 13-second check start of 06:01 is before them):
+  from which probe Narrator speaks, the letters and contacts at that probe, the top-level window's
+  `WM_GETOBJECT` before it, the empty ones; (c) D490 and its design section written before its code:
+  the start texts raised for the reader that listens in full (by the measured signal), tests first,
+  the cold listener's facts brought up to it; (d) step 17 as the owner's line decides; (e) the
+  Release build of that commit and the page for the listen of steps 17, 20, 21 and 21a as they stand
+  then; (f) the docs pass and the gate on the final commit (the item above's (g)). The spike's
+  worktree and branch are removed at closing, or named in the handoff's Known issues.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3490,21 +3518,24 @@ risks to watch.
   **The second listen is in (2026-12-06):** 18 of the walk's 22 steps as expected, the second start,
   the System step and the icon's look as expected; steps 5, 17, 20 and 21 DIFFERENT ("Next step":
   step 5 no finding, step 21 mended by D489). **Asked on 2026-12-06:** the speech recaps of steps 17
-  and 20, which the owner kept and offered. **A third listen, ready for step 21 (asked on
-  2026-12-06):** the owner's page, on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)):
-  steps 20, 21 and 21a alone, about five minutes, Narrator turned on before
-  `narrator-walk-no-git.cmd` is started; it may be taken now or after the recaps are read, as the
-  owner likes. Steps 17 and 20 follow their recaps, and are asked again on a new build if they need
-  a change. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
-  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
-  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
-  Windows user variable through the Environment Variables dialog or the lead's script that reads it
-  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
-  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
-  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
-  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
-  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
-  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
+  and 20, which the owner kept and offered. **The recaps were given on 2026-12-06** ("Next step":
+  step 20 a finding, step 17 open). **Asked on 2026-12-06, on the owner's page** (about eight
+  minutes, Narrator on first): part 1, two probe starts of the lead's probe build
+  (`narrator-probe-1.cmd`, then `narrator-probe-2.cmd`; Narrator says some of "Probe 1" to "Probe
+  40"), the first number heard at each and the speech recap pasted into the chat; part 2, steps 20,
+  21 and 21a on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)), step 20 only to open
+  the screen; and one line on what differed at step 17 ("Theme" and the section names again, nothing
+  after Esc, or something else). Step 20's mend follows the probe's measurement and is heard in a
+  later listen. **For the new round, from the owner:** all three live tokens have expired (GitHub's
+  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted
+  round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says,
+  as a Windows user variable through the Environment Variables dialog or the lead's script that
+  reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps'
+  and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the
+  chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten
+  minutes on the fixed build before handing back. Without the owner's yes the lead did not start it,
+  so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off
+  names five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
   enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
   order against Narrator's own focus speech, and its word for a row that is not selected). **To look
   over:** D474 to D482 and rulings 117 and

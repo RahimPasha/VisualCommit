@@ -8669,7 +8669,7 @@ notice's status after every unanswered try, which rested on the same premise); a
 information available" on Narrator+0, where the title was expected as the button's description,
 whose cause is not established (15.12.5): the next listen presses Narrator+0 before Enter, and on
 "Choose git.exe…" after its refusal. *Steps 17 and 20* wait for the speech recaps the owner kept and
-offered: [LEAD: what the recaps show, and what follows]. The app's log of the listen
+offered: given on 2026-12-06 and read in ruling 129. The app's log of the listen
 (`…/gate/hand/narrator/data/logs/visualcommit-20261206.log`, local time): at step 20 four starts
 without git (04:26:52, 04:29:30, 04:30:36, 04:33:31), in each the title (22 characters) and the body
 (145) raised once and consulted in full (`OOHOOO`) at their first raise, 0.4 to 0.7 s after the
@@ -8680,6 +8680,51 @@ gave no speech recap after steps 8, 15 and 21a (optional by ruling 127) and did 
 the lead may start Narrator, so the lead has not started it. The fix changes the app, so ruling
 127's runs and the gate's passes come on its commit, and the owner listens to the changed steps a
 third time.
+
+**The two recaps read, and step 20's fault measured before it is mended (the lead, 2026-12-06).**
+129. The owner pasted the two speech recaps on 2026-12-06. **Step 20's** (a fresh start of Narrator,
+then of the app from `narrator-walk-no-git.cmd`): "VisualCommit window, New tab, button," and
+nothing after it. Neither start text was spoken: a finding. The app's log of the listen shows what
+D488's rule could not see. Each of the four starts raised the title and the body once, 0.4 to 0.7 s
+after the window opened, each with six calls (`OOHOOO`) and two answers to `WM_GETOBJECT`, the
+pattern of every raise the test's listener hears; each of the thirteen raises that Narrator spoke in
+the listen (three of the graph's rows, the fetch's two, the palette's six, the error line's two) has
+nine calls (`OOHOOOOOO`) and six answers. So at a start a listener that came with Narrator took both
+texts and Narrator spoke neither, and once Narrator is attached in full a raise is consulted by more
+(inferred: three registrations where there was one, at two answers each). D488's "a full consult
+ends the text" does not hold with Narrator: the consult was full for the one registration there was.
+Not known: from when after a start Narrator speaks a notification, and what the app can see of that
+moment. **The spike** (`wip/p8a-spike-listen`, local, never merged; the worktree
+`C:/vc-wt/p8a-spike-listen`, commit `68ad3ca`): with `VISUALCOMMIT_SPIKE_PROBES=<count>:<period
+ms>[:empty]` the app raises numbered notifications ("Probe N", All, activity `VisualCommit.Probe`)
+from its window's first `WM_NCACTIVATE`, with `:empty` an empty one half a period before each, and
+writes for each its letters and the sender's contacts, and besides them the top-level window's
+`WM_GETOBJECT` messages and the calls of `IRawElementProviderAdviseEvents` on the speech provider
+(`speech: spike: …` lines at Info). The lead ran the first-run facts on the spike's build with the
+test's listener, the owner told and the laptop idle (three runs, 2026-12-06 from 05:55; the facts
+fail there by design, the probes being notifications they do not expect): UI Automation never called
+`AdviseEventAdded` on the speech provider, also where the listener registered during the start, so
+that signal is out; an empty notification raises with hr 0 and is consulted and delivered as one
+with text; the probes' own contacts end a start text early there (a partial consult followed by a
+probe's contact), so the spike's build is no place to judge the start texts. A 13-second start of
+the spike's build from its start file (06:01, no keys) wrote its lines into the walk's data folder's
+log, after the listen's. **Asked of the owner** (the page, version `1796562194-950d`): two starts of
+the spike's build with Narrator on, from `narrator-probe-1.cmd` (40 probes every 200 ms) and
+`narrator-probe-2.cmd` (the same with the empty ones), both beside the walk's start files and on its
+data folder; the first number heard at each, and the speech recap. With the app's log they tell from
+when Narrator speaks after a start, whether the calls grow from six to nine at that moment, what the
+top-level window is asked before it, and whether an empty notification is silent. The mend is
+designed on that measurement and gets D490; nothing of the product changes before it. **Step 17's**
+recap holds every line the step expects ("Settings pane, General, button", the section buttons, and
+in the window's reading About's texts and the version); it also holds "Theme" after "About, button",
+followed by the five section names once more, and nothing after the window's reading, where Esc's
+"Search, edit" belongs. Which of these the owner meant by DIFFERENT is asked. The step replayed by
+the keys in the headless window (a scratch fact in `KeyboardPassTests`, not kept): the focus goes
+from the search box to the palette's box and back at Esc, to General's button at Ctrl+, , down the
+five other section buttons with General still shown, stays on About's button as Enter shows About,
+and is back in the search box at Esc; the app does what the step says, so what differed is in what
+Narrator made of it. **The third listen** of steps 21 and 21a stays as asked, on the Release build
+of `8a14f52`, after the probe starts in the same sitting; step 20 there only opens the screen.
 
 ### 13.2 What the integration settled
 
