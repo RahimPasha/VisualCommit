@@ -8726,6 +8726,90 @@ and is back in the search box at Esc; the app does what the step says, so what d
 Narrator made of it. **The third listen** of steps 21 and 21a stays as asked, on the Release build
 of `8a14f52`, after the probe starts in the same sitting; step 20 there only opens the screen.
 
+**The third listen and the probe starts read: nothing on the notification's route tells when
+Narrator takes a new window's announcements, and nothing has the focus at a start (the lead,
+2026-12-06).** 130. The owner took the page's two parts on 2026-12-06 (11:55 to 12:16 local time by
+the app's log) and pasted the page's summary with the speech recap of the probe starts. **Their
+answers.** The probe starts P1 and P2: "DIFFERENT", no number written; the recap tells. Step 20, on
+the Release build of `8a14f52`, which the page said does not mend it: as expected (the window, the
+tab's button, no announcement). Step 21: "Check again, button" after several Tabs; on Narrator+0
+before Enter "No advanced information available"; the first Enter "VisualCommit needs Git", the
+second the same. D489 is heard, each press answered once (the log: four searches, at 12:06:31,
+12:07:00, 12:13:24 and 12:13:27, the title raised after each, MostRecent, nine calls). Step 21a: as
+expected, without saying which answer Narrator+0 gave on "Choose git.exe…" after the refusal; no
+recap after it. Step 17: no line. **The probe starts in the log**
+(`…/gate/hand/narrator/data/logs/visualcommit-20261206.log`, from its line 382; read by the lead,
+and again from the raw lines by an analyst and a skeptic who were given no reading of the lead's):
+three starts of the probe build, at 11:55:24, 11:58:19 and 12:00:18, where two were asked; the recap
+begins with "Starting Narrator" and holds the last two. At 11:58 (`narrator-probe-1.cmd`; the window
+started behind another and came to the front by a click 12.4 s after it was made): the held start
+texts raised about 0.1 s after the front, six calls each; probes 1 to 17 six calls (`OOHOOO`); the
+top-level window asked for the object ids 1, -12, -25 and -25 at 3,457 ms after the front; probe 18,
+at 3,699 ms, the first with nine calls (`OOHOOOOOO`); the recap has "VisualCommit window, New tab,
+button,", "Scan Off", then "Probe 21" (raised 4,309 ms after the front) and every number to 40.
+Probes 18 to 20 had nine calls and are not in the recap. At 12:00 (`narrator-probe-2.cmd`; started
+behind again, the front by the taskbar's button 8.4 s after the window was made): the same four asks
+24 ms after the front, the start texts about 42 ms after it with six calls, and nine calls from the
+empty notification before probe 2, 324 ms after the front, to the end; the recap has the window and
+the tab's button, five times "disabled,", "Probe 31", then "disabled," and the next number by turns
+to "Probe 40": fourteen "disabled," for forty empty notifications and ten numbers for forty probes.
+Read as the last fourteen empty ones (the count and the strict alternation fit; the recap has no
+times), nothing raised before 5.8 s after the front was spoken, and probes 27 to 30, raised between
+spoken empty ones, are missing, which no line of the log explains. At 11:55 (not in the recap;
+whether Narrator ran then is not known, a client with the same pattern of calls did): six calls for
+every probe to 8.5 s after the front, never nine. **What the probes settle.** (1) Narrator speaks no
+notification of a window that has just come to the front for some seconds: 4.3 s in one start, about
+5.8 s in the other. (2) Nothing the app sees marks that moment: not the number of calls (nine came
+0.6 s before the first spoken probe at 11:58 and 5.5 s before it at 12:00), not the sender's
+contacts added per raise (293 on both sides of the moment), not the top-level window's
+`WM_GETOBJECT` as far as it was noted (the notes' cap of 60 was reached before the speech began in
+both starts), not a raise's duration (under about 1 ms for each), not the time since the front or
+since the window was made. Ruling 129's reading, nine calls where Narrator speaks, is half right:
+every raise known to be spoken had nine, and nine do not mean spoken. (3) An empty notification is
+not silent: Narrator says "disabled," for it (inferred: it describes the sender, whose window is
+disabled), so D486's rejected "silent probe" stays rejected, now by measurement. (4)
+`IRawElementProviderAdviseEvents` was called in no start. So no rule on the notification's route can
+say a start text when Narrator will speak it, and D488's "delivered to a client" is not "heard"
+there. **What the research of the same day found** (six readers and three skeptics, read-only; their
+reports are the lead's working files, outside the repository). (5) At a first-run start nothing has
+the keyboard focus: UI Automation's focused element is the window (`Cold_first_run`'s run.txt,
+"before the first key: … UI Automation's focused element (no id) (Window)"), no code gives a focus
+at any start, and the first Tab goes onto the first tab's button. "New tab, button" at a start is
+Narrator's own reading of the window's first element, the tab's header button, named so once the
+restored tab's opening has failed; a keyboard user needs nine Tabs there, or two F6, to reach the
+screen's first button. Design 5.3 gave the screen its name and help text "so that a screen reader
+speaks them when the screen shows with the focus on its first button", and nothing places that focus
+at a start. (6) When the focus entered the screen in the probe's sitting, Narrator said
+"VisualCommit needs Git custom, Install with winget…, button,": the container's name, its type's
+word and the button, and not the container's help text. (7) Avalonia 12.1.3's Windows provider (its
+shipped assembly read, `Avalonia.Win32.Automation.dll`) answers 25 property ids, Name, HelpText,
+ControlType, LocalizedControlType, ItemStatus, LiveSetting, LandmarkType and HeadingLevel among
+them, and not IsDialog, FullDescription, DescribedBy or LabeledBy; an application's peer cannot add
+one; `AutomationProperties.ControlTypeOverride` makes a control a Group or a Pane. It raises the
+focus event as a control is focused, without a look at the foreground, and none when a window whose
+control already has the focus comes to the front. (8) Sources: Microsoft's own, "Narrator will
+always announce a keyboard focus change … and that will interrupt whatever Narrator was saying (or
+about to say)"; a Microsoft employee's own page, "Narrator ignores notifications from outside the
+currently-focused window"; NVDA's code, which drops a notification of an app that does not hold the
+focus, speaks a named Group as the focus's context with its description, and never a Custom or Pane
+container. None documents when Narrator begins to take a new window's notifications. (9) Narrator's
+settings on the laptop (the registry, read only): the context level 3 (the immediate context's name
+and type, before the element), and "advanced detail" off as far as its value is understood. **The
+description on Narrator+0.** In the recap a Tab onto "Close tab" gave "Close tab, button, Close this
+tab (Ctrl+W), Ctrl+ W,": a help text that differs from the name, spoken with the focus; "New tab,
+button," has a help text equal to its name (Avalonia's fallback to the tooltip) and it was not
+spoken; "Check again", whose help text is the screen's title, the name Narrator gives as the
+context, got "Check again, button" and on Narrator+0 "No advanced information available". One
+reading fits the three: Narrator gives a help text with the focus unless it repeats a name it has
+given, and Narrator+0 reads something else. It is untested; which answer Narrator+0 gave on "Choose
+git.exe…" is asked again. **What follows.** Step 20's mend leaves the notification's timing alone
+and takes the focus: the screen's first button gets the keyboard focus as the screen shows at a
+start, the "pull route" that design 15.8.10's 10.9 (b) kept as the fallback for a reader that drops
+a consulted text, which is what happened. The route is the lead's (design 15.6: "the lead's by D435
+and D460"), and the owner is told with the hand-back. Its decision is D490 and its design 15.13,
+written before its code; three designs were drawn up independently and judged on 2026-12-06 before
+it was written.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,

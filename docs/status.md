@@ -2011,17 +2011,43 @@ is "In progress" again since 2026-11-29.
   Narrator on (`narrator-probe-1.cmd`, `narrator-probe-2.cmd` in `…/gate/hand/narrator/`), the first
   number heard at each and the speech recap; part 2, steps 20 (to open the screen), 21 and 21a on
   the Release build of `8a14f52`; and one line on what differed at step 17. **Next, in order**: (a)
-  done: CI's run 47648569079 on `d7b7c0c` is green in all six jobs (the CI section); (b) the owner's
-  probe answers and the log's `speech: spike:` lines of those two starts read (the two starts are
-  the last in `…/gate/hand/narrator/data/logs/`; the lead's own 13-second check start of 06:01 is
-  before them): from which probe Narrator speaks, the letters and contacts at that probe, the
-  top-level window's `WM_GETOBJECT` before it, the empty ones; (c) D490 and its design section
-  written before its code: the start texts raised for the reader that listens in full (by the
-  measured signal), tests first, the cold listener's facts brought up to it; (d) step 17 as the
-  owner's line decides; (e) the Release build of that commit and the page for the listen of steps
-  17, 20, 21 and 21a as they stand then; (f) the docs pass and the gate on the final commit (the
-  item above's (g)). The spike's worktree and branch are removed at closing, or named in the
-  handoff's Known issues.
+  done: CI's run 47648569079 on `d7b7c0c` is green in all six jobs (the CI section); (b) done, in
+  the item below: the owner's probe answers and the log's `speech: spike:` lines of those two starts
+  read (the two starts are the last in `…/gate/hand/narrator/data/logs/`; the lead's own 13-second
+  check start of 06:01 is before them): from which probe Narrator speaks, the letters and contacts
+  at that probe, the top-level window's `WM_GETOBJECT` before it, the empty ones; (c) changed by the
+  item below, no such signal being found: D490 and its design section written before its code, on
+  the focus, tests first, the cold listener's facts brought up to it; (d) step 17 as the owner's
+  line decides; (e) the Release build of that commit and the page for the listen of steps 17, 20, 21
+  and 21a as they stand then; (f) the docs pass and the gate on the final commit (the item above's
+  (g)). The spike's worktree and branch are removed at closing, or named in the handoff's Known
+  issues.
+- *The third listen and the probe starts read* (2026-12-06, from 12:20; design 13.1's ruling 130).
+  The owner took the page's two parts and pasted its summary with the probe starts' recap. **Step 21
+  is mended as heard**: each Enter on "Check again" is answered "VisualCommit needs Git" (D489); its
+  Narrator+0 still says "No advanced information available", open. **Step 21a**: as expected; which
+  answer Narrator+0 gave on "Choose git.exe…" was not written. **Step 17**: no line. **Step 20,
+  measured**: Narrator spoke no probe raised before 4.3 s after the front in one start and before
+  about 5.8 s in the other, and nothing the app sees marks the moment (the calls, the contacts,
+  `WM_GETOBJECT`, a raise's duration, the times; the nine calls came 0.6 s and 5.5 s before the
+  speech); an empty notification is spoken as "disabled,"; so no rule on the notification's route
+  can say a start text when Narrator will speak it. **What the research found** (six read-only
+  agents and three skeptics; their reports in the lead's scratch folder, `research1/`): at a
+  first-run start nothing has the keyboard focus, "New tab, button" being Narrator's own reading of
+  the window's first element, and a keyboard user needs nine Tabs to the screen's first button; when
+  the focus entered the screen Narrator said its name, "VisualCommit needs Git custom, Install with
+  winget…, button,"; Avalonia 12.1.3 answers no IsDialog or full description. **The mend takes the
+  focus**: the screen's first button gets the keyboard focus as the screen shows at a start (design
+  15.8.10's 10.9 (b), the pull route). **Next, in order**: (a) D490 and design 15.13 written before
+  the code, after three independent designs and three judges (a workflow, running on 2026-12-06 at
+  13:00): the focus's rule and its conditions, the window started behind, the container's type, the
+  body, what is still announced, what of D486 to D488 stays; (b) the report's expected results
+  changed with their reasons, then tests first and the code on a work branch, reviewed, the cold
+  listener's first-run facts brought up to it; (c) the lead's runs: the changed classes, part F's
+  pictures against the gate's list, the cold listener's first-run facts on the desktop (announced);
+  (d) the Release build of that commit and the owner's page for the fourth listen: step 20 in front
+  by itself and started behind, step 21, 21a's Narrator+0, step 17's line; (e) the docs pass and the
+  gate on the final commit (the item above's (f)).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3540,16 +3566,21 @@ risks to watch.
   21 and 21a on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)), step 20 only to open
   the screen; and one line on what differed at step 17 ("Theme" and the section names again, nothing
   after Esc, or something else). Step 20's mend follows the probe's measurement and is heard in a
-  later listen. **For the new round, from the owner:** all three live tokens have expired (GitHub's
-  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted
-  round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says,
-  as a Windows user variable through the Environment Variables dialog or the lead's script that
-  reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps'
-  and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the
-  chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten
-  minutes on the fixed build before handing back. Without the owner's yes the lead did not start it,
-  so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off
-  names five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
+  later listen. **The third listen is in (2026-12-06):** the probe starts' recap, step 21 mended as
+  heard, step 21a as expected, step 20 as that build has it ("Next step"; ruling 130); no line on
+  step 17, and at 21a not which answer Narrator+0 gave on "Choose git.exe…" after the refusal.
+  **Asked again on 2026-12-06, in the chat:** those two lines; neither holds the work up.
+  **Coming:** a fourth listen, on step 20's mend by the focus (D490), with the owner's page brought
+  up to it. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
+  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
+  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
+  Windows user variable through the Environment Variables dialog or the lead's script that reads it
+  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
+  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
+  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
+  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
+  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
   enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
   order against Narrator's own focus speech, and its word for a row that is not selected). **To look
   over:** D474 to D482 and rulings 117 and
