@@ -8,21 +8,25 @@
              x:DataType="gs:GitSetupViewModel"
              Focusable="False"
              AutomationProperties.AutomationId="GitSetup"
-             AutomationProperties.Name="{Binding Title}"
-             AutomationProperties.HelpText="{Binding Body}">
+             AutomationProperties.ControlTypeOverride="Group"
+             AutomationProperties.Name="{Binding ScreenName}">
 
   <!-- The first-run screen (R4, D423) in the welcome page's place, laid out as the welcome page:
        the title, the body, the git's or the helper's path, git's own words under "Git said:" (six
        lines, then a scroll bar), the guidance, the command with Copy, the buttons, the error, the
        links. An element the state has no text for is not shown. Every button is the graph area's
-       focus target in turn (KeyRegion.IsMain): F6 gives the focus to the first one shown. The
-       screen itself takes no focus; its automation name and help text are the state's title and
-       body. Tokens only. -->
+       focus target in turn (KeyRegion.IsMain): F6 gives the focus to the first one shown, and so
+       does a start, in a window where nothing has had the focus (D490). The screen itself takes no
+       focus. It is a group named by its message as it shows (ScreenName: the title, the body, and
+       the path when one shows), which a screen reader speaks as the context of a focus that comes
+       onto one of its buttons; it has no help text, which a reader would say after the name.
+       Tokens only. -->
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="24" MaxWidth="520" VerticalAlignment="Center" Spacing="8">
       <!-- Where the window announces (D474 (2)), the view tells a screen reader the screen's title
-           and body as it comes to show, a new title and each new text of the error line, and the
-           two are no live regions. Without that the title and the error line are polite live
+           and body as it comes to show, unless the focus lies in the screen then and its group's
+           name says them (D490), a new title and each new text of the error line, and the two are
+           no live regions. Without that the title and the error line are polite live
            regions (D435), and nothing else here: a reader that has read the screen hears the title
            of a state a search ends on, and one that has reached the error line while Choose checks
            hears the refusal. The error line shows with its "Checking…", which therefore reaches no

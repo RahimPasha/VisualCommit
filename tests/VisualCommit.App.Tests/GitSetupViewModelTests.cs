@@ -65,6 +65,36 @@ public class GitSetupViewModelTests
         Assert.False(lab.Screen.InScreenState);
     }
 
+    /// <summary>
+    /// The screen's automation name is its message as it shows (D490; docs/phase-8a-design.md 15.13.2's
+    /// S4): the title, a full stop, a space and the body, then a space and the path when the screen
+    /// shows one; empty while it shows nothing; raised with each new content.
+    /// </summary>
+    [Fact]
+    public async Task The_screen_name_is_the_title_then_the_body_then_the_path_shown()
+    {
+        using var lab = new Lab();
+        Assert.Equal(string.Empty, lab.Screen.ScreenName);
+        var raised = new List<string?>();
+        lab.Screen.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await lab.Screen.ShowAsync(Missing, null);
+        Assert.Equal(
+            "VisualCommit needs Git. VisualCommit works through the Git installed on this computer, and it found none: not on the PATH, nor in Git for Windows' usual install folders.",
+            lab.Screen.ScreenName);
+        Assert.Contains(nameof(GitSetupViewModel.ScreenName), raised);
+
+        raised.Clear();
+        await lab.Screen.ShowAsync(TooOld(GitSource.Path), null);
+        Assert.Equal($"Git 2.29.0 is too old. VisualCommit needs Git {GitVersion.Minimum} or newer. It found Git 2.29.0 at: {WindowsGit}", lab.Screen.ScreenName);
+        Assert.Contains(nameof(GitSetupViewModel.ScreenName), raised);
+
+        raised.Clear();
+        await lab.Screen.ShowAsync(new GitDetection(GitAvailability.Available, WindowsGit, new GitVersion(2, 47, 1), null), null);
+        Assert.Equal(string.Empty, lab.Screen.ScreenName);
+        Assert.Contains(nameof(GitSetupViewModel.ScreenName), raised);
+    }
+
     public static TheoryData<string, bool, string?> WingetCases => new()
     {
         { "missing", true, "Install with winget…" },

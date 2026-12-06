@@ -1070,7 +1070,7 @@ public sealed class Phase8aChecksU : Phase8aChecks
         var list = requests.ToList();
         return list.Count == 0
             ? "nothing"
-            : string.Join("; ", list.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held for the front" : string.Empty)}{(request.SaidUntilConsulted ? ", said until consulted" : string.Empty)})"));
+            : string.Join("; ", list.Select(request => $"\"{request.Text}\" ({request.ActivityId}, {request.Processing}{(request.WaitsForFront ? ", held for the front" : string.Empty)})"));
     }
 
     /// <summary>No focus event of <paramref name="focus"/> onto the graph's row: what takes no focus is announced, and the focus stays where it was (one channel, D474 (2)).</summary>
@@ -1138,8 +1138,6 @@ public sealed class Phase8aChecksU : Phase8aChecks
 
         public bool IsBroken => recorder.IsBroken;
 
-        public bool IsWaitingForClient => recorder.IsWaitingForClient;
-
         /// <summary>The recorder's own (D487).</summary>
         public event Action? FrontGained
         {
@@ -1159,8 +1157,6 @@ public sealed class Phase8aChecksU : Phase8aChecks
         }
 
         public void CameToFront() => recorder.CameToFront();
-
-        public void TryAgain() => recorder.TryAgain();
 
         public void Withdraw(IReadOnlyList<string> activityIds) => recorder.Withdraw(activityIds);
 

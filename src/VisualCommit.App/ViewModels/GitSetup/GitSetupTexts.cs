@@ -45,9 +45,9 @@ public sealed record GitSetupOffer(GitSetupAction Action, string Text);
 /// What the first-run screen shows for one state: its texts, the git's or the helper's path, git's
 /// own words, the guidance with its command, and the buttons and links in their order.
 /// </summary>
-/// <param name="Title">The title, <c>GitSetupTitle</c>, also the screen's automation name.</param>
-/// <param name="Body">The body, <c>GitSetupBody</c>, also the screen's help text.</param>
-/// <param name="Path">The path under the body (<c>GitSetupPath</c>); null for none.</param>
+/// <param name="Title">The title, <c>GitSetupTitle</c>, the start of the screen's automation name (<see cref="GitSetupViewModel.ScreenName"/>).</param>
+/// <param name="Body">The body, <c>GitSetupBody</c>, in the screen's automation name after the title.</param>
+/// <param name="Path">The path under the body (<c>GitSetupPath</c>), in the screen's automation name after the body; null for none.</param>
 /// <param name="GitSaid">Git's own words under "Git said:" (<c>GitSetupGitSaid</c>); null for none.</param>
 /// <param name="Guidance">The guidance (<c>GitSetupGuidance</c>).</param>
 /// <param name="Command">The command to type, with Copy (<c>GitSetupCommand</c>); null for none.</param>
@@ -96,6 +96,14 @@ public static class GitSetupTexts
 
     /// <summary>The label over git's own words.</summary>
     public const string GitSaid = "Git said:";
+
+    // ---- The screen's automation name (D490) -------------------------------------------------
+
+    /// <summary>Between the title and the body in the screen's automation name (<see cref="GitSetupViewModel.ScreenName"/>): the title reads as a sentence of its own.</summary>
+    public const string ScreenNameBodyJoiner = ". ";
+
+    /// <summary>Between the body and the path in the screen's automation name: the bodies that end in a colon, or speak of "the path below", go on with it.</summary>
+    public const string ScreenNamePathJoiner = " ";
 
     // ---- Guidance ---------------------------------------------------------------------------
 

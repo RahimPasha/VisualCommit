@@ -617,8 +617,6 @@ public sealed class StatusBarSpeechTests
 
         public bool IsBroken => false;
 
-        public bool IsWaitingForClient => false;
-
         /// <summary>Never raised: the fake has no raiser (D487).</summary>
         public event Action? FrontGained
         {
@@ -637,10 +635,6 @@ public sealed class StatusBarSpeechTests
         }
 
         public void CameToFront()
-        {
-        }
-
-        public void TryAgain()
         {
         }
 

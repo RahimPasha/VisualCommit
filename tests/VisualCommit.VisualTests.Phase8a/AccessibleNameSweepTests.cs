@@ -444,17 +444,17 @@ public sealed class AccessibleNameSweepTests : Phase8aChecks
         var tooOldBody = string.Format(CultureInfo.InvariantCulture, F.TooOldBodyFormat, GitVersion.Minimum, F.TooOldVersion);
 
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
-        LookAtTheScreen(app, sweeps, "10: missing on Windows", F.MissingTitle, F.MissingBodyWindows);
+        LookAtTheScreen(app, sweeps, "10: missing on Windows", F.MissingTitle, F.MissingBodyWindows, null);
 
         await CheckAgainAsync(app, probe, F.ChosenMissingTitle);
-        LookAtTheScreen(app, sweeps, "10: the chosen git gone", F.ChosenMissingTitle, F.ChosenMissingBody);
+        LookAtTheScreen(app, sweeps, "10: the chosen git gone", F.ChosenMissingTitle, F.ChosenMissingBody, F.Chosen);
 
         await CheckAgainAsync(app, probe, tooOld);
-        LookAtTheScreen(app, sweeps, "10: too old", tooOld, tooOldBody);
+        LookAtTheScreen(app, sweeps, "10: too old", tooOld, tooOldBody, F.WindowsGit);
 
         await CheckAgainAsync(app, probe, F.NotWorkingTitle);
         Assert.Equal(NotWorkingWords, app.GitSetupText(F.GitSaidId));
-        LookAtTheScreen(app, sweeps, "10: not working, with git's words", F.NotWorkingTitle, F.NotWorkingBody);
+        LookAtTheScreen(app, sweeps, "10: not working, with git's words", F.NotWorkingTitle, F.NotWorkingBody, F.WindowsGit);
 
         sweeps.AssertNone();
     }
@@ -469,7 +469,7 @@ public sealed class AccessibleNameSweepTests : Phase8aChecks
         var sweeps = new Sweeps();
 
         await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceMacOS);
-        LookAtTheScreen(app, sweeps, "11: missing on macOS", F.MissingTitle, F.MissingBodyMacOS);
+        LookAtTheScreen(app, sweeps, "11: missing on macOS", F.MissingTitle, F.MissingBodyMacOS, null);
 
         sweeps.AssertNone();
     }
@@ -484,7 +484,7 @@ public sealed class AccessibleNameSweepTests : Phase8aChecks
         var sweeps = new Sweeps();
 
         await app.WaitForGitSetupAsync(guidance: string.Format(CultureInfo.InvariantCulture, F.MissingGuidanceLinuxKnownFormat, F.UbuntuPrettyName));
-        LookAtTheScreen(app, sweeps, "12: missing on Linux", F.MissingTitle, F.MissingBodyLinux);
+        LookAtTheScreen(app, sweeps, "12: missing on Linux", F.MissingTitle, F.MissingBodyLinux, null);
 
         sweeps.AssertNone();
     }
@@ -499,7 +499,7 @@ public sealed class AccessibleNameSweepTests : Phase8aChecks
         var sweeps = new Sweeps();
 
         await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
-        LookAtTheScreen(app, sweeps, "13: the helper missing", F.HelperMissingTitle, F.HelperMissingBody);
+        LookAtTheScreen(app, sweeps, "13: the helper missing", F.HelperMissingTitle, F.HelperMissingBody, F.MissingHelper);
 
         sweeps.AssertNone();
     }
@@ -555,13 +555,15 @@ public sealed class AccessibleNameSweepTests : Phase8aChecks
 
     /// <summary>
     /// Sweeps the window in a first-run state, and asserts that the screen's own peer is named by the
-    /// state's title with its body as the help text, which a screen reader speaks (9.3.8).
+    /// screen's message as it shows, the state's title, body and <paramref name="path"/> (null for
+    /// none), with no help text, which a screen reader speaks as the context of a focus on its first
+    /// button (9.3.8; docs/phase-8a-design.md 15.13.2's S4, D490).
     /// </summary>
-    private static void LookAtTheScreen(ShellDriver app, Sweeps sweeps, string state, string title, string body)
+    private static void LookAtTheScreen(ShellDriver app, Sweeps sweeps, string state, string title, string body, string? path)
     {
         var screen = ControlAutomationPeer.CreatePeerForElement(app.GitSetupView());
-        Assert.Equal((title, body), (screen.GetName(), screen.GetHelpText()));
-        Assert.Equal((title, body), (app.GitSetupText(F.TitleId), app.GitSetupText(F.BodyId)));
+        Assert.Equal((GitSetupStartFocusTests.ScreenMessage(title, body, path), string.Empty), (screen.GetName(), screen.GetHelpText()));
+        Assert.Equal((title, body, path), (app.GitSetupText(F.TitleId), app.GitSetupText(F.BodyId), app.GitSetupText(F.PathId)));
         sweeps.Look(app.Window, state);
     }
 

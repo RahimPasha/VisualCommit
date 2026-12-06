@@ -343,8 +343,6 @@ public sealed class SpeechTurnTests
 
         public bool IsBroken => false;
 
-        public bool IsWaitingForClient => false;
-
         /// <summary>Never raised: the fake has no raiser (D487).</summary>
         public event Action? FrontGained
         {
@@ -365,10 +363,6 @@ public sealed class SpeechTurnTests
         {
         }
 
-        public void TryAgain()
-        {
-        }
-
         public void Withdraw(IReadOnlyList<string> activityIds)
         {
         }
@@ -382,8 +376,6 @@ public sealed class SpeechTurnTests
     private sealed class OrderSpeech(List<string> order, Stages stages) : ISpeechBackend
     {
         public bool IsBroken => false;
-
-        public bool IsWaitingForClient => false;
 
         /// <summary>Never raised: the fake has no raiser (D487).</summary>
         public event Action? FrontGained
@@ -399,10 +391,6 @@ public sealed class SpeechTurnTests
         }
 
         public void CameToFront()
-        {
-        }
-
-        public void TryAgain()
         {
         }
 

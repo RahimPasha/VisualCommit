@@ -26,16 +26,9 @@ public enum SpeechProcessing
 /// <param name="Text">The words, as the element shows them or as its peer names it; never logged (15.1.8).</param>
 /// <param name="ActivityId">UI Automation's <c>activityId</c>: one of <see cref="SpeechActivities"/>.</param>
 /// <param name="Processing">How the text treats the activity's earlier ones.</param>
-/// <param name="WaitsForFront">Held until the window is in front, instead of dropped (the first-run screen's G1 to G3).</param>
-/// <param name="SaidUntilConsulted">
-/// Said again, while the window is in front, until a raise of it is consulted, for at most
-/// <see cref="RuledSpeechBackend.ClientWaitLimit"/> of time in front (docs/phase-8a-design.md 15.8.2;
-/// D486); a raise consulted with fewer calls than a delivery's ends it only when a contact with the
-/// sender follows (15.10.2; D488). Only for a text asked with no act of the user's before it, as a
-/// window shows (G1 alone, 15.8.4); never for one that follows a key or a click.
-/// </param>
+/// <param name="WaitsForFront">Held until the window is in front, instead of dropped (the first-run screen's G1 to G4).</param>
 public readonly record struct SpeechRequest(
-    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false, bool SaidUntilConsulted = false);
+    string Text, string ActivityId, SpeechProcessing Processing, bool WaitsForFront = false);
 
 /// <summary>
 /// The activity ids (UI Automation's <c>activityId</c>), one per element that speaks
@@ -53,7 +46,7 @@ public static class SpeechActivities
     /// <summary>The command palette's highlighted entry, or "No matches" (P1 to P4).</summary>
     public const string Palette = "VisualCommit.Palette";
 
-    /// <summary>The first-run screen's title and body (G1, G2).</summary>
+    /// <summary>The first-run screen's title and body (G1, G2, G4).</summary>
     public const string GitSetup = "VisualCommit.GitSetup";
 
     /// <summary>The first-run screen's error line (G3).</summary>
@@ -66,7 +59,7 @@ public static class SpeechActivities
 /// <summary>What became of a request (docs/phase-8a-design.md 15.1.3, 15.3.4, 15.8.3).</summary>
 public enum SpeechOutcome
 {
-    /// <summary>Raised, its HRESULT non-negative, and done with: consulted, or raised once (15.8.2).</summary>
+    /// <summary>Raised once, its HRESULT non-negative, and done with, whether or not UI Automation consulted the raise (15.13.2).</summary>
     Raised,
 
     /// <summary>The window has no backend, or the element is in no window: nothing was asked.</summary>
@@ -79,8 +72,8 @@ public enum SpeechOutcome
     NotInFront,
 
     /// <summary>
-    /// Held: for the front, queued behind a raise under way, kept until a raise of it is consulted,
-    /// or awaiting the look at its delivery, or waiting behind a kept or awaiting text (15.8.2, 15.10.2).
+    /// Held: for the front, queued behind a raise under way, or left unraised behind a walk that a
+    /// withdrawal made during a raise stopped (15.8.2).
     /// </summary>
     Held,
 

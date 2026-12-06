@@ -12,7 +12,7 @@ namespace VisualCommit.App.Accessibility.Win32;
 /// that window, which is made with the raiser, when the window's backend is made, as the cold start's
 /// spike measured it (15.8.3's 3.7). Each raise reports, with its HRESULT, the letters of UI Automation's
 /// calls of the provider on the raising thread during it (<see cref="SpeechProvider.BeginCounting"/>),
-/// from which the backend tells whether the raise was consulted. <see cref="RuledSpeechBackend"/>
+/// which the backend's line of the raise carries. <see cref="RuledSpeechBackend"/>
 /// applies the rules over it and catches what it throws. UI thread alone: the thread that made the
 /// top-level window, which owns the child too.
 /// </summary>
@@ -85,13 +85,6 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
     /// window procedure, on the UI thread, until <see cref="Dispose"/> (<see cref="ISpeechRaiser.FrontGained"/>, D487).
     /// </summary>
     public event Action? FrontGained;
-
-    /// <summary>
-    /// The speech window's <c>WM_GETOBJECT</c> answers plus its provider's calls outside raises and
-    /// outside the window's procedure (<see cref="SpeechProvider.Contacts"/>); 0 before the window is
-    /// made (15.8.3's 3.2).
-    /// </summary>
-    public int SenderContacts => _window is { } window ? window.Answered + window.Provider.Contacts : 0;
 
     /// <summary>
     /// <c>UiaRaiseNotificationEvent(provider, NotificationKind_Other, processing, text, activityId)</c>,

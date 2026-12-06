@@ -203,9 +203,20 @@ public sealed class OutcomeAtFocusTests : Phase8aChecks
         return (peer.GetName(), peer.GetHelpText());
     }
 
-    /// <summary>Gives <paramref name="button"/> the focus as Tab does, with the keyboard's frame.</summary>
+    /// <summary>
+    /// Gives <paramref name="button"/> the focus as Tab does, with the keyboard's frame. A button that
+    /// has the focus without the frame already, as the screen's first button at a start (D490), is left
+    /// by Tab and come back to by Shift+Tab, as a keyboard user would: Avalonia ignores a focus asked
+    /// for the element that has it, which would leave the frame off.
+    /// </summary>
     private static void FocusByTab(ShellDriver app, Button button, string id)
     {
+        if (button.IsFocused && !app.FocusVisible)
+        {
+            app.PressKey(Key.Tab);
+            app.PressKey(Key.Tab, RawInputModifiers.Shift);
+        }
+
         Assert.True(button.Focus(NavigationMethod.Tab), $"{id} takes no focus.");
         app.Settle();
         Assert.True(app.FocusedAutomationId() == id && app.FocusVisible, $"{id} is not focused with the keyboard's frame before Enter.");

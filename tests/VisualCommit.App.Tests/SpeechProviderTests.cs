@@ -16,7 +16,7 @@ namespace VisualCommit.App.Tests;
 /// provider is made with no window, so it never asks UIAutomationCore.dll for a host, and the facts
 /// need no Windows call; every CI job runs them (15.7.2, item 16: if the generated COM code cannot run
 /// off Windows, CI's first run shows it and the lead decides). Facts 15 to 19 (15.8.5) hold its
-/// counting frames and contacts (15.8.3's 3.6), through the same vtable.
+/// counting frames (15.8.3's 3.6), whose letters each raise's log line carries, through the same vtable.
 /// </summary>
 public sealed class SpeechProviderTests
 {
@@ -149,10 +149,10 @@ public sealed class SpeechProviderTests
     /// <summary>
     /// Fact 15 (15.8.5; 15.8.3's 3.6): while a counting frame of the provider is the thread's top frame,
     /// its four members called on that thread through the vtable add their letters, in order (O, P, V,
-    /// H); the same calls from another thread are contacts; a second <c>End</c> answers "".
+    /// H); the same calls from another thread add none; a second <c>End</c> answers "".
     /// </summary>
     [Fact]
-    public void Its_calls_on_the_counting_thread_are_counted_and_another_threads_are_contacts()
+    public void Its_calls_on_the_counting_thread_are_counted_and_another_threads_are_not()
     {
         var managed = new SpeechProvider(0);
         using var provider = ProviderObject.Make(managed);
@@ -162,16 +162,16 @@ public sealed class SpeechProviderTests
         RunOnAThreadOfItsOwn(() => CallAllFour(provider));
 
         Assert.Equal("OPVH", counting.End());
-        Assert.Equal(4, managed.Contacts);
         Assert.Equal(string.Empty, counting.End());
     }
 
     /// <summary>
     /// Fact 16 (15.8.5; 15.8.3's 3.6 and 3.7): calls made inside the window procedure's scope, nested
-    /// twice, are neither counted nor contacts; the one made after it is counted.
+    /// twice, on the thread of a raise's counting frame below it, are not counted in that frame; the one
+    /// made after it is counted.
     /// </summary>
     [Fact]
-    public void Its_calls_inside_the_window_procedure_are_neither_counted_nor_contacts()
+    public void Its_calls_inside_the_window_procedure_are_not_counted()
     {
         var managed = new SpeechProvider(0);
         using var provider = ProviderObject.Make(managed);
@@ -191,10 +191,9 @@ public sealed class SpeechProviderTests
         provider.Options();
 
         Assert.Equal("O", counting.End());
-        Assert.Equal(0, managed.Contacts);
     }
 
-    /// <summary>Fact 17 (15.8.5; 15.8.3's 3.6, "why per provider"): another provider's calls are not counted in this provider's frame; they are that provider's contacts.</summary>
+    /// <summary>Fact 17 (15.8.5; 15.8.3's 3.6, "why per provider"): another provider's calls are not counted in this provider's frame.</summary>
     [Fact]
     public void Another_providers_calls_are_not_counted()
     {
@@ -209,15 +208,13 @@ public sealed class SpeechProviderTests
         a.Options();
 
         Assert.Equal("O", counting.End());
-        Assert.Equal(2, managedB.Contacts);
-        Assert.Equal(0, managedA.Contacts);
     }
 
     /// <summary>
     /// Fact 18 (15.8.5; 15.8.3's 3.6; the skeptic's F9, the reviewer's R2): frames nest: a frame of
     /// another provider begun inside one counts its own calls and, while it is on top, the outer
-    /// provider's calls are contacts; once it ends the outer frame counts again, its letters as they
-    /// were.
+    /// provider's calls are counted in neither; once it ends the outer frame counts again, its letters as
+    /// they were.
     /// </summary>
     [Fact]
     public void Counting_frames_nest()
@@ -239,8 +236,6 @@ public sealed class SpeechProviderTests
         a.Host();
 
         Assert.Equal("OH", outer.End());
-        Assert.Equal(1, managedA.Contacts);
-        Assert.Equal(0, managedB.Contacts);
     }
 
     /// <summary>Fact 19 (15.8.5; 15.8.3's 3.2): a frame keeps its first sixteen letters and counts the rest, "+{more}".</summary>
@@ -262,13 +257,12 @@ public sealed class SpeechProviderTests
         }
 
         Assert.Equal("OOOOOOOOOOHHHHHH+2", counting.End());
-        Assert.Equal(0, managed.Contacts);
     }
 
     /// <summary>
     /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.6, frames popped lazily): a frame ended
     /// before the frame begun inside it leaves that inner frame counting; once the inner one ends too,
-    /// the thread has no frame, every call is a contact, and a second <c>End</c> of either answers "".
+    /// the thread has no frame, and a second <c>End</c> of either answers "".
     /// </summary>
     [Fact]
     public void A_frame_ended_out_of_order_leaves_the_inner_frame_counting()
@@ -290,8 +284,6 @@ public sealed class SpeechProviderTests
 
         a.Options();
         b.Host();
-        Assert.Equal(2, managedA.Contacts);
-        Assert.Equal(1, managedB.Contacts);
         Assert.Equal(string.Empty, outer.End());
         Assert.Equal(string.Empty, inner.End());
     }
@@ -299,7 +291,7 @@ public sealed class SpeechProviderTests
     /// <summary>
     /// Beyond 15.8.5's list (the Win32 reader's F6; 15.8.3's 3.7, the raiser's <c>using</c>): a frame
     /// popped by its disposal as an exception leaves the raise gives the thread's frame below back its
-    /// place: that frame counts its provider's calls again, and the inner provider's are contacts.
+    /// place: that frame counts its provider's calls again, and not the inner provider's.
     /// </summary>
     [Fact]
     public void A_frame_popped_as_an_exception_leaves_gives_the_frame_below_its_place_again()
@@ -322,8 +314,6 @@ public sealed class SpeechProviderTests
         b.Options();
 
         Assert.Equal("OH", outer.End());
-        Assert.Equal(0, managedA.Contacts);
-        Assert.Equal(1, managedB.Contacts);
     }
 
     /// <summary>
@@ -331,8 +321,7 @@ public sealed class SpeechProviderTests
     /// procedure's scope is a barrier frame on the thread's counting stack, not a depth for the whole
     /// thread: a counting frame begun inside it, in nested scopes, is the thread's top frame and counts
     /// its provider's calls as any raise's (a raise begun inside the procedure); the calls made inside the
-    /// scopes outside that frame are neither letters nor contacts; once the scopes end, a call with no
-    /// frame is a contact again.
+    /// scopes outside that frame are no letters of it.
     /// </summary>
     [Fact]
     public void A_counting_frame_begun_inside_the_window_procedure_counts_its_letters()
@@ -354,10 +343,6 @@ public sealed class SpeechProviderTests
 
             provider.Host();
         }
-
-        Assert.Equal(0, managed.Contacts);
-        provider.Host();
-        Assert.Equal(1, managed.Contacts);
     }
 
     /// <summary>
@@ -365,9 +350,8 @@ public sealed class SpeechProviderTests
     /// order is the frames' (15.8.3's 3.6, frames popped lazily): each frame, a scope's barrier as a
     /// counting one, is popped by its own end alone, and the thread's top is its first frame not popped.
     /// So a scope disposed before a counting frame begun inside it leaves that frame on top, counting its
-    /// provider's calls (another provider's are contacts), until its own <c>End</c>; then the popped
-    /// barrier is skipped and the frame below the scope counts again; a second disposal of the scope does
-    /// nothing; with no frame left every call is a contact.
+    /// provider's calls (not another provider's), until its own <c>End</c>; then the popped barrier is
+    /// skipped and the frame below the scope counts again; a second disposal of the scope does nothing.
     /// </summary>
     [Fact]
     public void A_window_procedures_scope_ended_before_a_frame_begun_inside_it_leaves_the_stack_consistent()
@@ -392,13 +376,6 @@ public sealed class SpeechProviderTests
         scope.Dispose();
         a.Options();
         Assert.Equal("OHO", outer.End());
-        Assert.Equal(1, managedA.Contacts);
-        Assert.Equal(0, managedB.Contacts);
-
-        a.Options();
-        b.Host();
-        Assert.Equal(2, managedA.Contacts);
-        Assert.Equal(1, managedB.Contacts);
     }
 
     /// <summary>Slots 3 to 6, once each: O, P, V, H.</summary>
