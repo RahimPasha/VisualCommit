@@ -910,6 +910,37 @@ public sealed class RuledSpeechBackendTests
     }
 
     /// <summary>
+    /// Beyond 15.8.5's list (as 15.13.2 leaves it; 15.8.2, "Withdrawn"): a withdrawal made during the
+    /// raise of another activity's entry removes its own activity's entries, and the entry raised ends
+    /// with its line; the walk under way stops after that raise all the same, as after any withdrawal
+    /// made during a raise, and what is left waits for the next call that walks.
+    /// </summary>
+    [Fact]
+    public void A_withdrawal_during_the_raise_of_another_activitys_entry_stops_the_walk()
+    {
+        var (backend, raiser, log) = Make();
+        raiser.InFront = false;
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Checking));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(Title));
+        Assert.Equal(SpeechOutcome.Held, backend.Announce(OtherHeld));
+        raiser.InFront = true;
+        raiser.DuringNextRaise = () => backend.Withdraw([SpeechActivities.GitSetup]);
+
+        backend.CameToFront();
+
+        Assert.Equal(0, raiser.NestedRaises);
+        Assert.Equal([Checking], raiser.Raised);
+        Assert.Equal([HeldLine(Checking), ConsultedLine(Checking)], LinesOf(log, SpeechActivities.GitSetupError));
+        Assert.Equal([HeldLine(Title), WithdrawnLine(Title)], LinesOf(log, SpeechActivities.GitSetup));
+        Assert.Equal([FrontLine(1)], FrontLines(log));
+
+        // The next call that walks raises what was left.
+        backend.CameToFront();
+        Assert.Equal([Checking, OtherHeld], raiser.Raised);
+        Assert.Equal([FrontLine(1), FrontLine(1)], FrontLines(log));
+    }
+
+    /// <summary>
     /// Beyond 15.8.5's list (the tests' reader's F4, as 15.13.2 leaves it; 15.8.2, "The front lost"): a
     /// request left unraised in the list behind a walk that a withdrawal made during a raise stopped is
     /// <see cref="SpeechOutcome.Held"/>; when a later read finds the window not in front, it is dropped
