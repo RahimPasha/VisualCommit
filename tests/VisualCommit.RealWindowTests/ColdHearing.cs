@@ -4,13 +4,13 @@
 // focus in the graph by one focus event onto the row's list item, a text that takes no focus by one notification from
 // the app's speech window, no live region's event anywhere) and its mode without the backend (ColdRoute.LiveRegions,
 // the fallback fact's); what is judged after a fact's last step; Windows' Open dialog's own events left out of Choose's
-// step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the app's speech lines of D486
-// read by their fixed words, the start texts they tell and what Cold_first_run and Cold_first_run_unconsulted hold of
-// them (design 15.8.6), with D488's "not delivered" line and bound's Warning, each text's first line and its partial phase
-// (design 15.10.6), and the speech front's five failure Warnings (D487); the Windows the notifications need; the class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a
-// commit's words are built from; the report's words of the two rows part U does not name; and the words of run.txt and
-// of a fact's verdict. Pure: no window, no app, no UI Automation call, no clock; ColdListenerRuleTests holds every rule
-// with made-up events.
+// step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the app's speech lines read by
+// their fixed words, and the speech front's five failure Warnings (D487); the start focus of the first-run screen that
+// the first-run facts judge (D490, docs/phase-8a-design.md 15.13.4: StartFocusProblems, its log lines and the screen's
+// message, and before the click of a start kept behind BeforeTheClickProblems); the Windows the notifications need; the
+// class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a commit's words are built from;
+// the report's words of the two rows part U does not name; and the words of run.txt and of a fact's verdict. Pure: no
+// window, no app, no UI Automation call, no clock; ColdListenerRuleTests holds every rule with made-up events.
 using System.Globalization;
 using System.Text.RegularExpressions;
 using VisualCommit.App.ViewModels.Graph;
@@ -151,11 +151,11 @@ public sealed record ColdEvent
 /// How a fact's verdict words its parts (<see cref="ColdHearing.Verdict"/>): <see cref="Cold"/>, cold steps and a
 /// one-channel control that hears the element (the notice's second try among them since D489); <see cref="ColdWithLateControl"/>,
 /// cold steps and a one-channel control that ran after a client had reached the app (<c>Cold_first_run</c>: the control
-/// reads the screen long after its start texts), so a held control does not say whose a failure at the start is (design
-/// 15.8.6; D486); <see cref="WarmStepsWithControl"/>, steps not cold by design (the rows found through UI Automation) and a
-/// one-channel control; <see cref="WarmWithoutControl"/>, warm by design with no control of its own (the fallback's), the
-/// held line saying why; <see cref="ColdWithoutControl"/>, cold steps with no control of its own
-/// (<c>Cold_first_run_behind</c>: the release at the click happens once per start, D487), the held line saying why.
+/// reads the screen long after its start), so a held control does not say whose a failure at the start is;
+/// <see cref="WarmStepsWithControl"/>, steps not cold by design (the rows found through UI Automation) and a one-channel
+/// control; <see cref="WarmWithoutControl"/>, warm by design with no control of its own (the fallback's), the held line
+/// saying why; <see cref="ColdWithoutControl"/>, cold steps with no control of its own (<c>Cold_first_run_behind</c> and
+/// <c>Cold_first_run_registering</c>: what they hear of a start happens once per start), the held line saying why.
 /// </summary>
 public enum ColdVerdictKind
 {
@@ -170,60 +170,37 @@ public enum ColdVerdictKind
 public sealed record ColdMove(int Step, string Key, int? Row);
 
 /// <summary>
-/// One start text of an activity as the app's speech lines tell it (<see cref="ColdHearing.StartTexts"/>; design 15.8.6, D486):
-/// its length; how it ended (<see cref="Outcome"/>: <c>consulted</c>, a raise of it consulted; <c>dropped</c>, at the wait's
-/// limit; <c>withdrawn</c>, at the screen's hide; <c>not consulted</c>, raised once and not consulted, or kept at try 1 and
-/// never ended in the lines; <c>not delivered</c>, its first line "not delivered at try 1" and never ended in the lines,
-/// D488); the try at which it ended (its raises, the last included; 0 for one dropped or withdrawn while
-/// it waited behind a kept text); for one consulted while a wait was under way, the milliseconds after the wait began; the
-/// letters of its last raise known (the ending raise's, else its first raise's, <c>no call</c> for one with no call, empty
-/// for one never raised, or for an ending line with tries whose "not consulted at try 1" line was not found); and whether
-/// an "is asked for its provider" line followed its consulted raise within
-/// <see cref="ColdHearing.AskedForWithin"/>. Its first raise was consulted when it ended <c>consulted</c> at try 1.
+/// One element as UI Automation reported it to the first-run facts (D490, docs/phase-8a-design.md 15.13.4): UI Automation's
+/// focused element, or one of its ancestors in the control view, read by its own properties as a screen reader reads the
+/// focus and its context. Whether it is the app's (its process id the app's process's) and that process id (null when it
+/// could not be read); for an element of another program nothing more is read (its id, type, name and help text null);
+/// otherwise its automation id, FlaUI's name of its control type (<c>Button</c>, <c>Group</c>, <c>Pane</c>), its localized
+/// control type as UI Automation gives it (<c>button</c>, <c>group</c>), its name and its help text (empty for none).
+/// <see cref="RealApp.NotReadable"/> stands for a read that failed.
 /// </summary>
-public sealed record ColdStartText(int Length, string Outcome, int Tries, int? AfterWaitMs, string Calls, bool AskedForAfter)
-{
-    /// <summary>
-    /// The time stamp of the line that ended the text (its consulted raise, its drop, its withdrawal, its one raise not
-    /// consulted), or of its "not consulted at try 1" line when nothing ended it; null for a line with no time. Not one of
-    /// design 15.8.6's six fields: <c>Cold_first_run</c> needs it to tell whether a consulted raise fell inside Attach's span.
-    /// </summary>
-    public DateTimeOffset? EndedAt { get; init; }
-}
+public sealed record ColdElement(bool FromApp, int? ProcessId, string? AutomationId, string? ControlType, string? LocalizedControlType, string? Name, string? HelpText);
 
 /// <summary>
-/// The reads of the foreground during <c>Cold_first_run_unconsulted</c>'s wait for the body's "dropped" line (design 15.8.6;
-/// <see cref="ColdHearing.FrontDuringTheWait"/>): how many, how many found another window in front and when the first of those
-/// came, and what the last read found and when, each time after the app's window was in front. The fact reads the
-/// foreground (Win32 alone) and hands each answer in; nothing here reads a window.
+/// What a first-run fact saw of a start up to its first key, or of a start kept behind from its click on, for
+/// <see cref="ColdHearing.StartFocusProblems"/> (D490, docs/phase-8a-design.md 15.13.4): the listener's events in their
+/// order; UI Automation's focused element (null when none was read); its ancestors in the control view, nearest first, as
+/// far as the first that <see cref="ColdHearing.IsPassedOver"/> does not pass over; the app's log lines as they were read
+/// before the first key; and, when a click on the title bar had to bring a window that had left the front back, the
+/// listener's time just before that click (null when no such click was made).
 /// </summary>
-public sealed class ColdFrontReads
-{
-    public int Reads { get; private set; }
+public sealed record ColdStartSeen(IReadOnlyList<ColdEvent> Events, ColdElement? Focused, IReadOnlyList<ColdElement> Ancestors, IReadOnlyList<string> LogLines, TimeSpan? ReactivatedAt = null);
 
-    public int NotInFront { get; private set; }
+/// <summary>What a judged rule found: its problems, each a sentence that fails the fact, and its notes, which run.txt keeps and nothing judges.</summary>
+public sealed record ColdJudgement(IReadOnlyList<string> Problems, IReadOnlyList<string> Notes);
 
-    public TimeSpan? FirstNotInFrontAt { get; private set; }
-
-    /// <summary>What the last read found: true when the app's window was the foreground window; null before any read.</summary>
-    public bool? LastInFront { get; private set; }
-
-    public TimeSpan? LastAt { get; private set; }
-
-    /// <summary>One read: whether the app's window was the foreground window, at <paramref name="at"/> after it was in front.</summary>
-    public void Add(bool inFront, TimeSpan at)
-    {
-        Reads++;
-        if (!inFront)
-        {
-            NotInFront++;
-            FirstNotInFrontAt ??= at;
-        }
-
-        LastInFront = inFront;
-        LastAt = at;
-    }
-}
+/// <summary>
+/// One of the app's start focus lines (D490, docs/phase-8a-design.md 15.13.2 S1; <see cref="ColdHearing.ReadStartFocusLine"/>):
+/// its entry's time stamp (null for a line with none), its level as the log writes it (<c>INF</c>, <c>DBG</c>; null for a
+/// line with none), its message (the line after its time and level), and the automation id of the button that took the
+/// focus (<c>Start focus: {AutomationId}.</c>) or the reason none took it (<c>Start focus: none ({reason}).</c>); both null
+/// for a line in neither form. Neither form holds a word of the screen.
+/// </summary>
+public sealed record ColdStartFocusLine(DateTimeOffset? At, string? Level, string Message, string? Given, string? NoneReason);
 
 /// <summary>
 /// One read of the foreground in a start of the lead's two kinds (<see cref="RealApp.FrontStart"/>; the ruling R1 of D487),
@@ -234,29 +211,24 @@ public sealed class ColdFrontReads
 /// </summary>
 public sealed record ColdFrontRead(string When, double AfterFirstSeenMs, bool InFront, string Foreground, DateTimeOffset? At = null);
 
-/// <summary>The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log"; <see cref="ColdHearing.ReadSpeechLine"/>).</summary>
+/// <summary>
+/// The app's speech lines that the cold listener reads by their fixed words (design 15.8.2's table, "The log", as D490 left
+/// it, docs/phase-8a-design.md 15.13.2's "What stays"; <see cref="ColdHearing.ReadSpeechLine"/>). The lines of the start
+/// texts' tries, their drop, their delivery and their guard and bound, which the app does not write since D490, read as none.
+/// </summary>
 public enum ColdSpeechLineKind
 {
     /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}).</c></summary>
     RaisedConsulted,
 
-    /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, consulted ({calls}) at try {n}, {ms} ms after the wait began.</c></summary>
-    RaisedConsultedAfterWait,
-
     /// <summary><c>speech: {activity}: raised, {length} characters, {processing}, hr=0x{hr:X8}, not consulted ({calls}).</c></summary>
     RaisedNotConsulted,
 
-    /// <summary><c>speech: {activity}: not consulted at try 1, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again until a raise is consulted, for at most {limit} s in front.</c></summary>
-    KeptAtTry1,
-
-    /// <summary><c>speech: {activity}: dropped, {length} characters: no raise consulted in {ms} ms in front, {n} tries.</c></summary>
-    Dropped,
-
-    /// <summary><c>speech: {activity}: withdrawn, {length} characters, {n} tries.</c></summary>
+    /// <summary>
+    /// <c>speech: {activity}: withdrawn, {length} characters.</c>, read also with the tries the line counted before D490
+    /// (<c>, {n} tries</c> before its full stop): D490 keeps the line (design 15.13.2, "What stays") and names no form of it.
+    /// </summary>
     Withdrawn,
-
-    /// <summary>The guard's Warning: <c>speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, {k} kept dropped.</c></summary>
-    Guard,
 
     /// <summary><c>speech: {activity}: held until the window is in front, {length} characters.</c></summary>
     Held,
@@ -274,15 +246,6 @@ public enum ColdSpeechLineKind
     Destroyed,
 
     /// <summary>
-    /// D488's look that found no delivery after a partial consult of a start text (design 15.10.3), Debug, stamped at the
-    /// look, about one period after the raise it reports: <c>speech: {activity}: not delivered at try {n}, {length} characters, {processing}, hr=0x{hr:X8} ({calls}); said again.</c>
-    /// </summary>
-    NotDelivered,
-
-    /// <summary>D488's bound (design 15.10.3), a Warning once per backend: <c>speech: the speech window was not contacted after {k} consulted raises; a start text ends at its consulted raise from now on.</c></summary>
-    Bound,
-
-    /// <summary>
     /// One of the speech front's five failure Warnings (D487, design 15.9; "speech: " since D488): the window hook not
     /// added (with an exception's type, or "(not a Win32 window)" with none), not removed, or failed; the front's handler
     /// failed; the raiser's FrontGained not left. Its words are kept in <see cref="ColdSpeechLine.Detail"/>.
@@ -293,30 +256,12 @@ public enum ColdSpeechLineKind
 /// <summary>
 /// One of the app's speech lines read by its fixed words (<see cref="ColdHearing.ReadSpeechLine"/>): its kind, its entry's time
 /// stamp (null for a line with none), and what its placeholders held: the activity, the length, the processing, the letters
-/// of the calls (<c>no call</c> for none), the tries (<c>at try {n}</c>, <c>{n} tries</c>; 1 for a raise with no try count),
-/// the milliseconds (after the wait began, or in front), a count (<c>{k} kept dropped</c>, <c>{n} held raised</c>, the
-/// answer's number, <c>{n} WM_GETOBJECT answered</c>, the bound's <c>{k} consulted raises</c>), and, for a failure of the
-/// speech front, the Warning's message as the log holds it (<see cref="Detail"/>; an exception's type, no announced word).
+/// of the calls (<c>no call</c> for none), a count (<c>{n} held raised</c>, the answer's number, <c>{n} WM_GETOBJECT
+/// answered</c>), and, for a failure of the speech front, the Warning's message as the log holds it (<see cref="Detail"/>;
+/// an exception's type, no announced word).
 /// </summary>
 public sealed record ColdSpeechLine(ColdSpeechLineKind Kind, DateTimeOffset? At, string? Activity = null, int? Length = null,
-    string? Processing = null, string? Calls = null, int? Tries = null, int? Ms = null, int? Count = null, string? Detail = null);
-
-/// <summary>
-/// A start text's first line and its partial phase as the app's speech lines tell them (<see cref="ColdHearing.FirstLines"/>;
-/// D488, design 15.10.6), in the order of <see cref="ColdHearing.StartTexts"/>: the kind of the text's first line (a raise that
-/// ended it at its first raise, <see cref="ColdSpeechLineKind.RaisedConsulted"/>, <see cref="ColdSpeechLineKind.RaisedConsultedAfterWait"/>
-/// at try 1 or <see cref="ColdSpeechLineKind.RaisedNotConsulted"/>; <see cref="ColdSpeechLineKind.KeptAtTry1"/>;
-/// <see cref="ColdSpeechLineKind.NotDelivered"/> at try 1; null when the lines hold no raise of the text before its end: never
-/// raised, or its first line not among them), that line's letters (empty with none) and its stamp; and the text's "not
-/// delivered" lines: how many (what D488's bound counts), and the stamps of the first and the last. Each "not delivered" line
-/// is stamped at the look that found no delivery, about one period after the partial consult it reports. Not a property of
-/// <see cref="ColdStartText"/> (design 15.10.6, F8).
-/// </summary>
-public sealed record ColdFirstLine(ColdSpeechLineKind? Kind, string Calls, DateTimeOffset? At, int NotDelivered, DateTimeOffset? FirstNotDeliveredAt, DateTimeOffset? LastNotDeliveredAt)
-{
-    /// <summary>The time from the text's first "not delivered" line to its last (the partial phase as its looks show it); null with none.</summary>
-    public TimeSpan? PartialPhase => FirstNotDeliveredAt is { } first && LastNotDeliveredAt is { } last ? last - first : null;
-}
+    string? Processing = null, string? Calls = null, int? Count = null, string? Detail = null);
 
 /// <summary>
 /// A step's events split by <see cref="ColdHearing.SplitTheDialog"/>: those kept and judged, in their order; those left out
@@ -338,8 +283,9 @@ public sealed record ColdExpectation(string? Words, ColdHeard Kind, string? Acti
 /// The cold listener's rules (docs/test-reports/phase-8a.md, "The real window (part U)" and "The Narrator walk-through by
 /// hand (part U)"; docs/phase-8a-design.md 15.4.2 to 15.4.4; D477): what counts as heard, the words compared, the warm
 /// clients that void a cold listen, the one-channel rule and its mode without the backend, what is judged after a fact's
-/// last step, the Open dialog's own events in Choose, the turns rule, keys in one input, the log rule, the Windows needed, the facts' order, the walk, the labels of a commit's words and the texts of
-/// run.txt and of the verdict.
+/// last step, the Open dialog's own events in Choose, the turns rule, keys in one input, the log rule, the first-run
+/// screen's start focus (D490, docs/phase-8a-design.md 15.13.4), the Windows needed, the facts' order, the walk, the labels
+/// of a commit's words and the texts of run.txt and of the verdict.
 /// </summary>
 public static partial class ColdHearing
 {
@@ -367,18 +313,11 @@ public static partial class ColdHearing
     public const string BackendLine = "speech: notifications for the window 0x";
 
     /// <summary>
-    /// What a held control adds to a failed cold part in <see cref="ColdVerdictKind.ColdWithLateControl"/>'s verdict (design
-    /// 15.8.6), in place of "so the failure above is the app's, not the listener's": <c>Cold_first_run</c>'s control reads
-    /// the screen long after its start, when a client has reached the app, so it cannot tell a failure at the start apart.
+    /// What a held control adds to a failed cold part in <see cref="ColdVerdictKind.ColdWithLateControl"/>'s verdict, in place
+    /// of "so the failure above is the app's, not the listener's": <c>Cold_first_run</c>'s control reads the screen long after
+    /// its start, when a client has reached the app, so it cannot tell a failure at the start apart.
     /// </summary>
     public const string LateControlHeld = "The control ran after a client had reached the app, so it does not say whose a failure at the start is.";
-
-    /// <summary>
-    /// How long after a consulted raise an "is asked for its provider" line of the speech window shows that a client reached
-    /// the sender (design 15.8.2, the text under "The log"): a consulted start text with no such line within this time is
-    /// C-1's pattern, limit 1 of 15.8.8.
-    /// </summary>
-    public static TimeSpan AskedForWithin { get; } = TimeSpan.FromMilliseconds(500);
 
     /// <summary>
     /// Why the class cannot run before Windows 10 1709 (design 15.4.3): it fails, not skips, with these words and the
@@ -406,12 +345,11 @@ public static partial class ColdHearing
     public static IReadOnlyList<string> WarmClientPrefixes { get; } = ["nvda"];
 
     /// <summary>
-    /// The listener's twelve facts in their order (design 15.4.4's table, and after its fact 7 the start with no client of
-    /// design 15.8.6, <c>Cold_first_run_unconsulted</c>, the lead's ruling 10.4, then the start kept behind,
+    /// The listener's eleven facts in their order (design 15.4.4's table, and after its fact 7 the start kept behind,
     /// <c>Cold_first_run_behind</c>, the lead's ruling R2 of D487, then the start met by a client still registering,
-    /// <c>Cold_first_run_registering</c>, the lead's ruling 10.9 of ruling 125, D488; D477): what <c>Phase8aColdOrder</c> runs
-    /// them by, so that two run.txt files compare line by line. ColdListenerRuleTests holds that it names exactly the
-    /// <c>[Fact]</c>s of <see cref="Phase8aColdListener"/>, each once.
+    /// <c>Cold_first_run_registering</c>, the lead's ruling 10.9 of ruling 125; D477 as D490 amends it, docs/phase-8a-design.md
+    /// 15.13.8): what <c>Phase8aColdOrder</c> runs them by, so that two run.txt files compare line by line.
+    /// ColdListenerRuleTests holds that it names exactly the <c>[Fact]</c>s of <see cref="Phase8aColdListener"/>, each once.
     /// </summary>
     public static IReadOnlyList<string> FactOrder { get; } =
     [
@@ -422,7 +360,6 @@ public static partial class ColdHearing
         "Cold_status_bar",
         "Cold_palette",
         "Cold_first_run",
-        "Cold_first_run_unconsulted",
         "Cold_first_run_behind",
         "Cold_first_run_registering",
         "Cold_notice_status",
@@ -961,112 +898,7 @@ public static partial class ColdHearing
         return [.. SpeechLines(logLines).Where(line => wanted.Any(word => MessageOf(line).Contains(word, StringComparison.Ordinal)))];
     }
 
-    // ---- The app's speech lines of D486 (design 15.8.2's table, "The log"; 15.8.6) ----
-
-    /// <summary><see cref="ColdStartText.Outcome"/> of a text a raise of which was consulted.</summary>
-    public const string Consulted = "consulted";
-
-    /// <summary><see cref="ColdStartText.Outcome"/> of a text dropped at the wait's limit.</summary>
-    public const string Dropped = "dropped";
-
-    /// <summary><see cref="ColdStartText.Outcome"/> of a text withdrawn at its screen's hide.</summary>
-    public const string Withdrawn = "withdrawn";
-
-    /// <summary><see cref="ColdStartText.Outcome"/> of a text raised once and not consulted, or kept at try 1 and never ended in the lines.</summary>
-    public const string NotConsulted = "not consulted";
-
-    /// <summary><see cref="ColdStartText.Outcome"/> of a text whose first line is "not delivered at try 1" and that never ended in the lines (D488).</summary>
-    public const string NotDelivered = "not delivered";
-
-    /// <summary>
-    /// Each start text's first line and its "not delivered" lines (<see cref="ColdFirstLine"/>; D488, design 15.10.6), in the
-    /// order of <see cref="StartTexts"/>, from the same walk of the lines: a paired text's first line is its "not consulted at
-    /// try 1" or "not delivered at try 1" line, with the "not delivered" lines of later tries that came while it was the first
-    /// text open; a text of its own has its one line as its first, or none when that line is a "dropped" or "withdrawn" one.
-    /// </summary>
-    public static IReadOnlyList<ColdFirstLine> FirstLines(IReadOnlyList<string> speechLines, string activity) =>
-        WalkStartTexts(speechLines, activity).Firsts;
-
-    /// <summary>
-    /// When the first start text of <paramref name="activity"/> in <paramref name="speechLines"/> was first raised, as its
-    /// lines date it (D488; the proof round's N4), or null: a text whose first line was written at its first raise (one
-    /// ended at it, or "not consulted at try 1") at that line's stamp; one whose first line is "not delivered at try 1",
-    /// which wrote no line at its first raise (a partial consult), by the line that ended it consulted after the wait: its
-    /// stamp less its milliseconds after the wait began, the wait being dated at the end of that first raise when none was
-    /// under way before it, as at a start's first text. An ending line written at a look (a delivery seen, the bound, the
-    /// cap) is stamped after its raise, so the date it gives is later than the first raise by up to a period. Null for a
-    /// text never raised, or one whose lines do not end it so.
-    /// </summary>
-    public static DateTimeOffset? FirstRaiseAt(IReadOnlyList<string> speechLines, string activity)
-    {
-        var (texts, firsts, _) = WalkStartTexts(speechLines, activity);
-        if (texts.Count == 0)
-        {
-            return null;
-        }
-
-        return firsts[0].Kind switch
-        {
-            ColdSpeechLineKind.NotDelivered => texts[0] is { Outcome: Consulted, AfterWaitMs: { } ms, EndedAt: { } end } ? end.AddMilliseconds(-ms) : null,
-            null => null,
-            _ => firsts[0].At,
-        };
-    }
-
-    /// <summary>
-    /// The calls after the first <c>H</c> from which a consulted raise has a delivery's calls, a full consult: the app's
-    /// <c>RuledSpeechBackend.DeliveryCalls</c>, three (design 15.10.2; D488). Written here, not read from the app: the listener
-    /// tests the app's lines.
-    /// </summary>
-    public const int DeliveryCalls = 3;
-
-    /// <summary>
-    /// Whether a raise's letters (<paramref name="calls"/>, as the app's speech lines write them) hold a delivery's calls
-    /// (design 15.10.2; D488): <see cref="DeliveryCalls"/> calls or more after the first <c>H</c>, the letters and "+{more}"
-    /// counted as that many, as the app counts them; fewer, or no <c>H</c> (<c>no call</c> among them), is a partial consult's
-    /// or none. A text's consulted line without them, when a look ended the text (a delivery seen after a partial consult, the
-    /// bound, the cap), is its stored partial raise's, written at that look with the raise's milliseconds, so that
-    /// <see cref="FirstRaiseAt"/> dates the first raise late by up to a period (the proof round's NF2).
-    /// </summary>
-    public static bool HasDeliveryCalls(string calls)
-    {
-        ArgumentNullException.ThrowIfNull(calls);
-        var first = calls.IndexOf('H', StringComparison.Ordinal);
-        if (first < 0)
-        {
-            return false;
-        }
-
-        var after = calls.AsSpan(first + 1);
-        var plus = after.IndexOf('+');
-        var count = plus < 0
-            ? after.Length
-            : int.TryParse(after[(plus + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var more) ? (long)plus + more : after.Length;
-        return count >= DeliveryCalls;
-    }
-
-    /// <summary>
-    /// A start text's first line and its partial phase in run.txt's words (<see cref="FirstLines"/>): the first line's kind
-    /// (ended it at its first raise; "not consulted at try 1"; "not delivered at try 1"; none) with its letters and its
-    /// stamp, then its "not delivered" lines: how many, the first's and the last's stamps and the milliseconds between them,
-    /// each stamped at its look. Lengths and letters only: no announced word.
-    /// </summary>
-    public static string FirstLineInWords(ColdFirstLine first)
-    {
-        ArgumentNullException.ThrowIfNull(first);
-        var at = first.At is { } stamp ? stamp.ToString(LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
-        var line = first.Kind switch
-        {
-            ColdSpeechLineKind.NotDelivered => $"its first line \"not delivered at try 1\" ({first.Calls}), logged at {at}",
-            ColdSpeechLineKind.KeptAtTry1 => $"its first line \"not consulted at try 1\" ({first.Calls}), logged at {at}",
-            ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait or ColdSpeechLineKind.RaisedNotConsulted => $"its first line ended it at its first raise ({first.Calls}), logged at {at}",
-            _ => "no first line in these lines (never raised, or its first raise's line not among them)",
-        };
-        var phase = first is { NotDelivered: > 0, FirstNotDeliveredAt: { } from, LastNotDeliveredAt: { } to }
-            ? string.Create(CultureInfo.InvariantCulture, $"{first.NotDelivered} \"not delivered\" line(s), the first logged at {from.ToString(LogTimeFormat, CultureInfo.InvariantCulture)}, the last at {to.ToString(LogTimeFormat, CultureInfo.InvariantCulture)}, {(to - from).TotalMilliseconds:0} ms from the first to the last (each stamped at its look, about one period after the partial consult it reports)")
-            : "no \"not delivered\" line";
-        return $"{line}; {phase}";
-    }
+    // ---- The app's speech lines (design 15.8.2's table, "The log", as D490 left it, docs/phase-8a-design.md 15.13.2) ----
 
     /// <summary>
     /// A problem for each of the speech front's failure Warnings (<see cref="ColdSpeechLineKind.FrontFailure"/>; D487, design
@@ -1099,30 +931,10 @@ public static partial class ColdHearing
     private static string FrontFailureInWords(ColdSpeechLine line) =>
         $"a failure of the speech front (D487, design 15.9), logged at {When(line)}: \"{line.Detail}\": what tells the app's speech that its window came to the front cannot be vouched for in this run.";
 
-    /// <summary>The bound's Warning as a problem of a fact with a client (design 15.10.2), worded as the guard's.</summary>
-    private static string BoundInWords(ColdSpeechLine line) =>
-        string.Create(CultureInfo.InvariantCulture, $"the bound's Warning: the speech window was not contacted after {line.Count} consulted raises, and a start text ends at its consulted raise from then on, heard or not (design 15.10.2).");
-
     /// <summary>
-    /// The least time in front a start text with no client waits before it is dropped: the app's
-    /// <c>RuledSpeechBackend.ClientWaitLimit</c>, 10 s (design 15.8.4), as <c>Cold_first_run_unconsulted</c> requires of the
-    /// title's "dropped" line (design 15.8.6). Written here, not read from the app: the listener tests the app's lines.
-    /// </summary>
-    public const int ClientWaitLimitMs = 10_000;
-
-    /// <summary>The least tries of the title's "dropped" line at a start with no client (design 15.8.6): its first raise and its last try.</summary>
-    public const int LeastTriesWithNoClient = 2;
-
-    /// <summary>
-    /// How many of its answers a speech window writes an "is asked for its provider" line for: its first eight (design
-    /// 15.8.2's table, "The log"; the lead's ruling 10.12 (c)). Written here, not read from the app.
-    /// </summary>
-    public const int AskedForLinesLogged = 8;
-
-    /// <summary>
-    /// Since when the app's window may have been in front, in run.txt's words, given the start's reads of the foreground
-    /// (<paramref name="reads"/>, in their order) and the first of them that found it in front (<paramref name="firstInFront"/>;
-    /// the front's review, F1, and the proof round's M3): every read before that one found it not in front, so it may have
+    /// Since when the app's window may have been in front, in run.txt's words (the first-run facts' note of the front against
+    /// the app's start focus line), given the start's reads of the foreground (<paramref name="reads"/>, in their order) and the
+    /// first of them that found it in front (<paramref name="firstInFront"/>; the front's review, F1, and the proof round's M3): every read before that one found it not in front, so it may have
     /// been in front since the last of them, the read named with how long after the window's first sight it was made; when
     /// no read came before it (the read at the first sight found it in front), since its first sight. Brackets included.
     /// </summary>
@@ -1150,38 +962,11 @@ public static partial class ColdHearing
     }
 
     /// <summary>
-    /// Why <c>Cold_first_run_unconsulted</c>'s wait for the body's "dropped" line may have run out without it (design 15.8.6):
-    /// null when the line came (<paramref name="dropSeen"/>) or every read of the foreground during the wait found the app's
-    /// window in front; else a problem that says, with the last read of the foreground, that the app's window was not the
-    /// foreground window at the wait's end, or that it left the front during the wait and was in front again at its end. The
-    /// app's wait for a client counts time in front only (design 15.8.2's budget), so a desktop that keeps the window out of
-    /// the front stops it, and the missing drops then say nothing of the rule.
-    /// </summary>
-    /// <param name="reads">The reads of the foreground during the wait, each at its time after the window was in front.</param>
-    /// <param name="dropSeen">Whether the wait saw the body's "dropped" line.</param>
-    /// <param name="waited">When the wait ran out, measured from the window in front (in <c>Cold_first_run_unconsulted</c>, from the start's first read that found it so, made before the launch's end and so before the wait began, 2.2 s before it in try3's unconsulted-01: not the wait's own length).</param>
-    public static string? FrontDuringTheWait(ColdFrontReads reads, bool dropSeen, TimeSpan waited)
-    {
-        ArgumentNullException.ThrowIfNull(reads);
-        if (dropSeen || reads.NotInFront == 0 || reads.LastAt is not { } lastAt || reads.FirstNotInFrontAt is not { } firstAt)
-        {
-            return null;
-        }
-
-        var head = string.Create(CultureInfo.InvariantCulture, $"the wait for the body's \"dropped\" line ran out {waited.TotalSeconds:0.0} s after the app's window was in front, without it");
-        var seen = string.Create(CultureInfo.InvariantCulture, $"{reads.NotInFront} of {reads.Reads} reads of the foreground during the wait found another window in front, the first {firstAt.TotalSeconds:0.0} s after the app's window was in front");
-        var why = string.Create(CultureInfo.InvariantCulture, $"the app's wait for a client counts time in front only (design 15.8.2's budget), so its {ClientWaitLimitMs / 1000} s in front may not have run out, and the missing drops say nothing of the rule; run the fact again on a desktop that leaves the app's window in front");
-        return reads.LastInFront == false
-            ? string.Create(CultureInfo.InvariantCulture, $"{head}, and the app's window was not the foreground window at the last read of the foreground, {lastAt.TotalSeconds:0.0} s after it was in front ({seen}): {why}.")
-            : string.Create(CultureInfo.InvariantCulture, $"{head}, and the app's window left the front during the wait ({seen}); the last read of the foreground, {lastAt.TotalSeconds:0.0} s after it was in front, found it in front again: {why}.");
-    }
-
-    /// <summary>
-    /// One of the app's speech lines read by its fixed words (design 15.8.2's table, "The log", D488's two lines of design
-    /// 15.10.3 and the speech front's five failure Warnings, as <see cref="ColdSpeechLineKind"/> lists them): a log entry's line
-    /// (its time stamp read), or a line that starts with <see cref="SpeechLinePrefix"/>; null for any other line, an
-    /// exception's lines and a speech line in no form of the table among them. Each form is matched whole, character for
-    /// character, tolerant only where the table has a placeholder.
+    /// One of the app's speech lines read by its fixed words (<see cref="ColdSpeechLineKind"/>'s forms: design 15.8.2's table,
+    /// "The log", as D490 left it, and the speech front's five failure Warnings): a log entry's line (its time stamp read), or
+    /// a line that starts with <see cref="SpeechLinePrefix"/>; null for any other line, an exception's lines, a line of the
+    /// start texts' tries, drop, delivery, guard or bound (which the app does not write since D490) and a speech line in no form of the table
+    /// among them. Each form is matched whole, character for character, tolerant only where the table has a placeholder.
     /// </summary>
     public static ColdSpeechLine? ReadSpeechLine(string line)
     {
@@ -1195,30 +980,12 @@ public static partial class ColdHearing
         var at = TimeOf(line);
         if (RaisedConsultedLine().Match(message) is { Success: true } consulted)
         {
-            return Raise(ColdSpeechLineKind.RaisedConsulted, consulted, at, tries: 1);
-        }
-
-        if (RaisedConsultedAfterWaitLine().Match(message) is { Success: true } afterWait)
-        {
-            return Number(afterWait, "tries") is { } tries && Number(afterWait, "ms") is { } ms
-                && Raise(ColdSpeechLineKind.RaisedConsultedAfterWait, afterWait, at, tries) is { } raise
-                ? raise with { Ms = ms }
-                : null;
+            return Raise(ColdSpeechLineKind.RaisedConsulted, consulted, at);
         }
 
         if (RaisedNotConsultedLine().Match(message) is { Success: true } notConsulted)
         {
-            return Raise(ColdSpeechLineKind.RaisedNotConsulted, notConsulted, at, tries: 1);
-        }
-
-        if (KeptAtTry1Line().Match(message) is { Success: true } kept)
-        {
-            return Raise(ColdSpeechLineKind.KeptAtTry1, kept, at, tries: 1);
-        }
-
-        if (NotDeliveredLine().Match(message) is { Success: true } notDelivered)
-        {
-            return Number(notDelivered, "tries") is { } tries ? Raise(ColdSpeechLineKind.NotDelivered, notDelivered, at, tries) : null;
+            return Raise(ColdSpeechLineKind.RaisedNotConsulted, notConsulted, at);
         }
 
         if (FrontHookNotAddedLine().IsMatch(message) || FrontHookNotAddedNotWin32Line().IsMatch(message) || FrontHookNotRemovedLine().IsMatch(message)
@@ -1227,18 +994,9 @@ public static partial class ColdHearing
             return new ColdSpeechLine(ColdSpeechLineKind.FrontFailure, at, Detail: message);
         }
 
-        if (DroppedLine().Match(message) is { Success: true } dropped)
-        {
-            return Number(dropped, "length") is { } length && Number(dropped, "tries") is { } tries && Number(dropped, "ms") is { } ms
-                ? new ColdSpeechLine(ColdSpeechLineKind.Dropped, at, dropped.Groups["activity"].Value, length, Tries: tries, Ms: ms)
-                : null;
-        }
-
         if (WithdrawnLine().Match(message) is { Success: true } withdrawn)
         {
-            return Number(withdrawn, "length") is { } length && Number(withdrawn, "tries") is { } tries
-                ? new ColdSpeechLine(ColdSpeechLineKind.Withdrawn, at, withdrawn.Groups["activity"].Value, length, Tries: tries)
-                : null;
+            return Number(withdrawn, "length") is { } length ? new ColdSpeechLine(ColdSpeechLineKind.Withdrawn, at, withdrawn.Groups["activity"].Value, length) : null;
         }
 
         if (HeldLine().Match(message) is { Success: true } held)
@@ -1253,8 +1011,6 @@ public static partial class ColdHearing
 
         (Regex Pattern, ColdSpeechLineKind Kind)[] counted =
         [
-            (GuardLine(), ColdSpeechLineKind.Guard),
-            (BoundLine(), ColdSpeechLineKind.Bound),
             (FrontRaisedLine(), ColdSpeechLineKind.FrontRaised),
             (AskedForLine(), ColdSpeechLineKind.AskedFor),
             (DestroyedLine(), ColdSpeechLineKind.Destroyed),
@@ -1270,202 +1026,382 @@ public static partial class ColdHearing
         return null;
     }
 
-    /// <summary>
-    /// The start texts of <paramref name="activity"/> in <paramref name="speechLines"/> (<see cref="SpeechLines"/>' lines, or
-    /// any log lines; design 15.8.6, D486), in the order of each text's first line. The lines are paired in order (R14): each
-    /// ending line of the activity (a consulted raise at try 2 or later, a "dropped" or a "withdrawn" line with 1 try or more)
-    /// takes the next unpaired opening line, "not consulted at try 1" or, since D488, "not delivered at try 1" (design
-    /// 15.10.6); a "not delivered" line at a later try is a note of the first text open, no pair (<see cref="FirstLines"/>); a
-    /// consulted raise at try 1, a raise not consulted, and a "dropped" or "withdrawn" line with 0 tries are a text of their
-    /// own; an opening line left unpaired is a text <see cref="NotConsulted"/>, or <see cref="NotDelivered"/>, at try 1. The
-    /// pairing goes by order alone, never by length: a length that differs within a pair, and a line left unpaired, are
-    /// problems (<see cref="StartTextProblems"/>).
-    /// </summary>
-    public static IReadOnlyList<ColdStartText> StartTexts(IReadOnlyList<string> speechLines, string activity) =>
-        WalkStartTexts(speechLines, activity).Texts;
+    // ---- The first-run screen's start focus (D490; docs/phase-8a-design.md 15.13.2 S1 to S4 and G1 as amended, 15.13.4) ----
+
+    /// <summary>The start of the app's start focus lines (D490, design 15.13.2 S1): <c>Start focus: {AutomationId}.</c> at Info, <c>Start focus: none ({reason}).</c> at Debug.</summary>
+    public const string StartFocusPrefix = "Start focus: ";
+
+    /// <summary>The four reasons the app's Debug line gives when no button takes the focus at a start (D490, design 15.13.2 S1), in the design's order.</summary>
+    public static IReadOnlyList<string> StartFocusNoneReasons { get; } = ["an element has had the focus", "the focus is on an element", "a dialog is open", "no button to take it"];
+
+    /// <summary>FlaUI's name of the first-run screen's control type since D490 (design 15.13.2 S4): a Group, UI Automation's 50026.</summary>
+    public const string GroupType = "Group";
+
+    /// <summary>The first-run screen's localized control type since D490 (design 15.13.2 S4), which a reader says with the context: <c>group</c>.</summary>
+    public const string GroupWord = "group";
+
+    /// <summary>FlaUI's name of the control type of an ancestor a reader passes over as layout (<see cref="IsPassedOver"/>).</summary>
+    public const string LayoutPaneType = "Pane";
 
     /// <summary>
-    /// What <c>Cold_first_run</c> holds of <paramref name="activity"/>'s start texts in the app's speech lines (design 15.8.6):
-    /// a problem when not exactly <paramref name="expected"/> texts ended by a consulted raise (<see cref="StartTexts"/>), then,
-    /// in the lines' order, one for each "dropped" and each "withdrawn" line of the activity, each raise of it not consulted,
-    /// each guard's Warning and each bound's Warning (of any activity: both are the window's backend's; design 15.10.2), each
-    /// "not delivered" line at a later try with no text open, and each pair whose lengths differ or ending line with no
-    /// opening line before it; last, one for each opening line ("not consulted at try 1", "not delivered at try 1") left
-    /// unpaired. Lengths only: no announced word.
+    /// The first-run screen's message as its automation name holds it since D490 (design 15.13.2 S4, <c>ScreenName</c>): the
+    /// title; then a full stop, a space and the body, when the state has a body; then a space and the path, when the screen
+    /// shows one.
     /// </summary>
-    public static IReadOnlyList<string> StartTextProblems(IReadOnlyList<string> speechLines, string activity, int expected)
+    public static string ScreenName(string title, string? body, string? path)
     {
-        var (texts, _, problems) = WalkStartTexts(speechLines, activity);
-        var consulted = texts.Count(text => text.Outcome == Consulted);
-        if (consulted == expected)
+        ArgumentException.ThrowIfNullOrEmpty(title);
+        var name = string.IsNullOrEmpty(body) ? title : $"{title}. {body}";
+        return string.IsNullOrEmpty(path) ? name : $"{name} {path}";
+    }
+
+    /// <summary>
+    /// One of the app's start focus lines read by its words (<see cref="ColdStartFocusLine"/>; D490, design 15.13.2 S1): a log
+    /// entry's line, or a line that starts with <see cref="StartFocusPrefix"/>, whose message starts so; null for any other
+    /// line. A line that starts so in neither form keeps its message, with no button and no reason.
+    /// </summary>
+    public static ColdStartFocusLine? ReadStartFocusLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var message = MessageOf(line);
+        if (!message.StartsWith(StartFocusPrefix, StringComparison.Ordinal))
         {
-            return problems;
+            return null;
         }
 
-        return
-        [
-            string.Create(CultureInfo.InvariantCulture, $"{activity}: {consulted} text(s) ended by a consulted raise, not {expected} (design 15.8.6): {(texts.Count == 0 ? "no start text in the app's speech lines" : string.Join("; ", texts.Select(StartTextInWords)))}."),
-            .. problems,
-        ];
+        var entry = EntryStart().Match(line);
+        var level = entry.Success ? entry.Groups["level"].Value : null;
+        var given = StartFocusGivenLine().Match(message);
+        var none = StartFocusNoneLine().Match(message);
+        return new ColdStartFocusLine(TimeOf(line), level, message, given.Success ? given.Groups["id"].Value : null, none.Success ? none.Groups["reason"].Value : null);
+    }
+
+    /// <summary>The app's start focus lines among <paramref name="logLines"/>, in their order (<see cref="ReadStartFocusLine"/>).</summary>
+    public static IReadOnlyList<ColdStartFocusLine> StartFocusLines(IEnumerable<string> logLines)
+    {
+        ArgumentNullException.ThrowIfNull(logLines);
+        return [.. logLines.Select(ReadStartFocusLine).OfType<ColdStartFocusLine>()];
+    }
+
+    /// <summary>A start focus line in run.txt's words: its message, its level and its time.</summary>
+    public static string StartFocusLineInWords(ColdStartFocusLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return $"\"{line.Message}\" at {line.Level ?? "no level"}, logged at {Stamp(line.At)}";
     }
 
     /// <summary>
-    /// A start text in run.txt's words: its length, how it ended and at which try (or after how many tries), the
-    /// milliseconds after the wait began where it has them, the letters, and for one consulted whether an "is asked for its
-    /// provider" line followed within <see cref="AskedForWithin"/>. A text with no letters was never raised when its tries
-    /// are 0; with tries, it is a "dropped" or "withdrawn" line that found no "not consulted at try 1" or "not delivered at
-    /// try 1" line to pair with.
+    /// Whether a reader passes <paramref name="element"/> over as layout when it says the focus's context: an unnamed
+    /// <see cref="LayoutPaneType"/> of the app's with no automation id. The first-run screen's own ScrollViewer is one: Avalonia
+    /// 12.1.3's <c>ScrollViewerAutomationPeer</c> makes a ScrollViewer that is no template's part a control element (its
+    /// <c>IsControlElementCore</c>, read from its IL), so it lies in the control view between the screen's buttons and the
+    /// screen; and with it there, in the third listen, Narrator said the screen's name and type with the focus
+    /// ("VisualCommit needs Git custom, Install with winget…, button,"; docs/phase-8a-design.md 15.13.1).
     /// </summary>
-    public static string StartTextInWords(ColdStartText text)
+    public static bool IsPassedOver(ColdElement element)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        var ended = text.Outcome is Consulted or NotConsulted or NotDelivered
-            ? string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} at try {text.Tries}")
-            : string.Create(CultureInfo.InvariantCulture, $"{text.Outcome} after {text.Tries} tries");
-        var wait = text.AfterWaitMs is { } ms ? string.Create(CultureInfo.InvariantCulture, $", {ms} ms after the wait began") : string.Empty;
-        var calls = text.Calls.Length > 0
-            ? $" ({text.Calls})"
-            : text.Tries == 0 ? " (never raised)" : " (no \"not consulted at try 1\" or \"not delivered at try 1\" line found)";
-        var asked = text.Outcome != Consulted
-            ? string.Empty
-            : text.AskedForAfter
-                ? string.Create(CultureInfo.InvariantCulture, $", an \"asked for\" line within {AskedForWithin.TotalMilliseconds:0} ms after it")
-                : string.Create(CultureInfo.InvariantCulture, $", no \"asked for\" line within {AskedForWithin.TotalMilliseconds:0} ms after it");
-        return string.Create(CultureInfo.InvariantCulture, $"{text.Length} characters, {ended}{wait}{calls}{asked}");
+        ArgumentNullException.ThrowIfNull(element);
+        return element.FromApp && element.ControlType == LayoutPaneType && string.IsNullOrEmpty(element.Name) && string.IsNullOrEmpty(element.AutomationId);
+    }
+
+    /// <summary>An element UI Automation reported, in run.txt's words: <c>none</c>; another program's by its process alone; else its id, control type, localized control type, name and help text.</summary>
+    public static string ElementInWords(ColdElement? element)
+    {
+        if (element is null)
+        {
+            return "none";
+        }
+
+        if (!element.FromApp && element.ProcessId is { } other)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"an element of another program (process {other}), not the app's");
+        }
+
+        var whose = element.ProcessId is null ? ", its process not read" : string.Empty;
+        return $"{(string.IsNullOrEmpty(element.AutomationId) ? "(no id)" : element.AutomationId)} ({element.ControlType ?? "no control type"}, \"{element.LocalizedControlType}\") \"{element.Name}\", help text \"{element.HelpText}\"{whose}";
     }
 
     /// <summary>
-    /// What <c>Cold_first_run_unconsulted</c> holds of the app's speech lines after its exit, from the log alone, at a start
-    /// with no client (design 15.8.6, ruling 10.4): <paramref name="activity"/>'s title (<paramref name="titleLength"/>
-    /// characters) "not consulted at try 1", then its "dropped" line with at least <see cref="ClientWaitLimitMs"/> ms in front
-    /// and <see cref="LeastTriesWithNoClient"/> tries; the body (<paramref name="bodyLength"/> characters) "dropped" with 0
-    /// tries; no raise of the activity consulted, none consulted in part (a "not delivered" line, D488); no guard's Warning, no
-    /// bound's Warning, no failure of the speech front (<see cref="FrontFailureProblems"/>); and at least one "is destroyed"
-    /// line of a speech window, each with 0 WM_GETOBJECT answered. Each broken rule is one problem, in the lines' order where
-    /// a line breaks it. Lengths only: no announced word. <paramref name="closeBegan"/>, the wall clock just before the fact
-    /// began to close the app (the clock of the log's time stamps), splits what a speech window answered: the "is asked for
-    /// its provider" lines before it (the start and the wait, with no listener) and those at or after it (the harness's own
-    /// close, FlaUI's Window.Close, which searches the window's children for its title bar through UI Automation); and a
-    /// title still kept with "held" lines after its first raise and before it is named as a window that left the front during
-    /// the wait.
+    /// The first-run screen's start focus (D490; docs/phase-8a-design.md 15.13.2 S1, S4 and G1 as amended, 15.13.4), judged on
+    /// what a fact saw (<paramref name="seen"/>) against the screen's first button (<paramref name="firstButton"/>, read from UI
+    /// Automation in the screen's order; null when none was shown) and the screen's message (<paramref name="screenName"/>,
+    /// <see cref="ScreenName"/>). Each problem starts with <paramref name="label"/>; the notes say what was allowed and seen.
+    /// <list type="number">
+    /// <item>No notification and no live region's event of the app's: a start whose focus is given announces nothing.</item>
+    /// <item>No focus event, notification or live region's event whose sender's process could not be read and that carries
+    /// the first button's, the screen's or the speech window's id, or <c>VisualCommit.GitSetup</c>'s activity.</item>
+    /// <item>No focus event of the app's onto another element than the first button; at most one onto it, none allowed and
+    /// noted (the focus came before a client asked for the window's root); with a click on the title bar that had to bring
+    /// the window back (<see cref="ColdStartSeen.ReactivatedAt"/>), at most one before the click and one more at or after it
+    /// (the activation gives the remembered focus back). A focus event onto the app's own window is one onto another
+    /// element, at or after such a click too: the design allows none (15.13.4), and at the activations the listener has
+    /// heard, the start in front and the main window's reactivation as Windows' Open dialog closes (the run of 2026-12-06 at
+    /// 05:14), none came, the reactivation giving the remembered button's event alone.</item>
+    /// <item>UI Automation's focused element the app's first button; then its context in the control view, the first of its
+    /// ancestors that <see cref="IsPassedOver"/> does not pass over (those passed over noted): the element <c>GitSetup</c>, a
+    /// Group (<see cref="GroupType"/>, <see cref="GroupWord"/>), named <paramref name="screenName"/>, its help text empty. The
+    /// context is judged only when the focused element is that button: otherwise its ancestors are another element's.</item>
+    /// <item>The app's log: exactly one start focus line, <c>Start focus: {firstButton}.</c>; none, a line with no button
+    /// (<c>Start focus: none ({reason}).</c>, its reason one of <see cref="StartFocusNoneReasons"/> or not), one in neither form,
+    /// a second one and one naming another button each a problem; and no speech line of <c>VisualCommit.GitSetup</c>, since G1
+    /// asks nothing when the focus is inside the screen.</item>
+    /// </list>
     /// </summary>
-    public static IReadOnlyList<string> UnconsultedStartProblems(IReadOnlyList<string> speechLines, string activity, int titleLength, int bodyLength, DateTimeOffset closeBegan)
+    public static ColdJudgement StartFocusProblems(string label, ColdStartSeen seen, string? firstButton, string screenName)
     {
-        ArgumentNullException.ThrowIfNull(speechLines);
-        ArgumentException.ThrowIfNullOrEmpty(activity);
-        var read = speechLines.Select(ReadSpeechLine).ToList();
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(seen);
+        ArgumentException.ThrowIfNullOrEmpty(screenName);
         List<string> problems = [];
-        var kept = read.FindIndex(line => line is { Kind: ColdSpeechLineKind.KeptAtTry1 } && line.Activity == activity && line.Length == titleLength);
-        if (kept < 0)
+        List<string> notes = [];
+        var head = $"{label}: the start focus";
+        var button = string.IsNullOrEmpty(firstButton) ? null : firstButton;
+        var buttonWords = button ?? "the screen's first button";
+        if (button is null)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"not consulted at try 1\" line of the title ({titleLength} characters): with no client its first raise in front is not consulted (design 15.8.6)."));
+            problems.Add($"{head}: the screen shows none of its main buttons ({string.Join(", ", F.ButtonOrder)}) below {F.ScreenId}, so the button that takes the focus at a start cannot be told (D490, design 15.13.2 S1).");
         }
 
-        // The close's instant as the log's time stamps write it (whole milliseconds, cut), so that a line is placed before or
-        // after it as run.txt shows both.
-        var closeMark = closeBegan.AddTicks(-(closeBegan.Ticks % TimeSpan.TicksPerMillisecond));
-        var titleDropped = read.FindIndex(Math.Max(kept, 0), line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == titleLength);
-        if (titleDropped < 0)
+        // 1. No channel but the focus.
+        var notified = seen.Events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Notification).ToList();
+        if (notified.Count > 0)
         {
-            var noDrop = string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the title ({titleLength} characters){(kept < 0 ? string.Empty : " after its \"not consulted at try 1\" line")}");
-            var held = kept < 0 ? [] : HeldAfter(read, kept, activity, titleLength, closeMark);
-            problems.Add(held.Count == 0
-                ? $"{noDrop}: with no client the wait's limit drops it (design 15.8.2's cap)."
-                : string.Create(CultureInfo.InvariantCulture, $"{noDrop}: it was still kept when the wait ended, and {held.Count} \"held until the window is in front\" line(s) of its length after its first raise, the first logged at {When(held[0])}, before the close began, say that the window left the front during the wait: the wait's budget counts time in front only, so the limit that drops it with no client may not have been reached (design 15.8.2, \"The front lost\")."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {notified.Count} notification(s) from the app, where a start whose focus is given announces nothing and the focus's context says the screen's message (D490, design 15.13.2 G1 as amended): {BriefAll(notified)}."));
+        }
+
+        var live = seen.Events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.LiveRegion).ToList();
+        if (live.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {live.Count} live region's event(s) from the app; with the app's backend every announced element's live setting is Off and no live region's event may come (D474 (2)): {BriefAll(live)}."));
+        }
+
+        // 2. What a reader would hear and the listener cannot tell whose it is.
+        var unknown = seen.Events.Where(heard => !heard.FromApp && heard.ProcessId is null
+            && heard.Kind is ColdEventKind.Focus or ColdEventKind.Notification or ColdEventKind.LiveRegion
+            && ((heard.AutomationId is { Length: > 0 } id && (id == button || id == F.ScreenId || id == U.SpeechSenderId)) || heard.ActivityId == U.Activities.GitSetup)).ToList();
+        if (unknown.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {unknown.Count} event(s) whose sender's process could not be read carry the first button's, the screen's or the speech window's id, or {U.Activities.GitSetup}'s activity: a screen reader would hear them, and the listener cannot tell whose they are: {BriefAll(unknown)}."));
+        }
+
+        // 3. The focus events of the app's.
+        var focuses = seen.Events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Focus).ToList();
+        var onto = focuses.Where(heard => button is not null && heard.AutomationId == button).ToList();
+        var elsewhere = focuses.Where(heard => button is null || heard.AutomationId != button).ToList();
+        if (elsewhere.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {elsewhere.Count} focus event(s) of the app's onto another element than {buttonWords}, each of which a screen reader speaks: {BriefAll(elsewhere)}."));
+        }
+
+        if (button is not null)
+        {
+            if (seen.ReactivatedAt is { } click)
+            {
+                var before = onto.Count(heard => heard.At < click);
+                var after = onto.Count - before;
+                if (before > 1 || after > 1)
+                {
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: an event too many: {onto.Count} focus events onto {button}, {before} before the click on the title bar that brought the window back ({click.TotalMilliseconds:0} ms on the listener's clock) and {after} at or after it, where at most one may come before it and one after it, as the activation gives the remembered focus back: {BriefAll(onto)}."));
+                }
+            }
+            else if (onto.Count > 1)
+            {
+                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: an event too many: {onto.Count} focus events onto {button}, where at most one may come (one more only after a click on the title bar that had to bring the window back, and none was made): {BriefAll(onto)}."));
+            }
+
+            notes.Add(onto.Count == 0
+                ? $"{head}: no focus event of the app's onto {button} among these events: allowed (the focus was given before a client asked for the window's root, or a reader finds it by its own reading as the window comes to the front; D490, design 15.13.2 S1 and S2)"
+                : string.Create(CultureInfo.InvariantCulture, $"{head}: {onto.Count} focus event(s) of the app's onto {button}, at {string.Join(", ", onto.Select(heard => string.Create(CultureInfo.InvariantCulture, $"{heard.At.TotalMilliseconds:0} ms")))} on the listener's clock{(seen.ReactivatedAt is { } at ? string.Create(CultureInfo.InvariantCulture, $" (the click that brought the window back at {at.TotalMilliseconds:0} ms)") : string.Empty)}"));
+        }
+
+        // 4. UI Automation's focused element, and its context in the control view.
+        var focusedIsTheButton = false;
+        if (seen.Focused is not { } focused)
+        {
+            problems.Add($"{head}: UI Automation's focused element was not read (none, a read that failed, or the app's window not in front at the read), where it must be {buttonWords} (D490, design 15.13.2 S1).");
+        }
+        else if (!focused.FromApp)
+        {
+            problems.Add($"{head}: UI Automation's focused element is {ElementInWords(focused)}, where it must be the app's {buttonWords} (D490, design 15.13.2 S1).");
+        }
+        else if (button is not null && focused.AutomationId != button)
+        {
+            problems.Add($"{head}: UI Automation's focused element is {ElementInWords(focused)}, not {button}, the screen's first button (D490, design 15.13.2 S1).");
+        }
+        else if (button is not null)
+        {
+            focusedIsTheButton = true;
+            notes.Add($"{head}: UI Automation's focused element {ElementInWords(focused)}");
+        }
+
+        if (focusedIsTheButton)
+        {
+            var passedOver = seen.Ancestors.TakeWhile(IsPassedOver).ToList();
+            var context = seen.Ancestors.Skip(passedOver.Count).FirstOrDefault();
+            if (passedOver.Count > 0)
+            {
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {passedOver.Count} ancestor(s) of {button} in UI Automation's control view passed over as layout, as a reader passes them over when it says the focus's context: {string.Join("; ", passedOver.Select(ElementInWords))}"));
+            }
+
+            if (context is null)
+            {
+                problems.Add($"{head}: no ancestor of {button} in UI Automation's control view{(passedOver.Count > 0 ? " past the unnamed pane(s) noted" : string.Empty)} could be read, where its context must be {F.ScreenId}, a Group named with the screen's message (D490, design 15.13.2 S4).");
+            }
+            else if (context.AutomationId != F.ScreenId)
+            {
+                problems.Add($"{head}: the context of {button} in UI Automation's control view is {ElementInWords(context)}, not {F.ScreenId}: a reader says the screen's message with the focus only when the screen is the focus's container (D490, design 15.13.2 S4).");
+            }
+            else
+            {
+                notes.Add($"{head}: its context in UI Automation's control view {ElementInWords(context)}");
+                if (context.ControlType != GroupType || context.LocalizedControlType != GroupWord)
+                {
+                    problems.Add($"{head}: {F.ScreenId} is a {context.ControlType ?? "control of no type"} (\"{context.LocalizedControlType}\"), not a {GroupType} (\"{GroupWord}\"): a reader names the container's type with its name, and NVDA speaks a named Group as the context, never a Custom or a Pane (D490, design 15.13.2 S4).");
+                }
+
+                if (!WordsEqual(context.Name, screenName))
+                {
+                    problems.Add($"{head}: {F.ScreenId} is named \"{context.Name}\", not the screen's message \"{screenName}\" (the title, then \". \" and the body, then \" \" and the path when one shows; D490, design 15.13.2 S4).");
+                }
+
+                if (!string.IsNullOrEmpty(context.HelpText))
+                {
+                    problems.Add($"{head}: {F.ScreenId} has the help text \"{context.HelpText}\", where it has none since D490: a reader that speaks a container's help text would say the body twice (design 15.13.2 S4).");
+                }
+            }
+        }
+        else if (seen.Focused is not null)
+        {
+            notes.Add($"{head}: the focus's context in UI Automation's control view not judged: the focused element is not {buttonWords}");
+        }
+
+        // 5. The app's log up to the first key.
+        problems.AddRange(StartFocusLogProblems(head, seen.LogLines, button, notes));
+        var told = seen.LogLines.Select(MessageOf).Where(message => message.StartsWith($"{SpeechLinePrefix}{U.Activities.GitSetup}: ", StringComparison.Ordinal)).ToList();
+        if (told.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: the app's log holds {told.Count} speech line(s) of {U.Activities.GitSetup}, where a start whose focus is inside the screen asks nothing of it (D490, design 15.13.2 G1 as amended): {string.Join("; ", told.Select(message => $"\"{message}\""))}."));
+        }
+
+        return new ColdJudgement(problems, notes);
+    }
+
+    /// <summary>
+    /// A start kept behind, before its click on the title bar (D490; docs/phase-8a-design.md 15.13.2 S2, 15.13.4): of the
+    /// listener's events from the start to the click, no notification and no live region's event of the app's (each a
+    /// problem), and its focus events noted, not judged (whether a reader speaks a focus event raised while the window is
+    /// behind is the reader's, design 15.13.6 (5)); the app's log as read just before the click holds a start focus line, in
+    /// either form, since the focus is given whether or not the window is in Windows' foreground. What the line says, and that
+    /// no speech line of <c>VisualCommit.GitSetup</c> was written, are judged with the rest of the start after the click
+    /// (<see cref="StartFocusProblems"/> over the whole log). Each problem starts with <paramref name="label"/>.
+    /// </summary>
+    public static ColdJudgement BeforeTheClickProblems(string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<string> logBeforeTheClick)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(events);
+        ArgumentNullException.ThrowIfNull(logBeforeTheClick);
+        List<string> problems = [];
+        List<string> notes = [];
+        var notified = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Notification).ToList();
+        if (notified.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {notified.Count} notification(s) from the app while the window was behind, where a start whose focus is given announces nothing (D490, design 15.13.2 S2 and G1 as amended): {BriefAll(notified)}."));
+        }
+
+        var live = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.LiveRegion).ToList();
+        if (live.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {live.Count} live region's event(s) from the app; with the app's backend no live region's event may come (D474 (2)): {BriefAll(live)}."));
+        }
+
+        var focuses = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Focus).ToList();
+        notes.Add(focuses.Count == 0
+            ? $"{label}: no focus event of the app's while the window was behind (noted, not judged)"
+            : string.Create(CultureInfo.InvariantCulture, $"{label}: {focuses.Count} focus event(s) of the app's while the window was behind (noted, not judged: whether a reader speaks a focus event of a window behind another is the reader's, design 15.13.6 (5)): {BriefAll(focuses)}"));
+
+        var lines = StartFocusLines(logBeforeTheClick);
+        if (lines.Count == 0)
+        {
+            problems.Add($"{label}: the app's log just before the click holds no \"{StartFocusPrefix}…\" line, where the start focus is given at the same moment whether or not the window is in Windows' foreground (D490, design 15.13.2 S2).");
         }
         else
         {
-            var dropped = read[titleDropped]!;
-            if (dropped.Ms < ClientWaitLimitMs)
-            {
-                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: the title ({titleLength} characters) was dropped after {dropped.Ms} ms in front, less than the limit's {ClientWaitLimitMs} ms (design 15.8.4)."));
-            }
-
-            if (dropped.Tries < LeastTriesWithNoClient)
-            {
-                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: the title ({titleLength} characters) was dropped after {dropped.Tries} tries, fewer than {LeastTriesWithNoClient}: no try was made after its first raise (design 15.8.2's period and last try)."));
-            }
+            notes.Add($"{label}: the app's start focus line(s) just before the click, judged with the start after the click: {string.Join("; ", lines.Select(StartFocusLineInWords))}");
         }
 
-        var bodies = read.Where(line => line is { Kind: ColdSpeechLineKind.Dropped } && line.Activity == activity && line.Length == bodyLength).ToList();
-        if (!bodies.Any(line => line!.Tries == 0))
+        return new ColdJudgement(problems, notes);
+    }
+
+    /// <summary>
+    /// A start kept behind's events split at its click on the title bar (D490; docs/phase-8a-design.md 15.13.4): those that
+    /// came before <paramref name="clickAt"/>, the listener's clock just before the left button's down, and those that came
+    /// at or after it, each in its order. An event goes by its own time (<see cref="ColdEvent.At"/>), not by when the
+    /// listener's reader read it or a step took it, so that an event of the start while behind that was read after the click
+    /// is judged with the start while behind (<see cref="BeforeTheClickProblems"/>), not as the click's
+    /// (<see cref="StartFocusProblems"/>, which splits at a click that brought the window back by the same time).
+    /// </summary>
+    public static (IReadOnlyList<ColdEvent> Before, IReadOnlyList<ColdEvent> AtOrAfter) SplitAtTheClick(IReadOnlyList<ColdEvent> events, TimeSpan clickAt)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+        return (events.Where(heard => heard.At < clickAt).ToList(), events.Where(heard => heard.At >= clickAt).ToList());
+    }
+
+    /// <summary>
+    /// <see cref="StartFocusProblems"/>' rule on the app's start focus lines: exactly one, <c>Start focus: {button}.</c> (with
+    /// no button known, any one with a button); none, a line with no button, a line in neither form, a second line with a
+    /// button and a line naming another button each a problem. The lines with a button are noted.
+    /// </summary>
+    private static List<string> StartFocusLogProblems(string head, IReadOnlyList<string> logLines, string? button, List<string> notes)
+    {
+        List<string> problems = [];
+        var lines = StartFocusLines(logLines);
+        var given = lines.Where(line => line.Given is not null).ToList();
+        if (lines.Count == 0)
         {
-            var titleNeither = titleDropped < 0 && bodies.Count == 0 ? ", and the title has no \"dropped\" line either (above)" : string.Empty;
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: no \"dropped\" line of the body ({bodyLength} characters) with 0 tries{(bodies.Count == 0 ? string.Empty : $"; its \"dropped\" lines have {string.Join(" and ", bodies.Select(line => line!.Tries))} tries")}: the body waits behind the kept title, unraised, and is dropped with it (design 15.8.2){titleNeither}."));
+            problems.Add($"{head}: the app's log holds no \"{StartFocusPrefix}…\" line, where the screen's first button takes the focus at a start and the app writes \"{StartFocusPrefix}{button ?? "{AutomationId}"}.\" at Info, or at Debug why none took it (D490, design 15.13.2 S1).");
         }
 
-        var askedFor = read.OfType<ColdSpeechLine>().Where(line => line.Kind == ColdSpeechLineKind.AskedFor).ToList();
-        var askedBefore = askedFor.Count(line => line.At is { } at && at < closeMark);
-        foreach (var line in read)
+        foreach (var line in lines.Where(line => line.Given is null))
         {
-            switch (line)
-            {
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait } raise when raise.Activity == activity:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a raise of {raise.Length} characters was consulted ({raise.Calls}) with no listener of the fact's own: a client reached the speech window, the harness's own UI Automation reads (a client that only reads makes raises consulted, which reopens limit 3), a listener's handler still registered in the test process, or another program registered for notifications (design 15.8.6, 15.8.8)."));
-                    break;
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.Guard } guard:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"the guard's Warning with no client ({guard.Count} kept dropped): the speech window was contacted after a raise that was not consulted (design 15.8.2)."));
-                    break;
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.NotDelivered } partialConsult when partialConsult.Activity == activity:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not delivered at try {partialConsult.Tries}\" line of {partialConsult.Length} characters ({partialConsult.Calls}) with no listener of the fact's own: a raise of it was consulted in part, so a client was registering for the app's events or had reached its speech window (design 15.10.2, 15.8.6)."));
-                    break;
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.Bound } bound:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"the bound's Warning with no client ({bound.Count} consulted raises): raises of start texts were consulted with no listener of the fact's own, and none was seen delivered (design 15.10.2)."));
-                    break;
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.FrontFailure } failure:
-                    problems.Add(FrontFailureInWords(failure));
-                    break;
-                case ColdSpeechLine { Kind: ColdSpeechLineKind.Destroyed } destroyed when destroyed.Count != 0:
-                    var unlogged = destroyed.Count > AskedForLinesLogged
-                        ? string.Create(CultureInfo.InvariantCulture, $"; a speech window writes a line for its first {AskedForLinesLogged} answers only")
-                        : string.Empty;
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"a speech window answered {destroyed.Count} WM_GETOBJECT, not 0 (design 15.8.6): {askedBefore} \"is asked for its provider\" line(s) logged before the close began at {closeMark.ToString(LogTimeFormat, CultureInfo.InvariantCulture)} (the start and the wait, with no listener), and {askedFor.Count - askedBefore} at or after it, during the harness's own close (FlaUI's Window.Close searches the window's children for its title bar through UI Automation: an answer there shows that such a search reaches the hidden speech window, which limit 5 of design 15.8.8 leaves unmeasured){unlogged}."));
-                    break;
-            }
+            problems.Add(line.NoneReason is { } reason
+                ? $"{head}: the app's log says that no button took the focus at the start: {StartFocusLineInWords(line)}{(StartFocusNoneReasons.Contains(reason, StringComparer.Ordinal) ? string.Empty : $", a reason that is none of design 15.13.2 S1's four ({string.Join("; ", StartFocusNoneReasons)})")} (D490, design 15.13.2 S1)."
+                : $"{head}: a line of the app's log starts \"{StartFocusPrefix}\" in neither of design 15.13.2 S1's forms: {StartFocusLineInWords(line)}.");
         }
 
-        if (!read.Any(line => line is { Kind: ColdSpeechLineKind.Destroyed }))
+        if (given.Count > 1)
         {
-            problems.Add("no speech window's \"is destroyed\" line: the app had not exited when its lines were read, or its speech window was never made.");
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {given.Count} start focus lines with a button in the app's log, where the start focus is given once in a window's life (D490, design 15.13.2 S1): {string.Join("; ", given.Select(StartFocusLineInWords))}."));
+        }
+
+        foreach (var line in given.Where(line => button is not null && line.Given != button))
+        {
+            problems.Add($"{head}: the app's log says {StartFocusLineInWords(line)}, not \"{StartFocusPrefix}{button}.\": the focus was given to another button than the screen's first (D490, design 15.13.2 S1).");
+        }
+
+        foreach (var line in given)
+        {
+            notes.Add($"{head}: the app's start focus line {StartFocusLineInWords(line)}");
         }
 
         return problems;
     }
 
-    /// <summary>The words every problem of a start kept behind whose start was not as the fact needs it begins with (D487), so that it is never taken for a failure of the release.</summary>
+    // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 amends it) ----
+
+    /// <summary>The words every problem of a start kept behind whose start was not as the fact needs it begins with (D487), so that it is never taken for a failure of the app.</summary>
     public const string BehindConditionNotMet = "the start's condition was not met: ";
 
     /// <summary>
-    /// How many "held until the window is in front" lines of <paramref name="activity"/> <paramref name="logLines"/> hold,
-    /// each read by its fixed words (<see cref="ReadSpeechLine"/>; any log lines): D475's hold of a text asked while the
-    /// window is not in front. A start kept behind waits for two, the title's and the body's (<see cref="RealApp.FrontStart"/>).
+    /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487): each read of the foreground
+    /// after the app's window was first seen (<paramref name="reads"/>: at its first sight, +100, +500, +1,000 and +3,000 ms,
+    /// each look of the start's wait for its start focus line when it waited, and just before the click) found another
+    /// window in front. Each read that found the app's window in front is one problem that begins with
+    /// <see cref="BehindConditionNotMet"/> and says what was read, and so is the want of any read; none when the start was
+    /// kept behind. What the app did meanwhile is the app's, judged apart (<see cref="BeforeTheClickProblems"/>).
     /// </summary>
-    public static int HeldLinesOf(IEnumerable<string> logLines, string activity)
-    {
-        ArgumentNullException.ThrowIfNull(logLines);
-        return logLines.Select(ReadSpeechLine).Count(line => line is { Kind: ColdSpeechLineKind.Held } && line.Activity == activity);
-    }
-
-    /// <summary>
-    /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487, and its ruling on F4), from
-    /// what was read before it: each read of the foreground after the app's window was first seen (<paramref name="reads"/>:
-    /// at its first sight, +100, +500, +1,000 and +3,000 ms, each look of the start's wait for the held lines when it waited,
-    /// and just before the click) that found the app's window in front; in the app's log as the start last read it
-    /// (<paramref name="logAtTheStart"/>, <paramref name="logReadAfterFirstSeenMs"/> after the window was first seen: at
-    /// +3,000 ms, or at the look of its wait that found the held lines, or at the wait's last look, 15,000 ms after the first
-    /// sight) not exactly two "held until the window is in front" lines of <paramref name="activity"/>, the title's and the
-    /// body's (D475's hold); and a line of the activity that says a start text was raised (a raise consulted or not, a "not
-    /// consulted at try 1", a "not delivered"), or the window's "in front; {n} held raised." line, in that log or, when none
-    /// was there, in the log read just before the click (<paramref name="logBeforeTheClick"/>). Each is one problem that begins
-    /// with <see cref="BehindConditionNotMet"/> and says what was read; none when the start was kept behind with its two texts
-    /// held. Lengths only: no announced word.
-    /// </summary>
-    public static IReadOnlyList<string> BehindConditionProblems(IReadOnlyList<ColdFrontRead> reads, IReadOnlyList<string> logAtTheStart, double logReadAfterFirstSeenMs, IReadOnlyList<string> logBeforeTheClick, string activity)
+    public static IReadOnlyList<string> BehindConditionProblems(IReadOnlyList<ColdFrontRead> reads)
     {
         ArgumentNullException.ThrowIfNull(reads);
-        ArgumentNullException.ThrowIfNull(logAtTheStart);
-        ArgumentNullException.ThrowIfNull(logBeforeTheClick);
-        ArgumentException.ThrowIfNullOrEmpty(activity);
         List<string> problems = [];
         if (reads.Count == 0)
         {
@@ -1477,301 +1413,20 @@ public static partial class ColdHearing
             problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}the app's window was the foreground window at the read {read.When} ({read.AfterFirstSeenMs:0.0} ms after it was first seen): {read.Foreground}."));
         }
 
-        var atTheStart = logAtTheStart.Select(ReadSpeechLine).OfType<ColdSpeechLine>().ToList();
-        var lastRead = string.Create(CultureInfo.InvariantCulture, $"the app's log as the start last read it, {logReadAfterFirstSeenMs:0.0} ms after the window was first seen,");
-        var held = atTheStart.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
-        if (held != 2)
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}{lastRead} holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
-        }
-
-        var early = atTheStart.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
-        if (early.Count > 0)
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}{lastRead} holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}."));
-        }
-        else
-        {
-            var late = logBeforeTheClick.Select(ReadSpeechLine).OfType<ColdSpeechLine>().Where(line => SaysRaisedOrInFront(line, activity)).ToList();
-            if (late.Count > 0)
-            {
-                problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}just before the click the app's log holds {late.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", late.Select(LineInWords))}."));
-            }
-        }
-
         return problems;
     }
-
-    /// <summary>
-    /// What <c>Cold_first_run_behind</c> holds of the app's speech lines after its listen (the lead's ruling R2 of D487;
-    /// D475's release at the front, never proven before): the lines are split at the click's begin
-    /// (<paramref name="clickBegan"/>, the wall clock just before the left button's down, cut to whole milliseconds as the log
-    /// cuts its stamps; the first line stamped at or after it and every line after that are the click's). Before the click:
-    /// exactly two "held until the window is in front" lines of <paramref name="activity"/>, and no line that says a start
-    /// text was raised or the window in front; each broken, one problem that begins with <see cref="BehindConditionNotMet"/>,
-    /// and then the release is not judged, since it cannot be told apart from a release before the click. Else the release:
-    /// a "the window is in front; {n} held raised." line at or after the click (none: a problem that names D475's release);
-    /// the first such line's n is 2, the title and the body, or 1 when the activity's first raise line after the click is a
-    /// "not consulted at try 1" line, since a kept text stops the walk and the body waits behind it (design 15.8.2), or a "not
-    /// delivered at try 1" line, since a partial consult awaits its look and stops the walk too, its line written at the try
-    /// after (D488, design 15.10.6, F9); and that line is the only one after the click unless a text was kept at try 1 or not
-    /// delivered at try 1, when a later activation walks the list again (allowed). Last, <see cref="StartTextProblems"/>' with
-    /// two texts expected: each ended by a consulted raise, no "dropped", no "withdrawn", no raise not consulted, no guard's or
-    /// bound's Warning, the pairs whole. A text "not consulted at try 1" or "not delivered at try 1" and consulted at a later
-    /// try is no problem (the fact notes it). Lengths only: no announced word.
-    /// </summary>
-    public static IReadOnlyList<string> BehindStartProblems(IReadOnlyList<string> speechLines, string activity, DateTimeOffset clickBegan)
-    {
-        ArgumentNullException.ThrowIfNull(speechLines);
-        ArgumentException.ThrowIfNullOrEmpty(activity);
-        var clickMark = clickBegan.AddTicks(-(clickBegan.Ticks % TimeSpan.TicksPerMillisecond));
-        var clickWords = clickMark.ToString(LogTimeFormat, CultureInfo.InvariantCulture);
-        var read = speechLines.Select(ReadSpeechLine).ToList();
-        var split = read.FindIndex(line => line?.At is { } at && at >= clickMark);
-        if (split < 0)
-        {
-            split = read.Count;
-        }
-
-        var before = read.Take(split).OfType<ColdSpeechLine>().ToList();
-        var after = read.Skip(split).OfType<ColdSpeechLine>().ToList();
-        List<string> problems = [];
-        var held = before.Count(line => line.Kind == ColdSpeechLineKind.Held && line.Activity == activity);
-        if (held != 2)
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}before the click at {clickWords} the app's log holds {held} \"held until the window is in front\" line(s) of {activity}, not 2 (D475's hold of the title and the body)."));
-        }
-
-        var early = before.Where(line => SaysRaisedOrInFront(line, activity)).ToList();
-        if (early.Count > 0)
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{BehindConditionNotMet}before the click at {clickWords} the app's log holds {early.Count} line(s) that say a start text of {activity} was raised or the window in front: {string.Join("; ", early.Select(LineInWords))}; the release at the click cannot be told apart from it, so it is not judged."));
-        }
-
-        if (problems.Count == 0)
-        {
-            problems.AddRange(ReleaseProblems(after, activity, clickWords));
-        }
-
-        problems.AddRange(StartTextProblems(speechLines, activity, expected: 2));
-        return problems;
-    }
-
-    /// <summary><see cref="BehindStartProblems"/>' release, over the lines at or after the click.</summary>
-    private static List<string> ReleaseProblems(List<ColdSpeechLine> after, string activity, string clickWords)
-    {
-        var fronts = after.Where(line => line.Kind == ColdSpeechLineKind.FrontRaised).ToList();
-        if (fronts.Count == 0)
-        {
-            return [$"D475's release at the front: no \"the window is in front; {{n}} held raised.\" line at or after the click at {clickWords}: the start texts held for the front were not released at the click on the title bar (D487)."];
-        }
-
-        List<string> problems = [];
-        var firstRaise = after.FirstOrDefault(line => IsRaiseOf(line, activity));
-        var expected = firstRaise is { Kind: ColdSpeechLineKind.KeptAtTry1 } or { Kind: ColdSpeechLineKind.NotDelivered, Tries: 1 } ? 1 : 2;
-        var first = fronts[0];
-        if (first.Count != expected)
-        {
-            var why = expected == 2
-                ? "the title and the body, both held for the front"
-                : firstRaise!.Kind == ColdSpeechLineKind.KeptAtTry1
-                    ? "the title not consulted at try 1 stops the walk, and the body waits behind it (design 15.8.2)"
-                    : "the title's raise at the release a partial consult, which awaits its look and stops the walk, the body waiting behind it; its \"not delivered at try 1\" line follows, design 15.10.2";
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"D475's release at the front: the first \"the window is in front\" line after the click, logged at {When(first)}, says {first.Count} held raised, not {expected} ({why})."));
-        }
-
-        if (fronts.Count > 1 && !after.Any(line => line.Activity == activity && line is { Kind: ColdSpeechLineKind.KeptAtTry1 } or { Kind: ColdSpeechLineKind.NotDelivered, Tries: 1 }))
-        {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"D475's release at the front: {fronts.Count} \"the window is in front\" lines after the click ({string.Join("; ", fronts.Select(LineInWords))}), not one: with no text kept at try 1 and none not delivered at try 1 the release raises both held texts once, and a later activation finds nothing held."));
-        }
-
-        return problems;
-    }
-
-    /// <summary>Whether <paramref name="line"/> is a raise of <paramref name="activity"/>: consulted, consulted after a wait, not consulted, "not consulted at try 1", or "not delivered" (D488: the look after a partial consult, which raises the text again).</summary>
-    private static bool IsRaiseOf(ColdSpeechLine line, string activity) =>
-        line.Activity == activity && line.Kind is ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait or ColdSpeechLineKind.RaisedNotConsulted or ColdSpeechLineKind.KeptAtTry1 or ColdSpeechLineKind.NotDelivered;
-
-    /// <summary>Whether <paramref name="line"/> says a start text of <paramref name="activity"/> was raised (<see cref="IsRaiseOf"/>) or the window in front ("the window is in front; {n} held raised.").</summary>
-    private static bool SaysRaisedOrInFront(ColdSpeechLine line, string activity) =>
-        IsRaiseOf(line, activity) || line.Kind == ColdSpeechLineKind.FrontRaised;
-
-    /// <summary>A raise's line or the window's "in front" line in a problem's words: what it says, and when it was logged. Lengths only.</summary>
-    private static string LineInWords(ColdSpeechLine line) => line.Kind switch
-    {
-        ColdSpeechLineKind.RaisedConsulted => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters consulted, logged at {When(line)}"),
-        ColdSpeechLineKind.RaisedConsultedAfterWait => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters consulted at try {line.Tries}, logged at {When(line)}"),
-        ColdSpeechLineKind.RaisedNotConsulted => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters not consulted, logged at {When(line)}"),
-        ColdSpeechLineKind.KeptAtTry1 => string.Create(CultureInfo.InvariantCulture, $"a raise of {line.Length} characters not consulted at try 1, logged at {When(line)}"),
-        ColdSpeechLineKind.NotDelivered => string.Create(CultureInfo.InvariantCulture, $"a \"not delivered at try {line.Tries}\" line of {line.Length} characters, logged at {When(line)}"),
-        ColdSpeechLineKind.FrontRaised => string.Create(CultureInfo.InvariantCulture, $"\"the window is in front; {line.Count} held raised.\", logged at {When(line)}"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"a {line.Kind} line, logged at {When(line)}"),
-    };
-
-    /// <summary>
-    /// The walk of <see cref="StartTexts"/>, <see cref="FirstLines"/> and <see cref="StartTextProblems"/>: the texts in the order
-    /// of their first lines with each one's first line and "not delivered" lines, and the problems of the lines in their
-    /// order, the unpaired lines' last. A "not consulted at try 1" line or a "not delivered at try 1" line opens a text's pair
-    /// (D488: a partial consult not delivered at its first raise); a "not delivered" line at a later try is a note of the first
-    /// text open, no pair, and a problem when none is open; the guard's and the bound's Warnings, of any activity, are each a
-    /// problem.
-    /// </summary>
-    private static (IReadOnlyList<ColdStartText> Texts, IReadOnlyList<ColdFirstLine> Firsts, List<string> Problems) WalkStartTexts(IReadOnlyList<string> speechLines, string activity)
-    {
-        ArgumentNullException.ThrowIfNull(speechLines);
-        ArgumentException.ThrowIfNullOrEmpty(activity);
-        var read = speechLines.Select(ReadSpeechLine).ToList();
-        List<(int First, ColdStartText Text, ColdFirstLine FirstLine)> texts = [];
-        List<string> problems = [];
-        var open = new Queue<int>();
-
-        // The "not delivered" lines of each open text, by its first line's place: its own when it opened the pair, then the
-        // later tries' that came while it was the first text open.
-        var notDelivered = new Dictionary<int, List<ColdSpeechLine>>();
-        for (var index = 0; index < read.Count; index++)
-        {
-            var line = read[index];
-            if (line is { Kind: ColdSpeechLineKind.Guard })
-            {
-                problems.Add(string.Create(CultureInfo.InvariantCulture, $"the guard's Warning: the speech window was contacted after a raise that was not consulted, {line.Count} kept text(s) dropped, and each text is raised once from then on (design 15.8.2)."));
-                continue;
-            }
-
-            if (line is { Kind: ColdSpeechLineKind.Bound })
-            {
-                problems.Add(BoundInWords(line));
-                continue;
-            }
-
-            if (line is null || line.Activity != activity || line.Length is not { } length)
-            {
-                continue;
-            }
-
-            var tries = line.Tries ?? 1;
-            switch (line.Kind)
-            {
-                case ColdSpeechLineKind.KeptAtTry1:
-                    open.Enqueue(index);
-                    notDelivered[index] = [];
-                    continue;
-                case ColdSpeechLineKind.NotDelivered when tries == 1:
-                    open.Enqueue(index);
-                    notDelivered[index] = [line];
-                    continue;
-                case ColdSpeechLineKind.NotDelivered:
-                    if (open.TryPeek(out var head))
-                    {
-                        notDelivered[head].Add(line);
-                    }
-                    else
-                    {
-                        problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"not delivered at try {tries}\" line of {length} characters ({line.Calls}) has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to belong to (design 15.10.3)."));
-                    }
-
-                    continue;
-                case ColdSpeechLineKind.RaisedNotConsulted:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was raised once and not consulted ({line.Calls}): a start text is said again until a raise of it is consulted, unless the guard has turned the tries off (design 15.8.2)."));
-                    break;
-                case ColdSpeechLineKind.Dropped:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was dropped after {tries} tries, no raise of it consulted in {line.Ms} ms in front: no client was reached within the wait's limit (design 15.8.2's cap)."));
-                    break;
-                case ColdSpeechLineKind.Withdrawn:
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a text of {length} characters was withdrawn after {tries} tries: the screen hid before a raise of it was consulted with a delivery's calls or seen delivered (design 15.8.2, 15.10.2)."));
-                    break;
-                case ColdSpeechLineKind.RaisedConsulted or ColdSpeechLineKind.RaisedConsultedAfterWait:
-                    break;
-                default:
-                    // Held, not raised: no text's end.
-                    continue;
-            }
-
-            var outcome = line.Kind switch
-            {
-                ColdSpeechLineKind.Dropped => Dropped,
-                ColdSpeechLineKind.Withdrawn => Withdrawn,
-                ColdSpeechLineKind.RaisedNotConsulted => NotConsulted,
-                _ => Consulted,
-            };
-            var paired = line.Kind is ColdSpeechLineKind.Dropped or ColdSpeechLineKind.Withdrawn ? tries >= 1 : tries > 1;
-            var first = index;
-            var calls = line.Calls;
-            var firstLine = line.Kind is ColdSpeechLineKind.Dropped or ColdSpeechLineKind.Withdrawn
-                ? new ColdFirstLine(null, string.Empty, null, 0, null, null)
-                : new ColdFirstLine(line.Kind, line.Calls ?? string.Empty, line.At, 0, null, null);
-            if (paired)
-            {
-                var ending = outcome == Consulted
-                    ? string.Create(CultureInfo.InvariantCulture, $"a \"{outcome}\" line of {length} characters at try {tries}")
-                    : string.Create(CultureInfo.InvariantCulture, $"a \"{outcome}\" line of {length} characters after {tries} tries");
-                if (open.TryDequeue(out var start))
-                {
-                    first = start;
-                    var kept = read[start]!;
-                    calls ??= kept.Calls;
-                    firstLine = FirstLineOf(kept, notDelivered[start]);
-                    if (kept.Length != length)
-                    {
-                        problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"{OpeningWords(kept)}\" line of {kept.Length} characters is paired, in order, with {ending}: the lengths differ, so the texts' lines are not in the order asked (design 15.8.6)."));
-                    }
-                }
-                else
-                {
-                    firstLine = new ColdFirstLine(null, string.Empty, null, 0, null, null);
-                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{activity}: {ending} has no first line before it (a \"not consulted at try 1\" or a \"not delivered at try 1\" line) to pair with (design 15.8.6, 15.10.6)."));
-                }
-            }
-
-            var asked = outcome == Consulted && line.At is { } raisedAt && read.Skip(index + 1).Any(later =>
-                later is { Kind: ColdSpeechLineKind.AskedFor, At: { } askedAt } && askedAt >= raisedAt && askedAt - raisedAt <= AskedForWithin);
-            texts.Add((first, new ColdStartText(length, outcome, tries, line.Kind == ColdSpeechLineKind.RaisedConsultedAfterWait ? line.Ms : null, calls ?? string.Empty, asked) { EndedAt = line.At }, firstLine));
-        }
-
-        foreach (var start in open)
-        {
-            var kept = read[start]!;
-            var opensPartial = kept.Kind == ColdSpeechLineKind.NotDelivered;
-            texts.Add((start, new ColdStartText(kept.Length ?? 0, opensPartial ? NotDelivered : NotConsulted, 1, null, kept.Calls ?? string.Empty, AskedForAfter: false) { EndedAt = kept.At }, FirstLineOf(kept, notDelivered[start])));
-            var unpaired = string.Create(CultureInfo.InvariantCulture, $"{activity}: a \"{OpeningWords(kept)}\" line of {kept.Length} characters ({kept.Calls}) is left unpaired");
-            var held = HeldAfter(read, start, activity, kept.Length, before: null);
-            problems.Add(held.Count > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"{unpaired}: the text was still {(opensPartial ? "waiting" : "kept")} when the lines were read, and {held.Count} \"held until the window is in front\" line(s) of its length after it, the first logged at {When(held[0])}, say that the window left the front after its first raise, which stops the wait's budget and its tries until the window is in front again (design 15.8.2, \"The front lost\").")
-                : opensPartial
-                    ? $"{unpaired}: the text was raised again and never ended by a consulted raise, a drop or a withdrawal in these lines (a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited)."
-                    : $"{unpaired}: the text was kept and never ended by a consulted raise, a drop or a withdrawal in these lines (the guard's drop, which its Warning names; a later request of the activity not of processing All, which takes its place with no line, design 15.8.2's rule 4; the app's end while it waited; or the lines read while it still waited).");
-        }
-
-        var ordered = texts.OrderBy(text => text.First).ToList();
-        return ([.. ordered.Select(text => text.Text)], [.. ordered.Select(text => text.FirstLine)], problems);
-    }
-
-    /// <summary>The words of a line that opens a text's pair: <c>not consulted at try 1</c> or <c>not delivered at try 1</c>.</summary>
-    private static string OpeningWords(ColdSpeechLine opening) =>
-        opening.Kind == ColdSpeechLineKind.NotDelivered ? "not delivered at try 1" : "not consulted at try 1";
-
-    /// <summary>A paired or unpaired text's first line (<see cref="ColdFirstLine"/>): its opening line, and its "not delivered" lines.</summary>
-    private static ColdFirstLine FirstLineOf(ColdSpeechLine opening, List<ColdSpeechLine> notDelivered) =>
-        new(opening.Kind, opening.Calls ?? string.Empty, opening.At, notDelivered.Count, notDelivered.FirstOrDefault()?.At, notDelivered.LastOrDefault()?.At);
-
-    /// <summary>
-    /// The "held until the window is in front" lines of <paramref name="activity"/> and <paramref name="length"/> after the
-    /// line at <paramref name="start"/>, and before <paramref name="before"/> when it is given (a line with no time counts): a
-    /// read that found the window not in front after a kept text's first raise writes one for it (design 15.8.2, "The front
-    /// lost"; the hold of a request that comes while the window is not in front writes one too, after the same read).
-    /// </summary>
-    private static List<ColdSpeechLine> HeldAfter(List<ColdSpeechLine?> read, int start, string activity, int? length, DateTimeOffset? before) =>
-        [.. read.Skip(start + 1).OfType<ColdSpeechLine>().Where(line =>
-            line.Kind == ColdSpeechLineKind.Held && line.Activity == activity && line.Length == length
-            && (before is not { } end || line.At is not { } at || at < end))];
 
     /// <summary>A line's time stamp in the log's format, or <c>no time</c>.</summary>
-    private static string When(ColdSpeechLine line) =>
-        line.At is { } at ? at.ToString(LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
+    private static string When(ColdSpeechLine line) => Stamp(line.At);
 
-    /// <summary>A raise's line (<see cref="ColdSpeechLineKind.RaisedConsulted"/> and the three like it) from its match; null when a number does not read.</summary>
-    private static ColdSpeechLine? Raise(ColdSpeechLineKind kind, Match match, DateTimeOffset? at, int tries) =>
+    /// <summary>A time stamp in the log's format, or <c>no time</c>.</summary>
+    private static string Stamp(DateTimeOffset? at) =>
+        at is { } stamp ? stamp.ToString(LogTimeFormat, CultureInfo.InvariantCulture) : "no time";
+
+    /// <summary>A raise's line (<see cref="ColdSpeechLineKind.RaisedConsulted"/> or <see cref="ColdSpeechLineKind.RaisedNotConsulted"/>) from its match; null when a number does not read.</summary>
+    private static ColdSpeechLine? Raise(ColdSpeechLineKind kind, Match match, DateTimeOffset? at) =>
         Number(match, "length") is { } length
-            ? new ColdSpeechLine(kind, at, match.Groups["activity"].Value, length, match.Groups["processing"].Value, match.Groups["calls"].Value, tries)
+            ? new ColdSpeechLine(kind, at, match.Groups["activity"].Value, length, match.Groups["processing"].Value, match.Groups["calls"].Value)
             : null;
 
     /// <summary>A whole number a match's group holds, null when it does not read as an <see cref="int"/>.</summary>
@@ -2289,16 +1944,16 @@ public static partial class ColdHearing
         return entry.Success ? line[entry.Length..] : line;
     }
 
-    /// <summary>The start of a log entry's line (<c>FileAppLog</c>): <c>yyyy-MM-dd HH:mm:ss.fff zzz [LVL] </c>, its time stamp the group <c>time</c>.</summary>
-    [GeneratedRegex(@"^(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}) \[[A-Z]{3}\] ", RegexOptions.CultureInvariant)]
+    /// <summary>The start of a log entry's line (<c>FileAppLog</c>): <c>yyyy-MM-dd HH:mm:ss.fff zzz [LVL] </c>, its time stamp the group <c>time</c>, its level the group <c>level</c>.</summary>
+    [GeneratedRegex(@"^(?<time>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}) \[(?<level>[A-Z]{3})\] ", RegexOptions.CultureInvariant)]
     private static partial Regex EntryStart();
 
-    // The speech lines of design 15.8.2's table, each matched whole against a line's message (the line after its time
-    // stamp and level). The fixed words are the table's, character for character; each placeholder is a group or a class:
-    // {activity} a run of characters with no white space and no colon (SpeechActivities' ids, "VisualCommit.GitSetup");
-    // {length}, {n}, {ms}, {k} ASCII digits; {processing} letters (SpeechProcessing's names); {hr:X8} eight upper-case hex
-    // digits; {hwnd:X} upper-case hex digits; {limit} digits with an optional fraction; {calls} "no call", or the letters
-    // O, P, V and H (at most 16 are written) with "+{more}" after them (design 15.8.3's RaiseResult).
+    // The speech lines of design 15.8.2's table as D490 left it, each matched whole against a line's message (the line after
+    // its time stamp and level). The fixed words are the table's, character for character; each placeholder is a group or a
+    // class: {activity} a run of characters with no white space and no colon (SpeechActivities' ids,
+    // "VisualCommit.GitSetup"); {length}, {n} ASCII digits; {processing} letters (SpeechProcessing's names); {hr:X8} eight
+    // upper-case hex digits; {hwnd:X} upper-case hex digits; {calls} "no call", or the letters O, P, V and H (at most 16 are
+    // written) with "+{more}" after them (design 15.8.3's RaiseResult).
 
     /// <summary>{activity}'s part of a line, after <c>speech: </c>.</summary>
     private const string ActivityOf = @"^speech: (?<activity>[^\s:]+): ";
@@ -2313,29 +1968,13 @@ public static partial class ColdHearing
     [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", consulted \(" + CallsOf + @"\)\.$", RegexOptions.CultureInvariant)]
     private static partial Regex RaisedConsultedLine();
 
-    /// <summary><see cref="ColdSpeechLineKind.RaisedConsultedAfterWait"/>.</summary>
-    [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", consulted \(" + CallsOf + @"\) at try (?<tries>[0-9]+), (?<ms>[0-9]+) ms after the wait began\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex RaisedConsultedAfterWaitLine();
-
     /// <summary><see cref="ColdSpeechLineKind.RaisedNotConsulted"/>.</summary>
     [GeneratedRegex(ActivityOf + "raised, " + RaiseOf + @", not consulted \(" + CallsOf + @"\)\.$", RegexOptions.CultureInvariant)]
     private static partial Regex RaisedNotConsultedLine();
 
-    /// <summary><see cref="ColdSpeechLineKind.KeptAtTry1"/>.</summary>
-    [GeneratedRegex(ActivityOf + "not consulted at try 1, " + RaiseOf + @" \(" + CallsOf + @"\); said again until a raise is consulted, for at most [0-9]+(?:\.[0-9]+)? s in front\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex KeptAtTry1Line();
-
-    /// <summary><see cref="ColdSpeechLineKind.Dropped"/>.</summary>
-    [GeneratedRegex(ActivityOf + @"dropped, (?<length>[0-9]+) characters: no raise consulted in (?<ms>[0-9]+) ms in front, (?<tries>[0-9]+) tries\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex DroppedLine();
-
-    /// <summary><see cref="ColdSpeechLineKind.Withdrawn"/>.</summary>
-    [GeneratedRegex(ActivityOf + @"withdrawn, (?<length>[0-9]+) characters, (?<tries>[0-9]+) tries\.$", RegexOptions.CultureInvariant)]
+    /// <summary><see cref="ColdSpeechLineKind.Withdrawn"/>, with or without the tries the line counted before D490.</summary>
+    [GeneratedRegex(ActivityOf + @"withdrawn, (?<length>[0-9]+) characters(?:, [0-9]+ tries)?\.$", RegexOptions.CultureInvariant)]
     private static partial Regex WithdrawnLine();
-
-    /// <summary><see cref="ColdSpeechLineKind.Guard"/>.</summary>
-    [GeneratedRegex(@"^speech: the speech window was contacted after a raise that was not consulted; each text is raised once from now on, (?<count>[0-9]+) kept dropped\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex GuardLine();
 
     /// <summary><see cref="ColdSpeechLineKind.Held"/>.</summary>
     [GeneratedRegex(ActivityOf + @"held until the window is in front, (?<length>[0-9]+) characters\.$", RegexOptions.CultureInvariant)]
@@ -2357,18 +1996,9 @@ public static partial class ColdHearing
     [GeneratedRegex(@"^speech: the speech window 0x[0-9A-F]+ is destroyed; (?<count>[0-9]+) WM_GETOBJECT answered; disconnect hr=0x[0-9A-F]{8}\.$", RegexOptions.CultureInvariant)]
     private static partial Regex DestroyedLine();
 
-    // D488's two lines (design 15.10.3), and the speech front's five failure Warnings (D487, design 15.9; their prefix
-    // "speech: " since D488), each matched whole as the table's are; the first in its two forms, with an exception's type
-    // or with "(not a Win32 window)". {type} is an exception's type's name (exception.GetType().Name): letters, digits, '_'
-    // and a generic type's '`'.
-
-    /// <summary><see cref="ColdSpeechLineKind.NotDelivered"/>.</summary>
-    [GeneratedRegex(ActivityOf + "not delivered at try (?<tries>[0-9]+), " + RaiseOf + @" \(" + CallsOf + @"\); said again\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex NotDeliveredLine();
-
-    /// <summary><see cref="ColdSpeechLineKind.Bound"/>.</summary>
-    [GeneratedRegex(@"^speech: the speech window was not contacted after (?<count>[0-9]+) consulted raises; a start text ends at its consulted raise from now on\.$", RegexOptions.CultureInvariant)]
-    private static partial Regex BoundLine();
+    // The speech front's five failure Warnings (D487, design 15.9; their prefix "speech: " since D488), each matched whole as
+    // the table's are; the first in its two forms, with an exception's type or with "(not a Win32 window)". {type} is an
+    // exception's type's name (exception.GetType().Name): letters, digits, '_' and a generic type's '`'.
 
     /// <summary>An exception's type's name in brackets: <c>({type})</c>.</summary>
     private const string TypeOf = @"\((?<type>[A-Za-z_][A-Za-z0-9_`]*)\)";
@@ -2399,4 +2029,15 @@ public static partial class ColdHearing
     /// <summary><see cref="ColdSpeechLineKind.FrontFailure"/>: the raiser's FrontGained not left.</summary>
     [GeneratedRegex(@"^speech: the raiser's FrontGained could not be left " + TypeOf + @"\.$", RegexOptions.CultureInvariant)]
     private static partial Regex FrontNotLeftLine();
+
+    // The start focus lines of design 15.13.2 S1 (D490), each matched whole against a line's message: an automation id is
+    // letters, digits and '_'; a reason holds no bracket.
+
+    /// <summary>The start focus given: <c>Start focus: {AutomationId}.</c></summary>
+    [GeneratedRegex(@"^Start focus: (?<id>[A-Za-z0-9_]+)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex StartFocusGivenLine();
+
+    /// <summary>No start focus given: <c>Start focus: none ({reason}).</c></summary>
+    [GeneratedRegex(@"^Start focus: none \((?<reason>[^()]+)\)\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex StartFocusNoneLine();
 }
