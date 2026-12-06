@@ -391,6 +391,92 @@ public sealed class GitSetupSpeechTests : Phase8aChecks
     }
 
     /// <summary>
+    /// Fact 10 with the focus inside the screen as the showing's decision runs (15.13.2's G1 as amended:
+    /// a title that changes while a showing's decision is pending waits for the decision): "Check
+    /// again" focused after the layout that showed the screen, then the two states in that turn. The
+    /// decision finds the focus inside, which tells the showing, and nothing is announced, neither the
+    /// showing nor either state's title as a new title (G2), which would be a second channel.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Two_states_while_a_decision_is_pending_with_the_focus_inside_announce_nothing()
+    {
+        using var data = new TempDirectory("phase8a gitsetup speech");
+        var recorder = new RecordingSpeech();
+        using var app = await StartEmptyAsync(data, gitProbe: new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit)), askPassHelper: F.MissingHelper, speech: recorder);
+        await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
+        app.Click(app.GitSetupPart(F.ContinueId)!);
+        await app.WaitForAsync(() => !app.ShowsGitSetupView(), "the screen to hide");
+        app.Settle();
+        var mark = recorder.Count;
+
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Loaded);
+        Assert.True(app.ShowsGitSetupView(), "The screen is not shown after Details… and the layout.");
+        Assert.True(app.GitSetupPart(F.CheckAgainId)!.Focus(NavigationMethod.Unspecified), "Check again takes no focus.");
+
+        GitVersion.TryParse(F.TooOldVersion, out var old);
+        var tooOld = app.GitSetupScreen.ShowAsync(new GitDetection(GitAvailability.TooOld, F.WindowsGit, old, null) { Source = GitSource.Path }, null);
+        var missing = app.GitSetupScreen.ShowAsync(new GitDetection(GitAvailability.NotFound, null, null, null), null);
+        Assert.True(tooOld.IsCompletedSuccessfully && missing.IsCompletedSuccessfully, "The screen did not take the two states at once.");
+        Assert.Equal(F.MissingTitle, app.GitSetupScreen.Title);
+
+        app.Settle();
+        Assert.True(app.FocusedAutomationId() == F.CheckAgainId, $"After the two states the focus is on {app.DescribeFocus()}, not {F.CheckAgainId}.");
+        Assert.Empty(recorder.Since(mark));
+    }
+
+    /// <summary>
+    /// A search that starts while a showing's decision is pending and ends after it on the same state
+    /// (15.13.2's G1 as amended, 15.12.2's G4): the screen's state set by a search while a repository
+    /// tab is shown, with nothing focused, then a switch to the empty tab, which shows it; after the
+    /// layout and the start focus (at Loaded), a search is started in the same turn. The decision finds
+    /// the focus on the first button, inside the screen, which tells the showing and counts as its title
+    /// asked, so the search's end asks no title again (G4): nothing is announced.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_search_begun_while_a_decision_is_pending_whose_focus_tells_the_showing_asks_no_title_again()
+    {
+        using var repo = await Scenarios.OperationsAsync();
+        using var data = new TempDirectory("phase8a gitsetup speech");
+        var recorder = new RecordingSpeech();
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit), FakeGitAnswer.TooOld(F.WindowsGit));
+        using var app = ShellDriver.StartWithTabs(data.Path, [repo.Path, null], gitProbe: probe, speech: recorder);
+        await app.WaitForRepositoryAsync();
+        var shell = app.Session.Shell;
+        await shell.CheckGitAgainCommand.ExecuteAsync(null);
+        app.Settle();
+        Assert.True(app.GitSetupScreen.IsShown, "The search did not end on the screen's state.");
+        Assert.Null(app.FocusedElement);
+        var lookups = probe.Lookups.Count;
+        var mark = recorder.Count;
+
+        // The switch by the shell's command (a key press of the headless window runs every job), then
+        // the layout and the Loaded jobs alone: the start focus given, the decision posted.
+        shell.ActivateTabCommand.Execute(shell.Tabs[1]);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Loaded);
+        Assert.Same(shell.Tabs[1], shell.ActiveTab);
+        Assert.True(app.ShowsGitSetupView(), "The screen is not shown after the switch and the layout.");
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"After the switch's Loaded jobs the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        var hold = probe.HoldNext();
+        _ = shell.CheckGitAgainCommand.ExecuteAsync(null);
+        Assert.True(shell.CheckGitAgainCommand.IsRunning, "The search did not start in the turn.");
+
+        // The decision runs; the search is held.
+        app.Settle();
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the decision the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.Empty(recorder.Since(mark));
+
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        hold.Release();
+        await app.WaitForAsync(
+            () => probe.Lookups.Count == lookups + 1 && !shell.CheckGitAgainCommand.IsRunning && app.GitSetupText(F.CheckAgainId) is { } text && text != F.Checking,
+            "the search to end on the same state");
+        app.Settle();
+        Assert.Equal(TooOldTitle, app.GitSetupScreen.Title);
+        Assert.Empty(recorder.Since(mark));
+    }
+
+    /// <summary>
     /// Fact 26 (15.8.5; 15.8.2, "Withdrawn"; 15.8.3's 3.8; the lead's ruling A, its fact 8): the screen
     /// withdraws its texts, the showing's and the error line's, in that order and in one call, when it
     /// hides, once git is found by Check again; a switch of tabs while it shows withdraws nothing, between
