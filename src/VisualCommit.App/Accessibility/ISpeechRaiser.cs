@@ -22,10 +22,10 @@ public readonly record struct RaiseResult(int HResult, string Calls)
 
 /// <summary>
 /// What raises one window's notifications for <see cref="RuledSpeechBackend"/>, which applies the
-/// rules over it (D474 (2), D475, D486; docs/phase-8a-design.md 15.3.4, 15.8.3): on Windows 10 1709
-/// and later UI Automation's, from the app's own provider on a hidden child window of the top-level
-/// window; in a test a fake. The raiser answers and raises; it holds, drops and logs nothing of a
-/// request. Called on the UI thread alone.
+/// rules over it (D474 (2), D475, D487, D490; docs/phase-8a-design.md 15.3.4, 15.8.3): on Windows 10
+/// 1709 and later UI Automation's, from the app's own provider on a hidden child window of the
+/// top-level window; in a test a fake. The raiser answers and raises; it holds, drops and logs nothing
+/// of a request. Called on the UI thread alone.
 /// </summary>
 public interface ISpeechRaiser : IDisposable
 {

@@ -46,7 +46,7 @@ public static class SpeechActivities
     /// <summary>The command palette's highlighted entry, or "No matches" (P1 to P4).</summary>
     public const string Palette = "VisualCommit.Palette";
 
-    /// <summary>The first-run screen's title and body (G1, G2).</summary>
+    /// <summary>The first-run screen's title and body (G1, G2, G4).</summary>
     public const string GitSetup = "VisualCommit.GitSetup";
 
     /// <summary>The first-run screen's error line (G3).</summary>
