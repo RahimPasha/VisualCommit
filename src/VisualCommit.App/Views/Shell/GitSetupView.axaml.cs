@@ -28,10 +28,10 @@ namespace VisualCommit.App.Views.Shell;
 /// was active), it offers its window the start focus (<c>MainWindow.OfferStartFocus</c>, at Loaded):
 /// in a window where nothing has had the keyboard focus, the screen's first button takes it. Then, at
 /// Background, after the turn's focus moves, and once the window is active, it decides: with the
-/// keyboard focus inside the screen,
-/// whose group's name is its message (S4), the focus says the showing and nothing is announced;
-/// otherwise, where the window announces (D474 (2), D476), its title and then its body, each held for
-/// the window's front, once. Either way the showing counts as its title asked, for G2 and G4.
+/// keyboard focus inside the screen, whose group's name is its message (S4), the focus says the
+/// showing and nothing is announced; otherwise, where the window announces (D474 (2), D476), its title
+/// and then its body, each held for the window's front, once. Either way the showing counts as its
+/// title asked, for G2 and G4.
 /// </para>
 /// <para>
 /// Where its window announces (docs/phase-8a-design.md 15.1.4's G2 and G3, 15.3.3) it also tells a
