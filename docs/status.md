@@ -2159,8 +2159,13 @@ is "In progress" again since 2026-11-29.
   again before the listen), and the owner's page for a short fifth listen is published (version
   `1796633029-b248`): step 20 (a start in front), 20b (the start behind), 20c (Shift+Tab and Tab
   after it), 21a with `whoami.exe` chosen in the Open dialog and Narrator+0 written down, and step
-  17 taken again whole. (e) next: the docs as built, by a workflow in a worktree; (f) the owner's
-  listen, then the gate on the final commit: the whole default run, a rest, ruling 127's runs, the
+  17 taken again whole. (e) done (2026-12-07): the docs as built, written by five writers in a
+  worktree, read against the code by two reviewers and corrected, with the marks CI's run answers
+  filled in, merged as `1efa957b`: design 15.14's notes where the build differs and its 15.14.10,
+  the report, architecture.md, CLAUDE.md, plan.md and the handoff. (f) next: the owner's fifth
+  listen, asked on 2026-12-07 ("Waiting on the owner"), with the app's log of the sitting read after
+  it (the front lines of the start behind: the wait's line, the front line, then the look's line);
+  then the gate on the final commit: the whole default run, a rest, ruling 127's runs, the
   real-window pass, the list of pictures and the inspection, the live command (the three tokens made
   again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
@@ -3696,16 +3701,22 @@ risks to watch.
   `narrator-start-probe-a.cmd` (the focus given again at the front), `-b.cmd` (the focus given only
   at the front) and `-c.cmd` (the focus six seconds after the front). **The fourth listen is in
   (2026-12-06):** step 20 mended as heard; the start behind a finding, its mend D492 ("Next step";
-  ruling 134); probe A and B taken, C not; no recap and no line on step 17. **To be asked on the
-  owner's page once D492 is built:** a short fifth listen, step 20, 20b, 21a (with `whoami.exe`
-  chosen in the Open dialog and Narrator+0 written down) and step 17 taken again whole. **For the
-  new round, from the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure
-  DevOps' and GitLab's on 2026-12-04); the live command of the new counted round needs each made
-  again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a Windows user
-  variable through the Environment Variables dialog or the lead's script that reads it from the
-  clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and GitLab's as
-  phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat on
-  2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  ruling 134); probe A and B taken, C not; no recap and no line on step 17. **Asked on 2026-12-07,
+  on the owner's page (the fifth listen;** about ten minutes, Narrator on first; the page's version
+  `1796633029-b248`, design 13.1's ruling 137): on the Release build of `f8a8605` (About reads 0.1.0
+  (f8a8605)), D492's merged code, with the two start files as before (the probe start files are not
+  used any more): step 20 (a start in front, as last time), 20b (the same start behind Explorer's
+  window: nothing of VisualCommit while it is behind, then the window, the group's message and
+  "Install with winget…, button" as its taskbar button brings it forward), 20c (Shift+Tab, then Tab,
+  after 20b), 21a (two Tabs to "Choose git.exe…", Enter, `whoami.exe` chosen in the Open dialog, and
+  Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
+  recap. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
+  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
+  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
+  Windows user variable through the Environment Variables dialog or the lead's script that reads it
+  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
+  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
+  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
   the fixed build before handing back. Without the owner's yes the lead did not start it, so the
   owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
   five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
@@ -3715,7 +3726,8 @@ risks to watch.
   is said again), D490 (at a start the first-run screen's first button takes the focus and the
   screen is a group named by its message; D486 and D488 retired) and D491 (a font failure met once
   in CI's macOS job is recorded and watched, and its fix is weighed at phase 8b's start: plan.md's
-  risk 54), with rulings 128 to
+  risk 54), with rulings 128 to 133; and, since the fourth listen, D492 (the first-run screen's
+  start focus is given only once its window is in front), with rulings 134 to 137.
   133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
   D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
