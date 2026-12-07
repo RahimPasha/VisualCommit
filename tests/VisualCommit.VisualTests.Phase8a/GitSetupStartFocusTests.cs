@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -32,11 +33,32 @@ namespace VisualCommit.VisualTests.Phase8a;
 /// button's id, or at Debug why none was given, never with a word of the screen. Through
 /// <see cref="FakeGitSetupProbe"/>, with the window's backend a <see cref="RecordingSpeech"/> from its
 /// start. No picture.
+/// <para>
+/// D492 (docs/phase-8a-design.md 15.14.2's S2, 15.14.4): where the window reads its front, the start
+/// focus is given only once the window is in front. A <see cref="FakeWindowFront"/> set as the
+/// window's <see cref="MainWindow.StartFront"/> before the screen shows runs the path of a window with
+/// a Win32 handle: behind, no focus, no decision and nothing said, one Info line, and a dispatcher
+/// timer that reads the front again, in real time as <see cref="ShellDriver.WaitForAsync"/> drives the
+/// dispatcher; at the front, its line and the window's one look. The headless window itself reads no
+/// front, so the facts above run D490's path unchanged.
+/// </para>
 /// </summary>
 public sealed class GitSetupStartFocusTests : Phase8aChecks
 {
     /// <summary>The log's lines of the start focus: the level and the message, which is all a line holds after the time.</summary>
     private static readonly Regex StartFocusLine = new(@"\[(?<level>[A-Z]{3})\] (?<message>Start focus: .*)$", RegexOptions.CultureInvariant);
+
+    /// <summary>The log's lines of the start focus's front (D492; 15.14.2's log), which do not begin with <c>Start focus: </c>.</summary>
+    private static readonly Regex StartFrontLine = new(@"\[(?<level>[A-Z]{3})\] (?<message>Start focus front: .*)$", RegexOptions.CultureInvariant);
+
+    /// <summary>The log's lines of both kinds, the look's and the front's, in the log's order.</summary>
+    private static readonly Regex StartLine = new(@"\[(?<level>[A-Z]{3})\] (?<message>Start focus(?: front)?: .*)$", RegexOptions.CultureInvariant);
+
+    /// <summary>The Info line at the read that ends a wait (<see cref="StartFrontWait.InFrontAfterLine"/>), its age in whole milliseconds.</summary>
+    private static readonly Regex InFrontAfter = new(@"^Start focus front: the window is in front after \d+ ms\.$", RegexOptions.CultureInvariant);
+
+    /// <summary>How long a fact lets the dispatcher run, its timers among them, to see that the wait reads nothing more.</summary>
+    private static readonly TimeSpan Quiet = TimeSpan.FromMilliseconds(200);
 
     /// <summary>Design 5.3's table: each screen state, as its set-up names it, and the first button it shows, which takes the focus at a start.</summary>
     public static TheoryData<string, string> FirstButtons => new()
@@ -554,6 +576,511 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
         Assert.Equal([Showing(F.HelperMissingTitle), Showing(F.HelperMissingBody)], recorder.Since(mark));
     }
 
+    /// <summary>The window's backends of fact 1 (15.14.4): a recorder; none; a recorder dropped while the window waits.</summary>
+    public static TheoryData<string> BackendsWhileBehind => ["recorder", "none", "dropped while waiting"];
+
+    /// <summary>
+    /// D492's fact 1 (docs/phase-8a-design.md 15.14.2's S2): a start behind another window gives no start
+    /// focus, raises no focus event, decides no showing and says nothing; its log holds the wait's Info
+    /// line alone, and the wait reads the front every 25 ms. Once the window is in front, the read that
+    /// finds it writes the wait's length at Info, and the look gives the first button the focus, without
+    /// the frame, once; nothing of the screen is announced, and the wait reads no more. The same with no
+    /// backend and with a backend dropped while the window waits: the wait reads nothing of the speech
+    /// layer.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(BackendsWhileBehind))]
+    public async Task A_start_behind_gives_no_start_focus_and_tells_nothing_until_the_window_is_in_front(string backend)
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = backend == "none" ? null : new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+        AssertWaitingBehind(app, focus);
+
+        if (backend == "dropped while waiting")
+        {
+            recorder!.IsBroken = true;
+            Assert.False(Speech.IsAnnouncing(app.GitSetupView()), "The broken recorder was not dropped at the read.");
+        }
+
+        var reads = front.Reads;
+        await app.WaitForAsync(() => front.Reads >= reads + 3, "three more reads of the window's front");
+
+        Assert.True(app.FocusedElement is null, $"While the window is behind the focus was given to {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Empty(StartFocusLines(app));
+        Assert.Equal([("INF", StartFrontWait.NotInFrontLine)], FrontLines(app));
+        Assert.Empty(recorder?.Of(SpeechActivities.GitSetup) ?? []);
+        Assert.Equal(StartFrontWait.FastPeriod, app.Window.StartFrontPeriod);
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the front the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.False(app.FocusVisible, $"{F.WingetId} has the keyboard's frame at the front.");
+        Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Collection(
+            StartLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line),
+            line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        Assert.Empty(recorder?.Of(SpeechActivities.GitSetup) ?? []);
+        Assert.Null(app.Window.StartFrontPeriod);
+        var readsAtTheLook = front.Reads;
+        await RunTheDispatcherAsync(app, Quiet);
+        Assert.Equal(readsAtTheLook, front.Reads);
+    }
+
+    /// <summary>
+    /// D492's fact 2: a window whose reading finds it in front at the look writes so at Debug and looks
+    /// at once, as D490's start in front did: one read, no wait, the first button focused, the look's
+    /// line after the front's, nothing announced.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_start_in_front_by_the_windows_reading_says_so_at_Debug_and_looks_at_once()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront { InFront = true };
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+
+        Assert.Equal([("DBG", StartFrontWait.InFrontLine)], FrontLines(app));
+        Assert.Collection(
+            StartLines(app),
+            line => Assert.Equal(("DBG", StartFrontWait.InFrontLine), line),
+            line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        Assert.Equal(1, front.Reads);
+        Assert.Null(app.Window.StartFrontPeriod);
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the start the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.False(app.FocusVisible);
+        Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+
+        await RunTheDispatcherAsync(app, Quiet);
+        Assert.Equal(1, front.Reads);
+        Assert.Null(app.Window.StartFrontPeriod);
+    }
+
+    /// <summary>
+    /// D492's fact 3: an element focused while the look waits for the front (the toolbar's settings
+    /// button, by Tab) ends the rule at the front: no decision while the wait is on, and at the front
+    /// the look's Debug line ("an element has had the focus"), the focus left where it is, and the
+    /// showing announced once, its title and then its body (G1).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task An_element_focused_while_the_look_waits_ends_the_rule_at_the_front_and_the_showing_is_told()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+        AssertWaitingBehind(app, focus);
+
+        var settings = app.FindByAutomationId("SettingsButton");
+        Assert.True(settings.Focus(NavigationMethod.Tab), "The settings button takes no focus.");
+        app.Settle();
+
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Empty(StartFocusLines(app));
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.Equal([("DBG", "Start focus: none (an element has had the focus).")], StartFocusLines(app));
+        Assert.True(ReferenceEquals(app.FocusedElement, settings), $"At the front the focus moved to {app.DescribeFocus()}.");
+        Assert.Equal([Showing(F.MissingTitle), Showing(F.MissingBodyWindows)], recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// D492's fact 4: a showing begun while the look waits ("Continue without it", then "Details…" by the
+    /// shell's command) waits beside it, and the window has one look (ruling 131): one wait's line while
+    /// behind, nothing focused and nothing announced, the hide's one withdrawal of the screen's texts
+    /// aside; at the front one front line and the look, which gives the shown screen's first button,
+    /// "Check again", the focus; nothing announced (the second showing told by the focus, the first's
+    /// decision ended by the hide) and nothing more withdrawn.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_showing_begun_while_the_look_waits_waits_beside_it_and_the_window_has_one_look()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit));
+        using var app = await StartWithFrontAsync(data, front, recorder, probe, F.MissingHelper, F.HelperMissingGuidance);
+        AssertWaitingBehind(app, focus);
+
+        app.GitSetupScreen.ContinueCommand.Execute(null);
+        await app.WaitForAsync(() => !app.ShowsGitSetupView(), "the screen to hide");
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
+        await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
+        app.Settle();
+
+        Assert.Equal([("INF", StartFrontWait.NotInFrontLine)], FrontLines(app));
+        Assert.True(app.FocusedElement is null, $"While the window is behind the focus was given to {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
+        Assert.Equal([("INF", StartFocus(F.CheckAgainId))], StartFocusLines(app));
+        Assert.True(app.FocusedAutomationId() == F.CheckAgainId, $"At the front the focus is on {app.DescribeFocus()}, not {F.CheckAgainId}.");
+        Assert.True(app.FocusIsWithin(app.GitSetupView()), "The focused button is not the shown screen's.");
+        Assert.Equal([F.CheckAgainId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+    }
+
+    /// <summary>
+    /// D492's fact 5: a window closed while the look waits (as <c>AppSession.Dispose</c> closes it) gets
+    /// no look and no decision: the wait's line and the close's Debug line, no look's line, no focus,
+    /// nothing announced, and the wait reads no more.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_window_closed_while_the_look_waits_gets_no_look_and_no_decision_and_its_reads_stop()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+        AssertWaitingBehind(app, focus);
+        var window = app.Window;
+        var reads = front.Reads;
+        await app.WaitForAsync(() => front.Reads >= reads + 2, "two more reads of the window's front");
+
+        app.Session.Shell.ConfirmClose();
+        window.Close();
+        app.Settle();
+
+        Assert.Equal([("INF", StartFrontWait.NotInFrontLine), ("DBG", StartFrontWait.ClosedLine)], FrontLines(app));
+        Assert.Empty(StartFocusLines(app));
+        var readsAtTheClose = front.Reads;
+        await RunTheDispatcherAsync(app, Quiet);
+        Assert.Equal(readsAtTheClose, front.Reads);
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Empty(focus.IdsIn(window));
+    }
+
+    /// <summary>The front at the activation of fact 6 (15.14.4): still in front, or behind again.</summary>
+    public static TheoryData<string> FrontsAtTheActivation => ["in front", "behind again"];
+
+    /// <summary>
+    /// D492's fact 6: a window that the wait finds in front while Avalonia holds it inactive (the
+    /// platform's Deactivated and LostFocus) ends the wait, writes its front line, and keeps the look for
+    /// its activation: no look, no focus and nothing announced until then. At the activation it reads
+    /// its front once more: in front, the look gives the first button the focus once; behind again, it
+    /// waits again, the wait's line again, and its look comes at the next front, after a second front
+    /// line.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(FrontsAtTheActivation))]
+    public async Task A_window_found_in_front_while_inactive_reads_its_front_again_at_its_activation(string atTheActivation)
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+        AssertWaitingBehind(app, focus);
+
+        PlatformCallback(app.Window, "Deactivated")();
+        PlatformCallback(app.Window, "LostFocus")();
+        Assert.False(app.Window.IsActive, "The window is still active after its platform reported it deactivated.");
+        front.InFront = true;
+        await app.WaitForAsync(() => FrontLines(app).Count >= 2, "the front line");
+        app.Settle();
+
+        Assert.Empty(StartFocusLines(app));
+        Assert.True(app.FocusedElement is null, $"While the window is inactive the focus was given to {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Null(app.Window.StartFrontPeriod);
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
+
+        var behindAgain = atTheActivation == "behind again";
+        if (behindAgain)
+        {
+            front.InFront = false;
+        }
+
+        var reads = front.Reads;
+        PlatformCallback(app.Window, "Activated")();
+        app.Settle();
+
+        if (!behindAgain)
+        {
+            Assert.Equal(reads + 1, front.Reads);
+            Assert.Equal([("INF", StartFocus(F.WingetId))], StartFocusLines(app));
+            Assert.True(app.FocusedAutomationId() == F.WingetId, $"Once active the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+            Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+            Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+            return;
+        }
+
+        Assert.Empty(StartFocusLines(app));
+        Assert.True(app.FocusedElement is null, $"Behind again at its activation the focus was given to {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line));
+        Assert.Equal(StartFrontWait.FastPeriod, app.Window.StartFrontPeriod);
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.Collection(
+            StartLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line),
+            line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the front the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>Where the read of the front throws in fact 7 (15.14.4): at the look, or at a later read of the wait.</summary>
+    public static TheoryData<string> FailedReads => ["at the look", "at a later read"];
+
+    /// <summary>
+    /// D492's fact 7: a read of the foreground that throws counts as a read in front, with one Warning
+    /// that names the exception's type: at the look, the Warning and then the look's line; at a later
+    /// read, the wait's line, the Warning and the look's line. Either way the first button has the focus,
+    /// nothing is announced, and the wait is over.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(FailedReads))]
+    public async Task A_read_of_the_foreground_that_fails_ends_the_wait_with_the_look_as_in_front(string where)
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        var atTheLook = where == "at the look";
+        if (atTheLook)
+        {
+            front.Failure = new InvalidOperationException("The fake's read of the foreground fails.");
+        }
+
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder);
+        var warning = ("WRN", StartFrontWait.ReadFailedLine(nameof(InvalidOperationException)));
+        if (atTheLook)
+        {
+            Assert.Equal([warning], FrontLines(app));
+            Assert.Collection(
+                StartLines(app),
+                line => Assert.Equal(warning, line),
+                line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        }
+        else
+        {
+            AssertWaitingBehind(app, focus);
+            front.Failure = new InvalidOperationException("The fake's read of the foreground fails.");
+            await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+            app.Settle();
+            Assert.Collection(
+                StartLines(app),
+                line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+                line => Assert.Equal(warning, line),
+                line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        }
+
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"After the failed read the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Null(app.Window.StartFrontPeriod);
+    }
+
+    /// <summary>
+    /// D492's fact 8: the wait's schedule, a read every 25 ms until the wait is two minutes old and every
+    /// 100 ms after; with a manual clock as the wait's, the period at the wait's begin, a millisecond
+    /// short of two minutes and at two minutes, and the front line's age read from that clock.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_wait_reads_every_25_ms_for_two_minutes_and_every_100_ms_after()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(25), StartFrontWait.FastPeriod);
+        Assert.Equal(TimeSpan.FromMilliseconds(100), StartFrontWait.SlowPeriod);
+        Assert.Equal(TimeSpan.FromMinutes(2), StartFrontWait.FastFor);
+        Assert.Equal(StartFrontWait.FastPeriod, StartFrontWait.PeriodAfter(TimeSpan.Zero));
+        Assert.Equal(StartFrontWait.FastPeriod, StartFrontWait.PeriodAfter(StartFrontWait.FastFor - TimeSpan.FromTicks(1)));
+        Assert.Equal(StartFrontWait.SlowPeriod, StartFrontWait.PeriodAfter(StartFrontWait.FastFor));
+        Assert.Equal(StartFrontWait.SlowPeriod, StartFrontWait.PeriodAfter(TimeSpan.FromHours(5)));
+
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        var clock = new ManualTimeProvider();
+        using var focus = GotFocusLog.Start();
+        using var app = await StartWithFrontAsync(data, front, recorder, clock: clock);
+        AssertWaitingBehind(app, focus);
+        Assert.Equal(StartFrontWait.FastPeriod, app.Window.StartFrontPeriod);
+
+        clock.Advance(StartFrontWait.FastFor - TimeSpan.FromMilliseconds(1));
+        var reads = front.Reads;
+        await app.WaitForAsync(() => front.Reads >= reads + 2, "two more reads of the window's front");
+        Assert.Equal(StartFrontWait.FastPeriod, app.Window.StartFrontPeriod);
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        reads = front.Reads;
+        await app.WaitForAsync(() => front.Reads >= reads + 1, "one more read of the window's front");
+        app.Settle();
+        Assert.Equal(StartFrontWait.SlowPeriod, app.Window.StartFrontPeriod);
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.Collection(
+            StartLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => Assert.Equal(("INF", "Start focus front: the window is in front after 120000 ms."), line),
+            line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the front the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.Null(app.Window.StartFrontPeriod);
+    }
+
+    /// <summary>
+    /// D492's fact 9: two tabs restored while git is missing, the second active, shown while the window
+    /// is behind: nothing focused, nothing announced and one wait's line while behind; at the front one
+    /// front line, one look's line, and the focus once, on the active tab's screen's first button.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Two_restored_tabs_shown_behind_share_one_look_at_the_front()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        using var first = new TempDirectory("phase8a start focus restored");
+        using var second = new TempDirectory("phase8a start focus restored");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing);
+        var hold = probe.HoldNext();
+        using var focus = GotFocusLog.Start();
+        using var app = ShellDriver.StartWithTabs(data.Path, [first.Path, second.Path], activeTab: 1, gitProbe: probe, speech: recorder);
+        await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+        app.Window.StartFront = front;
+        hold.Release();
+        await app.WaitUntilReadyAsync();
+        var shell = app.Session.Shell;
+        await app.WaitForAsync(() => shell.Tabs.Count == 2 && shell.Tabs.All(tab => tab.FailedPath is not null && !tab.IsOpening), "both restored tabs to fail to open");
+        await app.WaitForGitSetupAsync(guidance: F.MissingGuidanceWindows);
+        AssertWaitingBehind(app, focus);
+        Assert.Same(shell.Tabs[1], shell.ActiveTab);
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+
+        front.InFront = true;
+        await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
+        app.Settle();
+
+        Assert.Collection(
+            StartLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line),
+            line => Assert.Equal(("INF", StartFocus(F.WingetId)), line));
+        Assert.True(app.FocusedAutomationId() == F.WingetId, $"At the front the focus is on {app.DescribeFocus()}, not {F.WingetId}.");
+        Assert.True(app.FocusIsWithin(app.GitSetupView()), "The focused button is not the shown screen's.");
+        Assert.Equal([F.WingetId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+    }
+
+    /// <summary>
+    /// D492's fact 10: showings begun between the read that found the window in front while Avalonia
+    /// held it inactive and the look at its activation join the offers kept for that look
+    /// (docs/phase-8a-design.md 15.14.3). One begins before the activation ("Continue without it", then
+    /// "Details…" by the shell's command): until the activation no look, no focus and nothing announced,
+    /// the hide's one withdrawal aside. Another begins after the platform's Activated and before any job
+    /// runs, so in the two dispatcher rounds that <c>FocusReturn.WhenActive</c> lets pass before
+    /// the look, with the window already active: the layout pass that shows the screen again runs ahead
+    /// of the rounds' Loaded jobs, and the offer it posts at Loaded comes before the look's second round.
+    /// That offer joins the kept ones too: at the activation the front is read once, no Debug line of a
+    /// look in front is written, and the one look gives "Check again" the focus once; nothing is
+    /// announced. With that offer outside the kept ones it would read the front itself and look first:
+    /// a second read and the Debug line <see cref="StartFrontWait.InFrontLine"/>. The screen has one view
+    /// in its window, hidden and shown again (the tabs share its view model), so every offer here names
+    /// the same "Check again".
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_showing_begun_between_the_front_and_the_activation_joins_the_one_look()
+    {
+        using var data = new TempDirectory("phase8a start focus");
+        var recorder = new RecordingSpeech();
+        var front = new FakeWindowFront();
+        using var focus = GotFocusLog.Start();
+        var probe = new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.RealAt(F.WindowsGit));
+        using var app = await StartWithFrontAsync(data, front, recorder, probe, F.MissingHelper, F.HelperMissingGuidance);
+        AssertWaitingBehind(app, focus);
+
+        PlatformCallback(app.Window, "Deactivated")();
+        PlatformCallback(app.Window, "LostFocus")();
+        front.InFront = true;
+        await app.WaitForAsync(() => FrontLines(app).Count >= 2, "the front line");
+
+        app.GitSetupScreen.ContinueCommand.Execute(null);
+        await app.WaitForAsync(() => !app.ShowsGitSetupView(), "the screen to hide");
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
+        await app.WaitForGitSetupAsync(guidance: F.HelperMissingGuidance);
+        app.Settle();
+
+        Assert.Empty(StartFocusLines(app));
+        Assert.True(app.FocusedElement is null, $"While the window is inactive the focus was given to {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
+
+        // The activation, and at once, before any job runs, the screen hidden and shown again: a showing
+        // begun inside the two rounds that the look at the activation waits.
+        var reads = front.Reads;
+        PlatformCallback(app.Window, "Activated")();
+        Assert.True(app.Window.IsActive, "The window is not active after its platform reported it activated.");
+        app.GitSetupScreen.ContinueCommand.Execute(null);
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
+        app.Settle();
+
+        Assert.Equal(reads + 1, front.Reads);
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
+        Assert.Equal([("INF", StartFocus(F.CheckAgainId))], StartFocusLines(app));
+        Assert.True(app.ShowsGitSetupView(), "The screen does not show after Details….");
+        Assert.True(app.FocusedAutomationId() == F.CheckAgainId, $"Once active the focus is on {app.DescribeFocus()}, not {F.CheckAgainId}.");
+        Assert.True(app.FocusIsWithin(app.GitSetupView()), "The focused button is not the shown screen's.");
+        Assert.Equal([F.CheckAgainId], focus.IdsIn(app.Window));
+        Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(2, recorder.WithdrawCalls);
+        Assert.Equal(
+            [SpeechActivities.GitSetup, SpeechActivities.GitSetupError, SpeechActivities.GitSetup, SpeechActivities.GitSetupError],
+            recorder.Withdrawn);
+    }
+
     /// <summary>
     /// The screen's message as its automation name has it (S4): the title; then a full stop, a space and
     /// the body; then a space and the path, when the screen shows one.
@@ -573,6 +1100,99 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
             .Select(line => StartFocusLine.Match(line))
             .Where(match => match.Success)
             .Select(match => (match.Groups["level"].Value, match.Groups["message"].Value))];
+
+    /// <summary>The log's lines of the start focus's front so far (D492), each its level's label and its message.</summary>
+    private static List<(string Level, string Message)> FrontLines(ShellDriver app) =>
+        [.. app.LogLines()
+            .Select(line => StartFrontLine.Match(line))
+            .Where(match => match.Success)
+            .Select(match => (match.Groups["level"].Value, match.Groups["message"].Value))];
+
+    /// <summary>The log's lines of the start focus and of its front so far, in the log's order, each its level's label and its message.</summary>
+    private static List<(string Level, string Message)> StartLines(ShellDriver app) =>
+        [.. app.LogLines()
+            .Select(line => StartLine.Match(line))
+            .Where(match => match.Success)
+            .Select(match => (match.Groups["level"].Value, match.Groups["message"].Value))];
+
+    /// <summary>A line is the Info line at the read that ends a wait, with its age in whole milliseconds.</summary>
+    private static void AssertInFrontAfter((string Level, string Message) line)
+    {
+        Assert.Equal("INF", line.Level);
+        Assert.Matches(InFrontAfter, line.Message);
+    }
+
+    /// <summary>
+    /// The window waits behind as the screen shows (D492's first assert, 15.14.4): nothing focused, no
+    /// element's <c>GotFocus</c> in the window, no look's line, and the log's front lines exactly the
+    /// wait's line, which the look's read writes in the Loaded job in which D490's look gave the focus.
+    /// </summary>
+    private static void AssertWaitingBehind(ShellDriver app, GotFocusLog focus)
+    {
+        Assert.True(app.FocusedElement is null, $"As the screen shows behind another window the focus is on {app.DescribeFocus()}.");
+        Assert.Empty(focus.IdsIn(app.Window));
+        Assert.Equal([("INF", StartFrontWait.NotInFrontLine)], FrontLines(app));
+        Assert.Empty(StartFocusLines(app));
+    }
+
+    /// <summary>
+    /// The app on <paramref name="data"/> with its start's search held, the window's reader of its front
+    /// <paramref name="front"/> (and the wait's clock <paramref name="clock"/>, when given) set as the
+    /// search starts, before the screen can show, then the search released and the screen awaited with
+    /// <paramref name="guidance"/> (Windows' "needs Git" when null). Git is looked for by
+    /// <paramref name="probe"/> (Windows without git, winget found, when null), the helper at
+    /// <paramref name="askPassHelper"/>; <paramref name="speech"/> is the window's backend, or none.
+    /// </summary>
+    private static async Task<ShellDriver> StartWithFrontAsync(
+        TempDirectory data,
+        FakeWindowFront front,
+        ISpeechBackend? speech,
+        FakeGitSetupProbe? probe = null,
+        string? askPassHelper = null,
+        string? guidance = null,
+        TimeProvider? clock = null)
+    {
+        probe ??= new FakeGitSetupProbe(FakeGitSetupProbe.Windows(), FakeGitAnswer.Missing);
+        var hold = probe.HoldNext();
+        var app = ShellDriver.Start(data.Path, gitProbe: probe, askPassHelper: askPassHelper, speech: speech);
+        try
+        {
+            await hold.Started.WaitAsync(ShellDriver.DefaultWaitTimeout, TestContext.Current.CancellationToken);
+            app.Window.StartFront = front;
+            if (clock is not null)
+            {
+                app.Window.StartFrontClock = clock;
+            }
+
+            hold.Release();
+            await app.WaitUntilReadyAsync();
+            await app.WaitForGitSetupAsync(guidance: guidance ?? F.MissingGuidanceWindows);
+        }
+        catch
+        {
+            app.Dispose();
+            throw;
+        }
+
+        return app;
+    }
+
+    /// <summary>
+    /// Lets the dispatcher run, its timers among them, for <paramref name="span"/> of real time, as
+    /// <see cref="ShellDriver.WaitForAsync"/> drives it: for an assert that nothing happens meanwhile.
+    /// </summary>
+    private static async Task RunTheDispatcherAsync(ShellDriver app, TimeSpan span)
+    {
+        var clock = Stopwatch.StartNew();
+        do
+        {
+            app.Settle();
+            await Task.Delay(TimeSpan.FromMilliseconds(15));
+        }
+        while (clock.Elapsed < span);
+
+        app.Settle();
+    }
 
     private static (FakeGitSetupProbe Probe, string? Helper, bool Chosen) Setup(string state)
     {
