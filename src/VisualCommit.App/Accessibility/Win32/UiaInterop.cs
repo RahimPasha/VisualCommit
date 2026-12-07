@@ -139,7 +139,9 @@ internal readonly struct RawVariant
 
 /// <summary>
 /// The functions of UIAutomationCore.dll, user32.dll and kernel32.dll that the speech window and its
-/// raiser call (docs/phase-8a-design.md 15.3.4), and their constants. Windows' alone: every caller is
+/// raiser call (docs/phase-8a-design.md 15.3.4), and their constants; and <see cref="IsForegroundRoot"/>,
+/// the one test of "in front", which the raiser and the start focus's reader of its window's front
+/// (<c>WindowFront</c>, D492; 15.14.3) call. Windows' alone: every caller is
 /// behind <c>OperatingSystem.IsWindows()</c> or <c>IsWindowsVersionAtLeast(10, 0, 16299)</c>.
 /// <c>LibraryImport</c> binds each function at its first call, which never comes elsewhere.
 /// </summary>
@@ -227,6 +229,13 @@ internal static partial class UiaInterop
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)]
     public static partial nint GetModuleHandle(string? moduleName);
+
+    /// <summary>
+    /// Whether the root (<c>GA_ROOT</c>) of Windows' foreground window is <paramref name="window"/>: the
+    /// one test of "in front" (D474 (2), D487, D492). False while no window is in the foreground, since
+    /// <c>GetAncestor(0, …)</c> is 0 and the window's handle is not.
+    /// </summary>
+    public static bool IsForegroundRoot(nint window) => GetAncestor(GetForegroundWindow(), GaRoot) == window;
 
     /// <summary>
     /// <c>HRESULT_FROM_WIN32</c> of the last error a <c>SetLastError</c> import left; <see cref="EFail"/>

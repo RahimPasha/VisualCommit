@@ -26,12 +26,12 @@ namespace VisualCommit.App.Views.Shell;
 /// search that ends on one of its states while git had worked, after "Details…" undoes "Continue
 /// without it", and at the first switch to an empty tab of a showing that began while a repository tab
 /// was active), it offers its window the start focus (<c>MainWindow.OfferStartFocus</c>, at Loaded):
-/// in a window where nothing has had the keyboard focus, the screen's first button takes it. Then, at
-/// Background, after the turn's focus moves, and once the window is active, it decides: with the
-/// keyboard focus inside the screen, whose group's name is its message (S4), the focus says the
-/// showing and nothing is announced; otherwise, where the window announces (D474 (2), D476), its title
-/// and then its body, each held for the window's front, once. Either way the showing counts as its
-/// title asked, for G2 and G4.
+/// in a window where nothing has had the keyboard focus, the screen's first button takes it, once the
+/// window is in front (D492). Then, at Background, after the turn's focus moves, and once the window is
+/// active, it decides: with the keyboard focus inside the screen, whose group's name is its message
+/// (S4), the focus says the showing and nothing is announced; otherwise, where the window announces
+/// (D474 (2), D476), its title and then its body, each held for the window's front, once. Either way
+/// the showing counts as its title asked, for G2 and G4.
 /// </para>
 /// <para>
 /// Where its window announces (docs/phase-8a-design.md 15.1.4's G2 and G3, 15.3.3) it also tells a
@@ -192,7 +192,10 @@ public partial class GitSetupView : UserControl
     /// once the layout that showed the view has run, the view offers its window the start focus
     /// (<c>MainWindow.OfferStartFocus</c>, with <see cref="StartTarget"/>), which then posts the
     /// decision at Background (<see cref="DecideShowing"/>), after the turn's other focus moves (a
-    /// switch of tabs gives its focus at Loaded too). In a window that is no <see cref="MainWindow"/> the
+    /// switch of tabs gives its focus at Loaded too). The offer's continuation, which posts the
+    /// decision, runs after the window's look, so at a start behind another window only once the
+    /// window is in front (D492; docs/phase-8a-design.md 15.14.2's S2 and G1 as amended), never while
+    /// the look waits for the front. In a window that is no <see cref="MainWindow"/> the
     /// decision is posted at once. The decision reads the focus once the window is active
     /// (<see cref="FocusReturn.WhenActive"/>), as the focus moves do: the platform's deactivation takes
     /// the focus from the window (Avalonia's <c>TopLevel</c> sets it to nothing) and its activation gives

@@ -78,7 +78,7 @@ internal sealed class UiaSpeechRaiser : ISpeechRaiser
     }
 
     /// <summary>The foreground window's root (<c>GA_ROOT</c>) is the top-level window; false while no window is in the foreground.</summary>
-    public bool IsInFront => UiaInterop.GetAncestor(UiaInterop.GetForegroundWindow(), UiaInterop.GaRoot) == _topLevel;
+    public bool IsInFront => UiaInterop.IsForegroundRoot(_topLevel);
 
     /// <summary>
     /// Raised at the top-level window's <c>WM_NCACTIVATE</c> with a non-zero wParam, from inside its
