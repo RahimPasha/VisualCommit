@@ -2063,14 +2063,20 @@ is "In progress" again since 2026-11-29.
   `ce7f144` on `wip/p8a-spike-start-focus` in `C:/vc-wt/p8a-focus` with its four variants checked by
   the cold listener (`front-event` gives a UI Automation client nothing; `front-refocus`, `at-front`
   and `late:<ms>` each give one focus event), its three start files, and the owner's page for the
-  fourth listen, published as version `1796600875-edc1`; (e) under way: the docs as built (design
-  15.13.7, item 6), written by a workflow of the lead's in `C:/vc-wt/p8a-docs` on
-  `wip/p8a-docs-d490` (five writers, two reviewers, two fixers, all Opus; nothing committed there by
-  the agents: the lead reads the diff, commits and merges it), then CI's run read and recorded; (f)
-  the owner's fourth listen, then what it asks for, then the gate on the final commit (the item
-  above's (f)): the whole default run, a rest, ruling 127's runs, the real-window pass, the list of
-  pictures and the inspection, the live command (the three tokens made again by the owner), the
-  guide's site, CI.
+  fourth listen, published as version `1796600875-edc1`; (e) done on 2026-12-06 but for CI's run:
+  the docs as built (design 15.13.7, item 6; design 15.13.10), written in `C:/vc-wt/p8a-docs` on
+  `wip/p8a-docs-d490` by a workflow of the lead's (five writers, two reviewers, two fixers, then a
+  writer and a verifier for the marks the lead's runs answer, all Opus), committed by the lead
+  (`94aaa85`) and merged as `d1e31c0`: the report (steps 20 to 21a with 20a and 20b, the step table,
+  the cold table's eleven facts, U2, U4, R7, part F), architecture.md, CLAUDE.md, the handoff,
+  plan.md, the guide's two pages (their push starts the guide's workflow) and design 15.13 with its
+  list items split again. The "[LEAD: …]" marks left in them wait for the fourth listen, for the
+  gate's round on the final commit (the cold listener whole, the real-window pass whole, the default
+  run) or for the phase's close. CI's run 47718248371 of `140d794` is read and recorded when it
+  ends; (f) the owner's fourth listen, then what it asks for, then the gate on the final commit (the
+  item above's (f)): the whole default run, a rest, ruling 127's runs, the real-window pass, the
+  list of pictures and the inspection, the live command (the three tokens made again by the owner),
+  the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
