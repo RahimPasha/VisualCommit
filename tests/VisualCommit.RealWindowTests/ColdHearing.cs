@@ -185,10 +185,12 @@ public sealed record ColdElement(bool FromApp, int? ProcessId, string? Automatio
 /// <see cref="ColdHearing.StartFocusProblems"/> (D490, docs/phase-8a-design.md 15.13.4): the listener's events in their
 /// order; UI Automation's focused element (null when none was read); its ancestors in the control view, nearest first, as
 /// far as the first that <see cref="ColdHearing.IsPassedOver"/> does not pass over; the app's log lines as they were read
-/// before the first key; and, when a click on the title bar had to bring a window that had left the front back, the
-/// listener's time just before that click (null when no such click was made).
+/// before the first key; when a click on the title bar had to bring a window that had left the front back, the
+/// listener's time just before that click (null when no such click was made); and whether exactly one focus event of the
+/// app's onto the first button is required among the events (<see cref="FocusEventRequired"/>: a start kept behind from
+/// its click on, where the look at the front gives the focus; D492, docs/phase-8a-design.md 15.14.4).
 /// </summary>
-public sealed record ColdStartSeen(IReadOnlyList<ColdEvent> Events, ColdElement? Focused, IReadOnlyList<ColdElement> Ancestors, IReadOnlyList<string> LogLines, TimeSpan? ReactivatedAt = null);
+public sealed record ColdStartSeen(IReadOnlyList<ColdEvent> Events, ColdElement? Focused, IReadOnlyList<ColdElement> Ancestors, IReadOnlyList<string> LogLines, TimeSpan? ReactivatedAt = null, bool FocusEventRequired = false);
 
 /// <summary>What a judged rule found: its problems, each a sentence that fails the fact, and its notes, which run.txt keeps and nothing judges.</summary>
 public sealed record ColdJudgement(IReadOnlyList<string> Problems, IReadOnlyList<string> Notes);
@@ -201,6 +203,42 @@ public sealed record ColdJudgement(IReadOnlyList<string> Problems, IReadOnlyList
 /// for a line in neither form. Neither form holds a word of the screen.
 /// </summary>
 public sealed record ColdStartFocusLine(DateTimeOffset? At, string? Level, string Message, string? Given, string? NoneReason);
+
+/// <summary>
+/// The kinds of the app's front lines (D492, docs/phase-8a-design.md 15.14.2's log; <see cref="ColdHearing.ReadStartFrontLine"/>):
+/// <see cref="InFront"/> the look's read found the window in front (Debug); <see cref="NotInFront"/> it did not, and the start
+/// focus waits for the front (Info, the wait's line); <see cref="InFrontAfter"/> a read ended the wait, its milliseconds the
+/// wait's age (Info, the front line); <see cref="Closed"/> the window closed while it waited (Debug); <see cref="ReadFailed"/>
+/// a read of the foreground threw (Warning); <see cref="Other"/> a line of the prefix in none of those forms.
+/// </summary>
+public enum ColdStartFrontKind
+{
+    InFront,
+    NotInFront,
+    InFrontAfter,
+    Closed,
+    ReadFailed,
+    Other,
+}
+
+/// <summary>
+/// One of the app's front lines (D492, docs/phase-8a-design.md 15.14.2's log; <see cref="ColdHearing.ReadStartFrontLine"/>): its
+/// entry's time stamp (null for a line with none), its level as the log writes it (<c>DBG</c>, <c>INF</c>, <c>WRN</c>; null for
+/// a line with none), its message (the line after its time and level), its kind, and for <see cref="ColdStartFrontKind.InFrontAfter"/>
+/// the wait's age in whole milliseconds (null for every other kind). No form holds a word of the screen.
+/// </summary>
+public sealed record ColdStartFrontLine(DateTimeOffset? At, string? Level, string Message, ColdStartFrontKind Kind, long? AfterMs);
+
+/// <summary>
+/// The rule <see cref="ColdHearing.StartFrontProblems"/> judges a start's front lines by (D492, docs/phase-8a-design.md
+/// 15.14.4): <see cref="InFront"/> for a start in front (<c>Cold_first_run</c>, <c>Cold_first_run_registering</c>);
+/// <see cref="KeptBehind"/> for the start kept behind (<c>Cold_first_run_behind</c>).
+/// </summary>
+public enum ColdFrontRule
+{
+    InFront,
+    KeptBehind,
+}
 
 /// <summary>
 /// One read of the foreground in a start of the lead's two kinds (<see cref="RealApp.FrontStart"/>; the ruling R1 of D487),
@@ -1384,6 +1422,53 @@ public static partial class ColdHearing
         }
 
         return problems;
+    }
+
+    // ---- The start focus's front (D492; docs/phase-8a-design.md 15.14.2's S2 and log, 15.14.4) ----
+
+    /// <summary>The start of the app's front lines (D492, design 15.14.2's log), which does not begin with <see cref="StartFocusPrefix"/>.</summary>
+    public const string StartFrontPrefix = "Start focus front: ";
+
+    /// <summary>The harness's copy of the app's <c>StartFrontWait.InFrontLine</c>: Debug, at the look's read that finds the window in front.</summary>
+    public const string StartFrontInFront = "Start focus front: the window is in front.";
+
+    /// <summary>The harness's copy of the app's <c>StartFrontWait.NotInFrontLine</c>, the wait's line: Info, at the look's read that finds the window not in front, as the wait begins.</summary>
+    public const string StartFrontNotInFront = "Start focus front: the window is not in front; the start focus waits for its front.";
+
+    /// <summary>The harness's copy of the app's <c>StartFrontWait.ClosedLine</c>: Debug, at the window's close while the wait is on.</summary>
+    public const string StartFrontClosed = "Start focus front: the window closed before it came to the front.";
+
+    // The tests-first commit's stubs (design 15.14.7, item 3): each gives nothing, so that the rule tests fail on them.
+
+    /// <summary>One of the app's front lines read by its words (stub: null).</summary>
+    public static ColdStartFrontLine? ReadStartFrontLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return null;
+    }
+
+    /// <summary>The app's front lines among <paramref name="logLines"/>, in their order (stub: none).</summary>
+    public static IReadOnlyList<ColdStartFrontLine> StartFrontLines(IEnumerable<string> logLines)
+    {
+        ArgumentNullException.ThrowIfNull(logLines);
+        return [];
+    }
+
+    /// <summary>A front line in run.txt's words (stub: empty).</summary>
+    public static string StartFrontLineInWords(ColdStartFrontLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return string.Empty;
+    }
+
+    /// <summary>The app's front lines at a start judged by <paramref name="rule"/> (stub: no problem and no note).</summary>
+    public static ColdJudgement StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule rule, IReadOnlyList<DateTimeOffset> clicksAt)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(label);
+        ArgumentNullException.ThrowIfNull(logLines);
+        ArgumentNullException.ThrowIfNull(clicksAt);
+        _ = rule;
+        return new ColdJudgement([], []);
     }
 
     // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 amends it) ----
