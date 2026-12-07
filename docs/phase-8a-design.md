@@ -9090,6 +9090,53 @@ reader is made there and the 27 earlier tests run D490's path. 15.14's text is b
 with the docs as built. **Next**: the lead's runs on the desktop, the owner told before each
 (15.14.7's item 5), then the Release build and the owner's page.
 
+**D492's merged code run, and the page for the fifth listen (the lead, 2026-12-07).** 137. **The
+runs on `f8a86058`**, whose code is the merges' (`3d318eef`). The whole walk-through project through
+`scripts/heavy-run.sh`: 408 of 408 in 15 min 44 s (952 s with the lock). Of its 89 pictures 86 are
+the gate's files by the list (`docs/test-reports/phase-8a-pictures.sha256`), every picture of parts
+F, G and U among them, so D492's "every picture" unchanged holds; three of part K differ, each
+compared pixel by pixel with the gate's round and each of a kind that varies from run to run:
+`k7a-committing` by a caret (16 pixels in one column), `k5a-chosen` by the fake's port (1,000 pixels
+in the address's line), `k3a-palette-cancel` by the palette's caret (16 pixels in one column) and
+four edge pixels by one level. On the desktop, the owner told in chat before each. (1) At 01:28 the
+cold listener's `Cold_first_run`, `Cold_first_run_behind`, `Cold_first_run_registering` and
+`Cold_notice_status` in one command: 4 of 4 in 2 min 14 s (276 s with the lock and the build), at
+their first run on the new code. `Cold_first_run_behind` met what 15.14 designs: the window kept
+behind at every read; the app's wait's line 554 ms after the window's first sight; while behind no
+focus event, no notification and no live region's event of the app's and no look's line; the click's
+down 3.0 s after that line; the front line, `Start focus front: the window is in front after 3084
+ms.`, 72 ms after the down; the look's line 63 ms after the front line; and exactly one focus event
+of the app's, onto `GitSetupWingetButton`, 134 ms after the down on the listener's clock (probe B's
+104 ms, ruling 132). `Cold_first_run` came in front by the start's click on its title bar and
+`Cold_first_run_registering` by itself: both in the first form, the Debug in-front line before the
+look's line, one focus event each. (2) At 01:32 `Cold_rows` and `Cold_first_run` in one command, a
+start in front by itself as at a user's start: 2 of 2 in 1 min 58 s (134 s with the lock); the first
+form again. No start in front met the second form, a wait before the front, in these runs: it stays
+held by the rule tests alone. (3) At 01:35 phase 8a's part of the real-window pass: 13 of 13 in 6
+min 24 s (393 s with the lock); launch 7 read UI Automation's focused element as
+`GitSetupWingetButton` with the window in front and no click, and noted the app's in-front line.
+**15.14.7's "no more than on `140d794`" was the wrong measure.** `f1a-missing-windows`,
+`f5a-too-old` and `f6a-config-fault` differ from their scripted twins by 0.78 %, 1.38 % and 1.71 %
+of pixels, where the run on `140d794` read 0.00 %, 1.41 % and 1.71 %: that run was made at a display
+scaling of 100 % on a work area of 1920×1032, another display that day, and this one on the laptop's
+own screen at 200 %, as the gate's rounds were. Against the run of 2026-11-30 on `bab03e2`, at 200
+%, each of the part's 25 compared pictures differs from its twin by the same share to within 0.03
+points (`f1a` 0.78 %, `f5a` 1.38 %, `f6a` 1.71 % both times). So nothing of the pictures changed,
+and a later comparison of this kind names a run on the same display. The runs' files are kept in the
+lead's folder outside the repository (`…/gate/narrator/runs/d492/`). **The build and the page.** The
+desktop runs built the app in Release from `f8a86058` (About shows `0.1.0 (f8a8605)`), and the
+owner's two start files start that build; no Release build is made again before the listen, so that
+the page's build is the one heard. The owner's page
+(https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, version `1796633029-b248`) asks a short fifth
+listen, about ten minutes: step 20, a start in front; step 20b, a start behind Explorer's window,
+with nothing of VisualCommit expected while behind and the window, the group's message and the first
+button as the taskbar's button brings it forward; a new step 20c, Shift+Tab and then Tab after 20b,
+for the group's message before the button; step 21a with `whoami.exe` chosen in the Open dialog and
+Narrator+0 written down after the refusal; step 17 again whole; and an optional recap. What Narrator
+says with this build is unheard until then (15.14.6 (1)). **Open beside the listen**: the three live
+tokens, which the gate's live command needs made again by the owner; and the gate's round on the
+final commit, which follows the owner's answer.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,

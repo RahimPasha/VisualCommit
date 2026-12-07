@@ -2131,16 +2131,22 @@ is "In progress" again since 2026-11-29.
   of 69) and the four classes with no window (169 of 169). The reviews changed one rule of the
   design: the check's click before the first key is noted against the app's front lines and not
   judged, since it can rightly come after the window's wait has ended (ruling 136 (1));
-  `ColdListenerRuleTests` has 103 facts for it. (c) next: the lead's runs on the merged code, the
-  owner told before each that takes the desktop: the first-run screen's classes, the app's speech
-  classes, the real-window project's classes with no window, the cold listener's first-run facts and
-  phase 8a's part of the real-window pass; pushed, CI read and recorded; (d) the Release build of
-  that commit and the owner's page for a short fifth listen: step 20 (a start in front), 20b (the
-  start behind), 21a with `whoami.exe` chosen in the Open dialog and Narrator+0 written down, and
-  step 17 taken again whole; (e) the docs as built; (f) the owner's listen, then the gate on the
-  final commit: the whole default run, a rest, ruling 127's runs, the real-window pass, the list of
-  pictures and the inspection, the live command (the three tokens made again by the owner), the
-  guide's site, CI.
+  `ColdListenerRuleTests` has 103 facts for it. (c) done (2026-12-07; ruling 137), on `f8a86058`,
+  pushed: the walk-through's project whole, 408 of 408 in 15 min 44 s, 86 of its 89 pictures the
+  gate's files and three of part K differing in kinds that vary from run to run; on the desktop, the
+  owner told before each, the cold listener's three first-run facts and the notice's status (4 of 4
+  in 2 min 14 s), `Cold_rows` with `Cold_first_run` (2 of 2 in 1 min 58 s) and phase 8a's part of
+  the real-window pass (13 of 13 in 6 min 24 s). The start kept behind met the design: nothing of
+  the app's while behind, the wait's line in the log, and at the click on the title bar the front
+  line 72 ms after the down and one focus event onto the first button 134 ms after it. CI's run
+  47778230618 on `f8a86058`: [LEAD: its six jobs]. (d) done: the Release build is `f8a86058`'s
+  (About shows `0.1.0 (f8a8605)`; no Release build is made again before the listen), and the owner's
+  page for a short fifth listen is published (version `1796633029-b248`): step 20 (a start in
+  front), 20b (the start behind), 20c (Shift+Tab and Tab after it), 21a with `whoami.exe` chosen in
+  the Open dialog and Narrator+0 written down, and step 17 taken again whole. (e) next: the docs as
+  built, by a workflow in a worktree; (f) the owner's listen, then the gate on the final commit: the
+  whole default run, a rest, ruling 127's runs, the real-window pass, the list of pictures and the
+  inspection, the live command (the three tokens made again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
