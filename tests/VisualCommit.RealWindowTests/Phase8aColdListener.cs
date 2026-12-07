@@ -628,9 +628,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// had to bring the window back; UI Automation's focused element that button, its context in the control view
     /// <c>GitSetup</c>, a Group named with the screen's message, with no help text; the log's <c>Start focus: {that button}.</c>
     /// and no speech line of <c>GitSetup</c>; and the app's front lines (D492, <see cref="ColdHearing.StartFrontProblems"/>
-    /// with <see cref="ColdFrontRule.InFront"/>, against the start's own click and the check's, when made): the window in
-    /// front at the look, or the look before the front and the wait's end after it, its form noted; when the window came in
-    /// front against that line and the front lines noted. Tab until
+    /// with <see cref="ColdFrontRule.InFront"/>, against the start's own click, when made, the check's click noted and not
+    /// judged): the window in front at the look, or the look before the front and the wait's end after it, its form noted;
+    /// when the window came in front against that line and the front lines noted. Tab until
     /// <c>Check again</c> (its help text the title), at most <see cref="MostTabs"/>: as many presses as the screen's buttons
     /// before it in its order (three with winget found), each other number a problem, so that a start without its focus still
     /// gives the later steps. Enter: no counted <c>Checking…</c>, the focus back on it, its help text the title, then one (N)
@@ -678,7 +678,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             var atChoose = false;
             TryPart(cold, "the cold part", () =>
             {
-                var buttons = StartFocused(app, ears, cold, "at start", started, ensured.Clicked ? ensured.ClickAt : null, "the listener's start", ColdFrontRule.InFront, clicksAt, registeredBeforeTheStart: true);
+                var buttons = StartFocused(app, ears, cold, "at start", started, ensured.Clicked ? ensured.ClickAt : null, "the listener's start", ColdFrontRule.InFront, clicksAt, ensured.ClickWall, registeredBeforeTheStart: true);
                 NoteStartFocusAgainstTheFront(app, start, "at start");
                 TabTo(app, ears, cold, "Check again", F.CheckAgainId, backwards: false, exactly: PressesTo(buttons, F.CheckAgainId));
                 CheckAgain(app, ears, cold);
@@ -818,9 +818,9 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// more after the check's click when it had to bring the window back, no notification, no live region's event, the log's
     /// <c>Start focus: {that button}.</c> and no speech line of <c>GitSetup</c>; and the app's front lines as
     /// <c>Cold_first_run</c> holds them (D492, <see cref="ColdHearing.StartFrontProblems"/> with
-    /// <see cref="ColdFrontRule.InFront"/>, against the start's own click and the check's, when made), their form noted.
-    /// Noted, never judged: when the window came in front against the start focus line and the front lines, and the
-    /// registration's begin and end on the wall clock against that line. No control of its own
+    /// <see cref="ColdFrontRule.InFront"/>, against the start's own click, when made, the check's click noted and not judged),
+    /// their form noted. Noted, never judged: when the window came in front against the start focus line and the front
+    /// lines, and the registration's begin and end on the wall clock against that line. No control of its own
     /// (<see cref="ColdVerdictKind.ColdWithoutControl"/>).
     /// </summary>
     [Fact]
@@ -847,7 +847,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             var clicksAt = ClicksBeforeTheFirstKey(start, ensured.ClickWall);
 
             List<string> cold = [];
-            TryPart(cold, "the cold part", () => FocusMetWhileRegistering(app, ears, cold, start, registration, ensured.Clicked ? ensured.ClickAt : null, clicksAt));
+            TryPart(cold, "the cold part", () => FocusMetWhileRegistering(app, ears, cold, start, registration, ensured.Clicked ? ensured.ClickAt : null, clicksAt, ensured.ClickWall));
             ProblemsOf(cold, WarmClientsNow("at the end of the cold part"));
             EndFact(
                 app,
@@ -1666,11 +1666,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <see cref="LoadTimeout"/> from <paramref name="from"/> (<see cref="Listen"/>); then <see cref="JudgeTheStart"/> with
     /// <paramref name="reactivatedAt"/>, the listener's time just before a click on the title bar that had to bring the window
     /// back (null when none was made), and the app's front lines judged by <paramref name="front"/> against
-    /// <paramref name="clicksAt"/>, the wall clock of the clicks on the title bar before the first key (D492, design
-    /// 15.14.4); for a listener registered before the start, whether it heard the app at all noted
+    /// <paramref name="clicksAt"/>, the wall clock of the start's own clicks on the title bar, the check's click before the
+    /// first key (<paramref name="checkClickAt"/>, null with none) noted against them and not judged (D492, design 15.14.4;
+    /// the review of the proof); for a listener registered before the start, whether it heard the app at all noted
     /// (<see cref="NoteHeardFromTheStart"/>). Returns the screen's main buttons in its order, empty when they could not be read.
     /// </summary>
-    private IReadOnlyList<string> StartFocused(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, TimeSpan from, TimeSpan? reactivatedAt, string mark, ColdFrontRule front, IReadOnlyList<DateTimeOffset> clicksAt, bool registeredBeforeTheStart = false)
+    private IReadOnlyList<string> StartFocused(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, TimeSpan from, TimeSpan? reactivatedAt, string mark, ColdFrontRule front, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt, bool registeredBeforeTheStart = false)
     {
         // Done U.EventWait after the look that first found the line: a focus event or a notification raised with it is heard.
         TimeSpan? lineSeen = null;
@@ -1691,7 +1692,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         Note(lineSeen is { } at
             ? string.Create(CultureInfo.InvariantCulture, $"{label}: the app's log held a start focus line at the look {(at - from).TotalMilliseconds:0} ms after {mark}; listened {U.EventWait.TotalSeconds:0} s past that look")
             : string.Create(CultureInfo.InvariantCulture, $"{label}: the app's log held no start focus line within {LoadTimeout.TotalSeconds:0} s of {mark}"));
-        return JudgeTheStart(app, ears, problems, label, heard, from, reactivatedAt, front, clicksAt, registeredBeforeTheStart);
+        return JudgeTheStart(app, ears, problems, label, heard, from, reactivatedAt, front, clicksAt, checkClickAt, registeredBeforeTheStart);
     }
 
     /// <summary>
@@ -1705,13 +1706,13 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// step's; then the app's log as it is then. All judged by <see cref="ColdHearing.StartFocusProblems"/> against the first of
     /// the buttons and the screen's message (<see cref="MissingScreenMessage"/>), exactly one focus event onto that button
     /// required when <paramref name="focusEventRequired"/> (the start kept behind from its click on, D492), and the same log
-    /// by <see cref="ColdHearing.StartFrontProblems"/> with <paramref name="front"/> and <paramref name="clicksAt"/> (D492,
-    /// design 15.14.4), the notes and problems of both written to run.txt; and the events noted, the screen's words
-    /// counted, and, for a listener registered before the start (<paramref name="registeredBeforeTheStart"/>), whether it
-    /// heard the app at all (<see cref="NoteHeardFromTheStart"/>). Returns the screen's main buttons in its order, empty when
-    /// they could not be read.
+    /// by <see cref="ColdHearing.StartFrontProblems"/> with <paramref name="front"/>, <paramref name="clicksAt"/> and
+    /// <paramref name="checkClickAt"/> (D492, design 15.14.4), the notes and problems of both written to run.txt; and the
+    /// events noted, the screen's words counted, and, for a listener registered before the start
+    /// (<paramref name="registeredBeforeTheStart"/>), whether it heard the app at all (<see cref="NoteHeardFromTheStart"/>).
+    /// Returns the screen's main buttons in its order, empty when they could not be read.
     /// </summary>
-    private IReadOnlyList<string> JudgeTheStart(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, Heard heard, TimeSpan from, TimeSpan? reactivatedAt, ColdFrontRule front, IReadOnlyList<DateTimeOffset> clicksAt, bool registeredBeforeTheStart = false, bool focusEventRequired = false)
+    private IReadOnlyList<string> JudgeTheStart(RealApp app, RealApp.ColdListener ears, List<string> problems, string label, Heard heard, TimeSpan from, TimeSpan? reactivatedAt, ColdFrontRule front, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt, bool registeredBeforeTheStart = false, bool focusEventRequired = false)
     {
         string[] words = [F.MissingTitle, F.MissingBodyWindows, MissingScreenMessage];
         Remember(words);
@@ -1765,7 +1766,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
 
         // The app's front lines over the same log (D492, design 15.14.4): whether the window was in front at the look, and
         // how long it waited for its front.
-        var fronted = ColdHearing.StartFrontProblems(label, log, front, clicksAt);
+        var fronted = ColdHearing.StartFrontProblems(label, log, front, clicksAt, checkClickAt);
         foreach (var note in fronted.Notes)
         {
             Note(note);
@@ -1881,13 +1882,16 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     }
 
     /// <summary>
-    /// The clicks on the title bar a first-run fact in front made before its first key, for the front lines' order (D492,
-    /// design 15.14.4), in order, and noted: the start's own click (<see cref="RealApp.FrontStart.Click"/>), its wall clock
-    /// just before the left button's down, when it was made and not refused; and the check's (<see cref="EnsureForeground"/>,
-    /// <paramref name="checkClickWall"/>), its wall clock just before the call that sends it, when it clicked. The check's
-    /// down follows that moment after the title bar's check, the pointer's move and FlaUI's wait against a double click,
-    /// which sleeps only after a click at the same point within the double-click time: for the check's click the rule holds
-    /// the front line against a moment before the down by at most that wait (design 15.14.4).
+    /// The clicks on the title bar a first-run fact in front made before its first key, noted, and the start's own click
+    /// returned for the front lines' order (D492, design 15.14.4): the start's own click
+    /// (<see cref="RealApp.FrontStart.Click"/>), its wall clock just before the left button's down, when it was made and not
+    /// refused, which follows a read that found the window behind; and the check's (<see cref="EnsureForeground"/>,
+    /// <paramref name="checkClickWall"/>), its wall clock just before the call that sends it, when it clicked, which the fact
+    /// hands to the rule apart: noted against the front lines and not judged, since the check clicks only when it finds the
+    /// window behind just before the first key, which can be after the window came in front, its wait ended and it left the
+    /// front again (the review of the proof). The check's down follows that moment after the title bar's check, the
+    /// pointer's move and FlaUI's wait against a double click, which sleeps only after a click at the same point within the
+    /// double-click time.
     /// </summary>
     private IReadOnlyList<DateTimeOffset> ClicksBeforeTheFirstKey(RealApp.FrontStart start, DateTimeOffset? checkClickWall)
     {
@@ -1896,13 +1900,12 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
         if (start.Click is { Refused: null } click)
         {
             clicksAt.Add(click.Began);
-            words.Add($"the start's click on the title bar, its left button's down at {click.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}");
+            words.Add($"the start's click on the title bar, its left button's down at {click.Began.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)}, the front line held against it");
         }
 
         if (checkClickWall is { } check)
         {
-            clicksAt.Add(check);
-            words.Add($"the check's click before the first key, its call begun at {check.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} (its down follows after the title bar's check, the pointer's move and FlaUI's wait against a double click, which sleeps only after a click at the same point within the double-click time: the front line is held against a moment before the down by at most that wait)");
+            words.Add($"the check's click before the first key, its call begun at {check.ToString(ColdHearing.LogTimeFormat, CultureInfo.InvariantCulture)} (its down follows after the title bar's check, the pointer's move and FlaUI's wait against a double click, which sleeps only after a click at the same point within the double-click time), noted against the front lines and not judged: the check clicks only when it finds the window behind just before the first key, which can be after the window came in front and its wait ended");
         }
 
         Note($"the clicks on the title bar before the first key, for the app's front lines (D492, design 15.14.4): {(words.Count == 0 ? "none" : string.Join("; ", words))}");
@@ -2276,7 +2279,7 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
             : string.Create(CultureInfo.InvariantCulture, $"{label}: the app's log held no start focus line within {LoadTimeout.TotalSeconds:0} s of the click"));
         var (before, atOrAfter) = ColdHearing.SplitAtTheClick(heard.Events, clickAt);
         BeforeTheClick(problems, before, logNow, words);
-        var buttons = JudgeTheStart(app, ears, problems, label, heard with { Events = atOrAfter }, clickAt, reactivatedAt: null, ColdFrontRule.KeptBehind, [click.Began], focusEventRequired: true);
+        var buttons = JudgeTheStart(app, ears, problems, label, heard with { Events = atOrAfter }, clickAt, reactivatedAt: null, ColdFrontRule.KeptBehind, [click.Began], checkClickAt: null, focusEventRequired: true);
         NoteFromTheClick(app, label, click, clickAt, atOrAfter, buttons.FirstOrDefault());
     }
 
@@ -2386,14 +2389,15 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <c>Cold_first_run_registering</c>'s cold part (D490; docs/phase-8a-design.md 15.13.4): the start focus from the listener's
     /// start (the registration's own clock), within <see cref="LoadTimeout"/> (<see cref="StartFocused"/>), with the check's
     /// click as <paramref name="reactivatedAt"/> when it had to bring the window back, and the app's front lines judged at a
-    /// start in front against <paramref name="clicksAt"/> (D492, design 15.14.4); the window's coming in front against the
-    /// app's start focus line and its front lines noted (<see cref="NoteStartFocusAgainstTheFront"/>), and the registration
-    /// against the start focus line (<see cref="NoteTheRegistration"/>).
+    /// start in front against <paramref name="clicksAt"/>, the start's own click, the check's click
+    /// (<paramref name="checkClickAt"/>) noted and not judged (D492, design 15.14.4); the window's coming in front against
+    /// the app's start focus line and its front lines noted (<see cref="NoteStartFocusAgainstTheFront"/>), and the
+    /// registration against the start focus line (<see cref="NoteTheRegistration"/>).
     /// </summary>
-    private void FocusMetWhileRegistering(RealApp app, RealApp.ColdListener ears, List<string> problems, RealApp.FrontStart start, RealApp.ColdRegistration registration, TimeSpan? reactivatedAt, IReadOnlyList<DateTimeOffset> clicksAt)
+    private void FocusMetWhileRegistering(RealApp app, RealApp.ColdListener ears, List<string> problems, RealApp.FrontStart start, RealApp.ColdRegistration registration, TimeSpan? reactivatedAt, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt)
     {
         const string label = "at start, the listener registering";
-        StartFocused(app, ears, problems, label, TimeSpan.Zero, reactivatedAt, "the listener's start", ColdFrontRule.InFront, clicksAt);
+        StartFocused(app, ears, problems, label, TimeSpan.Zero, reactivatedAt, "the listener's start", ColdFrontRule.InFront, clicksAt, checkClickAt);
         Note($"{label}: the window came to the front {(start.InFrontByTheClick == true ? "by the start's click on its title bar" : "by itself")}");
         NoteStartFocusAgainstTheFront(app, start, label);
         NoteTheRegistration(app, registration, label);
@@ -3278,8 +3282,8 @@ public sealed class Phase8aColdListener(Phase8aColdRun fixture) : IClassFixture<
     /// <c>I.ForegroundAgainWithin</c>, else the method fails with <see cref="NotForeground"/>. Returns whether the click was
     /// needed, the listener's time just before it (<see cref="TimeSpan.Zero"/> with no listener), and the wall clock just
     /// before <see cref="RealApp.ClickTitleBar"/> was called (<c>ClickWall</c>, null with no click), which the first-run
-    /// facts hold the app's front lines against (D492, design 15.14.4): the click's down follows it after the title bar's
-    /// check, the pointer's move and FlaUI's wait against a double click.
+    /// facts note against the app's front lines and do not judge (D492, design 15.14.4; the review of the proof): the click's
+    /// down follows it after the title bar's check, the pointer's move and FlaUI's wait against a double click.
     /// </summary>
     private (bool Clicked, TimeSpan ClickAt, DateTimeOffset? ClickWall) EnsureForeground(RealApp app, RealApp.ColdListener? ears, Func<bool, string?, bool>? ready = null, string what = "the app's window the foreground window")
     {

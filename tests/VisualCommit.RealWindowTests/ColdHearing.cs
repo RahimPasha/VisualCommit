@@ -1537,11 +1537,15 @@ public static partial class ColdHearing
     /// <summary>
     /// The app's front lines at a start (D492; docs/phase-8a-design.md 15.14.2's log and orders, 15.14.4), judged over the
     /// whole log (<paramref name="logLines"/>) against its first look's line (S1's, either form; <see cref="StartFocusLines"/>)
-    /// by <paramref name="rule"/>. <paramref name="clicksAt"/> are the moments of the clicks the fact made on the title bar
-    /// before its first key, in order: each the wall clock just before the left button's down or, for the check's click
-    /// (<c>EnsureForeground</c>), just before the call that sends it. A line's stamp and a click's moment are compared cut to
-    /// the millisecond, as the log cuts its stamps: a line stamped in the click's millisecond is at or after it. Each problem
-    /// starts with <paramref name="label"/>.
+    /// by <paramref name="rule"/>. <paramref name="clicksAt"/> are the moments of the start's own clicks on the title bar,
+    /// in order, each made right after a read of the foreground that found the window behind: each the wall clock just
+    /// before the left button's down. <paramref name="checkClickAt"/> is the check's click before the first key
+    /// (<c>EnsureForeground</c>), the wall clock just before the call that sends it, null with none: at a start in front its
+    /// order against the wait's line and the front line is noted, never judged, since the check clicks only when it finds
+    /// the window behind just before the first key, which can be after the window came in front, its wait ended and it left
+    /// the front again (the review of D492's proof); the start kept behind takes none. A line's stamp and a click's moment
+    /// are compared cut to the millisecond, as the log cuts its stamps: a line stamped in the click's millisecond is at or
+    /// after it. Each problem starts with <paramref name="label"/>.
     /// <list type="bullet">
     /// <item>For both rules: each <see cref="ColdStartFrontKind.Closed"/>, <see cref="ColdStartFrontKind.ReadFailed"/> and
     /// <see cref="ColdStartFrontKind.Other"/> line one problem by its kind, its level not judged; a front line after the first
@@ -1554,8 +1558,9 @@ public static partial class ColdHearing
     /// three kinds in exactly one of two forms, else one problem that names them: one in-front line (the window in front at
     /// the look); or one wait's line and after it one front line (the look came before the window was in front: before the
     /// start's own click, whose topmost call waits on the app's UI thread, or before a window that came in front by itself).
-    /// When a click came after the wait's line, the front line is stamped at or after the first such click's moment, else a
-    /// problem. Noted: which form, and for the second whether a click came after the wait's line. A log with neither form is
+    /// When a click of the start's came after the wait's line, the front line is stamped at or after the first such click's
+    /// moment, else a problem. Noted: which form, and for the second whether a click of the start's came after the wait's
+    /// line and, when the check clicked, the check's click against the two lines. A log with neither form is
     /// a problem: on Windows the app reads its front before the look. The second form may repeat (the wait again at an
     /// activation that came with the window behind, design 15.14.2's orders, the product's correct behaviour): two or more
     /// pairs of a wait's line and a front line, in order, hold too, their count noted and the clicks' order not judged (the
@@ -1566,22 +1571,20 @@ public static partial class ColdHearing
     /// another window in front); each other count or order a problem. Noted: the front line's milliseconds (above) and the
     /// milliseconds from the click's down to the front line.</item>
     /// </list>
-    /// <paramref name="checkClickAt"/>, the check's click before the first key (<c>EnsureForeground</c>), is judged as one of
-    /// <paramref name="clicksAt"/>, after them, as design 15.14.4 has it.
     /// </summary>
     public static ColdJudgement StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule rule, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(label);
         ArgumentNullException.ThrowIfNull(logLines);
         ArgumentNullException.ThrowIfNull(clicksAt);
-        if (checkClickAt is { } check)
-        {
-            clicksAt = [.. clicksAt, check];
-        }
-
         if (rule == ColdFrontRule.KeptBehind && clicksAt.Count != 1)
         {
             throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"The start kept behind is judged against its one click's down, not {clicksAt.Count} clicks."), nameof(clicksAt));
+        }
+
+        if (rule == ColdFrontRule.KeptBehind && checkClickAt is not null)
+        {
+            throw new ArgumentException("The start kept behind makes no check's click before its first key.", nameof(checkClickAt));
         }
 
         List<string> problems = [];
@@ -1652,7 +1655,7 @@ public static partial class ColdHearing
         var forms = front.Where(entry => entry.Line.Kind is ColdStartFrontKind.InFront or ColdStartFrontKind.NotInFront or ColdStartFrontKind.InFrontAfter).ToList();
         if (rule == ColdFrontRule.InFront)
         {
-            InFrontForms(head, forms, clicksAt, problems, notes);
+            InFrontForms(head, forms, clicksAt, checkClickAt, problems, notes);
         }
         else
         {
@@ -1664,11 +1667,12 @@ public static partial class ColdHearing
 
     /// <summary>
     /// <see cref="StartFrontProblems"/>' rule <see cref="ColdFrontRule.InFront"/> on the lines of the three kinds
-    /// (<paramref name="forms"/>): one in-front line, or one or more pairs of a wait's line and a front line, the click's order
-    /// judged for one pair alone (the lead's ruling 135); the problems and notes added to <paramref name="problems"/> and
-    /// <paramref name="notes"/>.
+    /// (<paramref name="forms"/>): one in-front line, or one or more pairs of a wait's line and a front line, the order of the
+    /// start's own click (<paramref name="clicksAt"/>) judged for one pair alone (the lead's ruling 135), and there the check's
+    /// click (<paramref name="checkClickAt"/>) noted against the lines, never judged; the problems and notes added to
+    /// <paramref name="problems"/> and <paramref name="notes"/>.
     /// </summary>
-    private static void InFrontForms(string head, List<(int Place, ColdStartFrontLine Line)> forms, IReadOnlyList<DateTimeOffset> clicksAt, List<string> problems, List<string> notes)
+    private static void InFrontForms(string head, List<(int Place, ColdStartFrontLine Line)> forms, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt, List<string> problems, List<string> notes)
     {
         var lines = forms.Select(entry => entry.Line).ToList();
         if (lines is [{ Kind: ColdStartFrontKind.InFront } inFront])
@@ -1702,18 +1706,30 @@ public static partial class ColdHearing
             return;
         }
 
-        if (clicksAt.Select(ToTheMillisecond).Where(click => click >= waitAt).Select(click => (DateTimeOffset?)click).FirstOrDefault() is not { } clicked)
+        if (clicksAt.Select(ToTheMillisecond).Where(click => click >= waitAt).Select(click => (DateTimeOffset?)click).FirstOrDefault() is { } clicked)
         {
-            notes.Add(form + "no click on the title bar came after the wait's line (the window came in front by itself, or by a click before that line)");
-            return;
+            if (frontAt < clicked)
+            {
+                problems.Add($"{head}: the front line {StartFrontLineInWords(front)} is stamped before the click on the title bar at {Stamp(clicked)}, which came after the wait's line {StartFrontLineInWords(wait)}: after such a click the window comes in front by it (D492, design 15.14.4).");
+            }
+
+            notes.Add(form + $"a click on the title bar came after the wait's line, at {Stamp(clicked)}, and the front line {SignedMilliseconds((frontAt - clicked).TotalMilliseconds)} from it (to the millisecond, as the log cuts its stamps)");
+        }
+        else
+        {
+            notes.Add(form + (checkClickAt is null
+                ? "no click on the title bar came after the wait's line (the window came in front by itself, or by a click before that line)"
+                : "no click of the start's on the title bar came after the wait's line (the window came in front by itself, by a click before that line or by the check's click, noted apart)"));
         }
 
-        if (frontAt < clicked)
+        // The check's click, noted and never judged (the review of D492's proof): it is made only when the check finds the
+        // window behind just before the first key, which can be after the window came in front, its wait ended and it left
+        // the front again, so the front line may lie before it in a correct log.
+        if (checkClickAt is { } check)
         {
-            problems.Add($"{head}: the front line {StartFrontLineInWords(front)} is stamped before the click on the title bar at {Stamp(clicked)}, which came after the wait's line {StartFrontLineInWords(wait)}: after such a click the window comes in front by it (D492, design 15.14.4).");
+            var checkedAt = ToTheMillisecond(check);
+            notes.Add($"{head}: the check's click on the title bar before the first key, its call begun at {Stamp(checkedAt)}, came {(checkedAt >= waitAt ? "after" : "before")} the wait's line, and the front line {SignedMilliseconds((frontAt - checkedAt).TotalMilliseconds)} from it (to the millisecond, as the log cuts its stamps); not judged: the check clicks only when it finds the window behind just before the first key, which can be after the window came in front, its wait ended and it left the front again (D492, design 15.14.4)");
         }
-
-        notes.Add(form + $"a click on the title bar came after the wait's line, at {Stamp(clicked)}, and the front line {SignedMilliseconds((frontAt - clicked).TotalMilliseconds)} from it (to the millisecond, as the log cuts its stamps)");
     }
 
     /// <summary>
