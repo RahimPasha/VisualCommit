@@ -1545,9 +1545,11 @@ public class ColdListenerRuleTests
     /// A start kept behind, before its click (<see cref="ColdHearing.BeforeTheClickProblems"/>; D492, design 15.14.2's S2,
     /// 15.14.4): the start focus waits for the window's front and raises nothing behind, so the log up to the wait's line with
     /// no event of the app's holds, the wait's line noted; a focus event of the app's onto the button, and one onto the app's
-    /// window, each fail (another program's is no problem); a look's line in either form, a missing wait's line, two wait's
-    /// lines, an in-front line at the look and a front line before the click each fail; a notification of
-    /// <c>VisualCommit.GitSetup</c> and a live region's event of the app's each fail, as before D492.
+    /// window, each fail (another program's is no problem); a focus event onto the button and a notification of
+    /// <c>VisualCommit.GitSetup</c> whose sender's process could not be read each fail (one onto another element is no
+    /// problem); a look's line in either form, a missing wait's line, two wait's lines, an in-front line at the look and a
+    /// front line before the click each fail; a notification of <c>VisualCommit.GitSetup</c> and a live region's event of the
+    /// app's each fail, as before D492.
     /// </summary>
     [Fact]
     public void BeforeTheClickProblems_fails_a_focus_event_or_a_look_behind_and_needs_the_wait_line()
@@ -1575,6 +1577,15 @@ public class ColdListenerRuleTests
             $"before the click: 1 focus event(s) of the app's while the window was behind, where the start focus waits for the window's front and raises nothing behind (D492, design 15.14.2's S2): {ColdHearing.Brief(onTheWindow)}.",
             Assert.Single(Judged([onTheWindow], waiting)));
         Assert.Empty(Judged([FocusOn("Edit", "Edit", "Edit", "Another program", 1300) with { FromApp = false, ProcessId = 804 }], waiting));
+
+        // An event whose sender's process could not be read and that carries the screen's button's id, or GitSetup's
+        // activity: each a problem, as StartFocusProblems' rule 2 has it after the click; one of another element's is none.
+        const string unreadable = "before the click: 1 event(s) whose sender's process could not be read carry one of the screen's main buttons' ids, the screen's or the speech window's id, or VisualCommit.GitSetup's activity, while the window was behind: a screen reader would hear them, and the listener cannot tell whose they are (D492, design 15.14.2's S2): ";
+        var unreadOnTheButton = OntoButton(1400) with { FromApp = false, ProcessId = null };
+        Assert.Equal(unreadable + ColdHearing.Brief(unreadOnTheButton) + ".", Assert.Single(Judged([unreadOnTheButton], waiting)));
+        var unreadSaid = Said(F.MissingTitle, 1300, U.Activities.GitSetup, U.Processings.All) with { FromApp = false, ProcessId = null };
+        Assert.Equal(unreadable + ColdHearing.Brief(unreadSaid) + ".", Assert.Single(Judged([unreadSaid], waiting)));
+        Assert.Empty(Judged([FocusOn("Edit", "Edit", "Edit", "Another program", 1300) with { FromApp = false, ProcessId = null }], waiting));
 
         // A look's line in either form: the look ran behind.
         Assert.Equal(
