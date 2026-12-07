@@ -7,7 +7,10 @@
 // step; the turns rule of the row's two cursors; keys pressed in one input; the log rule; the app's speech lines read by
 // their fixed words, and the speech front's five failure Warnings (D487); the start focus of the first-run screen that
 // the first-run facts judge (D490, docs/phase-8a-design.md 15.13.4: StartFocusProblems, its log lines and the screen's
-// message, and before the click of a start kept behind BeforeTheClickProblems); the Windows the notifications need; the
+// message), the app's front lines, which say whether the window was in front at the look and how long it waited for its
+// front (D492, docs/phase-8a-design.md 15.14.4: StartFrontProblems, at a start in front and at the start kept behind),
+// and before the click of a start kept behind BeforeTheClickProblems (D492: no focus event, no look and one wait's line
+// while behind); the Windows the notifications need; the
 // class's order; the walk of part U's Narrator steps 3 to 8 as display rows; the labels a commit's words are built from;
 // the report's words of the two rows part U does not name; and the words of run.txt and of a fact's verdict. Pure: no
 // window, no app, no UI Automation call, no clock; ColdListenerRuleTests holds every rule with made-up events.
@@ -1171,10 +1174,13 @@ public static partial class ColdHearing
     /// <item>No focus event of the app's onto another element than the first button; at most one onto it, none allowed and
     /// noted (the focus came before a client asked for the window's root); with a click on the title bar that had to bring
     /// the window back (<see cref="ColdStartSeen.ReactivatedAt"/>), at most one before the click and one more at or after it
-    /// (the activation gives the remembered focus back). A focus event onto the app's own window is one onto another
-    /// element, at or after such a click too: the design allows none (15.13.4), and at the activations the listener has
-    /// heard, the start in front and the main window's reactivation as Windows' Open dialog closes (the run of 2026-12-06 at
-    /// 05:14), none came, the reactivation giving the remembered button's event alone.</item>
+    /// (the activation gives the remembered focus back). With <see cref="ColdStartSeen.FocusEventRequired"/> (the start kept
+    /// behind from its click on), exactly one onto it: none is a problem, since the look at the front gives the focus there
+    /// and Avalonia raises its focus event then, and two are an event too many (D492, design 15.14.2's S2, 15.14.4). A focus
+    /// event onto the app's own window is one onto another element, at or after such a click too: the design allows none
+    /// (15.13.4), and at the activations the listener has heard, the start in front and the main window's reactivation as
+    /// Windows' Open dialog closes (the run of 2026-12-06 at 05:14), none came, the reactivation giving the remembered
+    /// button's event alone.</item>
     /// <item>UI Automation's focused element the app's first button; then its context in the control view, the first of its
     /// ancestors that <see cref="IsPassedOver"/> does not pass over (those passed over noted): the element <c>GitSetup</c>, a
     /// Group (<see cref="GroupType"/>, <see cref="GroupWord"/>), named <paramref name="screenName"/>, its help text empty. The
@@ -1233,7 +1239,19 @@ public static partial class ColdHearing
 
         if (button is not null)
         {
-            if (seen.ReactivatedAt is { } click)
+            if (seen.FocusEventRequired)
+            {
+                // The start kept behind from its click on (D492): the look at the front gives the focus, once.
+                if (onto.Count == 0)
+                {
+                    problems.Add($"{head}: no focus event of the app's onto {button} at or after the click, where the look at the front gives it the focus (D492, design 15.14.2's S2).");
+                }
+                else if (onto.Count > 1)
+                {
+                    problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: an event too many: {onto.Count} focus events onto {button}, where the look at the front gives it the focus once (D492, design 15.14.2's S2): {BriefAll(onto)}."));
+                }
+            }
+            else if (seen.ReactivatedAt is { } click)
             {
                 var before = onto.Count(heard => heard.At < click);
                 var after = onto.Count - before;
@@ -1247,9 +1265,15 @@ public static partial class ColdHearing
                 problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: an event too many: {onto.Count} focus events onto {button}, where at most one may come (one more only after a click on the title bar that had to bring the window back, and none was made): {BriefAll(onto)}."));
             }
 
-            notes.Add(onto.Count == 0
-                ? $"{head}: no focus event of the app's onto {button} among these events: allowed (the focus was given before a client asked for the window's root, or a reader finds it by its own reading as the window comes to the front; D490, design 15.13.2 S1 and S2)"
-                : string.Create(CultureInfo.InvariantCulture, $"{head}: {onto.Count} focus event(s) of the app's onto {button}, at {string.Join(", ", onto.Select(heard => string.Create(CultureInfo.InvariantCulture, $"{heard.At.TotalMilliseconds:0} ms")))} on the listener's clock{(seen.ReactivatedAt is { } at ? string.Create(CultureInfo.InvariantCulture, $" (the click that brought the window back at {at.TotalMilliseconds:0} ms)") : string.Empty)}"));
+            if (onto.Count > 0)
+            {
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {onto.Count} focus event(s) of the app's onto {button}, at {string.Join(", ", onto.Select(heard => string.Create(CultureInfo.InvariantCulture, $"{heard.At.TotalMilliseconds:0} ms")))} on the listener's clock{(seen.ReactivatedAt is { } at ? string.Create(CultureInfo.InvariantCulture, $" (the click that brought the window back at {at.TotalMilliseconds:0} ms)") : string.Empty)}"));
+            }
+            else if (!seen.FocusEventRequired)
+            {
+                // Since D492 a window behind another gets no focus until it is in front: S1's reason alone.
+                notes.Add($"{head}: no focus event of the app's onto {button} among these events: allowed (the focus was given before a client asked for the window's root; D490, design 15.13.2 S1)");
+            }
         }
 
         // 4. UI Automation's focused element, and its context in the control view.
@@ -1325,13 +1349,16 @@ public static partial class ColdHearing
     }
 
     /// <summary>
-    /// A start kept behind, before its click on the title bar (D490; docs/phase-8a-design.md 15.13.2 S2, 15.13.4): of the
-    /// listener's events from the start to the click, no notification and no live region's event of the app's (each a
-    /// problem), and its focus events noted, not judged (whether a reader speaks a focus event raised while the window is
-    /// behind is the reader's, design 15.13.6 (5)); the app's log as read just before the click holds a start focus line, in
-    /// either form, since the focus is given whether or not the window is in Windows' foreground. What the line says, and that
-    /// no speech line of <c>VisualCommit.GitSetup</c> was written, are judged with the rest of the start after the click
-    /// (<see cref="StartFocusProblems"/> over the whole log). Each problem starts with <paramref name="label"/>.
+    /// A start kept behind, before its click on the title bar (D492; docs/phase-8a-design.md 15.14.2's S2, 15.14.4): the start
+    /// focus waits for the window's front, and nothing of the screen goes out while the window is behind. Of the listener's
+    /// events from the start to the click, each notification, live region's event and focus event of the app's a problem
+    /// (the focus events counted in one, onto the button or onto any other element, the app's window among them; none is
+    /// noted). Of the app's log as read just before the click: a look's line in either form a problem (the look ran
+    /// behind); of the front lines, exactly one wait's line (<see cref="ColdStartFrontKind.NotInFront"/>), noted, none or
+    /// two a problem, and each in-front line at the look or front line a problem (the app read itself in front while every
+    /// read of the start found another window there). The rest of the front lines, and the look's line's words, are judged
+    /// with the start after the click (<see cref="StartFrontProblems"/> and <see cref="StartFocusProblems"/> over the whole
+    /// log). Each problem starts with <paramref name="label"/>.
     /// </summary>
     public static ColdJudgement BeforeTheClickProblems(string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<string> logBeforeTheClick)
     {
@@ -1343,7 +1370,7 @@ public static partial class ColdHearing
         var notified = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Notification).ToList();
         if (notified.Count > 0)
         {
-            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {notified.Count} notification(s) from the app while the window was behind, where a start whose focus is given announces nothing (D490, design 15.13.2 S2 and G1 as amended): {BriefAll(notified)}."));
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {notified.Count} notification(s) from the app while the window was behind, where nothing of the screen goes out while the window is behind (D492, design 15.14.2's S2): {BriefAll(notified)}."));
         }
 
         var live = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.LiveRegion).ToList();
@@ -1353,18 +1380,39 @@ public static partial class ColdHearing
         }
 
         var focuses = events.Where(heard => heard.FromApp && heard.Kind == ColdEventKind.Focus).ToList();
-        notes.Add(focuses.Count == 0
-            ? $"{label}: no focus event of the app's while the window was behind (noted, not judged)"
-            : string.Create(CultureInfo.InvariantCulture, $"{label}: {focuses.Count} focus event(s) of the app's while the window was behind (noted, not judged: whether a reader speaks a focus event of a window behind another is the reader's, design 15.13.6 (5)): {BriefAll(focuses)}"));
-
-        var lines = StartFocusLines(logBeforeTheClick);
-        if (lines.Count == 0)
+        if (focuses.Count > 0)
         {
-            problems.Add($"{label}: the app's log just before the click holds no \"{StartFocusPrefix}…\" line, where the start focus is given at the same moment whether or not the window is in Windows' foreground (D490, design 15.13.2 S2).");
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {focuses.Count} focus event(s) of the app's while the window was behind, where the start focus waits for the window's front and raises nothing behind (D492, design 15.14.2's S2): {BriefAll(focuses)}."));
         }
         else
         {
-            notes.Add($"{label}: the app's start focus line(s) just before the click, judged with the start after the click: {string.Join("; ", lines.Select(StartFocusLineInWords))}");
+            notes.Add($"{label}: no focus event of the app's while the window was behind");
+        }
+
+        var looks = StartFocusLines(logBeforeTheClick);
+        if (looks.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the app's log just before the click holds {looks.Count} start focus line(s), where the look runs only once the window is in front and the window was behind at every read of the start (D492, design 15.14.2's S2): {string.Join("; ", looks.Select(StartFocusLineInWords))}."));
+        }
+
+        var front = StartFrontLines(logBeforeTheClick);
+        var waits = front.Where(line => line.Kind == ColdStartFrontKind.NotInFront).ToList();
+        if (waits.Count == 1)
+        {
+            notes.Add($"{label}: the app's wait for its window's front, in the log just before the click: {StartFrontLineInWords(waits[0])}");
+        }
+        else if (waits.Count == 0)
+        {
+            problems.Add($"{label}: the app's log just before the click holds no wait's line, \"{StartFrontNotInFront}\", where a start behind writes it at INF as its wait for the front begins (D492, design 15.14.2's log).");
+        }
+        else
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: the app's log just before the click holds {waits.Count} wait's lines, where a start kept behind waits once (D492, design 15.14.2's log): {string.Join("; ", waits.Select(StartFrontLineInWords))}."));
+        }
+
+        foreach (var line in front.Where(line => line.Kind is ColdStartFrontKind.InFront or ColdStartFrontKind.InFrontAfter))
+        {
+            problems.Add($"{label}: the app's log just before the click holds {StartFrontLineInWords(line)}, where the window was behind at every read of the start: the app read itself in front before the click (D492, design 15.14.2's S2).");
         }
 
         return new ColdJudgement(problems, notes);
@@ -1438,40 +1486,289 @@ public static partial class ColdHearing
     /// <summary>The harness's copy of the app's <c>StartFrontWait.ClosedLine</c>: Debug, at the window's close while the wait is on.</summary>
     public const string StartFrontClosed = "Start focus front: the window closed before it came to the front.";
 
-    // The tests-first commit's stubs (design 15.14.7, item 3): each gives nothing, so that the rule tests fail on them.
-
-    /// <summary>One of the app's front lines read by its words (stub: null).</summary>
+    /// <summary>
+    /// One of the app's front lines read by its words (<see cref="ColdStartFrontLine"/>; D492, design 15.14.2's log): a log
+    /// entry's line, or a line that starts with <see cref="StartFrontPrefix"/>, whose message starts so; null for any other
+    /// line, S1's lines among them. Its kind by its words, each fixed line whole and the front line and the failed read's by
+    /// their patterns; a line of the prefix in none of the forms, or whose milliseconds do not read as a whole number, is
+    /// <see cref="ColdStartFrontKind.Other"/>.
+    /// </summary>
     public static ColdStartFrontLine? ReadStartFrontLine(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return null;
+        var message = MessageOf(line);
+        if (!message.StartsWith(StartFrontPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var entry = EntryStart().Match(line);
+        var level = entry.Success ? entry.Groups["level"].Value : null;
+        var at = TimeOf(line);
+        ColdStartFrontLine Of(ColdStartFrontKind kind, long? afterMs = null) => new(at, level, message, kind, afterMs);
+        return message switch
+        {
+            StartFrontInFront => Of(ColdStartFrontKind.InFront),
+            StartFrontNotInFront => Of(ColdStartFrontKind.NotInFront),
+            StartFrontClosed => Of(ColdStartFrontKind.Closed),
+            _ when StartFrontInFrontAfterLine().Match(message) is { Success: true } after =>
+                long.TryParse(after.Groups["ms"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var waited)
+                    ? Of(ColdStartFrontKind.InFrontAfter, waited)
+                    : Of(ColdStartFrontKind.Other),
+            _ when StartFrontReadFailedLine().IsMatch(message) => Of(ColdStartFrontKind.ReadFailed),
+            _ => Of(ColdStartFrontKind.Other),
+        };
     }
 
-    /// <summary>The app's front lines among <paramref name="logLines"/>, in their order (stub: none).</summary>
+    /// <summary>The app's front lines among <paramref name="logLines"/>, in their order (<see cref="ReadStartFrontLine"/>).</summary>
     public static IReadOnlyList<ColdStartFrontLine> StartFrontLines(IEnumerable<string> logLines)
     {
         ArgumentNullException.ThrowIfNull(logLines);
-        return [];
+        return [.. logLines.Select(ReadStartFrontLine).OfType<ColdStartFrontLine>()];
     }
 
-    /// <summary>A front line in run.txt's words (stub: empty).</summary>
+    /// <summary>A front line in run.txt's words: its message, its level and its time, as <see cref="StartFocusLineInWords"/> words a start focus line.</summary>
     public static string StartFrontLineInWords(ColdStartFrontLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return string.Empty;
+        return $"\"{line.Message}\" at {line.Level ?? "no level"}, logged at {Stamp(line.At)}";
     }
 
-    /// <summary>The app's front lines at a start judged by <paramref name="rule"/> (stub: no problem and no note).</summary>
+    /// <summary>
+    /// The app's front lines at a start (D492; docs/phase-8a-design.md 15.14.2's log and orders, 15.14.4), judged over the
+    /// whole log (<paramref name="logLines"/>) against its first look's line (S1's, either form; <see cref="StartFocusLines"/>)
+    /// by <paramref name="rule"/>. <paramref name="clicksAt"/> are the moments of the clicks the fact made on the title bar
+    /// before its first key, in order: each the wall clock just before the left button's down or, for the check's click
+    /// (<c>EnsureForeground</c>), just before the call that sends it. A line's stamp and a click's moment are compared cut to
+    /// the millisecond, as the log cuts its stamps: a line stamped in the click's millisecond is at or after it. Each problem
+    /// starts with <paramref name="label"/>.
+    /// <list type="bullet">
+    /// <item>For both rules: each <see cref="ColdStartFrontKind.Closed"/>, <see cref="ColdStartFrontKind.ReadFailed"/> and
+    /// <see cref="ColdStartFrontKind.Other"/> line one problem by its kind, its level not judged; a front line after the first
+    /// look's line a problem (the window reads its front before its look); the in-front line at DBG, the wait's line and the
+    /// front line at INF, a line of those three kinds at another level a problem; each front line's waited milliseconds
+    /// noted. A log with no look's line (a window closed after a read found it in front and before its activation) has its
+    /// front lines judged by their forms alone, and the want of a look's line noted: it is <see cref="StartFocusProblems"/>'
+    /// problem, which requires exactly one start focus line.</item>
+    /// <item><see cref="ColdFrontRule.InFront"/> (<c>Cold_first_run</c>, <c>Cold_first_run_registering</c>): the lines of the
+    /// three kinds in exactly one of two forms, else one problem that names them: one in-front line (the window in front at
+    /// the look); or one wait's line and after it one front line (the look came before the window was in front: before the
+    /// start's own click, whose topmost call waits on the app's UI thread, or before a window that came in front by itself).
+    /// When a click came after the wait's line, the front line is stamped at or after the first such click's moment, else a
+    /// problem. Noted: which form, and for the second whether a click came after the wait's line. A log with neither form is
+    /// a problem: on Windows the app reads its front before the look. The second form may repeat (the wait again at an
+    /// activation that came with the window behind, design 15.14.2's orders, the product's correct behaviour): two or more
+    /// pairs of a wait's line and a front line, in order, hold too, their count noted and the clicks' order not judged (the
+    /// lead's ruling 135).</item>
+    /// <item><see cref="ColdFrontRule.KeptBehind"/> (<c>Cold_first_run_behind</c>, <paramref name="clicksAt"/> its one click's
+    /// down): exactly one wait's line, stamped before the click's down; exactly one front line, stamped at or after it, and
+    /// after the wait's line; no in-front line (the app read itself in front at the look while every read of the start found
+    /// another window in front); each other count or order a problem. Noted: the front line's milliseconds (above) and the
+    /// milliseconds from the click's down to the front line.</item>
+    /// </list>
+    /// </summary>
     public static ColdJudgement StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule rule, IReadOnlyList<DateTimeOffset> clicksAt)
     {
         ArgumentException.ThrowIfNullOrEmpty(label);
         ArgumentNullException.ThrowIfNull(logLines);
         ArgumentNullException.ThrowIfNull(clicksAt);
-        _ = rule;
-        return new ColdJudgement([], []);
+        if (rule == ColdFrontRule.KeptBehind && clicksAt.Count != 1)
+        {
+            throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"The start kept behind is judged against its one click's down, not {clicksAt.Count} clicks."), nameof(clicksAt));
+        }
+
+        List<string> problems = [];
+        List<string> notes = [];
+        var head = $"{label}: the front lines";
+
+        // The front lines in the log's order, each with its place, and the first look's line with its place.
+        List<(int Place, ColdStartFrontLine Line)> front = [];
+        (int Place, ColdStartFocusLine Line)? look = null;
+        for (var place = 0; place < logLines.Count; place++)
+        {
+            if (look is null && ReadStartFocusLine(logLines[place]) is { } focusLine)
+            {
+                look = (place, focusLine);
+            }
+
+            if (ReadStartFrontLine(logLines[place]) is { } frontLine)
+            {
+                front.Add((place, frontLine));
+            }
+        }
+
+        // For both rules, line by line.
+        foreach (var (place, line) in front)
+        {
+            var words = StartFrontLineInWords(line);
+            switch (line.Kind)
+            {
+                case ColdStartFrontKind.Closed:
+                    problems.Add($"{head}: the app's log says that the window closed while the start focus waited for its front: {words} (D492, design 15.14.2's log).");
+                    break;
+                case ColdStartFrontKind.ReadFailed:
+                    problems.Add($"{head}: the app's log says that a read of the foreground failed and the start focus looked as if the window were in front: {words}; the start's front cannot be vouched for (D492, design 15.14.2's log).");
+                    break;
+                case ColdStartFrontKind.Other:
+                    problems.Add($"{head}: a line of the app's log starts \"{StartFrontPrefix}\" in none of design 15.14.2's forms: {words}.");
+                    break;
+            }
+
+            if (look is { } first && place > first.Place)
+            {
+                problems.Add($"{head}: {words} comes after the app's first start focus line, {StartFocusLineInWords(first.Line)}, where the window reads its front before its look (D492, design 15.14.2's log).");
+            }
+
+            var level = line.Kind switch
+            {
+                ColdStartFrontKind.InFront => "DBG",
+                ColdStartFrontKind.NotInFront or ColdStartFrontKind.InFrontAfter => "INF",
+                _ => null,
+            };
+            if (level is not null && line.Level != level)
+            {
+                problems.Add($"{head}: {words}, where the app writes that line at {level} (D492, design 15.14.2's log).");
+            }
+
+            if (line.Kind == ColdStartFrontKind.InFrontAfter)
+            {
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: the window waited {line.AfterMs} ms for its front, by the app's own count: {words}"));
+            }
+        }
+
+        if (look is null)
+        {
+            notes.Add($"{head}: the app's log holds no start focus line, so its front lines are judged by their forms alone (the want of that line is the start focus's problem: StartFocusProblems requires exactly one)");
+        }
+
+        // The forms: the lines of the three kinds the start's reads write, in their order.
+        var forms = front.Where(entry => entry.Line.Kind is ColdStartFrontKind.InFront or ColdStartFrontKind.NotInFront or ColdStartFrontKind.InFrontAfter).ToList();
+        if (rule == ColdFrontRule.InFront)
+        {
+            InFrontForms(head, forms, clicksAt, problems, notes);
+        }
+        else
+        {
+            KeptBehindForm(head, forms, clicksAt[0], problems, notes);
+        }
+
+        return new ColdJudgement(problems, notes);
     }
 
-    // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 amends it) ----
+    /// <summary>
+    /// <see cref="StartFrontProblems"/>' rule <see cref="ColdFrontRule.InFront"/> on the lines of the three kinds
+    /// (<paramref name="forms"/>): one in-front line, or one or more pairs of a wait's line and a front line, the click's order
+    /// judged for one pair alone (the lead's ruling 135); the problems and notes added to <paramref name="problems"/> and
+    /// <paramref name="notes"/>.
+    /// </summary>
+    private static void InFrontForms(string head, List<(int Place, ColdStartFrontLine Line)> forms, IReadOnlyList<DateTimeOffset> clicksAt, List<string> problems, List<string> notes)
+    {
+        var lines = forms.Select(entry => entry.Line).ToList();
+        if (lines is [{ Kind: ColdStartFrontKind.InFront } inFront])
+        {
+            notes.Add($"{head}: the first form of a start in front, the window in front at the look: {StartFrontLineInWords(inFront)}");
+            return;
+        }
+
+        var pairs = lines.Count / 2;
+        var inPairs = lines.Count > 0 && lines.Count % 2 == 0
+            && lines.Select((line, index) => line.Kind == (index % 2 == 0 ? ColdStartFrontKind.NotInFront : ColdStartFrontKind.InFrontAfter)).All(holds => holds);
+        if (!inPairs)
+        {
+            problems.Add(lines.Count == 0
+                ? $"{head}: the app's log holds no front line, where on Windows the app reads its window's front before the look and writes \"{StartFrontInFront}\" at DBG, or \"{StartFrontNotInFront}\" and then \"Start focus front: the window is in front after {{n}} ms.\" at INF (D492, design 15.14.2's log)."
+                : $"{head}: the app's front lines are in neither form of a start in front, the window in front at the look (\"{StartFrontInFront}\") or the wait's line and after it the front line, a pair that may repeat (D492, design 15.14.4; the lead's ruling 135): {string.Join("; ", lines.Select(StartFrontLineInWords))}.");
+            return;
+        }
+
+        if (pairs > 1)
+        {
+            notes.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: the second form of a start in front, {pairs} times: the window was behind again at an activation after its front, and waited again (design 15.14.2's orders; the lead's ruling 135): {string.Join("; ", lines.Select(StartFrontLineInWords))}; the clicks' order not judged"));
+            return;
+        }
+
+        var (wait, front) = (lines[0], lines[1]);
+        var form = $"{head}: the second form of a start in front, the look before the window was in front: {StartFrontLineInWords(wait)}, then {StartFrontLineInWords(front)}; ";
+        if (wait.At is not { } waitAt || front.At is not { } frontAt)
+        {
+            notes.Add(form + "the clicks not judged against the lines: a line has no time");
+            return;
+        }
+
+        if (clicksAt.Select(ToTheMillisecond).Where(click => click >= waitAt).Select(click => (DateTimeOffset?)click).FirstOrDefault() is not { } clicked)
+        {
+            notes.Add(form + "no click on the title bar came after the wait's line (the window came in front by itself, or by a click before that line)");
+            return;
+        }
+
+        if (frontAt < clicked)
+        {
+            problems.Add($"{head}: the front line {StartFrontLineInWords(front)} is stamped before the click on the title bar at {Stamp(clicked)}, which came after the wait's line {StartFrontLineInWords(wait)}: after such a click the window comes in front by it (D492, design 15.14.4).");
+        }
+
+        notes.Add(form + $"a click on the title bar came after the wait's line, at {Stamp(clicked)}, and the front line {SignedMilliseconds((frontAt - clicked).TotalMilliseconds)} from it (to the millisecond, as the log cuts its stamps)");
+    }
+
+    /// <summary>
+    /// <see cref="StartFrontProblems"/>' rule <see cref="ColdFrontRule.KeptBehind"/> on the lines of the three kinds
+    /// (<paramref name="forms"/>) against the click's down (<paramref name="click"/>): no in-front line, one wait's line before
+    /// the down, one front line at or after it and after the wait's line; the problems and notes added to
+    /// <paramref name="problems"/> and <paramref name="notes"/>.
+    /// </summary>
+    private static void KeptBehindForm(string head, List<(int Place, ColdStartFrontLine Line)> forms, DateTimeOffset click, List<string> problems, List<string> notes)
+    {
+        var down = ToTheMillisecond(click);
+        foreach (var (_, line) in forms.Where(entry => entry.Line.Kind == ColdStartFrontKind.InFront))
+        {
+            problems.Add($"{head}: {StartFrontLineInWords(line)}: the app read its window in front at the look, where every read of the start found another window in front (D492, design 15.14.4).");
+        }
+
+        var waits = forms.Where(entry => entry.Line.Kind == ColdStartFrontKind.NotInFront).ToList();
+        if (waits.Count == 0)
+        {
+            problems.Add($"{head}: the app's log holds no wait's line, \"{StartFrontNotInFront}\", where a start kept behind writes it at INF as its wait for the front begins (D492, design 15.14.2's log).");
+        }
+        else if (waits.Count > 1)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {waits.Count} wait's lines in the app's log, where a start kept behind waits once, behind until its click (D492, design 15.14.4): {string.Join("; ", waits.Select(entry => StartFrontLineInWords(entry.Line)))}."));
+        }
+        else if (waits[0].Line.At is not { } waitAt || waitAt >= down)
+        {
+            problems.Add($"{head}: the wait's line {StartFrontLineInWords(waits[0].Line)} is not stamped before the click's down at {Stamp(click)}, where the window waits behind from its look until that click (D492, design 15.14.4).");
+        }
+
+        var fronts = forms.Where(entry => entry.Line.Kind == ColdStartFrontKind.InFrontAfter).ToList();
+        if (fronts.Count == 0)
+        {
+            problems.Add($"{head}: the app's log holds no front line, \"Start focus front: the window is in front after {{n}} ms.\", where the wait ends at the window's front, which the click on its title bar gives (D492, design 15.14.2's log).");
+        }
+        else if (fronts.Count > 1)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{head}: {fronts.Count} front lines in the app's log, where the one wait ends once (D492, design 15.14.4): {string.Join("; ", fronts.Select(entry => StartFrontLineInWords(entry.Line)))}."));
+        }
+        else if (fronts[0].Line.At is not { } frontAt || frontAt < down)
+        {
+            problems.Add($"{head}: the front line {StartFrontLineInWords(fronts[0].Line)} is stamped before the click's down at {Stamp(click)}, where the window comes in front only by that click (D492, design 15.14.4).");
+        }
+
+        if (waits is [var wait] && fronts is [var front])
+        {
+            if (front.Place < wait.Place)
+            {
+                problems.Add($"{head}: the front line {StartFrontLineInWords(front.Line)} comes before the wait's line {StartFrontLineInWords(wait.Line)} in the app's log (D492, design 15.14.2's log).");
+            }
+
+            if (front.Line.At is { } stamped)
+            {
+                notes.Add($"{head}: the start kept behind: the wait's line {StartFrontLineInWords(wait.Line)}; the click's down at {Stamp(click)}; the front line {SignedMilliseconds((stamped - click).TotalMilliseconds)} from that down on the wall clock (the log cuts its stamps to whole milliseconds)");
+            }
+        }
+    }
+
+    /// <summary>A wall clock cut to whole milliseconds, as the log cuts its stamps, so that a click is placed against a line as run.txt shows both.</summary>
+    private static DateTimeOffset ToTheMillisecond(DateTimeOffset wall) => wall.AddTicks(-(wall.Ticks % TimeSpan.TicksPerMillisecond));
+
+    // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 and D492 amend it) ----
 
     /// <summary>The words every problem of a start kept behind whose start was not as the fact needs it begins with (D487), so that it is never taken for a failure of the app.</summary>
     public const string BehindConditionNotMet = "the start's condition was not met: ";
@@ -1479,8 +1776,8 @@ public static partial class ColdHearing
     /// <summary>
     /// <c>Cold_first_run_behind</c>'s condition before its click (the lead's ruling R2 of D487): each read of the foreground
     /// after the app's window was first seen (<paramref name="reads"/>: at its first sight, +100, +500, +1,000 and +3,000 ms,
-    /// each look of the start's wait for its start focus line when it waited, and just before the click) found another
-    /// window in front. Each read that found the app's window in front is one problem that begins with
+    /// each look of the start's wait for the app's wait's line and past it when it looked (D492, design 15.14.4), and just
+    /// before the click) found another window in front. Each read that found the app's window in front is one problem that begins with
     /// <see cref="BehindConditionNotMet"/> and says what was read, and so is the want of any read; none when the start was
     /// kept behind. What the app did meanwhile is the app's, judged apart (<see cref="BeforeTheClickProblems"/>).
     /// </summary>
@@ -2125,4 +2422,16 @@ public static partial class ColdHearing
     /// <summary>No start focus given: <c>Start focus: none ({reason}).</c></summary>
     [GeneratedRegex(@"^Start focus: none \((?<reason>[^()]+)\)\.$", RegexOptions.CultureInvariant)]
     private static partial Regex StartFocusNoneLine();
+
+    // The two front lines of design 15.14.2's log (D492) that hold a value, each matched whole against a line's message: the
+    // wait's age in whole milliseconds (invariant digits, no separator), and an exception's type's name, which holds no
+    // bracket. The three fixed lines are compared whole (StartFrontInFront, StartFrontNotInFront, StartFrontClosed).
+
+    /// <summary>The front line, the wait's end: <c>Start focus front: the window is in front after {n} ms.</c></summary>
+    [GeneratedRegex(@"^Start focus front: the window is in front after (?<ms>\d+) ms\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex StartFrontInFrontAfterLine();
+
+    /// <summary>A read of the foreground that threw: <c>Start focus front: the foreground could not be read ({type}); the start focus looks as if the window were in front.</c></summary>
+    [GeneratedRegex(@"^Start focus front: the foreground could not be read \((?<type>[^()]+)\); the start focus looks as if the window were in front\.$", RegexOptions.CultureInvariant)]
+    private static partial Regex StartFrontReadFailedLine();
 }
