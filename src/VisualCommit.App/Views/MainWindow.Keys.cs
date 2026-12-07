@@ -106,7 +106,8 @@ public partial class MainWindow : IWindowKeyActions
     /// an element shown and enabled), gives that element the focus without the keyboard's frame
     /// (<see cref="NavigationMethod.Unspecified"/>, as Windows shows no focus cue before a key is used),
     /// writes one line, and then calls every joined offer's <paramref name="then"/>, in the order
-    /// offered, in every case but the window's close while it waits. The line names the element by its
+    /// offered, in every case but the window's close while it waits, or between the read that found it
+    /// in front and its activation. The line names the element by its
     /// automation id at Info, or says at Debug why no focus was given; neither holds a word of the
     /// screen, nor do the lines of the front, which begin <c>Start focus front: </c>.
     /// </summary>
