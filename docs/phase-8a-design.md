@@ -8945,6 +8945,64 @@ and `HeadlessTestApp` that passes a checked default family name
 are recorded, and its message is read first; a second one before phase 8b brings the builder step
 forward. Nothing is posted to another project.
 
+**The owner's fourth listen: step 20 mended as heard; a start behind another window is narrated
+while behind, and the start focus is to wait for the front (the lead, 2026-12-06).** 134. **What was
+heard.** On the Release build of `140d794` (About reads 0.1.0 (140d794)), Narrator on, from
+`narrator-walk-no-git.cmd`, by the page's summary as the owner pasted it: step 20 (a start in front)
+as expected; 20a (Shift+Tab, then Tab) as expected; 21 as expected; 21a marked as expected, with
+"Narrator + 0: No advanced information available"; 20b (the start behind: the double-click, at once
+a click on the title bar of Explorer's window, then the taskbar's button) DIFFERENT, in the owner's
+words "Right from the beggining it started to narrate. Even though I clicked on the explorer title
+window but it did not stp narrating.", and Narrator's words after the double-click "VisualCommit
+window, VisualCommit needs Git. VisualCommit works through the Git installed on this computer, and
+it found none: not on the PATH, nor in Git for Windows' usual install folders. group, Install with
+winget…, button,"; no speech recap beyond such lines, and no line on step 17. The probe starts,
+taken though the page asked for them only if a start lacked the screen's words: probe A
+(`front-refocus`) DIFFERENT, the same words at once and the taskbar's words after them; probe B
+(`at-front`) as expected, the same words; probe C not done. **What the app's log of the sitting
+shows** (the walk's data folder, `…/gate/hand/narrator/data/logs/`; 20:52 to 21:11 local time). Five
+starts of the product build, each with `Start focus: GitSetupWingetButton.`, 261 to 783 ms after the
+window opened, which was 2.2 to 7.8 s after the process started, and no announcement at any start;
+in the third, four searches (20:56:47, 20:56:54 and two 94 ms apart at 20:57:19), the title raised
+once after each, MostRecent, nine calls. No chosen program was probed in the whole sitting, no `git
+--version` line and no raise on `VisualCommit.GitSetupError`: step 21a's refusal was not produced,
+and its answer to Narrator+0 was given with no refusal on the screen. Four starts of the probe
+build: A at 21:05:57, the window the foreground window at the look; A at 21:06:21, the start focus
+given 307 ms after the window opened with the window behind at the look, the window in front 40.4 s
+later; B at 21:08:12, the window not the foreground window at the first look, the start focus given
+12.6 s later, 29 ms after the window was found in front; A at 21:09:32, behind at the look, in front
+87.6 s later. The product writes no line that tells whether its window was the foreground window at
+its look; the probe's second start, made by the same procedure with the product's own look, does.
+**What it settles** (15.13.6). Step 20 is mended as heard: Narrator says the focused button with its
+group, the name of about 170 characters whole, and "group" (the unknowns (1) for the start in front,
+(3) and (4)), and it takes a focus event that comes after the front (probe B, 29 ms after it; (2));
+none of (a) to (d) happened. (5) is answered: Narrator speaks a focus event raised while the window
+is behind another, with the window's name and the group's. So D490's S2, which gives the start focus
+at the same moment whether or not the window is in front, has a start behind narrated at once, while
+another program's window is in front and has the keyboard. 15.13.5 had that as noted and no finding;
+the lead's page told the owner to expect nothing of VisualCommit while behind; the owner marked it
+DIFFERENT, and marked probe B, which waits for the front, as expected. What Narrator says as a
+window that was narrated behind then comes to the front was not written down. (6): Narrator+0 on
+"Check again" was not written this time, and the second and third listens' answer stands, "No
+advanced information available". **The lead's decision.** The start behind is a finding, and its
+mend is probe B's way: the first-run screen's start focus is given only when its window is in front.
+The words came while the keyboard was in another program's window, where a key pressed on "Install
+with winget…, button" acts on that other window. Everything else the app says, it says while its
+window is in front (D474), and the first-run screen's texts are held for the front (D487): the focus
+was the one exception. The owner heard both ways in one sitting and marked the one that waits as
+expected. And the cold listener measured that way on the probe build (ruling 132: one focus event of
+the app's 104 ms after the click that brought the window to the front, none before). The decision is
+recorded as D492 with its design (15.14), written before its code, as 15.13.6 has each variant that
+helps get its own decision; it amends D490's S2 and nothing else of D490. The probe build has done
+its work: its branch stays unmerged and its start files are not used again. **What stays open, and
+how it is asked.** The start behind is heard again on D492's build (step 20b), with a start in front
+beside it (step 20). Step 21a's Narrator+0 after the refusal has no answer yet: it is asked once
+more on that page, with `whoami.exe` chosen in the Open dialog; whatever the answer, the buttons
+keep their descriptions (D463 (3)). What differed at step 17 in the second listen was asked three
+times and not answered: the question is dropped, and the step is taken again whole on that page
+(Settings, down to About, Enter, Narrator+W, Esc). The gate's round follows that listen, on the
+final commit.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,

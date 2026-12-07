@@ -2096,10 +2096,36 @@ is "In progress" again since 2026-11-29.
   pass whole, the default run) or for the phase's close. CI's run 47718248371 of `140d794` is read
   and recorded (2026-12-06, 18:20 local time): success in all six jobs at its second attempt; the
   first attempt's one failure, a font failure of one blame-view test on macOS, is not D490's and is
-  recorded and watched (D491, ruling 133, plan.md's risk 54; the CI section); (f) the owner's fourth
-  listen, then what it asks for, then the gate on the final commit (the item above's (f)): the whole
-  default run, a rest, ruling 127's runs, the real-window pass, the list of pictures and the
-  inspection, the live command (the three tokens made again by the owner), the guide's site, CI.
+  recorded and watched (D491, ruling 133, plan.md's risk 54; the CI section); (f) done on
+  2026-12-06: the owner's fourth listen (the item below); what it asks for, and the gate on the
+  final commit, follow there.
+- *The fourth listen read* (2026-12-06, from 21:15 local time; design 13.1's ruling 134). The owner
+  took the page's first part and two of the probe starts, and pasted the summary. **Step 20 is
+  mended as heard**: at a start in front Narrator says the window, the group's whole message and
+  "group", then "Install with winget…, button"; 20a, 21 and 21a marked as expected. **The start
+  behind (20b) is a finding**: Narrator said the same words at once, while the window was behind
+  Explorer's ("it did not stp narrating"); with the probe build's `at-front`, which gives the start
+  focus only once the window is in front, it said nothing while behind and the words as the window
+  came to the front, marked as expected. The app's log bears it out: the probe's second start had
+  the focus given with the window behind at the look and the front 40.4 s later, and `at-front`'s
+  start gave it 29 ms after the window was found in front. The log also holds no chosen program in
+  the sitting, so step 21a's refusal was not produced, and its "Narrator + 0: No advanced
+  information available" was answered with no refusal shown. No recap, and no line on step 17. **The
+  mend**: the first-run screen's start focus is given only when its window is in front (D492, which
+  amends D490's S2 alone). **Next, in order**: (a) under way: D492 and its design section (15.14),
+  written before its code by a workflow of the lead's (two independent designs, two judges, a
+  synthesis, two refuters and a fixer, all Opus; their texts in the lead's scratch folder,
+  `front1/`), with the report's entry under "Changes to expected results" for step 20b and the cold
+  table's start behind; (b) the packages built in a worktree, tests first, reviewed and merged with
+  `--no-ff`; (c) the lead's runs on the merged code, the owner told before each that takes the
+  desktop: the first-run screen's classes, the app's speech classes, the real-window project's
+  classes with no window, the cold listener's first-run facts and phase 8a's part of the real-window
+  pass; pushed, CI read and recorded; (d) the Release build of that commit and the owner's page for
+  a short fifth listen: step 20 (a start in front), 20b (the start behind), 21a with `whoami.exe`
+  chosen in the Open dialog and Narrator+0 written down, and step 17 taken again whole; (e) the docs
+  as built; (f) the owner's listen, then the gate on the final commit: the whole default run, a
+  rest, ruling 127's runs, the real-window pass, the list of pictures and the inspection, the live
+  command (the three tokens made again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3631,23 +3657,28 @@ risks to watch.
   by its taskbar button), the speech recap, and one line on step 17; and, only if a start lacks the
   screen's words, three probe starts of the lead's probe build (`ce7f144`):
   `narrator-start-probe-a.cmd` (the focus given again at the front), `-b.cmd` (the focus given only
-  at the front) and `-c.cmd` (the focus six seconds after the front). **For the new round, from the
-  owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on
-  2026-12-04); the live command of the new counted round needs each made again: GitHub's is a new
-  one, made and set as phase 7a's design 14.6 says, as a Windows user variable through the
-  Environment Variables dialog or the lead's script that reads it from the clipboard, never typed in
-  a shell and never pasted into a chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says,
-  in the same way. **Asked and not answered** (in the chat on 2026-11-29 and 2026-11-30): whether
-  the lead may start Narrator itself for about ten minutes on the fixed build before handing back.
-  Without the owner's yes the lead did not start it, so the owner's listen of 2026-12-03 is the
-  first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
-  such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
-  a notification from the hidden sender, a notification's order against Narrator's own focus speech,
-  and its word for a row that is not selected). **To look over, since the second listen
-  (2026-12-06):** D489 (an outcome that leaves the words as they were is said again), D490 (at a
-  start the first-run screen's first button takes the focus and the screen is a group named by its
-  message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
-  and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
+  at the front) and `-c.cmd` (the focus six seconds after the front). **The fourth listen is in
+  (2026-12-06):** step 20 mended as heard; the start behind a finding, its mend D492 ("Next step";
+  ruling 134); probe A and B taken, C not; no recap and no line on step 17. **To be asked on the
+  owner's page once D492 is built:** a short fifth listen, step 20, 20b, 21a (with `whoami.exe`
+  chosen in the Open dialog and Narrator+0 written down) and step 17 taken again whole. **For the
+  new round, from the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure
+  DevOps' and GitLab's on 2026-12-04); the live command of the new counted round needs each made
+  again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a Windows user
+  variable through the Environment Variables dialog or the lead's script that reads it from the
+  clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and GitLab's as
+  phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat on
+  2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
+  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
+  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
+  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
+  enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
+  order against Narrator's own focus speech, and its word for a row that is not selected). **To look
+  over, since the second listen (2026-12-06):** D489 (an outcome that leaves the words as they were
+  is said again), D490 (at a start the first-run screen's first button takes the focus and the
+  screen is a group named by its message; D486 and D488 retired) and D491 (a font failure met once
+  in CI's macOS job is recorded and watched, and its fix is weighed at phase 8b's start: plan.md's
+  risk 54), with rulings 128 to
   133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
   D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
