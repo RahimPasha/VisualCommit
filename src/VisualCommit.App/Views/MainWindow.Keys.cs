@@ -282,9 +282,12 @@ public partial class MainWindow : IWindowKeyActions
     }
 
     /// <summary>
-    /// The latest offer's target that gives an element shown and enabled; null when none does. A view of
-    /// the screen made again offers again with a target of its own, and an earlier view's target, no
-    /// longer shown, is passed over (docs/phase-8a-design.md 15.14.3).
+    /// The latest offer's target that gives an element shown and enabled; null when none does
+    /// (docs/phase-8a-design.md 15.14.3). Within one window the screen's view is made when the screen
+    /// first shows and is then hidden and shown again (the tabs share its view model, which
+    /// <c>CommitGraphView</c>'s slot keeps as its content), so the offers of a window name the same
+    /// element; were a view made again, it would offer again with a target of its own, and an earlier
+    /// view's target, no longer shown, would be passed over.
     /// </summary>
     private static InputElement? LatestTarget(IReadOnlyList<(Func<InputElement?> Target, Action Then)> offers)
     {

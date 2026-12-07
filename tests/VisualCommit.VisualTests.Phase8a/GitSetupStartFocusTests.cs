@@ -700,9 +700,10 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
     /// <summary>
     /// D492's fact 4: a showing begun while the look waits ("Continue without it", then "Details…" by the
     /// shell's command) waits beside it, and the window has one look (ruling 131): one wait's line while
-    /// behind, nothing focused and nothing announced; at the front one front line and the look, which
-    /// gives the shown screen's first button, "Check again", the focus; nothing announced (the second
-    /// showing told by the focus, the first's decision ended by the hide).
+    /// behind, nothing focused and nothing announced, the hide's one withdrawal of the screen's texts
+    /// aside; at the front one front line and the look, which gives the shown screen's first button,
+    /// "Check again", the focus; nothing announced (the second showing told by the focus, the first's
+    /// decision ended by the hide) and nothing more withdrawn.
     /// </summary>
     [AvaloniaFact]
     public async Task A_showing_begun_while_the_look_waits_waits_beside_it_and_the_window_has_one_look()
@@ -725,6 +726,8 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
         Assert.True(app.FocusedElement is null, $"While the window is behind the focus was given to {app.DescribeFocus()}.");
         Assert.Empty(focus.IdsIn(app.Window));
         Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
 
         front.InFront = true;
         await app.WaitForAsync(() => StartFocusLines(app).Count > 0, "the look's line");
@@ -739,6 +742,8 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
         Assert.True(app.FocusIsWithin(app.GitSetupView()), "The focused button is not the shown screen's.");
         Assert.Equal([F.CheckAgainId], focus.IdsIn(app.Window));
         Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
     }
 
     /// <summary>
@@ -1002,13 +1007,20 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
     }
 
     /// <summary>
-    /// D492's fact 10: a showing begun between the front and the activation (the wait found the window in
-    /// front while Avalonia held it inactive, then "Continue without it" and "Details…" by the shell's
-    /// command) joins the offers kept for the look at the activation: until then no look, no focus and
-    /// nothing announced; at the activation the look gives the shown screen's "Check again" the focus
-    /// and nothing is announced. With the second offer outside the kept ones, the look would take the
-    /// first view's target, no longer shown, give no focus, and the second showing's decision would
-    /// announce the title and the body.
+    /// D492's fact 10: showings begun between the read that found the window in front while Avalonia
+    /// held it inactive and the look at its activation join the offers kept for that look
+    /// (docs/phase-8a-design.md 15.14.3). One begins before the activation ("Continue without it", then
+    /// "Details…" by the shell's command): until the activation no look, no focus and nothing announced,
+    /// the hide's one withdrawal aside. Another begins after the platform's Activated and before any job
+    /// runs, so in the two dispatcher rounds that <c>FocusReturn.WhenActive</c> lets pass before
+    /// the look, with the window already active: the layout pass that shows the screen again runs ahead
+    /// of the rounds' Loaded jobs, and the offer it posts at Loaded comes before the look's second round.
+    /// That offer joins the kept ones too: at the activation the front is read once, no Debug line of a
+    /// look in front is written, and the one look gives "Check again" the focus once; nothing is
+    /// announced. With that offer outside the kept ones it would read the front itself and look first:
+    /// a second read and the Debug line <see cref="StartFrontWait.InFrontLine"/>. The screen has one view
+    /// in its window, hidden and shown again (the tabs share its view model), so every offer here names
+    /// the same "Check again".
     /// </summary>
     [AvaloniaFact]
     public async Task A_showing_begun_between_the_front_and_the_activation_joins_the_one_look()
@@ -1036,15 +1048,37 @@ public sealed class GitSetupStartFocusTests : Phase8aChecks
         Assert.True(app.FocusedElement is null, $"While the window is inactive the focus was given to {app.DescribeFocus()}.");
         Assert.Empty(focus.IdsIn(app.Window));
         Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(1, recorder.WithdrawCalls);
+        Assert.Equal([SpeechActivities.GitSetup, SpeechActivities.GitSetupError], recorder.Withdrawn);
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
 
+        // The activation, and at once, before any job runs, the screen hidden and shown again: a showing
+        // begun inside the two rounds that the look at the activation waits.
+        var reads = front.Reads;
         PlatformCallback(app.Window, "Activated")();
+        Assert.True(app.Window.IsActive, "The window is not active after its platform reported it activated.");
+        app.GitSetupScreen.ContinueCommand.Execute(null);
+        app.Session.Shell.ShowGitSetupCommand.Execute(null);
         app.Settle();
 
+        Assert.Equal(reads + 1, front.Reads);
+        Assert.Collection(
+            FrontLines(app),
+            line => Assert.Equal(("INF", StartFrontWait.NotInFrontLine), line),
+            line => AssertInFrontAfter(line));
         Assert.Equal([("INF", StartFocus(F.CheckAgainId))], StartFocusLines(app));
+        Assert.True(app.ShowsGitSetupView(), "The screen does not show after Details….");
         Assert.True(app.FocusedAutomationId() == F.CheckAgainId, $"Once active the focus is on {app.DescribeFocus()}, not {F.CheckAgainId}.");
         Assert.True(app.FocusIsWithin(app.GitSetupView()), "The focused button is not the shown screen's.");
         Assert.Equal([F.CheckAgainId], focus.IdsIn(app.Window));
         Assert.Empty(recorder.Of(SpeechActivities.GitSetup));
+        Assert.Equal(2, recorder.WithdrawCalls);
+        Assert.Equal(
+            [SpeechActivities.GitSetup, SpeechActivities.GitSetupError, SpeechActivities.GitSetup, SpeechActivities.GitSetupError],
+            recorder.Withdrawn);
     }
 
     /// <summary>
