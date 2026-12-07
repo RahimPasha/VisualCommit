@@ -73,8 +73,8 @@ public partial class Phase8aRealWindowPass
     /// Missing W's guidance, <c>Choose git.exe…</c> and the winget button; the screen's texts, its four
     /// buttons and its link; <c>GitStatus</c> <c>Git not found</c> with no help text, <c>Set up Git…</c>;
     /// the stand-in's Warning for <c>none</c> once; once the window is in front, UI Automation's focused
-    /// element the screen's first button, the winget button (D490's start focus, <see cref="StartFocusOnFirstButton"/>);
-    /// <c>f1a-missing-windows</c>.</item>
+    /// element the screen's first button, the winget button (D490's start focus, given at the front since D492,
+    /// <see cref="StartFocusOnFirstButton"/>), the app's front lines noted; <c>f1a-missing-windows</c>.</item>
     /// <item>F2: a real click on the winget button; the confirm <c>Install Git with winget?</c>, Cancel
     /// focused; <c>f2a-winget-confirm</c>; a real click on Cancel; no confirm within 5 s, else the method
     /// fails before any further key; no <c>Started in a terminal:</c> line, no <c>cmd.exe</c> or
@@ -414,14 +414,30 @@ public partial class Phase8aRealWindowPass
     /// the foreground window (<see cref="EnsureForegroundBeforeFirstKey"/>: one real click on its title bar when it is not,
     /// since UI Automation's focused element is the desktop's and would be another program's), UI Automation's focused
     /// element is <paramref name="firstButton"/>, the first of the screen's buttons in the order part F's offers hold,
-    /// waited for at most <see cref="StepTimeout"/> (a time-out says what has the focus) and noted. The start focus shows no
-    /// keyboard frame (S3), so the capture after this read is the same picture as before D490.
+    /// waited for at most <see cref="StepTimeout"/> (a time-out says what has the focus) and noted. Since D492 the start focus
+    /// waits for the window's front (design 15.14.2's S2): a start behind gets its focus after that click, within the same
+    /// wait, and the app's front lines are noted after the read, in words, not judged (design 15.14.4). The start focus shows
+    /// no keyboard frame (S3), so the capture after this read is the same picture as before D490.
     /// </summary>
     private void StartFocusOnFirstButton(RealApp app, string step, string firstButton)
     {
         EnsureForegroundBeforeFirstKey(app, (foreground, _) => foreground, "the app's window the foreground window", StartFocusNotInFront, $"{step}, before the read of the start focus");
         app.WaitForFocusOn(firstButton, StepTimeout);
         Note($"{step}: UI Automation's focused element {FocusNow(app)}, the screen's first button: the start focus (D490)");
+
+        // The app's front lines (D492): whether the window was in front at the look, and how long it waited. Noted, not judged.
+        string fronts;
+        try
+        {
+            var lines = ColdHearing.StartFrontLines(app.LogLines());
+            fronts = lines.Count == 0 ? "none" : string.Join("; ", lines.Select(ColdHearing.StartFrontLineInWords));
+        }
+        catch (IOException ex)
+        {
+            fronts = $"not read: the app's log could not be read ({ex.Message})";
+        }
+
+        Note($"{step}: the app's front lines (D492, noted, not judged): {fronts}");
     }
 
     /// <summary>One look for <see cref="WaitForFirstRunScreen"/>: what has not come yet, or null.</summary>
