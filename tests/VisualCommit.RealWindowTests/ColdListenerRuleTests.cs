@@ -1745,6 +1745,9 @@ public class ColdListenerRuleTests
         Assert.Equal(
             new ColdStartFrontLine(null, null, ColdHearing.StartFrontClosed, ColdStartFrontKind.Closed, null),
             ColdHearing.ReadStartFrontLine(ColdHearing.StartFrontClosed));
+        Assert.Equal(
+            new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 12, 0, minus7), "DBG", ColdHearing.StartFrontClosed, ColdStartFrontKind.Closed, null),
+            ColdHearing.ReadStartFrontLine(At1604("12.000", ColdHearing.StartFrontClosed, "DBG")));
         var failed = At1604("12.000", "Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.", "WRN");
         Assert.Equal(
             new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 12, 0, minus7), "WRN", "Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.", ColdStartFrontKind.ReadFailed, null),
