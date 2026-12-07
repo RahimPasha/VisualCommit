@@ -511,6 +511,21 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [47778230618](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230618), for `f8a86058`
+  (D492's code, merged as `109ce4cf` and `3d318eef`: the first-run screen's start focus given only
+  once its window is in front, its headless tests and the cold listener's rules; with ruling 136):
+  **success in all six jobs**, at its first attempt. The counts are 14 higher than the run before,
+  `GitSetupStartFocusTests`' 14 new cases. `windows-latest`: 9,192 tests, 9,185 passed, 7 skipped,
+  Test step 44 min 43 s of 70. `macos-latest`: 9,189 tests, 9,186 passed, 3 skipped, Test step 46
+  min 14 s (GitHub's note on the run says macOS runners were short that hour). `ubuntu-latest`:
+  9,189 tests, 9,185 passed, 4 skipped, Test step 5 min 39 s. The floor's job (git 2.34.1): 9,189
+  tests, 9,182 passed, 7 skipped, Test step 8 min 35 s of 25; the two containers 9,189 tests with 7
+  skipped each, Test steps 5 min 45 s with Microsoft's installer and 7 min 4 s with Ubuntu's
+  packages; the keychain steps passed. No Test step passes four fifths of its limit. The font
+  failure of the run before (D491) did not come again. The guide's workflow ran for the same push:
+  [47778230657](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230657), success, its
+  build 2 min 30 s, its `deploy` job skipped off `master`. The push after it (`e6b3ed0b`, ruling
+  137) changed only docs and started no run.
 - [47718248371](https://github.com/RahimPasha/VisualCommit/actions/runs/47718248371), for `140d794`
   (D490's code: the first-run screen's start focus, its group named by its message, a showing told
   by one channel, the speech layer without D486's and D488's rules, their tests and the cold
@@ -2139,14 +2154,15 @@ is "In progress" again since 2026-11-29.
   the real-window pass (13 of 13 in 6 min 24 s). The start kept behind met the design: nothing of
   the app's while behind, the wait's line in the log, and at the click on the title bar the front
   line 72 ms after the down and one focus event onto the first button 134 ms after it. CI's run
-  47778230618 on `f8a86058`: [LEAD: its six jobs]. (d) done: the Release build is `f8a86058`'s
-  (About shows `0.1.0 (f8a8605)`; no Release build is made again before the listen), and the owner's
-  page for a short fifth listen is published (version `1796633029-b248`): step 20 (a start in
-  front), 20b (the start behind), 20c (Shift+Tab and Tab after it), 21a with `whoami.exe` chosen in
-  the Open dialog and Narrator+0 written down, and step 17 taken again whole. (e) next: the docs as
-  built, by a workflow in a worktree; (f) the owner's listen, then the gate on the final commit: the
-  whole default run, a rest, ruling 127's runs, the real-window pass, the list of pictures and the
-  inspection, the live command (the three tokens made again by the owner), the guide's site, CI.
+  47778230618 on `f8a86058`: success in all six jobs at its first attempt (the CI section). (d)
+  done: the Release build is `f8a86058`'s (About shows `0.1.0 (f8a8605)`; no Release build is made
+  again before the listen), and the owner's page for a short fifth listen is published (version
+  `1796633029-b248`): step 20 (a start in front), 20b (the start behind), 20c (Shift+Tab and Tab
+  after it), 21a with `whoami.exe` chosen in the Open dialog and Narrator+0 written down, and step
+  17 taken again whole. (e) next: the docs as built, by a workflow in a worktree; (f) the owner's
+  listen, then the gate on the final commit: the whole default run, a rest, ruling 127's runs, the
+  real-window pass, the list of pictures and the inspection, the live command (the three tokens made
+  again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
