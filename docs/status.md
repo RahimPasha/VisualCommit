@@ -511,6 +511,27 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [47718248371](https://github.com/RahimPasha/VisualCommit/actions/runs/47718248371), for `140d794`
+  (D490's code: the first-run screen's start focus, its group named by its message, a showing told
+  by one channel, the speech layer without D486's and D488's rules, their tests and the cold
+  listener's first-run facts, with the lead's one look of ruling 131): **success in all six jobs at
+  its second attempt.** At the first attempt `macos-latest` failed 1 test of 9,175,
+  `BlameViewTests.A_click_in_the_gutter_moves_no_text_however_far_its_runs_first_line_lies`, in 22
+  ms, at the blame view's construction: "Could not create glyphTypeface. Font family: $Default (key:
+  ). Style: Normal. Weight: Normal. Stretch: Normal" (Test step 39 min 8 s), and the other five jobs
+  passed; the lead ran the failed job again alone, and it passed. The failure is not D490's and its
+  cause sits in SkiaSharp 3.119.4 as far as three readers could tell without the name the test's
+  font manager held (design 13.1's ruling 133, D491, plan.md's risk 54): recorded and watched, no
+  code changed. The counts are eight lower than the run before: D490 retired more facts than it
+  added. `windows-latest`: 9,178 tests, 9,171 passed, 7 skipped, Test step 44 min 36 s of 70.
+  `macos-latest`, second attempt: 9,175 tests, 9,172 passed, 3 skipped, Test step 35 min 39 s.
+  `ubuntu-latest`: 9,175 tests, 9,171 passed, 4 skipped, Test step 7 min 0 s. The floor's job (git
+  2.34.1): 9,175 tests, 9,168 passed, 7 skipped, Test step 6 min 55 s of 25; the two containers
+  9,175 tests with 7 skipped each, Test steps 6 min 58 s with Microsoft's installer and 8 min 1 s
+  with Ubuntu's packages. No Test step passes four fifths of its limit. The guide's workflow:
+  47718248388 on `140d794`, success in 2 min 33 s; 47721416603 on `8d8c6d5`, the push that changed
+  the guide's two pages (D490's docs as built), success in 2 min 37 s, its `deploy` job skipped off
+  `master`.
 - [47648569079](https://github.com/RahimPasha/VisualCommit/actions/runs/47648569079), for `d7b7c0c`
   (D489's code: the first-run screen's title said again after a search that ends on the same state,
   the notice's status at every unanswered try, their tests and the cold listener's two steps):
@@ -2058,25 +2079,27 @@ is "In progress" again since 2026-11-29.
   89 pictures the gate's files (parts F and G whole) and five of part K different by a caret, a
   fake's port or the bar's segment; on the desktop the cold listener's three first-run facts and
   `Cold_notice_status`, 4 of 4, and phase 8a's part of the real-window pass, 13 of 13 in 6 min 30 s;
-  pushed, CI's run 47718248371 and the guide's 47718248388 under way; (d) done on 2026-12-06: the
-  Release build of `140d794` in the main tree (About reads 0.1.0 (140d794)), the probe build
-  `ce7f144` on `wip/p8a-spike-start-focus` in `C:/vc-wt/p8a-focus` with its four variants checked by
-  the cold listener (`front-event` gives a UI Automation client nothing; `front-refocus`, `at-front`
-  and `late:<ms>` each give one focus event), its three start files, and the owner's page for the
-  fourth listen, published as version `1796600875-edc1`; (e) done on 2026-12-06 but for CI's run:
-  the docs as built (design 15.13.7, item 6; design 15.13.10), written in `C:/vc-wt/p8a-docs` on
-  `wip/p8a-docs-d490` by a workflow of the lead's (five writers, two reviewers, two fixers, then a
-  writer and a verifier for the marks the lead's runs answer, all Opus), committed by the lead
-  (`94aaa85`) and merged as `d1e31c0`: the report (steps 20 to 21a with 20a and 20b, the step table,
-  the cold table's eleven facts, U2, U4, R7, part F), architecture.md, CLAUDE.md, the handoff,
-  plan.md, the guide's two pages (their push starts the guide's workflow) and design 15.13 with its
-  list items split again. The "[LEAD: …]" marks left in them wait for the fourth listen, for the
-  gate's round on the final commit (the cold listener whole, the real-window pass whole, the default
-  run) or for the phase's close. CI's run 47718248371 of `140d794` is read and recorded when it
-  ends; (f) the owner's fourth listen, then what it asks for, then the gate on the final commit (the
-  item above's (f)): the whole default run, a rest, ruling 127's runs, the real-window pass, the
-  list of pictures and the inspection, the live command (the three tokens made again by the owner),
-  the guide's site, CI.
+  pushed, CI's run 47718248371 and the guide's 47718248388 in the CI section; (d) done on
+  2026-12-06: the Release build of `140d794` in the main tree (About reads 0.1.0 (140d794)), the
+  probe build `ce7f144` on `wip/p8a-spike-start-focus` in `C:/vc-wt/p8a-focus` with its four
+  variants checked by the cold listener (`front-event` gives a UI Automation client nothing;
+  `front-refocus`, `at-front` and `late:<ms>` each give one focus event), its three start files, and
+  the owner's page for the fourth listen, published as version `1796600875-edc1`; (e) done on
+  2026-12-06 but for CI's run: the docs as built (design 15.13.7, item 6; design 15.13.10), written
+  in `C:/vc-wt/p8a-docs` on `wip/p8a-docs-d490` by a workflow of the lead's (five writers, two
+  reviewers, two fixers, then a writer and a verifier for the marks the lead's runs answer, all
+  Opus), committed by the lead (`94aaa85`) and merged as `d1e31c0`: the report (steps 20 to 21a with
+  20a and 20b, the step table, the cold table's eleven facts, U2, U4, R7, part F), architecture.md,
+  CLAUDE.md, the handoff, plan.md, the guide's two pages (their push starts the guide's workflow)
+  and design 15.13 with its list items split again. The "[LEAD: …]" marks left in them wait for the
+  fourth listen, for the gate's round on the final commit (the cold listener whole, the real-window
+  pass whole, the default run) or for the phase's close. CI's run 47718248371 of `140d794` is read
+  and recorded (2026-12-06, 18:20 local time): success in all six jobs at its second attempt; the
+  first attempt's one failure, a font failure of one blame-view test on macOS, is not D490's and is
+  recorded and watched (D491, ruling 133, plan.md's risk 54; the CI section); (f) the owner's fourth
+  listen, then what it asks for, then the gate on the final commit (the item above's (f)): the whole
+  default run, a rest, ruling 127's runs, the real-window pass, the list of pictures and the
+  inspection, the live command (the three tokens made again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item

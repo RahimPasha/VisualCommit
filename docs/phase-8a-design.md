@@ -8904,6 +8904,47 @@ start lacks the screen's words, the three probe starts. Each variant that helps 
 decision (15.13.6). **Pushed**: `140d794`, whose CI run is 47718248371 and whose guide run is
 47718248388, read and recorded when they end.
 
+**CI's run of D490's code: green at its second attempt, and the first attempt's font failure on
+macOS read (the lead, 2026-12-06).** 133. CI's run 47718248371 of `140d794` passed five jobs at its
+first attempt and failed `macos-latest` on one test of 9,175,
+`BlameViewTests.A_click_in_the_gutter_moves_no_text_however_far_its_runs_first_line_lies`, in 22 ms,
+at `new BlameView` (`BlameViewTests.cs` 342), where AvaloniaEdit's editor measures its default text
+in its constructor: "Could not create glyphTypeface. Font family: $Default (key: ). Style: Normal.
+Weight: Normal. Stretch: Normal". The lead ran the failed job again alone and it passed (status.md's
+CI section has each job's counts and times). The project had not met this failure before, in dozens
+of macOS jobs of this phase, and the runner's image was the one of the two green runs before it.
+**What three readers found** (Opus, read-only: the framework's source of the versions in use, the
+repository's tests and threads, and a skeptic who checked both; their reports are the lead's working
+files, outside the repository). (1) `VisualCommit.App.Tests` sets no `AvaloniaTestIsolation`, so
+Avalonia.Headless isolates per test: every `[AvaloniaFact]` enters a locator scope of its own and
+builds a `FontManager`, disposed at its end. The default family's lookup therefore did not "succeed
+thousands of times before" on one manager: each fact asks again. (2) The manager's constructor takes
+the default family's name from `SKTypeface.Default.FamilyName` (Avalonia.Skia 12.1.3) and checks
+only that it is not empty. `WithInterFont` adds Inter as a collection and sets no default family,
+and an editor not yet in a tree formats with `$Default`. (3) In SkiaSharp 3.119.4 that getter wraps
+the native string in an `SKString` whose `ToString` reads the pointer and the length and then
+decodes, with no `GC.KeepAlive`: a garbage collection in between lets the finalizer free the bytes
+first (mended in SkiaSharp 4.x alone). A manager given such a name finds no family, caches the miss
+for its life, and throws at its fact's first `$Default` text, with a message that names the family
+asked for, `$Default`, not the name held. (4) Avalonia's issue 23023, open, reports the same on
+macOS with the same versions. (5) D490's diff holds no line of fonts, threads or garbage collection,
+and no code of the repository creates, replaces or disposes font state. **Not known**: the name that
+fact's manager held, which nothing logs, so a one-off failure of CoreText on the runner is not ruled
+out (the skeptic: about three in four the SkiaSharp race, one in five the runner, the repository's
+own code at most one in twenty); why only macOS has met it. **What it means for the app**:
+`Program.cs` reads the same name once per start (`WithInterFont` only), so a user can meet it, very
+rarely (the issue measured about two wrong reads in 21 million), and the app's text set in
+`$Default` then fails until a restart. **The lead's ruling** (D491): recorded and watched, and no
+code changes for it in phase 8a. A fix in the tests alone is refused: an explicit default family in
+`HeadlessTestApp` would make the tests run another configuration than the app and hide the app's own
+exposure, and warming the typeface once does nothing, since each fact's manager reads the name
+again. The proper fix is weighed at phase 8b's start with its dependency questions: Avalonia 12.2
+with SkiaSharp 4.x, which removes the race at its source, or a builder step shared by `Program.cs`
+and `HeadlessTestApp` that passes a checked default family name
+(`FontManagerOptions.DefaultFamilyName`). On a recurrence the failed job is run again, both attempts
+are recorded, and its message is read first; a second one before phase 8b brings the builder step
+forward. Nothing is posted to another project.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -18870,7 +18911,9 @@ outside the repository. 13.1's ruling 131 records the review and the ruling.
    16:46 local time; the guide workflow's run of it, 47718248388, success in 2 min 33 s, its shots
    the first-run screen's among them (the focus builder read `tests/VisualCommit.GuideShots` and
    found nothing in it that rests on the focus at a start, and did not run it); CI's run of it,
-   47718248371: [LEAD: CI's run 47718248371, each job's result].
+   47718248371: success in all six jobs at its second attempt; at the first, `macos-latest` failed
+   one test of 9,175 on a font failure that is not D490's (13.1's ruling 133, D491; status.md's CI
+   section has each job's counts and times).
 10. **The probe build** (15.13.6): the branch `wip/p8a-spike-start-focus`, the commits `7607ee5` and
     `ce7f144` on `140d794`, never merged: `src/VisualCommit.App/Views/SpikeStartFocus.cs` (read at
     `ce7f144` in `C:/vc-wt/p8a-focus`, which holds that branch) and a call in `OfferStartFocus`'s
