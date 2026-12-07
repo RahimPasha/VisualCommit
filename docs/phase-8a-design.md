@@ -18340,16 +18340,18 @@ fallback for "a reader [that] drops or cuts a consulted text", which is what Nar
   given once in a window's life: the first focus anywhere, its own among them, ends the rule. No
   other start gets a focus by this rule (a restored repository, the welcome page, a dashboard:
   15.13.8, limit 6), and no later showing of the screen does: each follows an act of the user's, and
-  D462's rules place the focus then. - **S2, the window behind another.** The focus is given at the
-  same moment whether or not the window is in Windows' foreground: `WhenActive` reads Avalonia's
-  `IsActive`, which is true for a window that started behind another (15.9.1), so the look runs at
-  once. Avalonia raises the focus event then, and none when the window later comes to the front (its
-  focused element has not changed, and a front by `WM_NCACTIVATE` alone brings no activation). A
-  reader finds the focus by its own reading at the front. No second event is raised and the focus is
-  not moved to make one. - **S3, no frame.** `NavigationMethod.Unspecified` shows no keyboard frame
-  (the screen's buttons frame only at `:focus-visible`), as Windows shows no focus cue until a key
-  is used, and as ruling 102 has a focus the app gives by itself. No picture changes. The first Tab
-  goes to the second button, framed. - **S4, the screen's name and type.** The view is a Group
+  D462's rules place the focus then.
+- **S2, the window behind another.** The focus is given at the same moment whether or not the window
+  is in Windows' foreground: `WhenActive` reads Avalonia's `IsActive`, which is true for a window
+  that started behind another (15.9.1), so the look runs at once. Avalonia raises the focus event
+  then, and none when the window later comes to the front (its focused element has not changed, and
+  a front by `WM_NCACTIVATE` alone brings no activation). A reader finds the focus by its own
+  reading at the front. No second event is raised and the focus is not moved to make one.
+- **S3, no frame.** `NavigationMethod.Unspecified` shows no keyboard frame (the screen's buttons
+  frame only at `:focus-visible`), as Windows shows no focus cue until a key is used, and as ruling
+  102 has a focus the app gives by itself. No picture changes. The first Tab goes to the second
+  button, framed.
+- **S4, the screen's name and type.** The view is a Group
   (`AutomationProperties.ControlTypeOverride="Group"`: control type 50026, the type's word "group"),
   where a `UserControl` is Custom by default and Narrator said "custom". Its automation name is the
   screen's message as it shows, `GitSetupViewModel.ScreenName`: the title; then a full stop, a space
@@ -18360,53 +18362,56 @@ fallback for "a reader [that] drops or cuts a consulted text", which is what Nar
   text any more: the body was there (D450) and no reader was heard to speak a container's help text,
   and NVDA, which speaks one by default, would say the body twice. The view stays not focusable. The
   buttons keep their descriptions (D463 (3): Choose by the error line, "Check again" by the title).
-  - **G1, amended: one channel for a showing.** As a showing begins, the view first lets the turn's
+- **G1, amended: one channel for a showing.** As a showing begins, the view first lets the turn's
   focus moves happen (S1's look, D462's `FocusAfterSwitch`, both at Loaded), then decides at
   Background: when the keyboard focus lies inside the view (`IsKeyboardFocusWithin`), nothing is
   asked, because the focus's context says the screen's message; otherwise the title and then the
   body are asked as before, `VisualCommit.GitSetup`, All, held for the front, once each. Either way
   the showing counts as told (the title asked for G2's and G4's rules). No text is said again until
   consulted: `SaidUntilConsulted` goes. A title that changes while a showing's decision is pending
-  waits for the decision, which reads the title as it is then. - **What goes.** D486's and D488's
-  rules, which G1 alone used: the mark `SaidUntilConsulted`; a kept text and an awaiting one; the
-  wait and its budget of time in front; the tries every 150 ms and their timer; the last try and the
-  drop at the limit; the guard; the delivery calls, the look, the delivery wait and the bound of
-  twenty looks; the sender's contacts (`ISpeechRaiser.SenderContacts` and the provider's count);
-  `ISpeechBackend.IsWaitingForClient` and `TryAgain`; the log lines "not consulted at try 1", "not
-  delivered", "dropped", and the guard's and the bound's Warnings. - **What stays.** G2, G3 and G4
-  (D476, D489) as they are, each held for the front; the hold and its limit of eight; the release at
-  the front by Avalonia's `Activated` and by the window's own `WM_NCACTIVATE` (D487), which no text
-  of a start needs any more and which stays for a text asked while the window is behind; the
-  withdrawal as the screen hides; the latch; the letters of a raise in its log line and the speech
-  window's count of answers, which the reading of a listen's log needs (six calls against nine); the
-  live regions' rule (D474 (2)); the notice (D448, D489).
+  waits for the decision, which reads the title as it is then.
+- **What goes.** D486's and D488's rules, which G1 alone used: the mark `SaidUntilConsulted`; a kept
+  text and an awaiting one; the wait and its budget of time in front; the tries every 150 ms and
+  their timer; the last try and the drop at the limit; the guard; the delivery calls, the look, the
+  delivery wait and the bound of twenty looks; the sender's contacts (`ISpeechRaiser.SenderContacts`
+  and the provider's count); `ISpeechBackend.IsWaitingForClient` and `TryAgain`; the log lines "not
+  consulted at try 1", "not delivered", "dropped", and the guard's and the bound's Warnings.
+- **What stays.** G2, G3 and G4 (D476, D489) as they are, each held for the front; the hold and its
+  limit of eight; the release at the front by Avalonia's `Activated` and by the window's own
+  `WM_NCACTIVATE` (D487), which no text of a start needs any more and which stays for a text asked
+  while the window is behind; the withdrawal as the screen hides; the latch; the letters of a raise
+  in its log line and the speech window's count of answers, which the reading of a listen's log
+  needs (six calls against nine); the live regions' rule (D474 (2)); the notice (D448, D489).
 
 #### 15.13.3 The code
 
 - `ViewModels/GitSetup/GitSetupViewModel.cs`: `ScreenName`, composed as S4 says (the joiners as
-  constants in `GitSetupTexts`), raised with `Content`. - `Views/Shell/GitSetupView.axaml`: the root
-  takes `AutomationProperties.ControlTypeOverride="Group"`, its name binds `ScreenName`, its help
-  text goes; the comments say S4 and G1 as amended. - `Views/MainWindow.Keys.cs`: the flag "an
-  element has had the focus", set in the `GotFocus` handler that feeds the regions' memory, when the
-  event's source is not the window; `OfferStartFocus(Func<InputElement?> target, Action then)`: when
-  the flag is set, `then()` at once; else `FocusReturn.WhenActive(this, look)`, the look reading
-  S1's conditions again, giving the focus or not, writing S1's line, and calling `then()` in every
-  case. - `Views/Shell/GitSetupView.axaml.cs`: where a showing was asked at once
-  (`AskShowingWhenShown`), the view marks the showing as pending and posts at Loaded the window's
-  `OfferStartFocus` with its target (the graph area's target when it lies inside the view) and, as
-  `then`, a post at Background of the decision; in a window that is no `MainWindow` the decision is
-  posted directly. The decision: nothing when the showing has ended; else the title counted as
-  asked, and G1's two requests only when the focus is not inside the view. `OnTitleChanged` does
-  nothing while a decision is pending; a hide ends a pending decision. G1's requests lose the mark.
-  The class summary is written again. - The speech layer, in a commit of its own after that
-  (15.13.7): `Accessibility/SpeechRequest.cs` without `SaidUntilConsulted`; `RuledSpeechBackend.cs`
-  without what 15.13.2's "What goes" lists, its `Withdraw` simpler by it; `ISpeechBackend.cs`
-  without `IsWaitingForClient` and `TryAgain`; `Speech.cs` without the tries (`RetryPeriod`,
-  `ArmTries`, `StopTries`, `Try`, the generation); `ISpeechRaiser.cs` without `SenderContacts`;
-  `Win32/UiaSpeechRaiser.cs`, `SpeechProvider.cs` and `SpeechWindow.cs` without the contacts, with
-  the letters and the window's answers kept for the log. Nothing else of the layer changes: the
-  hold, `CameToFront`, `FrontGained` and the `WM_NCACTIVATE` hook, `Withdraw`, the latch. - No text
-  of the screen changes, no picture, no other view.
+  constants in `GitSetupTexts`), raised with `Content`.
+- `Views/Shell/GitSetupView.axaml`: the root takes
+  `AutomationProperties.ControlTypeOverride="Group"`, its name binds `ScreenName`, its help text
+  goes; the comments say S4 and G1 as amended.
+- `Views/MainWindow.Keys.cs`: the flag "an element has had the focus", set in the `GotFocus` handler
+  that feeds the regions' memory, when the event's source is not the window;
+  `OfferStartFocus(Func<InputElement?> target, Action then)`: when the flag is set, `then()` at
+  once; else `FocusReturn.WhenActive(this, look)`, the look reading S1's conditions again, giving
+  the focus or not, writing S1's line, and calling `then()` in every case.
+- `Views/Shell/GitSetupView.axaml.cs`: where a showing was asked at once (`AskShowingWhenShown`),
+  the view marks the showing as pending and posts at Loaded the window's `OfferStartFocus` with its
+  target (the graph area's target when it lies inside the view) and, as `then`, a post at Background
+  of the decision; in a window that is no `MainWindow` the decision is posted directly. The
+  decision: nothing when the showing has ended; else the title counted as asked, and G1's two
+  requests only when the focus is not inside the view. `OnTitleChanged` does nothing while a
+  decision is pending; a hide ends a pending decision. G1's requests lose the mark. The class
+  summary is written again.
+- The speech layer, in a commit of its own after that (15.13.7): `Accessibility/SpeechRequest.cs`
+  without `SaidUntilConsulted`; `RuledSpeechBackend.cs` without what 15.13.2's "What goes" lists,
+  its `Withdraw` simpler by it; `ISpeechBackend.cs` without `IsWaitingForClient` and `TryAgain`;
+  `Speech.cs` without the tries (`RetryPeriod`, `ArmTries`, `StopTries`, `Try`, the generation);
+  `ISpeechRaiser.cs` without `SenderContacts`; `Win32/UiaSpeechRaiser.cs`, `SpeechProvider.cs` and
+  `SpeechWindow.cs` without the contacts, with the letters and the window's answers kept for the
+  log. Nothing else of the layer changes: the hold, `CameToFront`, `FrontGained` and the
+  `WM_NCACTIVATE` hook, `Withdraw`, the latch.
+- No text of the screen changes, no picture, no other view.
 
 #### 15.13.4 The tests
 
@@ -18425,57 +18430,60 @@ Written first, each new or changed fact failing on the code as it stands.
   search from the settings that ends on a screen state) gives no start focus; G1 is decided after
   the turn's focus moves (a switch of tabs that gives the first button the focus asks nothing; one
   with the focus outside the regions asks G1 once); the lines `Start focus: …` as S1 has them, with
-  no word of the screen. - **Changed, headless.** `GitSetupShellTests`: the view's peer a Group with
-  "group", its name `ScreenName` for each state (title, body and path as shown), its help text
-  empty, not focusable; "Check again"'s help text still the title. `AccessibleNameSweepTests`
-  (`LookAtTheScreen`): the same name and the empty help text, in its states 10 to 13.
-  `GitSetupSpeechTests`: fact 1 becomes "a start whose focus is given announces nothing"; facts 6,
-  8, 9 and 10 follow G1 as amended; the helper `Showing()` loses the mark; G2's, G3's and G4's facts
-  unchanged. `FirstRunFocusTests` and `OutcomeAtFocusTests`: their helper that focuses a button by
-  Tab moves the focus away and back when the button already has it without the frame (Avalonia
-  ignores a `Focus` on the element that has the focus), as `KeyboardPassTests`' does; a fact for the
-  start focus without the frame. `Check_U4` (with git: nothing asked and nothing focused at a start)
-  unchanged. - **Removed or cut, headless** (with the speech layer's commit).
-  `RuledSpeechBackendTests`: the facts of D486 and D488 (the mark, the wait, the tries, the cap, the
-  guard, the budget, the partial consult, the look, the bound) and the withdrawals built on kept
-  texts; the general facts lose the mark; D487's facts stay. `SpeechSeamTests`: the tries' facts;
-  the facts of `Withdraw` and of the front adjusted. `SpeechProviderTests`: the contacts' asserts;
-  the letters stay. The test doubles follow. - **The cold listener**
-  (`tests/VisualCommit.RealWindowTests`; eleven facts where there were twelve). A new judged rule,
-  `ColdHearing.StartFocusProblems`, beside `Speaks`, which stays a function of one event: before the
-  first key, no notification and no live region's event of the app's; at most one focus event of the
-  app's, onto the screen's first button (none is allowed and noted: the focus came before a client
-  asked for the window's root), and one more onto the same button allowed after a click that had to
-  bring a deactivated window back; UI Automation's focused element that button; its parent in the
-  control view the element `GitSetup`, a Group, "group", named by the screen's message, its help
-  text empty; the app's log with the line `Start focus: GitSetupWingetButton.` and no line of
-  `VisualCommit.GitSetup` before the first key. `Cold_first_run`: that rule at the start; then Tab
-  to "Check again", the bound stays 12 and three presses are required as a judged problem, not a
-  throw, so that a start without its focus still gives the fact's later steps; "Check again" (G4),
-  Choose (G3) and the control as they are. `Cold_first_run_behind`: the start kept behind; before
-  the click the log's `Start focus:` line, no notification, a focus event noted; after one click on
-  the title bar no notification, at most one focus event onto the same button, noted, and UI
-  Automation's focused element the button in its group. `Cold_first_run_registering`: a client whose
-  registration begins at the window's first sight finds the button focused, with at most one focus
-  event onto it and no notification. `Cold_first_run_unconsulted` goes with its subject, and with it
-  the start texts' rules (`StartTextProblems`, `BehindStartProblems`, the unconsulted start's, the
-  delivery calls) and their rule tests in `ColdListenerRuleTests`; new rule tests hold
-  `StartFocusProblems` on made-up inputs (one event onto the button passes; none with the button
-  focused passes, noted; an event onto another element fails; two events without an activation click
-  fail; a notification of `VisualCommit.GitSetup` at a start fails; a wrong name or type of the
-  group fails; the missing log line fails). The facts with git, `Cold_notice_status` and
-  `Fallback_live_regions` are unchanged. D487's release keeps its headless facts and has no fact in
-  the real window any more (15.13.8, limit 5). - **The checks and the pictures.** Part F's F13 and
-  part G's G2 press F6 once without looking and again while the first button has not the focus, at
-  most four presses: from a start with the focus on the first button that is two presses (the left
-  panel, then the graph area's remembered button), so the loops end as before. Part F's eleven
-  pictures taken as the screen shows, the guide's ten shots of it and the real window's `f1a`, `f5a`
-  and `f6a` are expected unchanged, each the same file as in the gate's list where the list has it.
-  The real window's launch 7 reads UI Automation's focused element once the window is in front: the
-  screen's first button. - **The lead's runs**, after the packages' merge: the changed classes; the
-  walk-through's project whole (its pictures against the gate's list); the real-window project's
-  classes with no window; on the desktop, the owner told, the cold listener's three first-run facts
-  and `Cold_notice_status`, and launch 7.
+  no word of the screen.
+- **Changed, headless.** `GitSetupShellTests`: the view's peer a Group with "group", its name
+  `ScreenName` for each state (title, body and path as shown), its help text empty, not focusable;
+  "Check again"'s help text still the title. `AccessibleNameSweepTests` (`LookAtTheScreen`): the
+  same name and the empty help text, in its states 10 to 13. `GitSetupSpeechTests`: fact 1 becomes
+  "a start whose focus is given announces nothing"; facts 6, 8, 9 and 10 follow G1 as amended; the
+  helper `Showing()` loses the mark; G2's, G3's and G4's facts unchanged. `FirstRunFocusTests` and
+  `OutcomeAtFocusTests`: their helper that focuses a button by Tab moves the focus away and back
+  when the button already has it without the frame (Avalonia ignores a `Focus` on the element that
+  has the focus), as `KeyboardPassTests`' does; a fact for the start focus without the frame.
+  `Check_U4` (with git: nothing asked and nothing focused at a start) unchanged.
+- **Removed or cut, headless** (with the speech layer's commit). `RuledSpeechBackendTests`: the
+  facts of D486 and D488 (the mark, the wait, the tries, the cap, the guard, the budget, the partial
+  consult, the look, the bound) and the withdrawals built on kept texts; the general facts lose the
+  mark; D487's facts stay. `SpeechSeamTests`: the tries' facts; the facts of `Withdraw` and of the
+  front adjusted. `SpeechProviderTests`: the contacts' asserts; the letters stay. The test doubles
+  follow.
+- **The cold listener** (`tests/VisualCommit.RealWindowTests`; eleven facts where there were
+  twelve). A new judged rule, `ColdHearing.StartFocusProblems`, beside `Speaks`, which stays a
+  function of one event: before the first key, no notification and no live region's event of the
+  app's; at most one focus event of the app's, onto the screen's first button (none is allowed and
+  noted: the focus came before a client asked for the window's root), and one more onto the same
+  button allowed after a click that had to bring a deactivated window back; UI Automation's focused
+  element that button; its parent in the control view the element `GitSetup`, a Group, "group",
+  named by the screen's message, its help text empty; the app's log with the line `Start focus:
+  GitSetupWingetButton.` and no line of `VisualCommit.GitSetup` before the first key.
+  `Cold_first_run`: that rule at the start; then Tab to "Check again", the bound stays 12 and three
+  presses are required as a judged problem, not a throw, so that a start without its focus still
+  gives the fact's later steps; "Check again" (G4), Choose (G3) and the control as they are.
+  `Cold_first_run_behind`: the start kept behind; before the click the log's `Start focus:` line, no
+  notification, a focus event noted; after one click on the title bar no notification, at most one
+  focus event onto the same button, noted, and UI Automation's focused element the button in its
+  group. `Cold_first_run_registering`: a client whose registration begins at the window's first
+  sight finds the button focused, with at most one focus event onto it and no notification.
+  `Cold_first_run_unconsulted` goes with its subject, and with it the start texts' rules
+  (`StartTextProblems`, `BehindStartProblems`, the unconsulted start's, the delivery calls) and
+  their rule tests in `ColdListenerRuleTests`; new rule tests hold `StartFocusProblems` on made-up
+  inputs (one event onto the button passes; none with the button focused passes, noted; an event
+  onto another element fails; two events without an activation click fail; a notification of
+  `VisualCommit.GitSetup` at a start fails; a wrong name or type of the group fails; the missing log
+  line fails). The facts with git, `Cold_notice_status` and `Fallback_live_regions` are unchanged.
+  D487's release keeps its headless facts and has no fact in the real window any more (15.13.8,
+  limit 5).
+- **The checks and the pictures.** Part F's F13 and part G's G2 press F6 once without looking and
+  again while the first button has not the focus, at most four presses: from a start with the focus
+  on the first button that is two presses (the left panel, then the graph area's remembered button),
+  so the loops end as before. Part F's eleven pictures taken as the screen shows, the guide's ten
+  shots of it and the real window's `f1a`, `f5a` and `f6a` are expected unchanged, each the same
+  file as in the gate's list where the list has it. The real window's launch 7 reads UI Automation's
+  focused element once the window is in front: the screen's first button.
+- **The lead's runs**, after the packages' merge: the changed classes; the walk-through's project
+  whole (its pictures against the gate's list); the real-window project's classes with no window; on
+  the desktop, the owner told, the cold listener's three first-run facts and `Cold_notice_status`,
+  and launch 7.
 
 #### 15.13.5 What the owner hears: the hand check's steps 20, 21 and 21a
 
@@ -18489,25 +18497,28 @@ says them; the report's "Changes to expected results" has the entry (2026-12-06,
   first ("New tab, button", or the restored tab's folder name), when Narrator read the window before
   the focus came, as long as the group and the button follow. Not to be heard: the message twice;
   "custom"; "New tab, button" as the last words; an announcement of the title or the body after the
-  button. - **Step 20 again, a start behind another window.** The owner starts the app from
-  Explorer, clicks back into Explorer's window at once so that the app's window opens behind it, and
-  brings it to the front by its button on the taskbar, the way Narrator was heard at in the third
-  listen (a click on the title bar is noted as such if used). Expected after it comes to the front:
-  the same words as in front. Noted and no finding: the same words heard while the window is still
-  behind (a reader that speaks a focus event of a window that is not in front), then at the front
-  the window alone or the words again. - **The control, after either start.** Shift+Tab once, then
-  Tab once: the focus leaves the group and comes back, and Narrator says the group's message and
-  "group" again before "Install with winget…, button". It tells a group that Narrator does not speak
-  as the context from a start whose reading left the context out. - **Step 21.** From the first
-  button, Tab three times: "Download Git for Windows, button", "Choose git.exe…, button", "Check
-  again, button", none with the group's words again. On "Check again" Narrator may now add its
-  description, "VisualCommit needs Git", which no longer repeats the name of the group: noted either
-  way. Narrator+0 before Enter: noted. Enter: no "Checking…"; then the title by an announcement,
-  once for each Enter (D489). - **Step 21a.** As it was; as Windows' Open dialog closes Narrator may
-  read the window and the group's message again before "Choose git.exe…, button"; then the refusal
-  by an announcement, once. Narrator+0 on the button after the refusal: noted, and this time written
-  down. - Also asked: the speech recap of both starts; how Narrator's scan mode stood at each start
-  ("Scan" or "Scan off" heard); step 17's line.
+  button.
+- **Step 20 again, a start behind another window.** The owner starts the app from Explorer, clicks
+  back into Explorer's window at once so that the app's window opens behind it, and brings it to the
+  front by its button on the taskbar, the way Narrator was heard at in the third listen (a click on
+  the title bar is noted as such if used). Expected after it comes to the front: the same words as
+  in front. Noted and no finding: the same words heard while the window is still behind (a reader
+  that speaks a focus event of a window that is not in front), then at the front the window alone or
+  the words again.
+- **The control, after either start.** Shift+Tab once, then Tab once: the focus leaves the group and
+  comes back, and Narrator says the group's message and "group" again before "Install with winget…,
+  button". It tells a group that Narrator does not speak as the context from a start whose reading
+  left the context out.
+- **Step 21.** From the first button, Tab three times: "Download Git for Windows, button", "Choose
+  git.exe…, button", "Check again, button", none with the group's words again. On "Check again"
+  Narrator may now add its description, "VisualCommit needs Git", which no longer repeats the name
+  of the group: noted either way. Narrator+0 before Enter: noted. Enter: no "Checking…"; then the
+  title by an announcement, once for each Enter (D489).
+- **Step 21a.** As it was; as Windows' Open dialog closes Narrator may read the window and the
+  group's message again before "Choose git.exe…, button"; then the refusal by an announcement, once.
+  Narrator+0 on the button after the refusal: noted, and this time written down.
+- Also asked: the speech recap of both starts; how Narrator's scan mode stood at each start ("Scan"
+  or "Scan off" heard); step 17's line.
 
 #### 15.13.6 What is not known, what would show the design wrong, and what follows then
 
@@ -18542,24 +18553,27 @@ own decision, which answers D489's rejection of a focus moved to be spoken.
 #### 15.13.7 The packages, their order and "done when"
 
 1. **Docs first** (the lead): this section, D490, the report's entry under "Changes to expected
-   results", status. Done when committed before any code. 2. **`focus`**, the product's change and
-   its headless tests: S1 to S4 and G1 as amended; the new class and the changed facts of 15.13.4,
-   written first; the mark still exists and no request sets it. Done when the changed classes and
-   the walk-through's parts F, G and U pass, and part F's pictures are the gate's files. 3.
-   **`retire`**, the speech layer without D486 and D488, on top of `focus`, in a commit of its own
+   results", status. Done when committed before any code.
+2. **`focus`**, the product's change and its headless tests: S1 to S4 and G1 as amended; the new
+   class and the changed facts of 15.13.4, written first; the mark still exists and no request sets
+   it. Done when the changed classes and the walk-through's parts F, G and U pass, and part F's
+   pictures are the gate's files.
+3. **`retire`**, the speech layer without D486 and D488, on top of `focus`, in a commit of its own
    that can be reverted alone: the code of 15.13.3's fifth item and the tests cut with it. Done when
    `VisualCommit.App.Tests`' speech classes and the walk-through's speech classes pass and no line
-   of `src/` names what went. 4. **`cold`**, the real-window project: the rule, the three first-run
-   facts, the rule tests, launch 7's read; compiled by its builder, run by the lead alone. Done when
-   it builds, its classes with no window pass, and the lead's run of the first-run facts and
-   `Cold_notice_status` passes on the desktop. 5. **Reviews** of the three, each finding verified,
-   the confirmed ones fixed with a test. 6. **Docs as built** (after the lead's runs): the report's
-   walk-through text, step table, cold table, U4's and R7's rows; architecture.md ("What it
-   announces", "Screen readers"); CLAUDE.md (the variables' bullet, the cold listener's bullet and
-   Commands rows: eleven facts); plan.md's risk 53; the handoff; the guide's page on the keyboard
-   and screen readers; this section's "As built". 7. The Release build of the merged commit, the
-   owner's page and start files, the probe build; then the owner's fourth listen; then the gate on
-   the final commit.
+   of `src/` names what went.
+4. **`cold`**, the real-window project: the rule, the three first-run facts, the rule tests, launch
+   7's read; compiled by its builder, run by the lead alone. Done when it builds, its classes with
+   no window pass, and the lead's run of the first-run facts and `Cold_notice_status` passes on the
+   desktop.
+5. **Reviews** of the three, each finding verified, the confirmed ones fixed with a test.
+6. **Docs as built** (after the lead's runs): the report's walk-through text, step table, cold
+   table, U4's and R7's rows; architecture.md ("What it announces", "Screen readers"); CLAUDE.md
+   (the variables' bullet, the cold listener's bullet and Commands rows: eleven facts); plan.md's
+   risk 53; the handoff; the guide's page on the keyboard and screen readers; this section's "As
+   built".
+7. The Release build of the merged commit, the owner's page and start files, the probe build; then
+   the owner's fourth listen; then the gate on the final commit.
 
 #### 15.13.8 What this changes in the record, what was rejected, and the limits
 
@@ -18624,3 +18638,283 @@ Not taken: the least-change design's start texts kept beside the focus and its c
 until a listen (a Group is what NVDA speaks, and the control step tells Narrator's part); the
 coherent design's rule for every showing with a free focus, its look at Background, its body left to
 reading, and its removal of D487.
+
+#### 15.13.10 As built (2026-12-06)
+
+Built from `f5603c8`, where this section and D490 were committed before any code, in two worktrees,
+tests first, by three Opus builders: `focus` and then `retire` on `wip/p8a-focus`
+(`C:/vc-wt/p8a-focus`), `cold` on `wip/p8a-cold` (`C:/vc-wt/p8a-cold`). Three Opus reviewers read
+them (the rules against the code, the tests, the contract between the two branches), two more fixed
+what they confirmed, and the lead merged `wip/p8a-focus` (`bcc4a40`) and then `wip/p8a-cold`
+(`1e13baf`), with no conflict, and made ruling 131's fix (`140d794`). The commits are read from `git
+log f5603c8..140d794`; the builders' and the reviewers' reports are the lead's working files,
+outside the repository. 13.1's ruling 131 records the review and the ruling.
+
+1. **The commits.** `focus`: `6ccc1de` (S1 to S4 and G1 as amended, with the new class and the
+   changed facts, written first: on the unchanged product 48 of the six classes' 85 tests failed,
+   every new or changed fact among them, and with the code all 85 passed), `203e862`
+   (`OnShownChanged`'s summary), `15cb083` (part F's `AssertScreen`, which held D450's name and help
+   text: 12 of part F's 15 checks failed on it, a consequence of D490 and no fault of the
+   product's). `retire`: `aedef9b`, one commit that can be reverted alone (the rewritten facts
+   first, compiled against stubs of the old members: on the unchanged product 7 of their 68 failed,
+   each on the withdrawn line's old ending). `cold`: `90b3f99`, compiled by its builder, whose
+   copies of the rule tests passed in a scratch harness outside the repository (88 of 88), and run
+   in its project by no one before the lead. The review's fixes on `wip/p8a-focus`: `9e277c8` and
+   `2c7145c` (item 6), `b039511` (item 3), `410fe4d` (comments: `ISpeechRaiser` cites D474 (2),
+   D475, D487 and D490, and `SpeechActivities.GitSetup` names G4), `6c0dd49` (item 6), `27c4d3e` (a
+   comment reflowed); on `wip/p8a-cold`: `068ab21` (`GitSetupControlViewTests`, item 4), `b5c2667`
+   (the summary of launch 7's `AssertFirstRunScreen`), `5d8b2e6` and `7b35a00` (items 6 and 7). The
+   merges `bcc4a40` and `1e13baf`; the lead's `140d794` (item 2: ruling 131's one look, with its
+   fact).
+2. **The code, where it differs from 15.13.3 as written.** `MainWindow.Keys.cs`: the flag is
+   `_hadFocus`, set in `OnGotFocusInWindow`, the window's `GotFocus` handler that feeds the regions'
+   memory; the look is `GiveStartFocus`, which reads S1's conditions in their order and writes its
+   line through the session's log, the Info line naming the element by its automation id (by its
+   type's name if it had none). An offer made after an element has had the focus calls `then()` at
+   once and writes no line, since no look runs, so the Debug reason "an element has had the focus"
+   is written only when the flag is set between the offer and the look, as while an inactive window
+   waits for its activation. Ruling 131's one look: a second flag, `_startLooked`, set by the first
+   look that runs, whether or not it gave a focus; an offer made after it calls `then()` at once,
+   and a look that waited beside the first for the window's activation only calls `then()`.
+   `GitSetupView.axaml.cs`: the decision waits for the window's activation (item 3): it is posted at
+   Background, by `OfferStartFocus`'s `then` in a `MainWindow` and directly in any other window, and
+   runs through `FocusReturn.WhenActive`; it acts only for the latest showing, which it knows by a
+   count, and a hide or a new data context ends a pending one; `AskTitleAgain` (G4) also does
+   nothing while a decision is pending, as `OnTitleChanged` does, since otherwise a search that
+   ended before the decision could ask the title by G4 and the decision ask it again by G1. The
+   speech layer: the withdrawn line reads `speech: {activity}: withdrawn, N characters.`, without
+   its count of tries, which was always 0 once the tries were gone; `RuledSpeechBackend`'s
+   constructor and `Speech.UseBackend` lose their clocks, which served the wait and the tries alone;
+   `SpeechWindow` loses its public `Answered`, which only the contacts read, and keeps the count in
+   its table's entry for its two log lines; `SpeechRequest.WaitsForFront`'s summary says G1 to G4.
+   `RuledSpeechBackend.cs` has 668 lines where it had 1,319. At `140d794` no line of `src/` names
+   `SaidUntilConsulted`, `IsWaitingForClient`, `SenderContacts`, `ArmTries`, `DeliveryWait` or
+   `UndeliveredConsultLimit`, and every `TryAgain` there is the single-instance notice's (D448).
+   15.13.8's limit 3 does not hold as written. Of design 5.3's twelve states
+   (`GitSetupStartFocusTests`' `FirstButtons`), the first button asks a confirmation of the app's
+   own in three, winget's; Download, first in four, opens a page; Choose ("Choose git.exe…" on
+   Windows, "Choose the git program…" elsewhere), first in three ("chosen gone, another found",
+   "macos, missing", "linux"), opens the platform's file dialog; "Check again", first in the
+   helper-missing state, starts a search at once; and "Install the Command Line Tools", first in
+   "macos, tools missing", starts `xcode-select --install`, which macOS confirms itself and the app
+   does not (`GitSetupViewModel.CommandLineToolsLaunch`). None of them installs anything or changes
+   a setting by that one key.
+3. **The review's one fault, mended** (`b039511`). The start focus is given at Loaded, and the
+   decision ran later, at Background, reading `IsKeyboardFocusWithin` without regard to the window's
+   activation. Background runs after pending input and the platform's messages, so a deactivation
+   handled between the two jobs, which sets Avalonia's focused element to nothing, left the decision
+   with no focus inside the view: it asked the title and the body, held for the front, and at the
+   next activation Avalonia gave the remembered focus back to the first button, so a reader would
+   have had the message twice (15.13.6's (d)). The decision now reads the focus once the window is
+   active and Avalonia has given its focus back, as the focus moves do; in an active window nothing
+   changes. `GitSetupStartFocusTests`'
+   `A_deactivation_between_the_start_focus_and_the_decision_announces_nothing` failed on the code
+   before it (the title and the body asked while the window was inactive) and passes with it. Not
+   tested: a window inactive at the decision whose front comes back by `WM_NCACTIVATE` alone, with
+   no activation, would leave its decision waiting and announce nothing; no such path is known after
+   a real deactivation, and the focus moves rely on the same signal.
+4. **The control view's chain, as found.** Between the screen's buttons and `GitSetup`, UI
+   Automation's control view holds the screen's own scroll viewer, an unnamed Pane without an id:
+   Avalonia 12.1.3's `ScrollViewerAutomationPeer` makes a ScrollViewer that is no template's part a
+   control element (its `IsControlElementCore`, read in its IL by the cold builder). Its type's word
+   read on the desktop was "scroll viewer". So the cold rule judges the focused button's context,
+   the first of its ancestors in the control view that it does not pass over, where 15.13.4 says its
+   parent: `ColdHearing.IsPassedOver` passes over an unnamed Pane of the app's with no id, and a
+   chain straight to `GitSetup` would pass too. `GitSetupControlViewTests` (the walk-through's
+   project, 1 fact) holds the chain headless: from each main button a client reaches, the ancestors
+   that are control elements, up to the screen, are exactly that scroll viewer (Avalonia's type
+   ScrollViewer, which its Windows bridge gives UI Automation as a Pane, 50033; no name, no id) and
+   then `GitSetup`. Its first run failed on its writer's expectation of the type, not on the
+   product. With that Pane already in place, Narrator spoke the screen's name and type with the
+   focus in the third listen (15.13.1).
+5. **The tests, against 15.13.4.** `GitSetupStartFocusTests` (new) holds 27 tests, ten facts and
+   three theories: the theory over design 5.3's table (twelve states), two restored tabs, a focus
+   placed by F6 while the start's search is held, the palette, a window made inactive and then
+   active, item 3's deactivation, "Details…" after "Continue without it", the search from the
+   settings, the switch theory (nothing focused, the graph area, outside the regions), the look's
+   priority and the decision's (item 6), the Debug theory ("an element has had the focus", "no
+   button to take it") and ruling 131's one look
+   (`A_look_that_gave_no_focus_is_the_windows_only_look_and_a_later_showing_is_announced`, which
+   failed before `140d794`). `GitSetupSpeechTests` has 13 facts where it had 11: fact 1 is "a start
+   whose focus is given announces nothing", facts 2, 4, 5, 6 and 10 find nothing asked at their
+   start, fact 6 has G1 once after "Details…", fact 8 places the focus on the toolbar's settings
+   button before the switch so that its subject, G1 at the first switch to an empty tab, stays (with
+   nothing focused that switch now gives the start focus, which the switch theory holds), and fact 9
+   holds the start focus and its line. Changed as 15.13.4 has them: `GitSetupShellTests` (15 tests:
+   its twelve states and three facts), `AccessibleNameSweepTests`, `OutcomeAtFocusTests`, and
+   `FirstRunFocusTests` with a new fact for the start focus without the frame and the first Tab
+   going to the second button, framed (without the helper's mend the Command Line Tools case of its
+   `LateButtons` fails); beside them part F's `AssertScreen` (`Phase8aChecks.F.Helpers.cs`) and, in
+   `VisualCommit.App.Tests`, `GitSetupViewModelTests`'
+   `The_screen_name_is_the_title_then_the_body_then_the_path_shown`. Cut: `RuledSpeechBackendTests`
+   has 29 facts where it had 62 (34 gone, 18 of D486's and 16 of D488's, and one added by the
+   review), `SpeechSeamTests` 25 where it had 32 (the tries' seven), `SpeechProviderTests` 15 as
+   before (the contacts' asserts cut, the letters kept), `ColdListenerRuleTests` 92 where it had 96
+   (20 of the retired rules gone, 16 of the start focus added, 14 by the builder and 2 by the
+   review).
+6. **The review's facts, each shown to fail under its mutation, and what has no fact.**
+   `A_withdrawal_during_the_raise_of_another_activitys_entry_stops_the_walk`
+   (`RuledSpeechBackendTests`): with `RaiseEntry` answering `(true, false)` it alone of the 29
+   fails, a gap older than `retire`.
+   `Two_states_while_a_decision_is_pending_with_the_focus_inside_announce_nothing` (without `||
+   _decisionPending` in `OnTitleChanged`; fact 10 passes without it, since in its case the
+   decision's G1 takes the title's slot before the turn speaks) and
+   `A_search_begun_while_a_decision_is_pending_whose_focus_tells_the_showing_asks_no_title_again`
+   (without `_titleAsks++` in the decision's focus branch), in `GitSetupSpeechTests`.
+   `A_call_at_the_default_priority_as_the_screen_shows_finds_the_start_focus_given` (it fails with
+   the look at Background, where a client's call, which Avalonia's bridge answers at the default
+   priority, would find no focus) and the fact of a focus moved out of the screen between the start
+   focus and the decision (it fails with the decision at Loaded, which would leave the showing told
+   by no channel), in `GitSetupStartFocusTests`. In the real-window project, the rule test of a
+   focus event onto the app's own window, also after a click that brought the window back, pins the
+   rule's answer (it passes on the rule as built, by design), and
+   `SplitAtTheClick_places_each_event_by_when_it_came_not_by_when_it_was_read` could not compile
+   before `ColdHearing.SplitAtTheClick`. No fact holds: the look's reasons "the focus is on an
+   element" and "a dialog is open" (no path reaches them with the flag unset: the flag stops every
+   one first, the palette's among them; they stay as defence); `StartTarget`'s "inside the view" and
+   the look's "enabled" (`GraphAreaFocusTarget` gives only elements focusable, shown and enabled, so
+   a disabled first button is passed over and gives no "no button to take it"); a fault of S1 in the
+   settings' search, since
+   `A_search_from_the_settings_that_ends_on_another_state_gives_no_start_focus` cannot fail through
+   one: the settings search only while git does not work, when the screen already shows, so no
+   showing begins and no offer is made, and "Details…" and ruling 131's fact hold "no later
+   showing"; `_titleAsked = Title` in the decision's focus branch (no fact sees it: the view model
+   raises the title at every state, and G2 and G4 then ask the same either way), `AskTitleAgain`'s
+   check of a pending decision, and the end of a pending decision in `OnShownChanged`. 15.13.8's
+   limit 4: a probe the focus builder did not commit found the scroll offset 0 and the title in view
+   after the start focus in all twelve states of `GitSetupShellTests`, at 1000×560 and at 1100×700
+   (only "macos tools broken" overflows at 1000×560, and its first button is in view); no fact holds
+   it.
+7. **The cold listener as built** (`Phase8aColdListener.cs`, `ColdHearing.cs`,
+   `RealApp.ColdListener.cs`, `RealApp.Front.cs`, `Phase8aRealWindowPass.F.cs` at `140d794`). Eleven
+   facts in `FactOrder`; with `Cold_first_run_unconsulted` went 20 rule tests and the retired lines'
+   readers, and `ColdHearing.ReadSpeechLine` reads only the lines the speech layer still writes, the
+   withdrawn line with or without its old count of tries. `StartFocusProblems` judges what a fact
+   saw (`ColdStartSeen`: the events; UI Automation's focused element and its ancestors in the
+   control view, nearest first, read by `RealApp.FocusedWithContext`, at most eight; the log's
+   lines; and the click that brought the window back, if one was made) as 15.13.4 has it, with item
+   4's context; a focus event onto the app's own window is one onto another element, also after such
+   a click (none came at the activations the listener has heard, the start in front and the main
+   window's reactivation as Windows' Open dialog closed, in the run of 2026-12-06 at 05:14). The
+   lines are read as the app writes them: `Start focus: {id}.` at Info, `Start focus: none
+   ({reason}).` at Debug with its reason checked against S1's four, any other `Start focus: `
+   message a problem. Where 15.13.4 is silent or differs: the first button is the first of the
+   screen's main buttons as UI Automation shows them, in the screen's order, and the presses to
+   "Check again" are its place among them (three on the laptop with winget; noted and not judged
+   when the buttons were not read); a click counts as having brought the window back only when the
+   check before the first key had to make it (`EnsureForeground`), not the start's own click on a
+   window that started behind, which was measured to send `WM_NCACTIVATE` alone (15.13.9); for a
+   start kept behind, `FrontStart` waits up to 15 s (`BehindLineWithinMs`) for a start focus line in
+   either form, where it waited for two held lines, `BehindConditionProblems` reads the foreground
+   alone, and a start focus line missing before the click is the app's problem
+   (`BeforeTheClickProblems`), not a condition unmet, so the click is still made; that start's
+   events are split at the click by when each came (`ColdHearing.SplitAtTheClick`), not by when each
+   was read; `Cold_first_run_registering` brings the window in front before its reads
+   (`EnsureForeground`), since UI Automation's focused element is the desktop's. Launch 7
+   (`Check_F_missing_offers_keys_and_choose`, at F1) waits, once the app's window is the foreground
+   window (one click on its title bar only if it is not), at most `StepTimeout` for UI Automation's
+   focused element to be the winget button, notes it, and then takes `f1a`.
+8. **The lead's runs on the merged code** (2026-12-06, on `140d794`). The solution and the
+   real-window project (Release) build with no warning. `GitSetupStartFocusTests`,
+   `GitSetupSpeechTests`, `GitSetupControlViewTests` and `GitSetupShellTests`: 56 of 56. The
+   real-window project's four classes with no window: 158 of 158 in about 2 s once built
+   (`ColdListenerRuleTests` 92, `Phase8aOrderTests` 10, `WaitForRuleTests` 21,
+   `GraphFocusShapeTests` 35; 162 before). The app's speech classes with the screen's view model's
+   (`VisualCommit.App.Tests`): 197 of 197. On the desktop at 16:04, `Cold_first_run`,
+   `Cold_first_run_behind`, `Cold_first_run_registering` and `Cold_notice_status` in one command: 4
+   of 4 in 1 min 54 s, 158 s with the lock and the build (its run.txt read in the main tree's
+   `artifacts/visual/phase-8a-cold/real-window/` and kept outside the repository in
+   `D:/Projects/Personal/phase8-work/gate/narrator/runs/d490/` as
+   `cold-first-run-facts-140d794-1604.run.txt`). `Cold_first_run`: the window came in front by the
+   click on its title bar; at the start one focus event of the app's, onto `GitSetupWingetButton`,
+   and UI Automation's focused element that button; one ancestor passed over as layout, an unnamed
+   Pane without an id whose type's word is "scroll viewer"; the context `GitSetup`, a Group,
+   "group", named "VisualCommit needs Git. VisualCommit works through the Git installed on this
+   computer, and it found none: not on the PATH, nor in Git for Windows' usual install folders.",
+   its help text empty; the log's `Start focus: GitSetupWingetButton.` at INF, 517 ms after the
+   first read that found the window in front; three Tabs to "Check again"; at Enter the title's
+   notification 7 ms after the focus event onto the button (D489); Choose's refusal and the control
+   as before. `Cold_first_run_behind`: kept behind (0 of 5 reads of the foreground found the app's
+   window in front); the start focus line logged while behind, about 0.4 s after the window's first
+   sight and 3.1 s before the click; one focus event of the app's onto the button while behind,
+   noted and not judged (15.13.6's (5)); no further focus event at the click, which is allowed; UI
+   Automation's focused element the button, in its group. `Cold_first_run_registering`: the window
+   in front by itself; one focus event onto the button; the start focus line logged while the
+   registration ran (598 ms after its begin, 487 ms before its end). `Cold_notice_status` passed as
+   before.
+9. **The lead's later runs on the merged code, and what has not run on it** (2026-12-06, on
+   `140d794`; 13.1's ruling 132). The walk-through's project whole (`bash scripts/heavy-run.sh
+   --project tests/VisualCommit.VisualTests.Phase8a`): 394 of 394 in 17 min 57 s, 1,135 s with the
+   lock (its log kept in `…/gate/narrator/runs/d490/` as `walk-through-phase8a-140d794.log`). Of its
+   89 scripted pictures 84 are the gate's files, part F's 19 and part G's 4 among them; `tr -d '\r'
+   < docs/test-reports/phase-8a-pictures.sha256 | grep 'phase-8a/scripted/' | sha256sum -c --quiet`
+   printed FAILED for five of part K's: `k3a-palette-cancel`, `k5a-chosen`, `k6a-summary-kept`,
+   `k7a-committing` and `k7b-committed`. Compared pixel by pixel with the gate's round (round
+   `0f9099a`'s pictures), `k6a`, `k7a` and `k7b` differ by a caret (16, 16 and 15 pixels in one
+   column), `k5a` by the fake's port (940 pixels in the address's line) and `k3a` by the palette's
+   caret, two edge pixels of its card and the bar's segment (151 pixels): each a kind that varies
+   from run to run, none from D490. Before it the builders' runs of single parts found part F's 19
+   pictures and part G's 4 the gate's files on `focus`'s code (`15cb083`), and part F's 19 and part
+   U's 6 the gate's files again on `6c0dd49`'s code. Launch 7 on the desktop, in phase 8a's part of
+   the real-window pass (`--filter-class "*Phase8aRealWindowPass"`, the owner told): the part 13 of
+   13 in 6 min 30 s, 411 s with the lock (its run.txt kept in the same folder as
+   `phase-8a-real-window-140d794.run.txt`); launch 7 noted "the app's window the foreground window,
+   with no click" and read UI Automation's focused element `GitSetupWingetButton` (Button) "Install
+   with winget…", the screen's first button, before `f1a`, and `f1a-missing-windows` against its
+   scripted twin: 0.00 % of pixels differ. Not run on D490's code, and left to the gate's round on
+   the final commit, since the desktop then went to the owner for the fourth listen: the cold
+   listener whole, with its eleven facts, of which the seven that are neither first-run facts nor
+   `Cold_notice_status` have not run on D490's code ([LEAD: its count and its time, with the lock
+   and the build, on the final commit]); the real-window pass whole ([LEAD: its count of tests and
+   its time, on the final commit]); and the default run whole. CI: `140d794` pushed on 2026-12-06 at
+   16:46 local time; the guide workflow's run of it, 47718248388, success in 2 min 33 s, its shots
+   the first-run screen's among them (the focus builder read `tests/VisualCommit.GuideShots` and
+   found nothing in it that rests on the focus at a start, and did not run it); CI's run of it,
+   47718248371: [LEAD: CI's run 47718248371, each job's result].
+10. **The probe build** (15.13.6): the branch `wip/p8a-spike-start-focus`, the commits `7607ee5` and
+    `ce7f144` on `140d794`, never merged: `src/VisualCommit.App/Views/SpikeStartFocus.cs` (read at
+    `ce7f144` in `C:/vc-wt/p8a-focus`, which holds that branch) and a call in `OfferStartFocus`'s
+    first look, which a chosen variant takes over (`VISUALCOMMIT_SPIKE_START`; unset, or off
+    Windows, the product's behaviour; a value that is none of the four, or a window without a
+    handle, a Warning and the product's behaviour). Each variant writes its lines to the app's log
+    at Info under `speech: spike start: ` (`7607ee5` wrote them under `spike start: `), so that the
+    cold listener copies them into its run.txt with the app's other `speech: ` lines, and reads the
+    front as the root of `GetForegroundWindow()` being the window. `front-event`: the look and the
+    decision as the product makes them; then, when the window was not the foreground window at the
+    look, `NotifyWinEvent(EVENT_OBJECT_FOCUS, OBJID_CLIENT, CHILDID_SELF)` on the window once it is,
+    found by a look every 25 ms (a `DispatcherTimer` at Background) rather than at its first
+    `WM_NCACTIVATE` as 15.13.6 has it; when it was in front at the look, nothing more.
+    `front-refocus` (added in `ce7f144`): the same, but once the window is in front the focus is
+    cleared and given again to the element that has it then (`NavigationMethod.Unspecified`), so
+    that Avalonia raises its own focus event at the front; with no element focused by then, nothing
+    is done. `at-front`: the look and the decision's post made once the window is the foreground
+    window, at once when it already is; `late:<ms>`: `<ms>` after that (0 to 60,000), by a timer
+    that runs once at Background. The three start files, `narrator-start-probe-a.cmd`,
+    `narrator-start-probe-b.cmd` and `narrator-start-probe-c.cmd`, are outside the repository beside
+    the hand check's other start files (`…/gate/hand/narrator/`): each the same start as
+    `narrator-walk-no-git.cmd`, on the same data folder, with the Release build of the app in
+    `C:/vc-wt/p8a-focus`, made at 16:42, after `ce7f144`; as written at 16:46 they choose
+    `front-refocus`, `at-front` and `late:6000`, and none chooses `front-event`. The probe build's
+    check (2026-12-06; 13.1's ruling 132): the cold listener run on the Release build of `ce7f144`
+    (its version `0.1.0+ce7f144…`) with `VISUALCOMMIT_SPIKE_START` set, its notes kept in
+    `…/gate/narrator/runs/d490/` as `probe-ce7f144-<variant>.run.txt`. `front-event`, with
+    `Cold_first_run_behind`: the app raised `NotifyWinEvent(EVENT_OBJECT_FOCUS, OBJID_CLIENT,
+    CHILDID_SELF)` 3,191 ms after the look, the window in front, and the listener heard no event
+    after the click (0 events), in two runs: the first on `7607ee5` at 16:37, whose notes were not
+    kept and after which `front-refocus` was added, the second on `ce7f144` at 16:43, the kept one.
+    UI Automation hands its clients nothing for it. `front-refocus`, with `Cold_first_run_behind`:
+    the focus cleared and given again 3,092 ms after the look, the window in front; one focus event
+    onto `GitSetupWingetButton` 91 ms after the click and none onto the window; the fact passes.
+    `at-front`, with `Cold_first_run_behind`: the look made 35 ms after the window was found in
+    front; one focus event 104 ms after the click; the fact fails there by design, since no start
+    focus line comes before the click. `late:3000`, with `Cold_first_run`: the start focus line
+    3,529 ms after the front, one focus event; the fact passes. The start files choose
+    `front-refocus` (`narrator-start-probe-a.cmd`), `at-front` (`narrator-start-probe-b.cmd`) and
+    `late:6000` (`narrator-start-probe-c.cmd`), the owner's page's probe starts PA, PB and PC, made
+    only if a start lacks the screen's words; `front-event`, measured empty, stays in the build, on
+    no start file and not on the owner's page.
+
+What a screen reader says at a start is still the expectation of 15.13.5, unheard: 15.13.6's six
+unknowns, from Narrator's own reading at the front to what it says of "Check again"'s description,
+stay open until the owner's fourth listen (steps 20 in front and started behind, the control, 21 and
+21a), and the listener's passes above show what the app raises, not what a reader speaks.

@@ -8,9 +8,10 @@ gives the details.
 When it finds a Git that works and is new enough, and VisualCommit's own helper for git's questions
 is in place, VisualCommit opens as usual and the first-run screen never shows. When it cannot use
 Git, a tab with no repository open shows the first-run screen in place of the welcome page. The
-screen says what is wrong, what to do, and offers buttons for it. Once Git is in place, press
-**Check again**: VisualCommit does not need to restart, and the tabs whose repositories could not
-open without Git open again.
+screen says what is wrong, what to do, and offers buttons for it. When VisualCommit starts on this
+screen, the first button in its row of buttons has the keyboard focus, so Enter presses it. Once Git
+is in place, press **Check again**: VisualCommit does not need to restart, and the tabs whose
+repositories could not open without Git open again.
 
 ## The status bar's Git box
 

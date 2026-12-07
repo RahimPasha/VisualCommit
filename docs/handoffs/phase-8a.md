@@ -13,21 +13,23 @@ screen (2026-11-18), D399 to D415 the owner's answers before the start (the spli
 answers, 8a's scope), D416 to D446 the design's, D447 to D452 its review's, D453 the owner's answer
 on winget, D454 to D459 the build's, D460 the owner's choice of when Narrator is heard, D461 to D468
 the review before the gate's and step 19's, D469 the owner's answer on the dimmed texts, D470 the
-held fetch's, D471 to D473 the gate's, and D474 to D488 the fix of the screen reader's route after
-the owner's first Narrator listen (D485 the route to the window mended at every focus, D486 to D488
-the first-run screen's start texts and the release at the front). The design is
-[phase-8a-design.md](../phase-8a-design.md):
-section 0 the scope, the naming, the packages and waves with the lagged list, the parts, the cost in
-time, the earlier pictures and what it asks of the owner; 1 the shared contracts, with 1.17's
-as-built notes wave by wave; 2 to 12 and 14 one brief per work package with its "As built" notes; 13
-the lead's rulings in short form (13.1), what waits on the owner (13.3), the open points (13.4) and
-what the design's review changed (13.5); 15 the fix of the screen reader's route, with its packages'
-"As built" notes and what the gate needs after it (15.6), and in 15.8 to 15.10 the package `start`
-(the start texts, D486; the front, D487; the delivery, D488) ("design N.N" below). "Ruling n" is one
-of the lead's 126 rulings in 13.1: 1 to 75 of 2026-11-19 (their full text in
+held fetch's, D471 to D473 the gate's, and D474 to D490 the fix of the screen reader's route after
+the owner's first Narrator listen and the listens after it (D485 the route to the window mended at
+every focus, D486 to D488 the first-run screen's start texts and the release at the front, D489 a
+press whose outcome leaves the words as they were answered aloud, D490 the start focus, which
+retires D486 and D488). The design is [phase-8a-design.md](../phase-8a-design.md): section 0 the
+scope, the naming, the packages and waves with the lagged list, the parts, the cost in time, the
+earlier pictures and what it asks of the owner; 1 the shared contracts, with 1.17's as-built notes
+wave by wave; 2 to 12 and 14 one brief per work package with its "As built" notes; 13 the lead's
+rulings in short form (13.1), what waits on the owner (13.3), the open points (13.4) and what the
+design's review changed (13.5); 15 the fix of the screen reader's route, with its packages' "As
+built" notes and what the gate needs after it (15.6), and in 15.8 to 15.10 the package `start` (the
+start texts, D486; the front, D487; the delivery, D488), in 15.12 an unchanged outcome said again
+(D489) and in 15.13 the start focus (D490) ("design N.N" below). "Ruling n" is one of the lead's 131
+rulings in 13.1: 1 to 75 of 2026-11-19 (their full text in
 `D:/Projects/Personal/phase8-work/design/rulings.md`, outside the repo), 76 of 2026-11-22 (D457),
-and 77 to 126, written into 13.1 as they were made, to 2026-12-01 (117 to 126 on the owner's first
-Narrator listen and the fix); the next is 127. The report,
+and 77 to 131, written into 13.1 as they were made, to 2026-12-06 (117 to 131 on the owner's
+Narrator listens and the fix); the next is 132. The report,
 [test-reports/phase-8a.md](../test-reports/phase-8a.md), holds the 45 checks in eight parts (L1 to
 L6, I1 to I3, F1 to F14, K1 to K8, B1 and B2, A1 to A6, U1 to U3, G1 to G3) and U4, written for the
 fix before its code, whose method (`Check_U4_what_takes_no_focus_is_announced`) came with the
@@ -47,7 +49,7 @@ item" is the longer form of this table.
 | From phase 3: OpenSSH older than 8.4 (risk 15; ruling 7 as ruling 100 amends it; D424) | No check: one Info line per session, its words per system (`AskPassBrokerHelperTests`); the guide's `troubleshooting/sign-in-and-ssh.md` |
 | From phase 7a: the netrc note on git 2.34 to 2.45 (risk 35; D424) | F14; `AccountsNetrcNoteTests` |
 | Keyboard-accessibility pass (R7, D411): a hunk and chosen lines from the diff, a blame run, "Cancel {title}" in the palette (D417, D452), the stage rows' buttons on keyboard focus (D425), Tab out of every read-only text view (D426), the splitters by keys (D427), Enter in a dialog's list (D454); from phase 7a the focus after "Choose" and the loading diff's late focus; from 7b's review the commit boxes while "Committing…" runs (D392) | K1 to K8 (the real window repeats K1 and K2); `KeyboardPassTests` and its partial files in 8a's project, the window's rule for a press by the keys among them (D462 (4)); `DiffTextViewTests`, `BlameViewTests`, `WorkingChangesTests`, `StatusBarTests`, `RegionKeysTests`; the inventory of main actions in the report (design 6.3.9) |
-| An accessible name on every control (from phase 6, the icon buttons); the graph's row exposed to UI Automation (D49 as D435 amends it) and, since the fix, heard by its keyboard focus, the entry row while nothing is selected (D474 (1), D478 to D481), its route to the window mended at every focus (D485); what takes no focus announced on Windows 10 1709 and later by UI Automation notifications, a polite live region elsewhere (D474 (2), D475, D476, D482, D483), the first-run screen's title and body said again until they reach a client and released when the window really comes to the front (D486 to D488); one Narrator walk-through by hand | U1 to U3, U1 rewritten for the focus route (the real window repeats U1 and U3 in launch 13, which since the package proof hears the row by its focus events, at the resolver's close among them; D477), and U4 (`Check_U4_what_takes_no_focus_is_announced`, headless); the cold listener, `Phase8aColdListener`, twelve facts in every real-window pass (D477, D486 to D488), with `ColdListenerRuleTests` (96 tests with no window); `AccessibleNameSweepTests` (14 states, 8a's project), `CommitGraphControlAutomationTests`, `GraphRowSpeechTests`, `GraphRowFocusTests`, `GraphRowFocusShellTests`, `ResolverFocusReturnTests` and `AutomationRouteTests` (D485); `SpeechSeamTests`, `RuledSpeechBackendTests`, `SpeechTurnTests`, `SpeechProviderTests`, `StatusSpeechViewModelTests`, `StatusBarSpeechTests`, `PaletteSpeechTests`, `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`; `StatusBarTests` (D463 (1)), `OutcomeAtFocusTests` (D463 (3)); the Narrator walk-through, by the owner (D460): steps 1 to 6 on `750eb33` on 2026-11-29, no row of the graph heard, which reopened the route; [LEAD: the second listen's result, and the commit of the build it was made on] |
+| An accessible name on every control (from phase 6, the icon buttons); the graph's row exposed to UI Automation (D49 as D435 amends it) and, since the fix, heard by its keyboard focus, the entry row while nothing is selected (D474 (1), D478 to D481), its route to the window mended at every focus (D485); what takes no focus announced on Windows 10 1709 and later by UI Automation notifications, a polite live region elsewhere (D474 (2), D475, D476, D482, D483), the first-run screen's texts held for the front and released when the window really comes to the front (D487), and its message said by the focus at a start, its first button taking the keyboard focus inside a group named by the message (D490, which on 2026-12-06 retired D486's and D488's repeats of the title and the body); a press whose outcome leaves the words as they were answered aloud (D489); one Narrator walk-through by hand | U1 to U3, U1 rewritten for the focus route (the real window repeats U1 and U3 in launch 13, which since the package proof hears the row by its focus events, at the resolver's close among them; D477), and U4 (`Check_U4_what_takes_no_focus_is_announced`, headless); the cold listener, `Phase8aColdListener`, eleven facts in every real-window pass since D490 (twelve before; D477, D487, D490), its first-run facts holding the start focus, with `ColdListenerRuleTests` (92 tests with no window); `AccessibleNameSweepTests` (14 states, 8a's project), `CommitGraphControlAutomationTests`, `GraphRowSpeechTests`, `GraphRowFocusTests`, `GraphRowFocusShellTests`, `ResolverFocusReturnTests` and `AutomationRouteTests` (D485); `SpeechSeamTests`, `RuledSpeechBackendTests`, `SpeechTurnTests`, `SpeechProviderTests`, `StatusSpeechViewModelTests`, `StatusBarSpeechTests`, `PaletteSpeechTests`, `GitSetupSpeechTests`, `GitSetupStartFocusTests` and `GitSetupControlViewTests` (D490), `InstanceNoticeSpeechTests`; `StatusBarTests` (D463 (1)), `OutcomeAtFocusTests` (D463 (3)); the Narrator walk-through, by the owner (D460): steps 1 to 6 on `750eb33` on 2026-11-29, no row of the graph heard, which reopened the route; the second listen on 2026-12-06, on the Release build of `c7a4509`: 18 of the walk's 22 steps as expected, step 21 mended by D489 and step 20 by D490 (rulings 128 to 130); the third the same day, steps 20 to 21a on the build of `8a14f52`, with two probe starts (ruling 130); the fourth on the Release build of `140d794`, D490's merged code, [LEAD: its result] |
 | The contrast fixes in one round (D410, D418, D419): the placeholder, the dark danger colour with the dark label, the dark accent on hovered and selected rows, which covers phase 6's dark texts below 4.5:1 and its placeholder; three texts the app dims on purpose stay under 4.5:1 by the owner's answer (D469) | L1 to L6 (the real window repeats L1, L2, L4 a, L5 dark and L6 a to c); `ThemeTokensTests`, one table with no list of gaps, and `ThemeTokensTests.DimmedTexts.cs`, which pins D469's figures and guards the dimmed colour; wave 1's masked comparison with phase 7b's references and the scan's eight lists in `docs/test-reports/phase-8a-contrast/` |
 | Performance pass (D436 to D438, D457) | No part (design 10.5): the report's "The performance series" (three "before" series, the bounds in `Phase8aPerformance`, four triggers fired, two rows to the Backlog and one change); ruling 76's restore order, proven by its alternated series, taken again by D461 and holding (D458, D467); `PerformanceSeriesTests`, `StartupTimelineTests`, `RestoreOrderTests`, `RepositoryFirstPageTests`, `RestoreOrderShellTests`; Q1 in phase 1's real-window pass |
 | Third-party notices, complete for what the app ships and reachable from the app (R6; D431, D433, D434) | A4, A5; `ThirdPartyNoticesTests` (held to the app's `VisualCommit.deps.json`; macOS's and Linux's natives in CI's jobs); the files `THIRD-PARTY-NOTICES.md` and `notices/` |
@@ -71,39 +73,59 @@ polite live region below the focused list (D435, D455), and Avalonia 12.1.3's Wi
 a peer's events on only through a node that a client has reached, which Narrator does not do below
 the focused list; launch 13 passed at the gate because it read the row before it listened (ruling
 117). As D460 says, the route got a new decision, its fix is code and the gate's passes run again.
-The fix is D474 to D488 (design 15). While the graph has a row, the keyboard focus in the graph
-rests on one of two invisible row cursors (`GraphRowCursor`), whose peer is the list item
-`GraphSelectedRow` with the row's words, and each move gives the focus to the other cursor, so that
-every move is a focus event, which a screen reader speaks without having read below the list; with
-nothing selected the focus rests on the entry row, the row the first Down selects, not selected
-(D478 to D481). What never takes the focus is announced on Windows 10 1709 and later by UI
-Automation notifications from a hidden child window of the app's window: the status bar's start and
-result of what the user started, a selected row that moves while the focus is elsewhere, the command
-palette's highlighted entry, the first-run screen's title, body and error line, and the
-single-instance notice's status; without that backend (macOS, Linux, an older Windows) the status
-bar's text, the first-run screen's title and error line, the notice's status and the row moved
-elsewhere are polite live regions, as before (D475, D476, D482, D483). The real window found two
-more faults on the fix, each mended with a decision of its own. (1) At the resolver's close the
-focus came onto the row and no client heard it: Avalonia 12.1.3 leaves a peer without its parent
-when its parent's children are read again while the peer's control is hidden, so the events of the
-peers below a panel shown again reach no client; the app mends a control's route to the window
-before each focus event (D485, ruling 122). (2) The first-run screen's title and body, raised at a
-start before a client had reached the app, were lost in two of four real runs: a start text is now
-raised again every 150 ms while the window is in front, until UI Automation consults the speech
-window with a delivery's calls or a contact with that window follows a partial consult, for at most
-10 s in front (D486, D488); and the texts held for the front are released when the window really
-comes to the front, which a window that started behind another and is then clicked to the front
-learns only from `WM_NCACTIVATE` (D487). D484's rule, nothing held while no client listens, went
-with D486: `UiaClientsAreListening`, which it read, answered true with no client at all. At this
-writing (2026-12-03) every part of the fix is merged (State of the repo), the classes the lead ran
-on the merged code pass and so did the lagged list (2026-12-01); CI's run of the route's repair is
-green and that of `start`'s merges, 46691169781, is green in all six jobs; in the real window
-launch 13 passed alone on the route's repair, and `Cold_first_run_registering`,
-`Cold_first_run_behind` and `Cold_rows` then `Cold_first_run` passed on `start`'s merge. On
-2026-12-03 the cold listener's twelve facts passed whole (12 of 12) and phase 8a's real-window part
-passed whole (13 of 13); the gate's passes and the owner's second listen have not been made on the
-merged code. [LEAD: the gate's outcome on the fix's commit.] [LEAD: the owner's second listen: what
-Narrator said at each step, from the speech recap.]
+The fix is D474 to D488 (design 15), and after the owner's second and third listens D489 and D490
+(below). While the graph has a row, the keyboard focus in the graph rests on one of two invisible
+row cursors (`GraphRowCursor`), whose peer is the list item `GraphSelectedRow` with the row's words,
+and each move gives the focus to the other cursor, so that every move is a focus event, which a
+screen reader speaks without having read below the list; with nothing selected the focus rests on
+the entry row, the row the first Down selects, not selected (D478 to D481). What never takes the
+focus is announced on Windows 10 1709 and later by UI Automation notifications from a hidden child
+window of the app's window: the status bar's start and result of what the user started, a selected
+row that moves while the focus is elsewhere, the command palette's highlighted entry, the first-run
+screen's title, body and error line, and the single-instance notice's status; without that backend
+(macOS, Linux, an older Windows) the status bar's text, the first-run screen's title and error line,
+the notice's status and the row moved elsewhere are polite live regions, as before (D475, D476,
+D482, D483). The real window found two more faults on the fix, each mended with a decision of its
+own. (1) At the resolver's close the focus came onto the row and no client heard it: Avalonia 12.1.3
+leaves a peer without its parent when its parent's children are read again while the peer's control
+is hidden, so the events of the peers below a panel shown again reach no client; the app mends a
+control's route to the window before each focus event (D485, ruling 122). (2) The first-run screen's
+title and body, raised at a start before a client had reached the app, were lost in two of four real
+runs: a start text was then raised again every 150 ms while the window was in front, until UI
+Automation consulted the speech window with a delivery's calls or a contact with that window
+followed a partial consult, for at most 10 s in front (D486, D488; retired by D490 on 2026-12-06,
+below); and the texts held for the front are released when the window really comes to the front,
+which a window that started behind another and is then clicked to the front learns only from
+`WM_NCACTIVATE` (D487). D484's rule, nothing held while no client listens, went with D486:
+`UiaClientsAreListening`, which it read, answered true with no client at all. At this writing
+(2026-12-03) every part of the fix is merged (State of the repo), the classes the lead ran on the
+merged code pass and so did the lagged list (2026-12-01); CI's run of the route's repair is green
+and that of `start`'s merges, 46691169781, is green in all six jobs; in the real window launch 13
+passed alone on the route's repair, and `Cold_first_run_registering`, `Cold_first_run_behind` and
+`Cold_rows` then `Cold_first_run` passed on `start`'s merge. On 2026-12-03 the cold listener's
+twelve facts passed whole (12 of 12) and phase 8a's real-window part passed whole (13 of 13); the
+gate's passes and the owner's second listen have not been made on the merged code. [LEAD: the gate's
+outcome on the fix's commit.]
+
+**The listens after the fix, and the start focus** (2026-12-06; rulings 128 to 131). The owner's
+second listen, on the Release build of `c7a4509`, answered 18 of the walk's 22 steps as expected,
+and the second start, phase 6's System step and the icon's look too (ruling 128). Step 21's silence
+after Enter on "Check again" is mended by D489: after a search the user started from the first-run
+screen that ends on the state it began on, the title is announced again, and after every unanswered
+try at the single-instance notice its status. At step 20 Narrator spoke neither start text, although
+both had been delivered to a client by D488's rule (ruling 129). The third listen, the same day,
+with two starts of a probe build, measured why (ruling 130): Narrator spoke no notification raised
+in the first 4.3 s after the window came to the front in one start and about 5.8 s in the other,
+nothing the app sees marks that moment, and at a start nothing had the keyboard focus, so that "New
+tab, button" was Narrator reading the window's first element. D490 sends the screen's message by the
+focus instead: at a start, in a window where nothing has had the keyboard focus, the first-run
+screen's first button takes it, with no keyboard frame, so that no picture is to change; the
+screen's view is a group whose automation name is its whole message, with no help text any more
+(amending D450); a showing with the focus inside the screen announces nothing, and one with the
+focus elsewhere announces the title and then the body, once each, held for the front; D486's and
+D488's repeats and their rules of delivery are retired. It was built, reviewed and merged on
+2026-12-06 (State of the repo). Narrator has not been heard on it: what it should say at a start is
+design 15.13.5's expectation, which the owner's fourth listen tests (Waiting on the owner).
 
 Not delivered, and where each item went:
 
@@ -338,7 +360,9 @@ merged; the acceptance resets `master`'s).
   look-alike found (the report's row, with its limit). On 2026-11-29 the owner made the Narrator
   walk-through's steps 1 to 6 on the Release build of `750eb33` and heard no row of the graph
   (Result); the owner stopped there, and the walk-through, the second start and phase 6's System
-  step are to be made on the fix's Gate commit (Waiting on the owner). [LEAD: each check by hand's
+  step are to be made on the fix's Gate commit (Waiting on the owner). On 2026-12-06 the owner made
+  all three on the Release build of `c7a4509` (ruling 128), and steps 20 to 21a again on that of
+  `8a14f52` (ruling 130); the fourth listen, on D490's build, follows. [LEAD: each check by hand's
   result, as the report's "Checks by hand" records it.]
 - **The cold-read check** (CLAUDE.md's closing step 5), made on 2026-11-27 on the docs as committed
   at `de48c81`: three fresh Opus readers with the repository alone, a session on the Windows machine
@@ -448,6 +472,45 @@ merged; the acceptance resets `master`'s).
   [LEAD: the gate's passes on the fix's commit: the new Gate commit, the default run, the
   real-window pass, the list of pictures, the live command, the inspection, CI's run and the guide's
   workflow.]
+- **The listens after the fix, D489 and D490** (2026-12-06; design 15.12 and 15.13; rulings 128 to
+  131; Result). D489 was written before its code (`a6a5a38`) and built by the lead in one commit,
+  `d7b7c0c`, whose CI run, 47648569079, is green in all six jobs; the third listen was made on the
+  Release build of `8a14f52`, D489's code with its docs. D490 was written before its code
+  (`f5603c8`: design 15.13 and the report's entry), built from that commit in two worktrees on C:,
+  tests first, by three Opus builders (the packages `focus`, `retire` and `cold`, design 15.13.7),
+  read by three Opus reviewers, its confirmed findings fixed with a test each (ruling 131), and
+  merged on 2026-12-06, each `--no-ff`: `wip/p8a-focus`, the packages `focus` and `retire`, as
+  `bcc4a40`, and `wip/p8a-cold`, the package `cold`, as `1e13baf`; then the lead's fix for ruling
+  131's one look in a window, `140d794`, at which the branch holds 808 commits on `66063f3`, 57 of
+  them merges. On the merged code with the fix (the lead, 2026-12-06): the solution and the
+  real-window project (Release) build with no warning; `GitSetupStartFocusTests`,
+  `GitSetupSpeechTests`, `GitSetupControlViewTests` and `GitSetupShellTests` 56 of 56; the app's
+  speech classes with the screen's view model's (App.Tests) 197 of 197; the real-window project's
+  four classes with no window 158 of 158 (`ColdListenerRuleTests` 92 where it had 96); and on the
+  desktop at 16:04, the owner told, `Cold_first_run`, `Cold_first_run_behind`,
+  `Cold_first_run_registering` and `Cold_notice_status` in one command, 4 of 4 in 1 min 54 s (158 s
+  with the lock and the build): at each of the three starts one focus event of the app's onto
+  `GitSetupWingetButton` (at the start kept behind, while it was behind), UI Automation's focused
+  element that button, its context `GitSetup`, a Group named by the screen's message with no help
+  text, and the log's `Start focus: GitSetupWingetButton.`; `Cold_first_run` reached "Check again"
+  in three Tabs, and at its Enter the title's notification came 7 ms after the focus event (its
+  `run.txt` in the main checkout's `artifacts/visual/phase-8a-cold/real-window/`, which the class's
+  next run empties, and kept in `D:/Projects/Personal/phase8-work/gate/narrator/runs/d490/` with the
+  other records of D490's runs). On the same code, 2026-12-06 (design 13.1's ruling 132): the
+  walk-through's project whole, 394 of 394 in 17 min 57 s (1,135 s with the lock), of its 89
+  scripted pictures 84 the gate's files, part F's 19 and part G's 4 among them, and five of part K's
+  not (`k3a-palette-cancel`, `k5a-chosen`, `k6a-summary-kept`, `k7a-committing`, `k7b-committed`),
+  which differ from the gate's round by a caret, the fake's port or, in `k3a`, the palette's caret,
+  two edge pixels of its card and the bar's segment, each a kind that varies from run to run, none
+  from D490; phase 8a's part of the real-window pass on the desktop, the owner told, 13 of 13 in 6
+  min 30 s (411 s with the lock), its launch 7 finding the app's window the foreground window with
+  no click and UI Automation's focused element `GitSetupWingetButton`, "Install with winget…", the
+  screen's first button, before `f1a`, which differs from its scripted twin in 0.00 % of its pixels;
+  `140d794` pushed at 16:46 local time, and the guide workflow's run of it, 47718248388, success in
+  2 min 33 s. Not run on D490's code, and left to the gate's round on the final commit because the
+  desktop then went to the owner for the fourth listen: the cold listener whole with its eleven
+  facts, the real-window pass whole and the default run whole. CI's run of the push, 47718248371:
+  [LEAD: CI's run 47718248371, each job's result].
 
 ## Environment
 
@@ -525,22 +588,28 @@ python -I scripts/scan-contrast.py <pictures folder> <output folder> --jobs 4
   `VISUALCOMMIT_COLD_LISTENER`, the cold listener's first opt-in, is gone since the package proof
   (D477): the class runs whenever the real-window project runs whole. The data folder gains
   `instance.lock`, `instance.json` and, only when set, `settings.json`'s `gitExecutable`.
-- The cold listener (`Phase8aColdListener`, twelve facts; the command above, Windows only) starts
-  the app twelve times and takes the keyboard and the mouse, so the owner is told first; one fact
-  alone with `--filter-method "*Phase8aColdListener.Cold_rows"`. It writes
-  `artifacts/visual/phase-8a-cold/real-window/run.txt`, a folder only it empties, and no picture,
-  and it refuses to run beside a screen reader or an inspector (the process names of
+- The cold listener (`Phase8aColdListener`, eleven facts since D490, twelve before; the command
+  above, Windows only) starts the app eleven times and takes the keyboard and the mouse, so the
+  owner is told first; one fact alone with `--filter-method "*Phase8aColdListener.Cold_rows"`. It
+  writes `artifacts/visual/phase-8a-cold/real-window/run.txt`, a folder only it empties, and no
+  picture, and it refuses to run beside a screen reader or an inspector (the process names of
   `ColdHearing.WarmClientNames`, `Narrator`, `nvda`, `jfw`, `inspect` and `AccessibilityInsights`
   among them). Its nine facts of 2026-11-30 took 6 min 10 s whole (380 s with the lock); its twelve
-  took 6 min 33 s on 2026-12-03 (448 s with the lock and the build). The first-run facts start the
-  app in one of two kinds, decided with Win32 alone (`RealApp.Front.cs`, D487): in front as soon as
-  the window exists (`Cold_first_run`, `Cold_first_run_unconsulted`, `Cold_first_run_registering`)
-  or kept behind and clicked to the front once the app's log holds the two held texts' lines, 3 s
-  after the window's first sight or up to 15 s (`Cold_first_run_behind`). `Cold_first_run` alone
-  meets no race with the client, since the click at the window's first sight lets the listener
-  connect before the texts are asked; the race is met when `Cold_rows` runs before it in the same
-  test process and the app takes the front by itself, and by construction in
-  `Cold_first_run_registering`, whose listener registers at the window's first sight (Known issues).
+  took 6 min 33 s on 2026-12-03 (448 s with the lock and the build); its eleven have not yet run
+  whole on D490's merged code, which leaves them to the gate's round on the final commit [LEAD:
+  their time there, with the lock and the build]; on `140d794` its three first-run facts and
+  `Cold_notice_status` took 1 min 54 s in one command (158 s with the lock and the build). The
+  first-run facts start the app in one of two kinds, decided with Win32 alone (`RealApp.Front.cs`,
+  D487): in front as soon as the window exists (`Cold_first_run`, `Cold_first_run_registering`) or
+  kept behind and clicked to the front once the app's log holds its start focus line, at the read 3
+  s after the window's first sight or at a look up to 15 s (`Cold_first_run_behind`). Since D490 all
+  three hold the start focus (design 15.13.4): the screen's first button focused, at most one focus
+  event of the app's onto it (one more after a click that had to bring the window back; at the start
+  kept behind, those before its click are noted, not judged), its context the group `GitSetup` named
+  by the screen's message, and nothing announced. `Cold_first_run` alone is clicked to the front at
+  the window's first sight; when `Cold_rows` runs before it in the same test process the app takes
+  the front by itself, as at a user's start; `Cold_first_run_registering`'s listener registers at
+  the window's first sight, so that the focus is given while a client registers (Known issues).
 - A hand run: CLAUDE.md's isolating variables as before. Their working form is the one the checks
   by hand's start files use (`D:/Projects/Personal/phase8-work/gate/hand/`, outside the repo), a
   Windows `.cmd` file; here `<folder>` is a folder of your own that holds an empty folder `data`, an
@@ -734,26 +803,34 @@ What this gate taught:
   lead's agents held a processor core from 19:34 to 21:43 on 2026-11-30, under every real-window
   run of that evening after 19:34.
 
-The gate is to run again on the fix's final commit (D460; design 15.6), after the owner's second
-listen and whatever code its findings change, in the order above and alone on the laptop, each
-takeover of the desktop announced to the owner first. Before the counted round:
-`Phase8aColdListener` whole (twelve facts) and launch 13 run twice on their own (D477), the first
-on the merged code (2026-12-03, `99a6eb3`'s code: the cold listener 12 of 12, and launch 13 within
-phase 8a's real-window part, 13 of 13; design 15.5.5) and the second on the commit the round is to
-run on, as step 4's runs were made before 8a's first round; and, in place of the series that design
-15.8.6 and 15.10.6 list (design 13.1's ruling 127: `Cold_first_run` alone meets no race by
-construction, and `Cold_first_run_registering` meets it at every run), `Cold_rows` then
-`Cold_first_run` in one test process three times on that commit, the start as a user's own. They
-pass when every verdict is PASS, every start text is heard exactly once in every run, and at least
-one run of the registering fact, which each whole run of the class holds, notes the amendment
-exercised. Then the counted round: the default run, a rest, the real-window pass, which holds the
-cold listener and its 96 rule tests with no window and `GraphFocusShapeTests`' 35 cases since
-proof's merge, the list of pictures, of which none is to change beyond ruling 116's kinds (phase 4's
-`b6a-commit-menu.png` has two states of that kind, ruling 122), the live command with GitHub's token
-made again, the inspection, the guide's site and CI's run. Nothing runs beside the cold listener or
-the pass: no screen reader or inspector (the class refuses to start beside one), no agent, no
-browser (ruling 115). [LEAD: the round's dates and figures, as the steps above give them for the
-round of 2026-11-27.]
+The gate is to run again on the fix's final commit (D460; design 15.6), after the owner's listens
+and whatever code their findings change (on 2026-12-06 the fourth listen, on D490's build, is next),
+in the order above and alone on the laptop, each takeover of the desktop announced to the owner
+first. Before the counted round: `Phase8aColdListener` whole and launch 13 run twice on their own
+(D477), the first on the merged code (2026-12-03, `99a6eb3`'s code: the cold listener 12 of 12, with
+the twelve facts it then had, and launch 13 within phase 8a's real-window part, 13 of 13; design
+15.5.5) and the second on the commit the round is to run on, as step 4's runs were made before 8a's
+first round; and, in place of the series that design 15.8.6 and 15.10.6 list (design 13.1's ruling
+127), `Cold_rows` then `Cold_first_run` in one test process three times on that commit, the start as
+a user's own. Ruling 127 passed them when every verdict is PASS, every start text is heard exactly
+once in every run, and at least one run of the registering fact notes the amendment exercised; since
+D490 the cold listener has eleven facts, no start text is raised at a start, and the first-run facts
+hold the start focus instead (`ColdHearing.StartFocusProblems`). [LEAD: what stands of ruling 127's
+runs and of their pass after D490, and the first whole run of the eleven facts on D490's code.]
+Launch 7 of phase 8a's part waits, once its window is in front, until UI Automation's focused
+element is the screen's first button, the start focus, before its first picture, which shows no
+keyboard frame (`Phase8aRealWindowPass.F.cs`; its first run on D490's code, on `140d794` in phase
+8a's part whole on 2026-12-06, 13 of 13, found the app's window the foreground window with no click
+and the focused element `GitSetupWingetButton`, and `f1a` differing from its scripted twin in 0.00 %
+of its pixels). Then the counted round: the default run, a rest, the real-window pass, which holds
+the cold listener and its rule tests with no window (92 since D490, 96 before) and
+`GraphFocusShapeTests`' 35 cases since proof's merge, the list of pictures, of which none is to
+change beyond ruling 116's kinds (phase 4's `b6a-commit-menu.png` has two states of that kind,
+ruling 122; D490 expects none to change, design 15.13.4), the live command with the three live
+tokens made again (all three had expired by 2026-12-04), the inspection, the guide's site and CI's
+run. Nothing runs beside the cold listener or the pass: no screen reader or inspector (the class
+refuses to start beside one), no agent, no browser (ruling 115). [LEAD: the round's dates and
+figures, as the steps above give them for the round of 2026-11-27.]
 
 For phase 8b's gate the references are the copy of 8a's counted round that stands,
 `D:/Projects/Personal/phase8-work/gate/round-0f9099a/visual/` with its `pictures.sha256` (the same
@@ -771,14 +848,15 @@ path is in `src/VisualCommit.App/`. Core, Git and Testing are `src/VisualCommit.
 | To do this | Start here |
 |---|---|
 | Git's detection, the first-run screen, the Git program setting | Core `Git/GitSetup.cs`, `ProgramSearch.cs`; Git `GitLocator.cs`, `GitSetupProbe.cs`, `OsRelease.cs`; `Services/GitAccess.cs`, `ViewModels/GitSetup/GitSetupViewModel.cs` and `GitSetupTexts.cs`, `Views/Shell/GitSetupView.axaml`, `ViewModels/MainWindowViewModel.Git.cs`, `ViewModels/Settings/GitProgramViewModel.cs`, `Services/FileLauncher.cs` (winget's start, D449), `Controls/PathTextBlock.cs` (`IsOnePath`, set on `GitSetupPath`; D472); the stand-in `tests/VisualCommit.GitStandIn` (D423, D449, D453) |
+| The first-run screen's start focus (D490) | `Views/MainWindow.Keys.cs` (`OfferStartFocus` and its look, `GiveStartFocus`; the window's flags `_hadFocus` and `_startLooked`, one look in a window's life by ruling 131), `Views/Shell/GitSetupView.axaml.cs` (`AskShowingWhenShown` offers the start focus at Loaded with `StartTarget`, the graph area's focus target inside the view, then posts `DecideShowing` at Background through `FocusReturn.WhenActive`), `Views/Shell/GitSetupView.axaml` (the view a Group by `AutomationProperties.ControlTypeOverride`, its name bound to `ScreenName`, no help text), `ViewModels/GitSetup/GitSetupViewModel.cs` (`ScreenName`) and `GitSetupTexts.cs` (`ScreenNameBodyJoiner`, `ScreenNamePathJoiner`); 8a's project's `GitSetupStartFocusTests` and `GitSetupControlViewTests`; the cold listener's `ColdHearing.StartFocusProblems` |
 | The git floor | Core `Git/GitVersion.cs` (`Minimum` 2.34.1), `Git/IGitRepository.cs` (`BranchCheckedOutElsewhereException`), Git `GitRepository.Branches.cs` (the fast-forward's worktree read); Testing `GitWords.cs`, `TempRepo.StashAsync`; `.github/workflows/ci.yml`'s floor job (D420) |
 | One instance per data folder | `Program.cs` (the guard before Avalonia starts, the exit codes), `Services/SingleInstanceGuard.cs` (`ResolveHeld`, D464), `Services/AppLaunch.cs`, `Views/InstanceNoticeWindow.axaml`, `ViewModels/InstanceNoticeViewModel.cs` and `InstanceNoticeTexts.cs`, Core `AppPaths.cs` (D421, D422, D448) |
-| The keyboard's focus | `Views/FocusReturn.cs` and `FocusReturn.Presses.cs` (`FollowKeyboardPresses`, the window's rule, D462 (4)), `Views/MainWindow.Keys.cs` (`FocusAfterSwitch`, D462 (1)), `Views/RowOrderStackPanel.cs` (D466), `ViewModels/Panels/RowCollection.cs`, `Views/Dialogs/DialogView.cs` (D454) |
+| The keyboard's focus | `Views/FocusReturn.cs` and `FocusReturn.Presses.cs` (`FollowKeyboardPresses`, the window's rule, D462 (4)), `Views/MainWindow.Keys.cs` (`FocusAfterSwitch`, D462 (1); `OfferStartFocus`, the first-run screen's start focus, D490), `Views/RowOrderStackPanel.cs` (D466), `ViewModels/Panels/RowCollection.cs`, `Views/Dialogs/DialogView.cs` (D454) |
 | Screen readers: the graph's row (D474 (1), D478 to D481) | `Controls/GraphRowCursor.cs` (the two invisible row cursors and `GraphRowCursorAutomationPeer`, the list item `GraphSelectedRow`), `Controls/CommitGraphControl.RowFocus.cs` (the redirect of a focus given to the graph, the row update, the tab stops, a selected row announced when it moves with the focus elsewhere), `Controls/CommitGraphControl.Automation.cs` (the graph's peer, whose one child is the active cursor's peer, and which mends its own route in `GetParentCore`, D485), `Controls/CommitGraphControl.cs` (the cursors made and arranged; a press that selects before it focuses), `Views/KeyRegions.cs` (`KeyRegionNavigator.FocusMovedInto`), `Views/FocusReturn.cs` and `FocusReturn.Presses.cs` (the graph and its cursors one owner, `FocusReturn.OwnerOf`); the row's words in `Controls/GraphRowSpeech.cs` |
 | Screen readers: the route to the window (D485) | `Accessibility/AutomationRoute.cs` (`Mend`, and `MendAtEveryFocus`, a class handler of `GotFocus` for every control, guarded), registered once in `App.axaml.cs`'s static constructor, its log configured in `AppSession.cs` (`AutomationRoute.Configure`); the graph's peer's `GetParentCore` in `Controls/CommitGraphControl.Automation.cs`; App.Tests' `ResolverFocusReturnTests` (14) and `AutomationRouteTests` (5), with a model of a client and of the bridge's walk in `ClientModel.cs` |
-| Screen readers: what takes no focus (D474 (2), D475, D476, D482, D483, D486 to D488) | `Accessibility/Speech.cs` (the seam: one backend per window, `Speech.LiveText`, `Speech.Configure`; a window's tries every `RetryPeriod`, 150 ms, while its backend waits for a client; `Withdraw`; the front's job posted for `Activated` and for the backend's `FrontGained`), `ISpeechBackend.cs`, `SpeechRequest.cs` (`SpeechActivities`, `SpeechProcessing`, `SaidUntilConsulted`), `SpeechTurn.cs`, `ISpeechRaiser.cs` and `RuledSpeechBackend.cs` (the rules: the hold for the front, the start texts kept and tried again, the look after a partial consult, `ClientWaitLimit` 10 s, `DeliveryWait` 100 ms, `UndeliveredConsultLimit` 20, the guard); `Accessibility/Win32/` (`WindowsSpeech.TryMake`, `UiaSpeechRaiser` with its hook of the window's procedure for `WM_NCACTIVATE`, `SpeechWindow`, made with the raiser and logging its first eight answers, `SpeechProvider` with its counting of UI Automation's calls during a raise, `UiaInterop`); `VisualCommit.App.csproj` (`AllowUnsafeBlocks`); `AppSession.cs` and `App.axaml.cs` (`Speech.Configure`); what announces: `Controls/StatusText.cs`, `ViewModels/Operations/IStatusBarOperation.cs` and `OperationStatusViewModel.cs` (`AnnouncementRequested`, `UntoldNews`, `MarkTold`), `ViewModels/Workspaces/DashboardBulkViewModel.cs`, `Views/Shell/StatusBarView.axaml`, `Views/Commands/CommandPaletteView.axaml.cs`, `Views/Shell/GitSetupView.axaml` and `.axaml.cs` (its title and body asked `SaidUntilConsulted` as the screen comes to show, its two activities withdrawn when it hides), `Views/InstanceNoticeWindow.axaml` and `.axaml.cs` |
+| Screen readers: what takes no focus (D474 (2), D475, D476, D482, D483, D487, D489, D490) | `Accessibility/Speech.cs` (the seam: one backend per window, `Speech.LiveText`, `Speech.Configure`; `Withdraw`; the front's job posted for `Activated` and for the backend's `FrontGained`), `ISpeechBackend.cs`, `SpeechRequest.cs` (`SpeechActivities`, `SpeechProcessing`, `WaitsForFront`), `SpeechTurn.cs`, `ISpeechRaiser.cs` and `RuledSpeechBackend.cs` (the rules: the hold for the front, `HeldLimit` 8, each text raised once with its line and the calls' letters, the latch); `Accessibility/Win32/` (`WindowsSpeech.TryMake`, `UiaSpeechRaiser` with its hook of the window's procedure for `WM_NCACTIVATE`, `SpeechWindow`, made with the raiser and logging its first eight answers, `SpeechProvider` with its counting of UI Automation's calls during a raise, `UiaInterop`); `VisualCommit.App.csproj` (`AllowUnsafeBlocks`); `AppSession.cs` and `App.axaml.cs` (`Speech.Configure`); what announces: `Controls/StatusText.cs`, `ViewModels/Operations/IStatusBarOperation.cs` and `OperationStatusViewModel.cs` (`AnnouncementRequested`, `UntoldNews`, `MarkTold`), `ViewModels/Workspaces/DashboardBulkViewModel.cs`, `Views/Shell/StatusBarView.axaml`, `Views/Commands/CommandPaletteView.axaml.cs`, `Views/Shell/GitSetupView.axaml` and `.axaml.cs` (a showing's decision at Background once the window is active: nothing with the keyboard focus inside the screen, else its title and then its body, held for the front; G2 to G4; its two activities withdrawn when it hides), `Views/InstanceNoticeWindow.axaml` and `.axaml.cs`. D490 removed D486's and D488's rules on 2026-12-06: `SaidUntilConsulted`, the tries every 150 ms (`RetryPeriod`), the waits and the delivery's looks (`ClientWaitLimit`, `DeliveryWait`, `UndeliveredConsultLimit`, the guard), `ISpeechBackend.IsWaitingForClient` and `TryAgain`, and `ISpeechRaiser.SenderContacts` |
 | Screen readers: names and the sweep | `ViewModels/Commands/AutomationNames.cs`; `IStatusBarOperation.SpokenText` (D463); Testing `Headless/AutomationSweep.cs` (D435, D456) |
-| Screen readers in the tests | Testing `Headless/ShellDriver.Phase8a.RowFocus.cs` (`GraphFocusNow`, `GraphHoldsFocus`, `WaitForGraphFocusAsync`, `DescribeGraphFocus`, `RecordFocusEvents`, `RecordSpeech`), `Headless/ShellDriver.Phase8a.Speech.cs` (`WaitForSpeechAsync`), `Headless/FocusEventRecorder.cs`, `Headless/RecordingSpeech.cs`, `GitIsolation.cs` (`VISUALCOMMIT_SPEECH` removed); App.Tests' `AvaloniaPinTests`; the cold listener in `tests/VisualCommit.RealWindowTests`, in every real-window pass since the package proof (D477): `Phase8aColdListener.cs` (twelve facts, ordered by `Phase8aColdOrder`), `ColdHearing.cs` (the one-channel rules and the reading of the app's speech lines), `ColdListenerRuleTests.cs` (96 tests with no window), `RealApp.ColdListener.cs` (the listener, registered before the start or, for `Cold_first_run_registering`, at the window's first sight) and `RealApp.Front.cs` (the two kinds of start, D487); the real window's "the focus is in the graph" in `RealApp.GraphFocus.cs`, its rule held by `GraphFocusShapeTests` (35 cases, no window); launch 13 in `Phase8aRealWindowPass.U.cs` (`Check_U_graph_row_and_names`) |
+| Screen readers in the tests | Testing `Headless/ShellDriver.Phase8a.RowFocus.cs` (`GraphFocusNow`, `GraphHoldsFocus`, `WaitForGraphFocusAsync`, `DescribeGraphFocus`, `RecordFocusEvents`, `RecordSpeech`), `Headless/ShellDriver.Phase8a.Speech.cs` (`WaitForSpeechAsync`), `Headless/FocusEventRecorder.cs`, `Headless/RecordingSpeech.cs`, `GitIsolation.cs` (`VISUALCOMMIT_SPEECH` removed); App.Tests' `AvaloniaPinTests`; the cold listener in `tests/VisualCommit.RealWindowTests`, in every real-window pass since the package proof (D477): `Phase8aColdListener.cs` (eleven facts since D490, ordered by `Phase8aColdOrder`), `ColdHearing.cs` (the one-channel rules, the start focus's rule `StartFocusProblems` and the reading of the app's speech lines), `ColdListenerRuleTests.cs` (92 tests with no window), `RealApp.ColdListener.cs` (the listener, registered before the start or, for `Cold_first_run_registering`, at the window's first sight) and `RealApp.Front.cs` (the two kinds of start, D487); the real window's "the focus is in the graph" in `RealApp.GraphFocus.cs`, its rule held by `GraphFocusShapeTests` (35 cases, no window); launch 13 in `Phase8aRealWindowPass.U.cs` (`Check_U_graph_row_and_names`); launch 7's read of the start focus in `Phase8aRealWindowPass.F.cs` |
 | Contrast | `Theme/Tokens.axaml`; App.Tests' `ThemeTokensTests` and `ThemeTokensTests.DimmedTexts.cs` (D418, D469); `scripts/scan-contrast.py`, `scripts/compare-pictures.py --expected` (D419) |
 | About and the notices | `ViewModels/Settings/AboutSettingsViewModel.cs`, `ViewModels/Operations/OperationTexts.About.cs`, `Services/EmbeddedTexts.cs`, `Services/AppIdentity.cs`, `Services/AppLinks.cs`, `Controls/DocumentTextView.cs`, `Views/Dialogs/TextDocumentDialogView.axaml`, `VcLinkButton` in `Theme/Controls.axaml`; `THIRD-PARTY-NOTICES.md`, `notices/` and `LICENSE`, embedded by the App's csproj (D431 to D434) |
 | The icon | `assets/brand/` (the three masters and `generated/`), `tools/VisualCommit.IconBuilder`, `Assets/Icon/` (the `.ico` as `ApplicationIcon`, the two PNGs), `Services/AppIcon.cs` (D428 to D430, D447) |
@@ -814,7 +892,7 @@ Phase 7b's patterns still hold (its handoff's table), and those of the phases be
 | A list a screen reader must follow | `src/VisualCommit.App/Controls/GraphRowCursor.cs` and `CommitGraphControl.RowFocus.cs`: the keyboard focus goes onto the item, as a list box moves it from item to item (the graph's two invisible cursors make each move a focus event onto another element), never into a live region below a focused container, which on Windows a reader hears only once it has reached it and Narrator does not reach by itself (D474 (1), ruling 117). A focus given by code may be redirected, as the graph hands its focus to its row's cursor, and `Focus()` then answers false: test where the focus now is, as `KeyRegionNavigator.FocusMovedInto` does, not the answer |
 | A test of "the focus is in the graph" | `tests/VisualCommit.Testing/Headless/ShellDriver.Phase8a.RowFocus.cs`: `GraphHoldsFocus()`, `GraphFocusNow()` (`Row` while a row is exposed, `Graph` only while the graph has no row), `WaitForGraphFocusAsync` and, without a driver, `ShellDriver.GraphFocusOf(graph)`; a failure names the focus by `DescribeGraphFocus`. Never `IsFocused` of the graph, which is false while a row cursor has the focus; a move is counted as one focus event by `RecordFocusEvents()` (`FocusEventRecorder`), not as a name change (D474 (1); design 15.1.6) |
 | A panel that hides and shows again | Nothing to add for the focus: `AutomationRoute.MendAtEveryFocus` (`src/VisualCommit.App/Accessibility/AutomationRoute.cs`) mends every focused control's route to the window before a client is told of the focus. A peer whose events a client must get when it reads it with no change of the focus mends its own route in `GetParentCore`, as the graph's peer does (`Controls/CommitGraphControl.Automation.cs`). Hold it headless with a model of the client and of the bridge's walk (`ClientModel.cs`, `ResolverFocusReturnTests`, `AutomationRouteTests`), the panel shown a second time among the facts, written first (D485) |
-| A text said with no act of the user's before it | `SpeechRequest.SaidUntilConsulted` (`src/VisualCommit.App/Accessibility/SpeechRequest.cs`), as the first-run screen's title and body ask it as the screen comes to show (`Views/Shell/GitSetupView.axaml.cs`), and the view withdraws its activities when it hides (`Speech.Withdraw`). Never for a text that follows a key or a click, whose focus event a reader hears through the same connection (D486; design 15.8.4) |
+| A message a user must hear at a start, with no act of theirs before it | The keyboard focus, not a notification: at a start the first-run screen's first button takes the focus, with no frame (`MainWindow.OfferStartFocus`, `src/VisualCommit.App/Views/MainWindow.Keys.cs`), and the screen's view is a group (`AutomationProperties.ControlTypeOverride="Group"`) whose automation name is the message (`GitSetupViewModel.ScreenName`; `Views/Shell/GitSetupView.axaml`), the context a reader gives with the focus, as Narrator gave a container's name in the third listen (D490; design 15.13.1). Narrator spoke no notification raised in a window's first seconds in front (4.3 s and about 5.8 s in the probe starts), and nothing the app sees tells when it begins to (design 13.1's ruling 130), so such a message never goes by a notification alone, nor by a text said again until a client consults it, which D486 built and D490 retired. Hold it headless by the focused element and its context in the control view (`GitSetupStartFocusTests`, `GitSetupControlViewTests`) and in the real window by the cold listener's `ColdHearing.StartFocusProblems` |
 | A real-window start whose front matters | `tests/VisualCommit.RealWindowTests/RealApp.Front.cs`: a start in front as soon as the window exists, or kept behind, decided with Win32 alone before any UI Automation call of the test's, with each step noted on the clock of the app's log (D487) |
 | A text colour | `tests/VisualCommit.App.Tests/ThemeTokensTests.cs`: one table of the backgrounds each text lies on, 4.5:1 in both themes, no list of gaps (D418); D469's three dimmed looks are the only exceptions, pinned in `ThemeTokensTests.DimmedTexts.cs`, whose guard fails on a use of the disabled text colour, the dimming classes or the search's dimming that its table `DimmedTextUses` does not list |
 | A package added or moved | `THIRD-PARTY-NOTICES.md` with its component, packages, files and licence, held to the app's `VisualCommit.deps.json` by `ThirdPartyNoticesTests`; a vendor's file under `notices/` byte for byte (`notices/** -text`) (D431, D433) |
@@ -840,6 +918,12 @@ Rules worth keeping:
   lead's ruling that any consulted raise ends a start text (design 15.8.10's 10.2) was shown wrong
   by the first real start that met the race, whose raises were consulted with four calls and never
   heard (ruling 125, D488).
+- **A message that must be heard at a start goes by the focus** (D490; rulings 129 and 130): after
+  D488 the cold listener heard each start text exactly once in every run with a listener (ruling
+  126), and at the second listen both were delivered to a client, yet Narrator, which spoke no
+  notification raised in a window's first seconds in front (4.3 s and about 5.8 s in the probe
+  starts), spoke neither. A client's hearing is not a reader's speech; the owner's listen is the
+  proof.
 
 ## Deviations from the plan
 
@@ -864,15 +948,17 @@ Rules worth keeping:
 | A wait of the real-window harness takes a look that fails in UI Automation as "not yet"; found when the counted round's first pass failed in phase 3's check 22 with no fault of the app; test code in `tests/VisualCommit.RealWindowTests` alone | D473 |
 | The screen reader's route after the owner's first Narrator listen, which heard no row: the graph's row takes the keyboard focus through two invisible row cursors, the entry row while nothing is selected, and what takes no focus is announced by UI Automation notifications on Windows 10 1709 and later (replaces the live region of D435, D445, D450 and D455 as the route, changes ruling 35, adds to D463); the announcements' backend and its rules; what is announced, with its activity and processing; the cold listener in every real-window pass (D477; built with the package proof, `9d469b0`); the row's update and a switch of tabs; a click from outside; the row moved with the focus elsewhere; the palette's opening, "No matches" and a disabled entry's reason; the announced wait closed; nothing held while no client listens (D484, rewritten by D486) | D474 to D484; rulings 117 to 121 |
 | After the fix's first real runs: a control's route to the window mended before each focus event, for an Avalonia 12.1.3 defect launch 13 met at the resolver's close (adds to D474 (1)); the first-run screen's title and body said again every 150 ms until UI Automation consults the sender, and no rule reading whether a client listens (rewrites D484, amends D475 to D477); the release of held texts also at the window's `WM_NCACTIVATE` (mends D475's release); a start text ended by a consult with a delivery's calls, or by a contact after a partial consult, with a bound of twenty looks (amends D486); the cold listener's three new first-run facts | D485 to D488; rulings 122 to 126 |
+| After the owner's second listen: a press whose outcome leaves the words as they were is answered aloud, the first-run screen's title after a search the user started from it that ends on the state it began on, and the notice's status after every unanswered try (changes D476's rule where the window announces) | D489; ruling 128 |
+| After the owner's third listen and the probe starts: at a start the first-run screen's first button takes the keyboard focus, the screen a group named by its message with no help text (amends D450), a showing told by one channel (amends D474 (2) and D476), the rules that said a start text again retired (D486, D488), the cold listener's eleven facts, three of them on the start focus (amends D477); one look for the start focus in a window's life | D490; rulings 130, 131 |
 
 ## Known issues
 
 | Issue | How much it matters | Where |
 |---|---|---|
-| The screen reader's route (D474 to D488) is unheard: no Narrator has spoken on it, and five things are open: a position on a row ("1 of 1", or none: Avalonia 12.1.3's Windows bridge forwards no PositionInSet or SizeOfSet), a row said twice as the focus enters the list, whether Narrator speaks a notification from the hidden, disabled sender of no size, a notification's order against Narrator's focus speech, and Narrator's word for the entry row, which is not selected. The cold listener, in every real-window pass since the package proof, shows that the events arrive at a client that reads nothing below what it is handed, not what a reader says with them; it is the only test that reaches `WindowsSpeech.TryMake` and the notifications' delivery (no default test makes a window), and its twelve facts passed whole on the merged code on 2026-12-03 | The route's proof: the cold listener whole on the merged code, the gate's passes, and the owner's second listen with the speech recap, the app's speech lines read after it (D460; design 15.6, 15.8.6); a sender Narrator does not speak from has three fallbacks, tried in order (design 15.3.8) | plan risk 53; design 15.6, 15.3.8; rulings 117 to 126 |
+| The screen reader's route (D474 to D490) was unheard until the owner's second listen on 2026-12-06 (18 of the walk's 22 steps as expected, ruling 128) and the third the same day (ruling 130); before them five things were open: a position on a row ("1 of 1", or none: Avalonia 12.1.3's Windows bridge forwards no PositionInSet or SizeOfSet), a row said twice as the focus enters the list, whether Narrator speaks a notification from the hidden, disabled sender of no size, a notification's order against Narrator's focus speech, and Narrator's word for the entry row, which is not selected. The cold listener, in every real-window pass since the package proof, shows that the events arrive at a client that reads nothing below what it is handed, not what a reader says with them; it is the only test that reaches `WindowsSpeech.TryMake` and the notifications' delivery (no default test makes a window), and its twelve facts passed whole on the merged code on 2026-12-03 (eleven since D490; [LEAD: which of the five things the listens settled, and the eleven facts' first whole run on D490's code]) | The route's proof: the cold listener whole on the merged code, the gate's passes, and the owner's listens, the app's speech lines read after each (D460; design 15.6, 15.13.5); a sender Narrator does not speak from has three fallbacks, tried in order (design 15.3.8) | plan risk 53; design 15.6, 15.3.8; rulings 117 to 131 |
 | The route to the window (D485): the repair mends a control's route at each focus change and the graph's at a client's read of the row. Events that are no focus events (property, structure and live-region changes) and hit tests from peers below a panel shown again (the graph area's panels; the stage and details panels while the resolver spans their column) stay lost until a focus enters it or a client reads its parent's children again; the repair does not make that worse. The defect is Avalonia 12.1.3's (`ControlAutomationPeer` drops a hidden peer's parent and looks for it only once); that UI Automation delivers no event for a provider whose fragment root is missing is inferred, and the second showings and the stage panel are held headless alone. In a process that shows only the single-instance notice a failure of the repair is caught and logged nowhere | Low: the row and what takes no focus travel by focus events and by the speech window's own provider. What would show more: a reader that hears no change under such a panel before a focus enters it. At an Avalonia upgrade the handler and the graph's mend are turned off and `ResolverFocusReturnTests`' G1 and H and `AutomationRouteTests`' R1 run, to see whether the defect remains (with the repair they pass either way); reporting it to Avalonia is the owner's | `Accessibility/AutomationRoute.cs`; D485; design 13.1, ruling 122; plan risks 22 and 53 |
-| The start texts (D486 to D488): (1) a raise consulted with a delivery's calls (`OOHOOO`) followed by a hold of the UI thread longer than the client's time-out (2 s by default) ends at its raise and is lost, as before the package (4 of about 2,430 raises with six calls in the records, each just before a stall of 2.5 or 3 s); (2) the bound: at the twentieth look in a backend's life that finds no delivery after a partial consult (about 3 s), partial consults end a start text at their raise, maybe unheard, with one Warning; where a partial consult is delivered without a contact, a start text is heard up to twenty times, once in a process (the measured partial phases: 162, 330 and 792 ms before the merge, 693 and 344 ms on the merged code); (3) the calls' letters are UI Automation's undocumented work, measured on one machine and build (Windows 11, build 26300); Wine's tests show calls that differ by Windows version and display language; (4) a consulted text is not a spoken one: NVDA drops a notification from an app that does not have its focus and cuts speech at a change of the foreground (read in its source), and Narrator has not been heard on any of it; (5) a start text may be said up to 10 s in front after the screen showed, and the screen's hide withdraws its texts; (6) the release at the front was measured for a click on the title bar alone: Alt+Tab, the taskbar's button and a window that comes forward because another closed are expected to send the same message, not measured; (7) with no reader the first-run screen costs one try per 150 ms, at most 67 in 10 s in front (67 in 10,136 ms and 66 in 10,022 ms measured) | Low each on the measured system; the owner's listen is the proof. What shows each: a start text lost whose log line reads "consulted (OOHOOO)" with no "asked for" line after it (1: design 15.10.9's option B, a look at every start text, is the mend); the bound's Warning, "the speech window was not contacted after 20 consulted raises" (2); letters not seen before, or a consulted raise without H (3); a text that ended consulted with "asked for" lines and was never spoken (4: a reader's filter; the pull route of design 15.8.10's 10.9 is the fallback offered) | `Accessibility/RuledSpeechBackend.cs`; design 15.8.8, 15.9.5, 15.10.7; rulings 123 to 126 |
-| The proof's first-run facts depend on who has the front at a start: a test process without the right to the foreground starts the app behind whatever is in front. `Cold_first_run` alone, whose window is clicked to the front at its first sight, meets no race with the client; the race is met by a fact before it in the same test process (`Cold_rows` then `Cold_first_run`, the app taking the front by itself; one start of three, then one of four) or by construction in `Cold_first_run_registering`. A start clicked to the front during its first seconds is no longer a user's own start; the owner's own start from a console in front is the unassisted case | A registering run whose note reads "the race exercised neither the fix nor the amendment in this run" passes all the same and is taken again, at most three times (design 13.1's ruling 127: on the counted round's commit at least one run of that fact is to note the amendment exercised); a run of the first-run facts while another program's window keeps the front is read against that first | `RealApp.Front.cs`; design 15.9.4, 15.9.5; rulings 124 to 126 |
+| The start focus (D490): (1) what Narrator says at a start is unheard until the owner's fourth listen: design 15.13.5 has the words expected, and 15.13.6 the six things not known (whether Narrator's own reading at the front gives the focused button with its group; whether it takes the app's focus event when that comes after its first look; whether it says a name of about 170 characters whole; whether it says "group" for a Group; whether it speaks a focus event raised while the window is behind; what it says of "Check again"'s description now), NVDA's part resting on its code and JAWS's on nothing; (2) the message is said again whenever the focus comes into the screen from outside (after F6, after Windows' Open dialog, on a return from another window); (3) a key pressed in the instant the screen shows acts on the first button (the look runs at Loaded, before pending input): winget asks first, macOS confirms the Command Line Tools' install itself and Choose opens a file dialog, while Download opens a page and, in the helper-missing state, Check again starts a search at once; (4) in a window too low for the screen the focus scrolls its button into view; (5) D487's release has no fact in the real window any more, only its headless facts; (6) every other start still begins with the focus on nothing (For the next phase); (7) in the helper-missing state the first button is "Check again", whose description is the title, so a reader that speaks descriptions says the title after the message; (8) the name's change reaches VoiceOver and Orca too, unheard there; and two of the look's reasons, "the focus is on an element" and "a dialog is open", have no fact, since no path reaches them with the flag unset (ruling 131). The start texts' own limits went with their code on 2026-12-06 (design 15.8.8, 15.9.5, 15.10.7), but two stay: a raise followed by a hold of the UI thread longer than the client's time-out (2 s by default) is lost, now for every text, since none is raised again (in the records 4 of about 2,430 raises with a delivery's calls, each just before a stall of the UI thread of 2.5 or 3 s; design 15.10); and D487's release at the front was measured for a click on the title bar alone (Alt+Tab, a click on the taskbar's button and a window that comes to the front because the one before it closed are expected to send the same message, not measured; design 15.9.5) | (1) Unknown until the fourth listen; design 15.13.6's (a) to (d) say what would show the design wrong and the next step for each, and the probe build `wip/p8a-spike-start-focus` (the leftovers below) is for the same sitting; (2) to (8) accepted by the design (15.13.8's limits) | `Views/MainWindow.Keys.cs`, `Views/Shell/GitSetupView.axaml.cs`; design 15.13.6, 15.13.8; rulings 130, 131 |
+| The proof's first-run facts depend on who has the front at a start: a test process without the right to the foreground starts the app behind whatever is in front. `Cold_first_run` alone has its window clicked to the front at its first sight; after `Cold_rows` in the same test process the app takes the front by itself, as at a user's start; `Cold_first_run_registering`'s listener registers from the window's first sight, so that the start focus is given while a client registers (since D490; until then those starts met the start texts' race with a client). A start clicked to the front during its first seconds is no longer a user's own start; the owner's own start from a console in front is the unassisted case | A run of the first-run facts while another program's window keeps the front is read against that first. Until D490 a registering run that met no race was taken again (design 13.1's ruling 127); since D490 the fact notes when its registration ran against the start focus line and passes either way [LEAD: whether ruling 127's taking again stands after D490] | `RealApp.Front.cs`; design 15.9.4, 15.9.5, 15.13.4; rulings 124 to 127, 131 |
 | macOS and Linux get the focus route, the same code, and keep the polite live regions for what takes no focus; neither was heard with a screen reader (D411). Orca's attach: with only the active cursor listed under the graph, Avalonia's AT-SPI bridge may hold the newly focused cursor's node unattached at its focus event (read, not run). The row update's priority (`Default`, D478) is unproven under key repeat there. Without the backend the first-run screen's error line and the notice's status show with their text in one step, so their live setting is most likely never heard, and the buttons that get the focus back are described by the outcome (D463 (3)) | Unknown until heard there; accepted as limits (design 15.0; 15.7.2, items 2 and 25) | plan risk 53 |
 | Limits the lead accepted on the route, each with what would reopen it in plan risk 53: palette entries with equal labels sound alike; without the backend a second unanswered try at the single-instance notice, and a search that ends on the state the first-run screen showed, say nothing by themselves (with it both are announced since D489, after the owner's second listen); a row changed while a dialog over the graph has the focus is announced and spoken again at the return; with nothing selected the menu key on the entry row opens the empty graph area's menu, not the row's; a disabled palette entry without a reason is announced by its label and key alone; a multi-selection whose focus commit is not in the loaded rows counts as none selected while pages load; touch and pen focus the row at the release, and no fact stages them; a click whose selection hides the right panel that holds the focus gives an event on no element before the row's; a tab whose history arrives after a switch to it, its selection restored and the focus outside the graph, would have its row announced as rows after none; an announced wait behind auto-fetch stays unclosed for a stage-panel operation that ends before the window has processed auto-fetch's end, that ssh's notice covers from start to end, or that is cancelled while it waits | Low each; accepted by rulings 118 and 120 and D483 | plan risk 53; design 15.7.2, items 7, 15, 20, 33 and 36 to 38; rulings 118, 120 |
 | Three texts the app dims on purpose read under 4.5:1 (D469): a hidden or left-out branch's name, a dropped rebase row, a row a search dims; a selected dimmed row and its labels read lower than the figures the owner was shown (down to 1.26:1 in dark and 1.18:1 in light, a branch label on its lane's colour) | Accepted by the owner, pinned and guarded; a de-emphasis that keeps 4.5:1 is plan.md's Backlog; a word of the owner on the labels drops their own fact | `ThemeTokensTests.DimmedTexts.cs`; D469 |
@@ -898,7 +984,7 @@ Rules worth keeping:
 | Pictures that vary by nature, besides 7b's kinds (a caret's blink, a temporary folder's random name, a fake's fallback port, a progress bar, edge pixels): the held fetch's percentage and bar in phase 3's `17b`, `17d`, `18b`, `31a` and `31b` and their real-window twins (N is not fixed; ruling 113); phase 3's `18b` lane edge in three forms; phase 2's `17c-restored`, which flips between two files; phase 0's `06c-restarted-first-frame` by its first-frame race; part F's real-window captures with the stand-in's path (ruling 47) | Ordinary: an inspection expects them | rulings 107, 109, 111 and 113; the report's "Run" |
 | The run time: the default run 1 h 53 min 8 s for 8,936 tests at 8a's counted round (1 h 48 min 52 s for 8,927 at its first round; 1 h 31 min 48 s for 7,892 at 7b's gate), `VisualCommit.App.Tests` the longest project, 1 h 35 min 25 s from its start to its end beside the others; the real-window pass 40 min 56 s for 145 tests, the first round's 124 and `WaitForRuleTests`' 21, which start no app (41 min 34 s for the 124 at the first round; 33 min 35 s for 77 at 7b's); CI's Test steps during the phase up to 45 min 28 s on Windows (the Gate commit's run) and 47 min 44 s on macOS until the gate, and since the fix up to 46 min 31 s on Windows (46553082461) and 51 min 5 s on macOS (46599052016, an hour when GitHub's note said macOS runners were short), against the 56 at which D377 raises the limit; the Windows step read 34 min 2 s, 40 min 34 s and 45 min 28 s in the three runs of 2026-11-26 and 27, on the same tests but nine | Every full run, the gate and CI | plan risks 8, 12, 18; D343, D377 |
 | Q1 1,626 ms of 2,000 in the pass that stands, after about an hour without input; 1,912 ms and 1,938 ms in the two passes that did not count, after rests of 14 and 9 minutes straight after a default run, on code that is the same for Q1 (1,827 ms at 7b's gate, 1,400 ms at 7a's); the pass starts the app from Git Bash, whose `PATH` finds `ucrt64\bin\git.exe`, where a user's desktop finds `cmd\git.exe`, Git for Windows' launcher, which costs a process more per git call (S19-22 kept the test host's `PATH` in 8a) | A hot or busy laptop fails a gate by itself | plan risk 10 |
-| Leftovers at this writing (2026-11-27): 42 local `wip/p8a-*` branches, each merged into the phase's branch, never pushed: `about` `120df7e`, `after-browse` `e2aa0e9`, `after-frames` `e742475`, `after-hide` `8af7590`, `after-order` `1382040`, `after-speech` `7010e55`, `ci-sweep05` `996b9fc`, `ci-underline` `8f50a34`, `close-docs` `13d36a6`, `colours` `a1a4064`, `copy-walk` `4fe7bd3`, `dimmed` `315b902`, `docs` `5c7e215`, `docs-34` `affbd6f`, `docs-56` `47fd7ed`, `docs-after` `519fb10`, `docs-fixes` `bc14009`, `fetch-hold` `e305acc`, `firstrun` `1daecda`, `fix-firstrun` `a733f68`, `fix-focus` `947f24a`, `fix-git` `23dd655`, `fix-harness` `8be5582`, `fix-instance` `8f793ce`, `fix-speech` `83e36f6`, `floor` `3e6f89e`, `guide` `bc24568`, `hold` `f019688`, `hold-notes` `fdf7414`, `icon` `a8f1dfb`, `keyboard` `87adae7`, `linkframe` `5177cec`, `path-wrap` `6fa567f` (the gate's fix of the app, merged at `ee3cdc4`), `perf` `62e031c`, `realwindow` `902288e`, `restore` `aa83146`, `rows-scroll` `a9a7847`, `rw-handles` `418ab68`, `single` `894829a`, `temp-cleaner` `d576558`, `uia` `eab8dc6`, `uia-poll` `df263aa` (the gate's fix of the harness, merged at `750eb33`); the gate's two fixes' worktrees, `D:/Projects/Personal/phase8-work/gate/fix/p8a-path-wrap` and `p8a-uia-poll`, were removed by the lead on 2026-11-27, and their branches `wip/p8a-path-wrap` and `wip/p8a-uia-poll` stay, merged (D396): at this writing `git worktree list` shows the main checkout alone, and `git branch --list 'wip/*' 'backup/*'` shows 45 branches, the 42 `wip/p8a-*` ones and the three below; and, unmerged, `wip/p7b-palette-growth` at `c90b862` (7b's refuted fix, plan risk 46), `backup/phase-before-split` at `d3a5780` and `backup/p7b-accounts-before-split` at `bf6383c` (WP-A's commits from before the token-shaped literals were split, never to be pushed). `D:/Projects/Personal/vc-wt/` is empty. Since the fix (2026-11-29 to 2026-12-01), four local branches, never merged and never pushed, stay, since records the decisions cite were made on them (D396): the two throwaway prototypes of D474's mechanisms, `wip/p8a-spike-focus` at `255a9d5` (the row's focus) and `wip/p8a-spike-announce` at `2f819f9` (the notifications), on which the cold listener's runs that D474 and design 15 cite were made, their worktrees removed; `wip/p8a-spike-start` at `59b4640`, the instrumented build of the cold start's spike and of the front's measurement (behind `VISUALCOMMIT_SPEECH_SPIKE`; design 15.8.1 and 15.9.1, D486 and D487), in the worktree `C:/vc-wt/p8a-spike-start`; and `wip/p8a-start-try` at `a1007d6`, the lead's scratch merge of `start`'s two builds for their real runs before the merge (rulings 124 to 126), in `C:/vc-wt/p8a-start-try`. The fix's package branches (`wip/p8a-narrator`, `wip/p8a-contract`, `wip/p8a-rows`, `wip/p8a-speech`, `wip/p8a-proof`, `wip/p8a-resolver-focus`, `wip/p8a-start-texts`, `wip/p8a-start-proof`), each merged, are no longer among the local branches. As read on 2026-12-01 at `99a6eb3`: `git branch --list 'wip/*' 'backup/*'` shows 49 branches (the 42 merged `wip/p8a-*` ones above, the fix's four and the three unmerged older ones), and `git worktree list` the main checkout and the two worktrees on C:. The listener's run on `750eb33`'s code is kept outside the repo at `D:/Projects/Personal/phase8-work/gate/narrator/runs/base-run.txt`, and the fix's records beside it in `D:/Projects/Personal/phase8-work/gate/narrator/`. [LEAD: the `wip/` branches and worktrees left after the fix's last merge, as `git branch --list 'wip/*' 'backup/*'` and `git worktree list` show them.] | Clutter; CLAUDE.md's step 1 leaves every `wip/` and `backup/` branch out (D396), and whether they go is the owner's | For the next phase, "Do first" |
+| Leftovers at this writing (2026-11-27): 42 local `wip/p8a-*` branches, each merged into the phase's branch, never pushed: `about` `120df7e`, `after-browse` `e2aa0e9`, `after-frames` `e742475`, `after-hide` `8af7590`, `after-order` `1382040`, `after-speech` `7010e55`, `ci-sweep05` `996b9fc`, `ci-underline` `8f50a34`, `close-docs` `13d36a6`, `colours` `a1a4064`, `copy-walk` `4fe7bd3`, `dimmed` `315b902`, `docs` `5c7e215`, `docs-34` `affbd6f`, `docs-56` `47fd7ed`, `docs-after` `519fb10`, `docs-fixes` `bc14009`, `fetch-hold` `e305acc`, `firstrun` `1daecda`, `fix-firstrun` `a733f68`, `fix-focus` `947f24a`, `fix-git` `23dd655`, `fix-harness` `8be5582`, `fix-instance` `8f793ce`, `fix-speech` `83e36f6`, `floor` `3e6f89e`, `guide` `bc24568`, `hold` `f019688`, `hold-notes` `fdf7414`, `icon` `a8f1dfb`, `keyboard` `87adae7`, `linkframe` `5177cec`, `path-wrap` `6fa567f` (the gate's fix of the app, merged at `ee3cdc4`), `perf` `62e031c`, `realwindow` `902288e`, `restore` `aa83146`, `rows-scroll` `a9a7847`, `rw-handles` `418ab68`, `single` `894829a`, `temp-cleaner` `d576558`, `uia` `eab8dc6`, `uia-poll` `df263aa` (the gate's fix of the harness, merged at `750eb33`); the gate's two fixes' worktrees, `D:/Projects/Personal/phase8-work/gate/fix/p8a-path-wrap` and `p8a-uia-poll`, were removed by the lead on 2026-11-27, and their branches `wip/p8a-path-wrap` and `wip/p8a-uia-poll` stay, merged (D396): at this writing `git worktree list` shows the main checkout alone, and `git branch --list 'wip/*' 'backup/*'` shows 45 branches, the 42 `wip/p8a-*` ones and the three below; and, unmerged, `wip/p7b-palette-growth` at `c90b862` (7b's refuted fix, plan risk 46), `backup/phase-before-split` at `d3a5780` and `backup/p7b-accounts-before-split` at `bf6383c` (WP-A's commits from before the token-shaped literals were split, never to be pushed). `D:/Projects/Personal/vc-wt/` is empty. Since the fix (2026-11-29 to 2026-12-01), four local branches, never merged and never pushed, stay, since records the decisions cite were made on them (D396): the two throwaway prototypes of D474's mechanisms, `wip/p8a-spike-focus` at `255a9d5` (the row's focus) and `wip/p8a-spike-announce` at `2f819f9` (the notifications), on which the cold listener's runs that D474 and design 15 cite were made, their worktrees removed; `wip/p8a-spike-start` at `59b4640`, the instrumented build of the cold start's spike and of the front's measurement (behind `VISUALCOMMIT_SPEECH_SPIKE`; design 15.8.1 and 15.9.1, D486 and D487), in the worktree `C:/vc-wt/p8a-spike-start`; and `wip/p8a-start-try` at `a1007d6`, the lead's scratch merge of `start`'s two builds for their real runs before the merge (rulings 124 to 126), in `C:/vc-wt/p8a-start-try`. The fix's package branches (`wip/p8a-narrator`, `wip/p8a-contract`, `wip/p8a-rows`, `wip/p8a-speech`, `wip/p8a-proof`, `wip/p8a-resolver-focus`, `wip/p8a-start-texts`, `wip/p8a-start-proof`), each merged, are no longer among the local branches. As read on 2026-12-01 at `99a6eb3`: `git branch --list 'wip/*' 'backup/*'` shows 49 branches (the 42 merged `wip/p8a-*` ones above, the fix's four and the three unmerged older ones), and `git worktree list` the main checkout and the two worktrees on C:. The listener's run on `750eb33`'s code is kept outside the repo at `D:/Projects/Personal/phase8-work/gate/narrator/runs/base-run.txt`, and the fix's records beside it in `D:/Projects/Personal/phase8-work/gate/narrator/`. Since then, on 2026-12-06 (read at `140d794`): `wip/p8a-spike-listen` at `68ad3ca`, ruling 129's probe build of numbered notifications (behind `VISUALCOMMIT_SPIKE_PROBES`), never merged, in `C:/vc-wt/p8a-spike-listen`; D490's package branches `wip/p8a-focus` at `27c4d3e` (the packages `focus` and `retire`, merged at `bcc4a40`) and `wip/p8a-cold` at `7b35a00` (merged at `1e13baf`), the latter still in its worktree `C:/vc-wt/p8a-cold`; `wip/p8a-spike-start-focus` at `ce7f144`, the probe build of design 15.13.6, made from `140d794` (`7607ee5` with three variants, `VISUALCOMMIT_SPIKE_START=front-event`, `at-front` or `late:<ms>`; then `ce7f144`, which adds a fourth, `front-refocus`, and writes the probe's lines under `speech: spike start: `, so that the cold listener copies them), never to be merged, checked out in `C:/vc-wt/p8a-focus`, the worktree D490's package `focus` was built in; and `wip/p8a-docs-d490`, D490's docs, in `C:/vc-wt/p8a-docs` [LEAD: its merge commit]. Then `git branch --list 'wip/*' 'backup/*'` showed 54 branches (the 49 of 2026-12-01 and those five), and `git worktree list` the main checkout and six worktrees on C: (`p8a-cold`, `p8a-docs`, `p8a-focus`, `p8a-spike-listen`, `p8a-spike-start` and `p8a-start-try`). [LEAD: the `wip/` branches and worktrees left at the close, as `git branch --list 'wip/*' 'backup/*'` and `git worktree list` show them.] | Clutter; CLAUDE.md's step 1 leaves every `wip/` and `backup/` branch out (D396), and whether they go is the owner's | For the next phase, "Do first" |
 | Working folders outside the repo. Needed later: `D:/Projects/Personal/phase8-work/research/` (plan.md's "Phase 8b" cites its briefs), `tools/mdbook-0.5.4/` (CLAUDE.md's row for a local build of the guide), `wave4/restore/series2/run_series2.sh` (CLAUDE.md's row for the alternated series; it expects its two builds' worktrees at `D:/Projects/Personal/vc-wt/p8a-restore-base` and `p8a-restore`, which are removed, so make them again or change its `BASE` and `FIX`) and `gate/` (8a's gate). History once 8a is accepted: the waves' folders, `wp0/`, `ci/`, `icon/` (the drafts; the owner's choice is kept in `docs/brand/icon/`), `references/`, `baseline/`, `design/` and `research2/`, and `D:/Projects/Personal/phase7b-work/` (about 6 GB) and `phase7a-work/` (1.2 GB). But `phase7b-work/`'s `research/scratch-g3-git/` and `verify/git243/` hold the gits kept for runs with another git first on `PATH` (Environment, the 7b handoff's): they are needed while such a run may come, or are moved first | Disk: D: had 3.3 GB free on 2026-11-27 after the counted round; what goes is the owner's word | Waiting on the owner |
 | Phase 7b's known issues still stand, but for the `.slnx` comment (fixed in `e04762b`) and phase 2's commit boxes (K7, D392); a netrc entry still answers a bound call first on git 2.34 to 2.45, and the Accounts section now says so (F14); risks 39, 40 and 43 the owner left recorded (D413). Risk 43's macOS case: CI's macOS git is Homebrew's 2.56.1, whose `git-url-user.txt` reads Kept in runs 45917903492, 45965143178 and 46007767846; risk 43's last column names a 2.56.1 in Homebrew as what retires that case, and the risk stays as the owner left it (D413) | As there | [phase 7b's handoff](phase-7b.md) |
 
@@ -928,7 +1014,10 @@ Rules worth keeping:
   start of the fact had come to the front by itself (D487); and the next found the lead's own ruling
   on design 15.8.10's 10.2 wrong in the first start that met the race (D488). Each was measured,
   designed, built tests first, reviewed and run in the real window again, on 2026-11-30 and
-  2026-12-01.
+  2026-12-01. On 2026-12-06 the owner's second and third listens showed what none of it could:
+  Narrator spoke neither start text at a start, though a client had taken both, and it speaks no
+  notification in a window's first seconds in front; D490 retired the start texts' rules for the
+  focus the same day (rulings 129 to 131).
 - **The gate's two rounds** (rulings 115 and 116): three default runs and three real-window passes,
   about 7 h 45 min of the laptop in runs, for the one of each that stands. The first round's first
   default run lost two projects to the hang watchdog with no assertion failed, while other work of
@@ -1061,14 +1150,15 @@ Reuse:
     rewrites it and its "What an uninstall leaves" with its packages, and `AppLinksTests` holds the
     pages and anchors the app links to. After a gate commit `docs/guide/**` stays docs, checked by
     the guide's workflow, which the lead reads and records beside CI's (D451).
-  - The screen reader's route (D474, D475, D485 to D488): on Windows 10 1709 and later the app
-    announces what takes no focus by UI Automation notifications from a sender of its own, a
+  - The screen reader's route (D474, D475, D485, D487, D489, D490): on Windows 10 1709 and later the
+    app announces what takes no focus by UI Automation notifications from a sender of its own, a
     hidden, disabled child window of the class `VisualCommitSpeech`, one for each of the app's
     windows (a popup's root gets none), made with the raiser when the window's backend is made,
     raising only while the window is in front, and destroyed with its backend or its parent
     (`src/VisualCommit.App/Accessibility/Win32/`); the raiser also hooks the window's procedure for
-    `WM_NCACTIVATE` (D487), and the first-run screen's two start texts are raised again every 150
-    ms until a raise reaches a client, for at most 10 s in front (D486, D488). It is
+    `WM_NCACTIVATE` (D487), and every text is raised once: at a start the first-run screen's first
+    button takes the keyboard focus and the screen's message is the name of its group, so nothing of
+    it is announced (D490, which retired D486's and D488's repeats on 2026-12-06). It is
     source-generated COM and `LibraryImport`, so a published or signed build keeps
     `AllowUnsafeBlocks` in the app's project and adds no `DisableRuntimeMarshalling`; 8a has no IL
     trimming or native compilation, and whether the generated COM survives them is untried (design
@@ -1081,8 +1171,9 @@ Reuse:
     `AutomationRouteTests`' R1, to see whether the defect remains; with the repair they pass either
     way.
   - The cold listener (`Phase8aColdListener`, D477) runs in every real-window pass, so every later
-    pass runs its twelve facts too; it writes to `artifacts/visual/phase-8a-cold/real-window/`, and
-    its first-run facts decide who has the front at their start (`RealApp.Front.cs`).
+    pass runs its eleven facts too (twelve until D490); it writes to
+    `artifacts/visual/phase-8a-cold/real-window/`, and its first-run facts decide who has the front
+    at their start (`RealApp.Front.cs`) and hold the start focus (D490).
 - **The performance series** (`Phase8aPerformance`, opt-in through `VISUALCOMMIT_PERF_RUNS`; D436,
   D457, D458): each counted run is held to M2 9,500 ms, M3 8,900 ms, M4 370 MB after the load and
   440 MB at the peak, M5 4,600 ms, M6 8,800 ms and M7 630 ms. Take a series as CLAUDE.md's row says
@@ -1099,6 +1190,12 @@ Reuse:
 - **The checks by hand**: plan.md's phase 8b items from phases 3, 6, 7a and 7b (risk 41), 8a's lines
   for the Mac checklist (Result, "Not delivered"), and the macOS checklists of the phase 0 to 7b
   reports, 78 steps.
+- **A first focus for every start** (design 15.13.8, limit 6): every start but the first-run
+  screen's, a repository's and the welcome page's among them, still begins with the keyboard focus
+  on nothing, so a reader reads the window's first element and the keyboard needs F6 to reach a
+  region. D490 gave a first focus to the first-run screen alone; one for every start would change
+  step 1 of the Narrator walk-through, U4 and the cold listener's facts with git, and is noted for
+  phase 8b.
 - **Naming**, as 8a's design 0.3 named 8a's: `8b` in the docs (`docs/phase-8b-design.md`,
   `docs/test-reports/phase-8b.md`, `docs/test-reports/phase-8b-pictures.sha256`,
   `docs/handoffs/phase-8b.md`) and the folders
@@ -1133,7 +1230,7 @@ phase"; plan.md's Workflow):
    "Tokens and the keychains", "Settings, session, log and data folder", "Tests", "CI", "Package
    versions" and what it says of 8a's single-instance guard, icon, notices, guide and the screen
    readers' Windows sender; in `decisions.md` D82, D239, D255, D399 to D403, D405, D406, D420, D421,
-   D428 to D433, D439, D451, D464, D474, D475 and D485 to D488, and any other by its number where a
+   D428 to D433, D439, D451, D464, D474, D475 and D485 to D490, and any other by its number where a
    section cites it. Then plan.md's phase 8b and its risks 1, 6, 14, 34 and 41, with 8, 10, 12, 18,
    26, 27, 42, 46 and 48 to 53; the Known issues above and 7b's; CI's run on `master` after the
    merge. On the Windows machine push in the form CLAUDE.md's Commands give until the owner settles
@@ -1157,18 +1254,19 @@ phase"; plan.md's Workflow):
    `web-verify-installers-channels.md`, `web-verify-winsign-macos.md` and `web-verify-git-brand.md`,
    whose corrections win over the briefs. With the questions comes the Windows route, a month before
    the first stable release if it is to be Azure Artifact Signing (D402). Each answer is recorded as
-   a decision, from D489 on (the next free number at this writing, 2026-12-01; [LEAD: the next free
+   a decision, from D491 on (the next free number at this writing, 2026-12-06; [LEAD: the next free
    number at the close]), on the phase's branch, and carried into plan.md. Before 8b's gate the
    three live tokens are made again (Risks to watch).
 5. The leftovers in Known issues, on the Windows machine: `git worktree list` (the gate's two
    fixes' worktrees were removed on 2026-11-27, and on 2026-12-01 it showed beside the main checkout
-   `C:/vc-wt/p8a-spike-start` and `C:/vc-wt/p8a-start-try`, Known issues; [LEAD: whether those two
-   worktrees were removed at the close]); the merged `wip/p8a-*` branches, the fix's four unmerged
-   ones (`wip/p8a-spike-focus`, `wip/p8a-spike-announce`, `wip/p8a-spike-start`,
-   `wip/p8a-start-try`), `wip/p7b-palette-growth` and the two `backup/*` branches stay local or go,
-   never pushed (D396); fsmonitor daemons; room on C: and D:. A baseline whole run only as D245
-   allows. In 8b's first code commit, `scripts/setup-linux.sh`'s header (Known issues), which is
-   code and so was left past 8a's Gate commit.
+   `C:/vc-wt/p8a-spike-start` and `C:/vc-wt/p8a-start-try`, and on 2026-12-06 six worktrees on C:,
+   Known issues; [LEAD: which worktrees were removed at the close]); the merged `wip/p8a-*`
+   branches, the fix's six unmerged ones (`wip/p8a-spike-focus`, `wip/p8a-spike-announce`,
+   `wip/p8a-spike-start`, `wip/p8a-start-try`, `wip/p8a-spike-listen`, `wip/p8a-spike-start-focus`),
+   `wip/p7b-palette-growth` and the two `backup/*` branches stay local or go, never pushed (D396);
+   fsmonitor daemons; room on C: and D:. A baseline whole run only as D245 allows. In 8b's first
+   code commit, `scripts/setup-linux.sh`'s header (Known issues), which is code and so was left past
+   8a's Gate commit.
 6. The design: 8a's is the model for its structure, not for its size (section 0 with the naming in
    0.3, the lagged list in 0.4, the cost in 0.6 and the earlier pictures in 0.7; section 1's
    contracts; a brief per package). D243 asks about 150 to 200 KB for the design, its decisions in
@@ -1213,7 +1311,8 @@ Risks to watch:
   (46599052016 and 46553082461), against the 56 at which D377 raises a limit (only at a merge
   before the counted round), and the Windows step spread from 34 min 2 s to 45 min 28 s over three
   runs of nearly the same tests. The real-window pass gained the cold listener with the fix; its
-  twelve facts took 6 min 33 s whole on 2026-12-03 (Build, run and test).
+  twelve facts took 6 min 33 s whole on 2026-12-03, and it has eleven since D490, not yet run whole
+  on D490's code ([LEAD: their time whole on the final commit]; Build, run and test).
 - Q1 (risk 10): 1,626 ms of 2,000 in the pass that stands, 1,912 and 1,938 ms in the two that did
   not count, after rests of 14 and 9 minutes; rest the laptop, read the scheduler and look for a
   busy process before the pass, and note what another program keeps in front, which decides how a
@@ -1230,52 +1329,67 @@ Risks to watch:
 - Git's versions (risk 26): CI's Windows, macOS and `ubuntu-latest` jobs run 2.56.1, the containers
   2.43.0 and the floor's job 2.34.1; each job's `git-url-user.txt` says which kind of git it ran
   (risk 43).
-- The screen reader's route (risk 53): no screen reader has heard it at this writing (2026-12-01);
-  Known issues names the five things unheard, the route's repair (D485), the start texts' limits
-  (D486 to D488) and the limits accepted, and plan.md's risk 53 what would reopen each. [LEAD: what
-  the owner's second listen heard and what it leaves open.]
+- The screen reader's route (risk 53): Narrator first heard it in the owner's second listen, on
+  2026-12-06, and the third the same day led to D490's start focus, which waits for the fourth
+  listen; Known issues names what was open before the listens, the route's repair (D485), the start
+  focus's limits (D490) and the limits accepted, and plan.md's risk 53 what would reopen each.
+  [LEAD: what the fourth listen heard and what it leaves open.]
 - The live tokens (risk 42): GitHub's expired on 2026-11-29, so the live command of the round on the
-  fix's commit needs it made again; Azure DevOps' and GitLab's expire on 2026-12-04. A gate runs the
-  live command twice (D335), so 8b's gate needs all three made again first. 7a's design 14.6 and
-  7b's design 15.8 say how: the owner makes each token on its service (GitHub's a fine-grained token
-  for the private sandbox alone; Azure DevOps' for D352's organization alone; GitLab's a
-  fine-grained one for the account's own projects), and enters it as a Windows user variable in
-  Windows' Environment Variables dialog, never typed in a shell, then restarts VS Code; the lead
-  checks the six variables only as 15.8 and CLAUDE.md's "What to know" say, printing no token. On
-  2026-11-05 the owner set the four new ones instead with a PowerShell script of the lead's that
-  reads each token from the clipboard (CLAUDE.md's "What to know"); it lies outside the repository,
-  and its path is not recorded.
+  fix's commit needs it made again; Azure DevOps' and GitLab's expired on 2026-12-04, so it needs
+  them made again too. A gate runs the live command twice (D335), so 8b's gate needs all three made
+  again first. 7a's design 14.6 and 7b's design 15.8 say how: the owner makes each token on its
+  service (GitHub's a fine-grained token for the private sandbox alone; Azure DevOps' for D352's
+  organization alone; GitLab's a fine-grained one for the account's own projects), and enters it as
+  a Windows user variable in Windows' Environment Variables dialog, never typed in a shell, then
+  restarts VS Code; the lead checks the six variables only as 15.8 and CLAUDE.md's "What to know"
+  say, printing no token. On 2026-11-05 the owner set the four new ones instead with a PowerShell
+  script of the lead's that reads each token from the clipboard (CLAUDE.md's "What to know"); it
+  lies outside the repository, and its path is not recorded.
 
 ## Waiting on the owner
 
 - **Acceptance of phase 8a.** The counted round of 2026-11-27 passed on `750eb33`; the owner's
-  second listen comes next, on the build the lead hands back after the fix, and the gate's passes
-  then run again on the fix's final commit, which is to become the Gate commit (State of the repo).
+  fourth listen comes next (below), on the Release build of D490's code, and the gate's passes then
+  run again on the fix's final commit, which is to become the Gate commit (State of the repo).
   [LEAD: the new Gate commit.] Not given yet: the phase's state is in `docs/status.md` on the
   phase's branch, and "Phase 8a accepted" adds the acceptance's date and the merge commit here. Of
   that file's "Waiting on the owner", the gate closes what it asked of the owner for itself: its
-  checks by hand and the takeovers of the desktop told first. Still waiting
-  after the acceptance: GitHub Pages (below) until the guide's first deploy is read and the
-  environment's branch rule settled, the live tokens for 8b's gate, the lead's rulings and the
-  decisions made without the owner to look over, the questions for phase 8b, the click that carries
-  the frame (ruling 107) and the machine's Storage Sense and working folders (below), beside the
-  older items under "Still open from earlier" below.
-- **The second Narrator listen** (D460; design 15.6, 15.8.6): the walk-through, steps 1 to 21a, on
-  the Release build the lead hands back once the fix's runs and its docs are done (status.md's
-  "Next step" of 2026-12-01: the owner asked for the listen before anything else), the owner
-  answering each step "as expected" or "different" with the words heard (Narrator's speech recap,
-  Narrator+Alt+X, pasted after steps 8, 15 and 21a if the owner wishes: design 13.1's ruling 127),
-  and the second start and phase 6's System step on the same build. For step 20, the start with no
-  git, the app's speech lines are read afterwards: each start text's ending line, the "not
-  delivered" lines before it and the "asked for" lines around it (after a delivered raise; before
-  the ending line when a look ended the text on a contact), and whether Narrator spoke it once,
-  twice or not at all (design 15.10.7). To ask when the fix is handed back (design 15.8.10's 10.9):
-  whether the listen includes NVDA as well as Narrator, each started before the app; and the pull
-  route (the first-run screen's first focus on an element whose name is the title, which a reader
-  reads itself), offered as the fallback if a reader drops or cuts a consulted text, not built.
-  Asked on 2026-11-29 and again on 2026-11-30, not answered at this writing: whether the lead may
-  run Narrator on the laptop before the owner listens, the speakers speaking, to check the five
-  unknowns of Known issues; without it the owner's listen is the first hearing.
+  checks by hand and the takeovers of the desktop told first. Still waiting after the acceptance:
+  GitHub Pages (below) until the guide's first deploy is read and the environment's branch rule
+  settled, the live tokens for 8b's gate, the lead's rulings and the decisions made without the
+  owner to look over, the questions for phase 8b, the click that carries the frame (ruling 107) and
+  the machine's Storage Sense and working folders (below), beside the older items under "Still open
+  from earlier" below.
+- **The fourth Narrator listen** (D460, D490; design 15.13.5). The second listen, on the Release
+  build of `c7a4509`, and the third, steps 20 to 21a on the build of `8a14f52` with two starts of a
+  probe build, were made on 2026-12-06 (Result; rulings 128 to 130). The fourth is on the Release
+  build of D490's code, `140d794`, which About shows as "0.1.0 (140d794)", with Narrator turned on
+  before the app: step 20 in front, a start with no git whose window comes to the front by itself;
+  step 20 again from a start behind another window, the owner clicking back into Explorer at once
+  and bringing the app to the front by its button on the taskbar (a click on the title bar noted as
+  such if used); after either start the control, Shift+Tab once then Tab once, where Narrator is
+  expected to say the group's message and "group" again before "Install with winget…, button"; step
+  21, Tab three times to "Check again", Narrator+0 before Enter, then Enter, the title announced
+  once for each Enter (D489); step 21a as it was, Narrator+0 on "Choose git.exe…" after the refusal
+  written down; the speech recap of both starts, and how Narrator's scan mode stood at each. What
+  Narrator should say at step 20 is design 15.13.5's expectation, unheard at this writing:
+  "VisualCommit, window", then the group's message and "group", then "Install with winget…, button",
+  once, without the message twice, "custom", "New tab, button" as the last words or an announcement
+  after the button. If a start lacks the screen's words, the page's second part starts the probe
+  build (`wip/p8a-spike-start-focus` at `ce7f144`, never merged; design 15.13.6 and 15.13.10) three
+  times, PA, PB and PC, from `narrator-start-probe-a.cmd` with `VISUALCOMMIT_SPIKE_START` set to
+  `front-refocus`, `narrator-start-probe-b.cmd` with `at-front` and `narrator-start-probe-c.cmd`
+  with `late:6000` (`front-refocus`, added at `ce7f144` on 2026-12-06: when the window was behind at
+  the look, it clears the focus once the window is in front and gives it again to the same element,
+  so that Avalonia raises its focus event at the front, and says so in its log line); the build's
+  other variant, `front-event`, is on no start file, since the cold listener heard no event of it
+  (design 13.1's ruling 132); each variant that helps gets a decision of its own. Asked with it:
+  step 17's line (what differed there: "Theme" and the section names again, nothing after Esc, or
+  something else). Whether a listen includes NVDA as well as Narrator, each started before the app
+  (design 15.8.10's 10.9), has no answer on record. Asked on 2026-11-29 and again on 2026-11-30, not
+  answered at this writing: whether the lead may run Narrator on the laptop before the owner
+  listens; without it the owner's listen is the first hearing. [LEAD: the fourth listen's date and
+  answers.]
 - **GitHub Pages** (D408, D451; ruling 64): at "Phase 8a accepted", before `master` is pushed, its
   source is set to "GitHub Actions", by the owner or by the lead through `gh api` at the owner's
   word. After the push the guide's run on `master` is read, and run again by `workflow_dispatch` if
@@ -1294,9 +1408,9 @@ Risks to watch:
   guide's links above, and plan.md's lines on GitHub Pages (phase 8a's Outcome, "Left to the
   owner").
 - **The live tokens**: GitHub's expired on 2026-11-29, so the live command of the round on the fix's
-  commit needs it made again first; Azure DevOps' and GitLab's expire on 2026-12-04, and a round
-  after that day needs them made again too; before 8b's gate the owner makes all three again, with
-  an expiry that covers it.
+  commit needs it made again first; Azure DevOps' and GitLab's expired on 2026-12-04, so it needs
+  them made again too; before 8b's gate the owner makes all three again, with an expiry that covers
+  it.
 - **A click that carries the frame** (ruling 107): after a click on the banner's framed Continue a
   mouse user sees the focus frame round the commit list until the focus moves. Should a click never
   carry the frame along, which changes ruling 102?
@@ -1305,19 +1419,22 @@ Risks to watch:
   labels, whose fill fades with their text (a branch's name on its lane's colour 1.26 to 1.51:1 in
   dark, 1.18 to 1.32:1 in light). The lead took both as part of the look kept; the labels' pins
   stand in a fact of their own, dropped at the owner's word.
-- **Decisions made during 8a without the owner**, which the owner may overturn: the lead's 126
+- **Decisions made during 8a without the owner**, which the owner may overturn: the lead's 131
   rulings (design 13.1), above all those a decision amends; the design's D416 to D446 and its
-  review's D447 to D452; D454 to D459, D461 to D468, D470 to D473 and D474 to D488, among them D459
+  review's D447 to D452; D454 to D459, D461 to D468, D470 to D473 and D474 to D490, among them D459
   (the notice's comparison at 5 %, amending D33 for it), D461 and D467 (the restore order's proof
   taken again), D462 to D466 (the review before the gate), D472 (the gate's fix of the app,
   extending D227), D473 (the gate's fix of the real-window harness's wait), D474 (the screen
   reader's route after the owner's first listen, which replaces the live region of D435, D445, D450
-  and D455 as the route and changes ruling 35), D485 (the route to the window mended at every focus)
-  and D486 to D488 (the first-run screen's start texts said again until they reach a client, which
-  rewrites D484, and the release at the front). The owner's own in 8a are D397 to D415 (D399's names
-  and branches the lead's), D453, D460 and D469. The owner may also overrule D457's two Backlog rows
-  (the reload after a commit or a fetch; Pull's settings reads, which a rested median of about 600
-  ms, or the owner, reopens).
+  and D455 as the route and changes ruling 35), D485 (the route to the window mended at every
+  focus), D486 to D488 (the first-run screen's start texts said again until they reach a client,
+  which rewrites D484, and the release at the front; D486 and D488 retired by D490), D489 (an
+  outcome that leaves the words as they were said again, after the owner's second listen) and D490
+  (at a start the first-run screen's first button takes the focus and the screen is a group named by
+  its message, amending D450, D474 (2), D476 and D477; the route is the lead's by D435 and D460,
+  ruling 130). The owner's own in 8a are D397 to D415 (D399's names and branches the lead's), D453,
+  D460 and D469. The owner may also overrule D457's two Backlog rows (the reload after a commit or a
+  fetch; Pull's settings reads, which a rested median of about 600 ms, or the owner, reopens).
 - **For phase 8b, before its design** (plan.md's "Phase 8b", each with the research's
   recommendation): the installers per platform; the macOS token store (risk 34); the platforms,
   architectures and oldest systems; the version scheme; what proves "receive an update" and when the

@@ -63,13 +63,19 @@ you move the selection with the keys, the focus moves to the new row and it is r
 new row is also read when the selection moves while the focus is elsewhere, such as after a click on
 a branch in the left panel or the search's Enter.
 
+When VisualCommit starts on the [first-run screen](first-run.md), the first button in the screen's
+row of buttons has the keyboard focus, so no key is needed to reach it and Enter presses it. The
+screen's message is the name of the group the button is in, which a screen reader can read with the
+focused button.
+
 On Windows (Windows 10 version 1709 and later), VisualCommit also announces what takes no focus: the
 start and the result of an operation you start, such as a fetch, from the status bar, but not its
 progress or a fetch in the background; the command highlighted in the command palette, with its key
-and, when it cannot run, why, and "No matches" when nothing matches what you typed; and the
-first-run screen's message when it shows, and its error when a chosen Git is refused. On other
-systems the status bar's message and the first-run screen's are marked for screen readers as texts
-that change.
+and, when it cannot run, why, and "No matches" when nothing matches what you typed; and on the
+first-run screen, its message when it shows while the focus is elsewhere, its title after
+**Check again** when the screen stays, also when nothing changed, and its error when a chosen Git is
+refused. On other systems the status bar's message and the first-run screen's title and error are
+marked for screen readers as texts that change.
 
 Narrator on Windows is the one screen reader VisualCommit is tested with. Others may work, but have
 not been tried.
