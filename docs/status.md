@@ -3649,7 +3649,7 @@ risks to watch.
   message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
   and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
   133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
-  118. D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
+  D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
   view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and
   as it moves, "No matches", a disabled entry's reason). What the bullet said when the checks were
