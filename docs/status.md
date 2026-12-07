@@ -3643,7 +3643,12 @@ risks to watch.
   first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
   such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
   a notification from the hidden sender, a notification's order against Narrator's own focus speech,
-  and its word for a row that is not selected). **To look over:** D474 to D482 and rulings 117 and
+  and its word for a row that is not selected). **To look over, since the second listen
+  (2026-12-06):** D489 (an outcome that leaves the words as they were is said again), D490 (at a
+  start the first-run screen's first button takes the focus and the screen is a group named by its
+  message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
+  and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
+  133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
   118. D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
   view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and
