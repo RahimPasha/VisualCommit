@@ -1,4 +1,5 @@
 using VisualCommit.App.ViewModels.Graph;
+using VisualCommit.App.Views;
 using Xunit;
 using Xunit.v3;
 using static VisualCommit.VisualTests.Phase8a.Phase8aExpectations;
@@ -14,6 +15,8 @@ namespace VisualCommit.RealWindowTests;
 /// step, Windows' Open dialog's own events left out of Choose's step, the turns rule, keys pressed in one input, the log
 /// rule, the app's speech lines read by their fixed words and the speech front's failures, the first-run screen's start
 /// focus that the first-run facts judge and a start kept behind before its click (D490, docs/phase-8a-design.md 15.13.4),
+/// the app's front lines read by their words and judged at a start in front and at the start kept behind, the focus event
+/// the start kept behind needs after its click and what it may not do before it (D492, docs/phase-8a-design.md 15.14.4),
 /// the Windows the notifications need, the palette's words as phase 6's K10 lists its entries,
 /// the walk of part U's steps 3 to 8, the report's words of the two rows part U does not name, the labels a commit's words
 /// are built from, the property ids read raw, an event in run.txt's words (a sender of another process, or of a process
@@ -1051,14 +1054,14 @@ public class ColdListenerRuleTests
             ColdHearing.InFrontSince(afterTheTopmostCall, afterTheTopmostCall[1]));
     }
 
-    // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 amends it) ----
+    // ---- The start kept behind (Cold_first_run_behind; the lead's ruling R2 of D487, as D490 and D492 amend it) ----
 
     /// <summary>
     /// The start's condition before the click (<see cref="ColdHearing.BehindConditionProblems"/>): met when no read of the
-    /// foreground after the window's first sight found the app's window in front, the looks of the start's wait for its start
-    /// focus line and the read just before the click among them; each read that found it in front is one problem that begins
-    /// "the start's condition was not met: " and says what was read, and so is the want of any read. What the app did
-    /// meanwhile is judged apart (<see cref="ColdHearing.BeforeTheClickProblems"/>).
+    /// foreground after the window's first sight found the app's window in front, the looks of the start's wait for the app's
+    /// wait's line and past it (D492) and the read just before the click among them; each read that found it in front is one
+    /// problem that begins "the start's condition was not met: " and says what was read, and so is the want of any read. What
+    /// the app did meanwhile is judged apart (<see cref="ColdHearing.BeforeTheClickProblems"/>).
     /// </summary>
     [Fact]
     public void BehindConditionProblems_reads_the_foreground_before_the_click()
@@ -1089,13 +1092,25 @@ public class ColdListenerRuleTests
             "the start's condition was not met: the app's window was the foreground window at the read just before the click (4120.3 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
             Assert.Single(ColdHearing.BehindConditionProblems(lastInFront)));
 
-        // The start waited for its start focus line (the lead's ruling on F4): the reads of its looks are judged as any read.
-        ColdFrontRead[] waited = [.. behind[..5], new("+3,100 ms after the window first seen (a look of the wait for the start focus line)", 3101.7, false, chrome), new("+3,200 ms after the window first seen (a look of the wait for the start focus line)", 3201.2, false, chrome), behind[5]];
+        // The start waited for the app's wait's line and a second past it (D492; the lead's ruling on F4): the reads of its
+        // looks are judged as any read.
+        ColdFrontRead[] waited =
+        [
+            .. behind[..5],
+            new("+3,100 ms after the window first seen (a look of the wait for the app's wait's line)", 3101.7, false, chrome),
+            new("+3,200 ms after the window first seen (a look of the wait for the app's wait's line)", 3201.2, false, chrome),
+            new("+3,300 ms after the window first seen (a look past the wait's line)", 3300.4, false, chrome),
+            behind[5],
+        ];
         Assert.Empty(ColdHearing.BehindConditionProblems(waited));
-        ColdFrontRead[] waitedInFront = [.. waited[..6], waited[6] with { InFront = true, Foreground = theApp }, waited[7]];
+        ColdFrontRead[] waitedInFront = [.. waited[..6], waited[6] with { InFront = true, Foreground = theApp }, .. waited[7..]];
         Assert.Equal(
-            "the start's condition was not met: the app's window was the foreground window at the read +3,200 ms after the window first seen (a look of the wait for the start focus line) (3201.2 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            "the start's condition was not met: the app's window was the foreground window at the read +3,200 ms after the window first seen (a look of the wait for the app's wait's line) (3201.2 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
             Assert.Single(ColdHearing.BehindConditionProblems(waitedInFront)));
+        ColdFrontRead[] pastInFront = [.. waited[..7], waited[7] with { InFront = true, Foreground = theApp }, waited[8]];
+        Assert.Equal(
+            "the start's condition was not met: the app's window was the foreground window at the read +3,300 ms after the window first seen (a look past the wait's line) (3300.4 ms after it was first seen): hwnd=0x681162 root=0x681162 class \"Avalonia-51108579\" of VisualCommit (28280), the app's main window.",
+            Assert.Single(ColdHearing.BehindConditionProblems(pastInFront)));
 
         Assert.Equal(
             "the start's condition was not met: no read of the foreground was made after the app's window was first seen.",
@@ -1280,13 +1295,17 @@ public class ColdListenerRuleTests
         Assert.Empty(ColdHearing.StartFocusProblems("at start", Seen(OntoButton(1200)) with { Ancestors = [Screen] }, F.WingetId, Message).Problems);
     }
 
-    /// <summary>No focus event at all, with the button focused: allowed, and noted (the focus came before a client asked for the window's root).</summary>
+    /// <summary>
+    /// No focus event at all, with the button focused: allowed, and noted (the focus came before a client asked for the
+    /// window's root). Since D492 the note names S1 alone: a window behind another gets no focus until it is in front, so no
+    /// reader is left to find a focus given behind (design 15.14.4).
+    /// </summary>
     [Fact]
     public void StartFocusProblems_holds_no_focus_event_with_the_button_focused_and_notes_it()
     {
         var judged = ColdHearing.StartFocusProblems("at start", Seen(), F.WingetId, Message);
         Assert.Empty(judged.Problems);
-        Assert.Contains("at start: the start focus: no focus event of the app's onto GitSetupWingetButton among these events: allowed (the focus was given before a client asked for the window's root, or a reader finds it by its own reading as the window comes to the front; D490, design 15.13.2 S1 and S2)", judged.Notes);
+        Assert.Contains("at start: the start focus: no focus event of the app's onto GitSetupWingetButton among these events: allowed (the focus was given before a client asked for the window's root; D490, design 15.13.2 S1)", judged.Notes);
     }
 
     /// <summary>A focus event of the app's onto another element than the first button fails: a reader speaks it ("New tab, button").</summary>
@@ -1523,32 +1542,84 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
-    /// A start kept behind, before its click (<see cref="ColdHearing.BeforeTheClickProblems"/>): its focus events noted, not
-    /// judged; a start focus line in either form just before the click is what it needs (what the line says is judged after
-    /// the click); a notification of the app's and a log with no start focus line each fail.
+    /// A start kept behind, before its click (<see cref="ColdHearing.BeforeTheClickProblems"/>; D492, design 15.14.2's S2,
+    /// 15.14.4): the start focus waits for the window's front and raises nothing behind, so the log up to the wait's line with
+    /// no event of the app's holds, the wait's line noted; a focus event of the app's onto the button, and one onto the app's
+    /// window, each fail (another program's is no problem); a focus event onto the button and a notification of
+    /// <c>VisualCommit.GitSetup</c> whose sender's process could not be read each fail (one onto another element is no
+    /// problem); a look's line in either form, a missing wait's line, two wait's lines, an in-front line at the look and a
+    /// front line before the click each fail; a notification of <c>VisualCommit.GitSetup</c> and a live region's event of the
+    /// app's each fail, as before D492.
     /// </summary>
     [Fact]
-    public void BeforeTheClickProblems_notes_the_focus_behind_and_needs_the_start_focus_line()
+    public void BeforeTheClickProblems_fails_a_focus_event_or_a_look_behind_and_needs_the_wait_line()
     {
-        var focus = OntoButton(1200);
-        var held = ColdHearing.BeforeTheClickProblems("before the click", [focus], StartLog);
+        string[] waiting = [KeptBehindLog[0], KeptBehindLog[1]];
+        var held = ColdHearing.BeforeTheClickProblems("before the click", [], waiting);
         Assert.Empty(held.Problems);
         Assert.Equal(
             [
-                $"before the click: 1 focus event(s) of the app's while the window was behind (noted, not judged: whether a reader speaks a focus event of a window behind another is the reader's, design 15.13.6 (5)): {ColdHearing.Brief(focus)}",
-                "before the click: the app's start focus line(s) just before the click, judged with the start after the click: \"Start focus: GitSetupWingetButton.\" at INF, logged at 2026-12-06 14:02:11.240 -07:00",
+                "before the click: no focus event of the app's while the window was behind",
+                "before the click: the app's wait for its window's front, in the log just before the click: \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.512 -07:00",
             ],
             held.Notes);
-        Assert.Contains("before the click: no focus event of the app's while the window was behind (noted, not judged)", ColdHearing.BeforeTheClickProblems("before the click", [], StartLog).Notes);
-        Assert.Empty(ColdHearing.BeforeTheClickProblems("before the click", [], [StartLog[0], "2026-12-06 14:02:11.240 -07:00 [DBG] Start focus: none (no button to take it)."]).Problems);
 
+        static IReadOnlyList<string> Judged(IReadOnlyList<ColdEvent> events, params string[] log) =>
+            ColdHearing.BeforeTheClickProblems("before the click", events, log).Problems;
+
+        // The focus events of the app's while behind: each a problem, onto the button or onto the window.
+        var onTheButton = OntoButton(1400);
+        Assert.Equal(
+            $"before the click: 1 focus event(s) of the app's while the window was behind, where the start focus waits for the window's front and raises nothing behind (D492, design 15.14.2's S2): {ColdHearing.Brief(onTheButton)}.",
+            Assert.Single(Judged([onTheButton], waiting)));
+        var onTheWindow = FocusOn(string.Empty, "Window", "MainWindow", "VisualCommit", 1400);
+        Assert.Equal(
+            $"before the click: 1 focus event(s) of the app's while the window was behind, where the start focus waits for the window's front and raises nothing behind (D492, design 15.14.2's S2): {ColdHearing.Brief(onTheWindow)}.",
+            Assert.Single(Judged([onTheWindow], waiting)));
+        Assert.Empty(Judged([FocusOn("Edit", "Edit", "Edit", "Another program", 1300) with { FromApp = false, ProcessId = 804 }], waiting));
+
+        // An event whose sender's process could not be read and that carries the screen's button's id, or GitSetup's
+        // activity: each a problem, as StartFocusProblems' rule 2 has it after the click; one of another element's is none.
+        const string unreadable = "before the click: 1 event(s) whose sender's process could not be read carry one of the screen's main buttons' ids, the screen's or the speech window's id, or VisualCommit.GitSetup's activity, while the window was behind: a screen reader would hear them, and the listener cannot tell whose they are (D492, design 15.14.2's S2): ";
+        var unreadOnTheButton = OntoButton(1400) with { FromApp = false, ProcessId = null };
+        Assert.Equal(unreadable + ColdHearing.Brief(unreadOnTheButton) + ".", Assert.Single(Judged([unreadOnTheButton], waiting)));
+        var unreadSaid = Said(F.MissingTitle, 1300, U.Activities.GitSetup, U.Processings.All) with { FromApp = false, ProcessId = null };
+        Assert.Equal(unreadable + ColdHearing.Brief(unreadSaid) + ".", Assert.Single(Judged([unreadSaid], waiting)));
+        Assert.Empty(Judged([FocusOn("Edit", "Edit", "Edit", "Another program", 1300) with { FromApp = false, ProcessId = null }], waiting));
+
+        // A look's line in either form: the look ran behind.
+        Assert.Equal(
+            "before the click: the app's log just before the click holds 1 start focus line(s), where the look runs only once the window is in front and the window was behind at every read of the start (D492, design 15.14.2's S2): \"Start focus: GitSetupWingetButton.\" at INF, logged at 2026-12-06 16:04:10.513 -07:00.",
+            Assert.Single(Judged([], [.. waiting, At1604("10.513", Look)])));
+        Assert.Equal(
+            "before the click: the app's log just before the click holds 1 start focus line(s), where the look runs only once the window is in front and the window was behind at every read of the start (D492, design 15.14.2's S2): \"Start focus: none (an element has had the focus).\" at DBG, logged at 2026-12-06 16:04:10.513 -07:00.",
+            Assert.Single(Judged([], [.. waiting, At1604("10.513", "Start focus: none (an element has had the focus).", "DBG")])));
+
+        // The wait's line: missing, or twice.
+        Assert.Equal(
+            "before the click: the app's log just before the click holds no wait's line, \"Start focus front: the window is not in front; the start focus waits for its front.\", where a start behind writes it at INF as its wait for the front begins (D492, design 15.14.2's log).",
+            Assert.Single(Judged([], KeptBehindLog[0])));
+        Assert.Equal(
+            "before the click: the app's log just before the click holds 2 wait's lines, where a start kept behind waits once (D492, design 15.14.2's log): \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.512 -07:00; \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:12.000 -07:00.",
+            Assert.Single(Judged([], [.. waiting, At1604("12.000", ColdHearing.StartFrontNotInFront)])));
+
+        // The app read itself in front before the click: at the look, or as the wait's end.
+        Assert.Equal(
+            "before the click: the app's log just before the click holds \"Start focus front: the window is in front.\" at DBG, logged at 2026-12-06 16:04:12.500 -07:00, where the window was behind at every read of the start: the app read itself in front before the click (D492, design 15.14.2's S2).",
+            Assert.Single(Judged([], [.. waiting, At1604("12.500", ColdHearing.StartFrontInFront, "DBG")])));
+        Assert.Equal(
+            "before the click: the app's log just before the click holds \"Start focus front: the window is in front after 1988 ms.\" at INF, logged at 2026-12-06 16:04:12.500 -07:00, where the window was behind at every read of the start: the app read itself in front before the click (D492, design 15.14.2's S2).",
+            Assert.Single(Judged([], [.. waiting, At1604("12.500", "Start focus front: the window is in front after 1988 ms.")])));
+
+        // A notification of GitSetup, and a live region's event of the app's: each a problem, as before D492.
         var said = Said(F.MissingTitle, 1300, U.Activities.GitSetup, U.Processings.All);
         Assert.Equal(
-            [
-                $"before the click: 1 notification(s) from the app while the window was behind, where a start whose focus is given announces nothing (D490, design 15.13.2 S2 and G1 as amended): {ColdHearing.Brief(said)}.",
-                "before the click: the app's log just before the click holds no \"Start focus: …\" line, where the start focus is given at the same moment whether or not the window is in Windows' foreground (D490, design 15.13.2 S2).",
-            ],
-            ColdHearing.BeforeTheClickProblems("before the click", [said], [StartLog[0]]).Problems);
+            $"before the click: 1 notification(s) from the app while the window was behind, where nothing of the screen goes out while the window is behind (D492, design 15.14.2's S2): {ColdHearing.Brief(said)}.",
+            Assert.Single(Judged([said], waiting)));
+        var live = Live(F.MissingTitle, 1300, F.TitleId);
+        Assert.Equal(
+            $"before the click: 1 live region's event(s) from the app; with the app's backend no live region's event may come (D474 (2)): {ColdHearing.Brief(live)}.",
+            Assert.Single(Judged([live], waiting)));
     }
 
     /// <summary>
@@ -1603,6 +1674,466 @@ public class ColdListenerRuleTests
 
     /// <summary>A focus event of the app's onto the button <paramref name="id"/> at <paramref name="at"/> ms.</summary>
     private static ColdEvent OntoButton(double at, string id = F.WingetId) => FocusOn(id, "Button", "Button", F.InstallWithWinget, at);
+
+    // ---- The start focus's front (D492; docs/phase-8a-design.md 15.14.2's S2 and log, 15.14.4) ----
+    // The made-up starts are on 2026-12-06 at 16:04, the hour of the cold listener's run on 140d794 that D492 answers: the
+    // window first seen at 16:04:10.000; the backend's line; then the front lines and the look's line as 15.14.2's orders
+    // have them. A start in front reads its front once at the look; one kept behind writes the wait's line about half a
+    // second after the window's first sight, and the click on its title bar comes three seconds after that sight.
+
+    /// <summary>The backend's line, the first of the app's log at a start on Windows with the backend.</summary>
+    private const string Backend = "speech: notifications for the window 0x1C0B9E (MainWindow).";
+
+    /// <summary>The look's line at a start whose focus is given to the winget button (D490, design 15.13.2 S1).</summary>
+    private const string Look = "Start focus: GitSetupWingetButton.";
+
+    /// <summary>A start in front, the first form: the look's read found the window in front.</summary>
+    private static readonly string[] InFrontLog =
+    [
+        At1604("10.101", Backend),
+        At1604("10.497", ColdHearing.StartFrontInFront, "DBG"),
+        At1604("10.498", Look),
+    ];
+
+    /// <summary>A start in front, the second form: the look's read found the window not yet in front, and the wait's next read found it so.</summary>
+    private static readonly string[] WaitedInFrontLog =
+    [
+        At1604("10.101", Backend),
+        At1604("10.497", ColdHearing.StartFrontNotInFront),
+        At1604("10.530", "Start focus front: the window is in front after 33 ms."),
+        At1604("10.531", Look),
+    ];
+
+    /// <summary>The start kept behind, as D492 makes it: the wait's line behind; the front line and the look's line after the click.</summary>
+    private static readonly string[] KeptBehindLog =
+    [
+        At1604("10.101", Backend),
+        At1604("10.512", ColdHearing.StartFrontNotInFront),
+        At1604("13.031", "Start focus front: the window is in front after 2519 ms."),
+        At1604("13.032", Look),
+    ];
+
+    /// <summary>The start kept behind's click: the wall clock just before the left button's down, finer than the log's stamps.</summary>
+    private static readonly DateTimeOffset KeptBehindClick = Wall1604(13, 0.3);
+
+    /// <summary>A made-up line of the app's log, as FileAppLog writes an entry: 2026-12-06 16:04:<paramref name="secondAndMillisecond"/> at -07:00.</summary>
+    private static string At1604(string secondAndMillisecond, string message, string level = "INF") =>
+        $"2026-12-06 16:04:{secondAndMillisecond} -07:00 [{level}] {message}";
+
+    /// <summary>A made-up wall clock: 2026-12-06 16:04:<paramref name="second"/> and <paramref name="milliseconds"/> more, a fraction among them, at -07:00.</summary>
+    private static DateTimeOffset Wall1604(int second, double milliseconds) =>
+        new DateTimeOffset(2026, 12, 6, 16, 4, second, TimeSpan.FromHours(-7)).AddTicks((long)Math.Round(milliseconds * TimeSpan.TicksPerMillisecond));
+
+    /// <summary>
+    /// The app's front lines read by their words (<see cref="ColdHearing.ReadStartFrontLine"/>; D492, design 15.14.2's log):
+    /// each form with its time, its level, its kind and, for the front line, its milliseconds; a line with no entry's start
+    /// with neither time nor level; a line of the prefix in no form reads <see cref="ColdStartFrontKind.Other"/>, an
+    /// unreadable number and an empty type among them. None is a start focus line, and a start focus line is no front line;
+    /// the front lines among a log in their order, and one in run.txt's words.
+    /// </summary>
+    [Fact]
+    public void The_start_front_lines_are_read_by_their_words_and_none_is_a_start_focus_line()
+    {
+        var minus7 = TimeSpan.FromHours(-7);
+        var waitLine = new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 10, 512, minus7), "INF", ColdHearing.StartFrontNotInFront, ColdStartFrontKind.NotInFront, null);
+        var frontLine = new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 13, 31, minus7), "INF", "Start focus front: the window is in front after 2519 ms.", ColdStartFrontKind.InFrontAfter, 2519);
+        Assert.Equal(
+            new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 10, 497, minus7), "DBG", ColdHearing.StartFrontInFront, ColdStartFrontKind.InFront, null),
+            ColdHearing.ReadStartFrontLine(InFrontLog[1]));
+        Assert.Equal(waitLine, ColdHearing.ReadStartFrontLine(KeptBehindLog[1]));
+        Assert.Equal(frontLine, ColdHearing.ReadStartFrontLine(KeptBehindLog[2]));
+        Assert.Equal(
+            new ColdStartFrontLine(null, null, ColdHearing.StartFrontClosed, ColdStartFrontKind.Closed, null),
+            ColdHearing.ReadStartFrontLine(ColdHearing.StartFrontClosed));
+        Assert.Equal(
+            new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 12, 0, minus7), "DBG", ColdHearing.StartFrontClosed, ColdStartFrontKind.Closed, null),
+            ColdHearing.ReadStartFrontLine(At1604("12.000", ColdHearing.StartFrontClosed, "DBG")));
+        var failed = At1604("12.000", "Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.", "WRN");
+        Assert.Equal(
+            new ColdStartFrontLine(new DateTimeOffset(2026, 12, 6, 16, 4, 12, 0, minus7), "WRN", "Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.", ColdStartFrontKind.ReadFailed, null),
+            ColdHearing.ReadStartFrontLine(failed));
+
+        string[] inNoForm =
+        [
+            "Start focus front: the window is in front after 12a ms.",
+            "Start focus front: the window is in front after ms.",
+            "Start focus front: the window is in front after 99999999999999999999 ms.",
+            "Start focus front: the window is in front",
+            "Start focus front: the foreground could not be read (); the start focus looks as if the window were in front.",
+            "Start focus front: the window is not in front.",
+        ];
+        Assert.All(inNoForm, line => Assert.Equal(new ColdStartFrontLine(null, null, line, ColdStartFrontKind.Other, null), ColdHearing.ReadStartFrontLine(line)));
+        Assert.Equal(ColdStartFrontKind.Other, ColdHearing.ReadStartFrontLine(At1604("12.100", "Start focus front: the window is in front at last.", "DBG"))?.Kind);
+
+        // A front line is no start focus line, and the other way round; a line whose message only holds the prefix is neither.
+        string[] frontLines = [InFrontLog[1], KeptBehindLog[1], KeptBehindLog[2], failed, ColdHearing.StartFrontClosed];
+        Assert.All(frontLines, line => Assert.Null(ColdHearing.ReadStartFocusLine(line)));
+        Assert.Null(ColdHearing.ReadStartFrontLine(Look));
+        Assert.Null(ColdHearing.ReadStartFrontLine(KeptBehindLog[3]));
+        Assert.Null(ColdHearing.ReadStartFrontLine(KeptBehindLog[0]));
+        Assert.Null(ColdHearing.ReadStartFrontLine("2026-12-06 16:04:10.512 -07:00 [INF] focus: Start focus front: the window is in front."));
+        Assert.Equal(ColdHearing.ReadStartFocusLine(KeptBehindLog[3]), Assert.Single(ColdHearing.StartFocusLines(KeptBehindLog)));
+
+        Assert.Equal([waitLine, frontLine], ColdHearing.StartFrontLines(KeptBehindLog));
+        Assert.Equal(
+            "\"Start focus front: the window is in front after 2519 ms.\" at INF, logged at 2026-12-06 16:04:13.031 -07:00",
+            ColdHearing.StartFrontLineInWords(frontLine));
+        Assert.Equal(
+            "\"Start focus front: the window closed before it came to the front.\" at no level, logged at no time",
+            ColdHearing.StartFrontLineInWords(new ColdStartFrontLine(null, null, ColdHearing.StartFrontClosed, ColdStartFrontKind.Closed, null)));
+    }
+
+    /// <summary>
+    /// The harness reads the front lines in the app's own words (design 15.14.4): its copies are the app's constants, and
+    /// <see cref="ColdHearing.ReadStartFrontLine"/> over the lines <c>StartFrontWait</c> writes gives each kind, the front
+    /// line's milliseconds among them. This ties the harness's copies to the product's words: a change of either fails here.
+    /// </summary>
+    [Fact]
+    public void The_harness_reads_the_front_lines_in_the_apps_own_words()
+    {
+        Assert.Equal(ColdStartFrontKind.InFront, ColdHearing.ReadStartFrontLine(StartFrontWait.InFrontLine)?.Kind);
+        Assert.Equal(ColdStartFrontKind.NotInFront, ColdHearing.ReadStartFrontLine(StartFrontWait.NotInFrontLine)?.Kind);
+        var after = ColdHearing.ReadStartFrontLine(StartFrontWait.InFrontAfterLine(12587));
+        Assert.Equal(ColdStartFrontKind.InFrontAfter, after?.Kind);
+        Assert.Equal(12587L, after?.AfterMs);
+        Assert.Equal(ColdStartFrontKind.Closed, ColdHearing.ReadStartFrontLine(StartFrontWait.ClosedLine)?.Kind);
+        Assert.Equal(ColdStartFrontKind.ReadFailed, ColdHearing.ReadStartFrontLine(StartFrontWait.ReadFailedLine("Win32Exception"))?.Kind);
+
+        Assert.Equal(StartFrontWait.InFrontLine, ColdHearing.StartFrontInFront);
+        Assert.Equal(StartFrontWait.NotInFrontLine, ColdHearing.StartFrontNotInFront);
+        Assert.Equal(StartFrontWait.ClosedLine, ColdHearing.StartFrontClosed);
+        string[] lines = [StartFrontWait.InFrontLine, StartFrontWait.NotInFrontLine, StartFrontWait.InFrontAfterLine(12587), StartFrontWait.ClosedLine, StartFrontWait.ReadFailedLine("Win32Exception")];
+        Assert.All(lines, line =>
+        {
+            Assert.StartsWith(ColdHearing.StartFrontPrefix, line, StringComparison.Ordinal);
+            Assert.Null(ColdHearing.ReadStartFocusLine(line));
+        });
+    }
+
+    /// <summary>
+    /// A start in front holds in either form (<see cref="ColdHearing.StartFrontProblems"/> with <see cref="ColdFrontRule.InFront"/>),
+    /// and the notes say which: the first, the window in front at the look; the second, the look before the window was in
+    /// front, with no click after the wait's line, or with one before the front line, its order noted; and the second form
+    /// twice over (the window behind again at an activation after its front), its count noted and the click's order not
+    /// judged, a click between the first front line and the second wait's line among them (the lead's ruling 135).
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_holds_a_start_in_front_in_either_form_and_notes_which()
+    {
+        var first = ColdHearing.StartFrontProblems("at start", InFrontLog, ColdFrontRule.InFront, []);
+        Assert.Empty(first.Problems);
+        Assert.Equal(
+            ["at start: the front lines: the first form of a start in front, the window in front at the look: \"Start focus front: the window is in front.\" at DBG, logged at 2026-12-06 16:04:10.497 -07:00"],
+            first.Notes);
+
+        const string waited = "at start: the front lines: the window waited 33 ms for its front, by the app's own count: \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00";
+        const string secondForm = "at start: the front lines: the second form of a start in front, the look before the window was in front: \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00, then \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00; ";
+        var byItself = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, []);
+        Assert.Empty(byItself.Problems);
+        Assert.Equal([waited, secondForm + "no click on the title bar came after the wait's line (the window came in front by itself, or by a click before that line)"], byItself.Notes);
+
+        var clickedBefore = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 100.2)]);
+        Assert.Empty(clickedBefore.Problems);
+        Assert.Equal(byItself.Notes, clickedBefore.Notes);
+
+        var clickedAfter = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 100.2), Wall1604(10, 512.6)]);
+        Assert.Empty(clickedAfter.Problems);
+        Assert.Equal([waited, secondForm + "a click on the title bar came after the wait's line, at 2026-12-06 16:04:10.512 -07:00, and the front line +18 ms from it (to the millisecond, as the log cuts its stamps)"], clickedAfter.Notes);
+
+        string[] twice =
+        [
+            At1604("10.101", Backend),
+            At1604("10.497", ColdHearing.StartFrontNotInFront),
+            At1604("10.530", "Start focus front: the window is in front after 33 ms."),
+            At1604("10.541", ColdHearing.StartFrontNotInFront),
+            At1604("10.662", "Start focus front: the window is in front after 121 ms."),
+            At1604("10.663", Look),
+        ];
+        var again = ColdHearing.StartFrontProblems("at start", twice, ColdFrontRule.InFront, [Wall1604(10, 600.0)]);
+        Assert.Empty(again.Problems);
+        Assert.Equal(
+            [
+                waited,
+                "at start: the front lines: the window waited 121 ms for its front, by the app's own count: \"Start focus front: the window is in front after 121 ms.\" at INF, logged at 2026-12-06 16:04:10.662 -07:00",
+                "at start: the front lines: the second form of a start in front, 2 times: the window was behind again at an activation after its front, and waited again (design 15.14.2's orders; the lead's ruling 135): "
+                + "\"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00; "
+                + "\"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00; "
+                + "\"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.541 -07:00; "
+                + "\"Start focus front: the window is in front after 121 ms.\" at INF, logged at 2026-12-06 16:04:10.662 -07:00; the clicks' order not judged",
+            ],
+            again.Notes);
+    }
+
+    /// <summary>
+    /// A start in front fails with no front line (on Windows the app reads its front before the look), with both forms, and
+    /// with a wait that never ended; and a front line after the look's line fails on its own, also where the lines' form
+    /// holds (the look ran before the read that found the window in front); an in-front line written again after the look
+    /// fails twice, after the look and in neither form.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_fails_a_start_in_front_with_no_form_both_forms_or_an_unended_wait()
+    {
+        static IReadOnlyList<string> Judged(params string[] log) => ColdHearing.StartFrontProblems("at start", log, ColdFrontRule.InFront, []).Problems;
+
+        Assert.Equal(
+            "at start: the front lines: the app's log holds no front line, where on Windows the app reads its window's front before the look and writes \"Start focus front: the window is in front.\" at DBG, or \"Start focus front: the window is not in front; the start focus waits for its front.\" and then \"Start focus front: the window is in front after {n} ms.\" at INF (D492, design 15.14.2's log).",
+            Assert.Single(Judged(At1604("10.101", Backend), At1604("10.498", Look))));
+
+        const string neither = "at start: the front lines: the app's front lines are in neither form of a start in front, the window in front at the look (\"Start focus front: the window is in front.\") or the wait's line and after it the front line, a pair that may repeat (D492, design 15.14.4; the lead's ruling 135): ";
+        Assert.Equal(
+            neither
+            + "\"Start focus front: the window is in front.\" at DBG, logged at 2026-12-06 16:04:10.496 -07:00; "
+            + "\"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00; "
+            + "\"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00.",
+            Assert.Single(Judged([WaitedInFrontLog[0], At1604("10.496", ColdHearing.StartFrontInFront, "DBG"), .. WaitedInFrontLog[1..]])));
+        Assert.Equal(
+            neither + "\"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00.",
+            Assert.Single(Judged(WaitedInFrontLog[0], WaitedInFrontLog[1], WaitedInFrontLog[3])));
+
+        // The look ran before the read that found the window in front: the form holds, the order does not.
+        Assert.Equal(
+            "at start: the front lines: \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00 comes after the app's first start focus line, \"Start focus: GitSetupWingetButton.\" at INF, logged at 2026-12-06 16:04:10.498 -07:00, where the window reads its front before its look (D492, design 15.14.2's log).",
+            Assert.Single(Judged(WaitedInFrontLog[0], WaitedInFrontLog[1], At1604("10.498", Look), WaitedInFrontLog[2])));
+
+        var writtenAgain = Judged([.. InFrontLog, At1604("10.700", ColdHearing.StartFrontInFront, "DBG")]);
+        Assert.Equal(2, writtenAgain.Count);
+        Assert.Contains(writtenAgain, problem => problem.Contains("logged at 2026-12-06 16:04:10.700 -07:00 comes after the app's first start focus line", StringComparison.Ordinal));
+        Assert.Contains(writtenAgain, problem => problem.StartsWith(neither, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A start in front whose look came before the window was in front, with a click on the title bar after the wait's line:
+    /// the front line stamped before that click's down fails (the window comes in front by that click), the first click after
+    /// the wait's line taken where a click before it came too; a click before the wait's line judges nothing, and a front line
+    /// in the click's own millisecond counts as at or after it.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_fails_a_front_found_before_a_click_that_came_after_the_wait()
+    {
+        static IReadOnlyList<string> Judged(params DateTimeOffset[] clicksAt) => ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, clicksAt).Problems;
+
+        const string beforeTheClick = "at start: the front lines: the front line \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00 is stamped before the click on the title bar at 2026-12-06 16:04:10.540 -07:00, which came after the wait's line \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00: after such a click the window comes in front by it (D492, design 15.14.4).";
+        Assert.Equal(beforeTheClick, Assert.Single(Judged(Wall1604(10, 540.4))));
+        Assert.Equal(beforeTheClick, Assert.Single(Judged(Wall1604(10, 100.2), Wall1604(10, 540.4), Wall1604(10, 900.0))));
+        Assert.Empty(Judged(Wall1604(10, 100.2)));
+        Assert.Empty(Judged(Wall1604(10, 530.9)));
+    }
+
+    /// <summary>
+    /// The check's click before the first key (<c>EnsureForeground</c>'s, the rule's <c>checkClickAt</c>) is noted against
+    /// the front line and never judged (D492, design 15.14.4; the review of the proof's side): the check clicks only when it
+    /// finds the window behind just before the first key, which can be well after the window came in front, its wait ended
+    /// and it left the front again. So a start in front in the second form holds with the check's click after the front
+    /// line, with no click of the start's and with the start's click before the wait's line, and with the check's click
+    /// between the wait's line and the front line, its order noted each time; the start's own click after the wait's line
+    /// is judged as before, the check's click beside it; the start kept behind takes no check's click.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_notes_the_checks_click_and_judges_the_starts_alone()
+    {
+        var check = Wall1604(11, 400.0);
+        const string waited = "at start: the front lines: the window waited 33 ms for its front, by the app's own count: \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00";
+        const string secondForm = "at start: the front lines: the second form of a start in front, the look before the window was in front: \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00, then \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00; ";
+        const string noStartClick = "no click of the start's on the title bar came after the wait's line (the window came in front by itself, by a click before that line or by the check's click, noted apart)";
+        const string notJudged = " (to the millisecond, as the log cuts its stamps); not judged: the check clicks only when it finds the window behind just before the first key, which can be after the window came in front, its wait ended and it left the front again (D492, design 15.14.4)";
+        const string checkAfter = "at start: the front lines: the check's click on the title bar before the first key, its call begun at 2026-12-06 16:04:11.400 -07:00, came after the wait's line, and the front line -870 ms from it" + notJudged;
+
+        // The window came in front by itself after the look, and left the front before the check: no click of the start's.
+        var byItself = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [], check);
+        Assert.Empty(byItself.Problems);
+        Assert.Equal([waited, secondForm + noStartClick, checkAfter], byItself.Notes);
+
+        // The start's click before the wait's line, the check's after the front line.
+        var startBefore = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 100.2)], check);
+        Assert.Empty(startBefore.Problems);
+        Assert.Equal([waited, secondForm + noStartClick, checkAfter], startBefore.Notes);
+
+        // The check's click between the wait's line and the front line: the window came in front by it.
+        var broughtIn = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [], Wall1604(10, 512.6));
+        Assert.Empty(broughtIn.Problems);
+        Assert.Equal(
+            [
+                waited,
+                secondForm + noStartClick,
+                "at start: the front lines: the check's click on the title bar before the first key, its call begun at 2026-12-06 16:04:10.512 -07:00, came after the wait's line, and the front line +18 ms from it" + notJudged,
+            ],
+            broughtIn.Notes);
+
+        // The start's own click after the wait's line is judged as before, the check's click beside it.
+        Assert.Equal(
+            "at start: the front lines: the front line \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00 is stamped before the click on the title bar at 2026-12-06 16:04:10.540 -07:00, which came after the wait's line \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00: after such a click the window comes in front by it (D492, design 15.14.4).",
+            Assert.Single(ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 540.4)], check).Problems));
+
+        Assert.Throws<ArgumentException>(() => ColdHearing.StartFrontProblems("at the click", KeptBehindLog, ColdFrontRule.KeptBehind, [KeptBehindClick], check));
+    }
+
+    /// <summary>
+    /// The start kept behind as D492 makes it (<see cref="ColdFrontRule.KeptBehind"/>): one wait's line before the click's
+    /// down, one front line at or after it, the look's line after the front line: no problem; noted, the wait's age by the
+    /// app's own count and the front line's time from the click's down on the wall clock.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_holds_a_start_kept_behind_by_its_wait_ended_after_the_click()
+    {
+        var judged = ColdHearing.StartFrontProblems("at the click", KeptBehindLog, ColdFrontRule.KeptBehind, [KeptBehindClick]);
+        Assert.Empty(judged.Problems);
+        Assert.Equal(
+            [
+                "at the click: the front lines: the window waited 2519 ms for its front, by the app's own count: \"Start focus front: the window is in front after 2519 ms.\" at INF, logged at 2026-12-06 16:04:13.031 -07:00",
+                "at the click: the front lines: the start kept behind: the wait's line \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.512 -07:00; the click's down at 2026-12-06 16:04:13.000 -07:00; the front line +31 ms from that down on the wall clock (the log cuts its stamps to whole milliseconds)",
+            ],
+            judged.Notes);
+    }
+
+    /// <summary>
+    /// The start kept behind fails, one problem each: an in-front line (the app read itself in front at the look), no wait's
+    /// line, two wait's lines, a wait's line after the click, the wait's line with no front line, two front lines, a front line
+    /// before the click, the look's line before the front line; a front line stamped in the millisecond of the click's down
+    /// counts as at or after it and holds. The rule needs the one click it is judged against.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_fails_a_start_kept_behind_read_in_front_or_out_of_order()
+    {
+        static IReadOnlyList<string> Judged(params string[] log) => ColdHearing.StartFrontProblems("at the click", log, ColdFrontRule.KeptBehind, [KeptBehindClick]).Problems;
+        var (backend, wait, front, look) = (KeptBehindLog[0], KeptBehindLog[1], KeptBehindLog[2], KeptBehindLog[3]);
+        const string waitWords = "\"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:";
+        const string frontWords = "\"Start focus front: the window is in front after 2519 ms.\" at INF, logged at 2026-12-06 16:04:13.031 -07:00";
+
+        Assert.Equal(
+            "at the click: the front lines: \"Start focus front: the window is in front.\" at DBG, logged at 2026-12-06 16:04:10.511 -07:00: the app read its window in front at the look, where every read of the start found another window in front (D492, design 15.14.4).",
+            Assert.Single(Judged(backend, At1604("10.511", ColdHearing.StartFrontInFront, "DBG"), wait, front, look)));
+        Assert.Equal(
+            "at the click: the front lines: the app's log holds no wait's line, \"Start focus front: the window is not in front; the start focus waits for its front.\", where a start kept behind writes it at INF as its wait for the front begins (D492, design 15.14.2's log).",
+            Assert.Single(Judged(backend, front, look)));
+        Assert.Equal(
+            $"at the click: the front lines: 2 wait's lines in the app's log, where a start kept behind waits once, behind until its click (D492, design 15.14.4): {waitWords}10.512 -07:00; {waitWords}12.000 -07:00.",
+            Assert.Single(Judged(backend, wait, At1604("12.000", ColdHearing.StartFrontNotInFront), front, look)));
+        Assert.Equal(
+            $"at the click: the front lines: the wait's line {waitWords}13.010 -07:00 is not stamped before the click's down at 2026-12-06 16:04:13.000 -07:00, where the window waits behind from its look until that click (D492, design 15.14.4).",
+            Assert.Single(Judged(backend, At1604("13.010", ColdHearing.StartFrontNotInFront), front, look)));
+        Assert.Equal(
+            "at the click: the front lines: the app's log holds no front line, \"Start focus front: the window is in front after {n} ms.\", where the wait ends at the window's front, which the click on its title bar gives (D492, design 15.14.2's log).",
+            Assert.Single(Judged(backend, wait, look)));
+        Assert.Equal(
+            $"at the click: the front lines: 2 front lines in the app's log, where the one wait ends once (D492, design 15.14.4): {frontWords}; \"Start focus front: the window is in front after 2528 ms.\" at INF, logged at 2026-12-06 16:04:13.040 -07:00.",
+            Assert.Single(Judged(backend, wait, front, At1604("13.040", "Start focus front: the window is in front after 2528 ms."), look)));
+        Assert.Equal(
+            "at the click: the front lines: the front line \"Start focus front: the window is in front after 2478 ms.\" at INF, logged at 2026-12-06 16:04:12.990 -07:00 is stamped before the click's down at 2026-12-06 16:04:13.000 -07:00, where the window comes in front only by that click (D492, design 15.14.4).",
+            Assert.Single(Judged(backend, wait, At1604("12.990", "Start focus front: the window is in front after 2478 ms."), look)));
+        Assert.Equal(
+            $"at the click: the front lines: {frontWords} comes after the app's first start focus line, \"Start focus: GitSetupWingetButton.\" at INF, logged at 2026-12-06 16:04:13.030 -07:00, where the window reads its front before its look (D492, design 15.14.2's log).",
+            Assert.Single(Judged(backend, wait, At1604("13.030", Look), front)));
+
+        // A front line in the millisecond of the click's down (13.000, the down at 13.000.3) counts as at or after it.
+        Assert.Empty(Judged(backend, wait, At1604("13.000", "Start focus front: the window is in front after 2488 ms."), At1604("13.001", Look)));
+
+        Assert.Throws<ArgumentException>(() => ColdHearing.StartFrontProblems("at the click", KeptBehindLog, ColdFrontRule.KeptBehind, []));
+        Assert.Throws<ArgumentException>(() => ColdHearing.StartFrontProblems("at the click", KeptBehindLog, ColdFrontRule.KeptBehind, [KeptBehindClick, KeptBehindClick]));
+    }
+
+    /// <summary>
+    /// For both rules: a line of the window's close, one of a failed read and one in no form each fail, at any level; the
+    /// in-front line at INF and the wait's line or the front line at DBG each fail on their level; a log with the wait's line
+    /// and the front line and no look's line holds under this rule, the want of the look's line noted (it is
+    /// <see cref="ColdHearing.StartFocusProblems"/>' problem, which requires exactly one start focus line).
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_fails_a_closed_wait_a_failed_read_a_wrong_level_and_a_line_in_no_form()
+    {
+        static IReadOnlyList<string> InFront(params string[] log) => ColdHearing.StartFrontProblems("at start", log, ColdFrontRule.InFront, []).Problems;
+        static IReadOnlyList<string> KeptBehind(params string[] log) => ColdHearing.StartFrontProblems("at the click", log, ColdFrontRule.KeptBehind, [KeptBehindClick]).Problems;
+
+        foreach (var level in new[] { "DBG", "INF" })
+        {
+            Assert.Equal(
+                $"at start: the front lines: the app's log says that the window closed while the start focus waited for its front: \"Start focus front: the window closed before it came to the front.\" at {level}, logged at 2026-12-06 16:04:10.497 -07:00 (D492, design 15.14.2's log).",
+                Assert.Single(InFront(InFrontLog[0], At1604("10.497", ColdHearing.StartFrontClosed, level), InFrontLog[1], InFrontLog[2])));
+        }
+
+        foreach (var level in new[] { "WRN", "INF" })
+        {
+            Assert.Equal(
+                $"at start: the front lines: the app's log says that a read of the foreground failed and the start focus looked as if the window were in front: \"Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.\" at {level}, logged at 2026-12-06 16:04:10.496 -07:00; the start's front cannot be vouched for (D492, design 15.14.2's log).",
+                Assert.Single(InFront(InFrontLog[0], At1604("10.496", "Start focus front: the foreground could not be read (Win32Exception); the start focus looks as if the window were in front.", level), InFrontLog[1], InFrontLog[2])));
+        }
+
+        Assert.Equal(
+            "at start: the front lines: a line of the app's log starts \"Start focus front: \" in none of design 15.14.2's forms: \"Start focus front: the window is in front at last.\" at DBG, logged at 2026-12-06 16:04:10.497 -07:00.",
+            Assert.Single(InFront(InFrontLog[0], At1604("10.497", "Start focus front: the window is in front at last.", "DBG"), InFrontLog[1], InFrontLog[2])));
+        Assert.Single(KeptBehind([.. KeptBehindLog[..3], At1604("13.031", ColdHearing.StartFrontClosed, "DBG"), KeptBehindLog[3]]));
+
+        // The levels: the in-front line at DBG, the wait's line and the front line at INF.
+        Assert.Equal(
+            "at start: the front lines: \"Start focus front: the window is in front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00, where the app writes that line at DBG (D492, design 15.14.2's log).",
+            Assert.Single(InFront(InFrontLog[0], At1604("10.497", ColdHearing.StartFrontInFront), InFrontLog[2])));
+        Assert.Equal(
+            "at start: the front lines: \"Start focus front: the window is not in front; the start focus waits for its front.\" at DBG, logged at 2026-12-06 16:04:10.497 -07:00, where the app writes that line at INF (D492, design 15.14.2's log).",
+            Assert.Single(InFront(WaitedInFrontLog[0], At1604("10.497", ColdHearing.StartFrontNotInFront, "DBG"), WaitedInFrontLog[2], WaitedInFrontLog[3])));
+        Assert.Equal(
+            "at the click: the front lines: \"Start focus front: the window is in front after 2519 ms.\" at DBG, logged at 2026-12-06 16:04:13.031 -07:00, where the app writes that line at INF (D492, design 15.14.2's log).",
+            Assert.Single(KeptBehind(KeptBehindLog[0], KeptBehindLog[1], At1604("13.031", "Start focus front: the window is in front after 2519 ms.", "DBG"), KeptBehindLog[3])));
+
+        // No look's line: the front lines judged by their forms alone, the want noted.
+        const string noLook = "the front lines: the app's log holds no start focus line, so its front lines are judged by their forms alone (the want of that line is the start focus's problem: StartFocusProblems requires exactly one)";
+        var waitedNoLook = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog[..3], ColdFrontRule.InFront, []);
+        Assert.Empty(waitedNoLook.Problems);
+        Assert.Contains($"at start: {noLook}", waitedNoLook.Notes);
+        var behindNoLook = ColdHearing.StartFrontProblems("at the click", KeptBehindLog[..3], ColdFrontRule.KeptBehind, [KeptBehindClick]);
+        Assert.Empty(behindNoLook.Problems);
+        Assert.Contains($"at the click: {noLook}", behindNoLook.Notes);
+    }
+
+    /// <summary>
+    /// <see cref="ColdStartSeen.FocusEventRequired"/> (the start kept behind from its click on; D492, design 15.14.4): no
+    /// focus event of the app's onto the first button fails, where the look at the front gives it the focus; one passes and is
+    /// noted; two fail, an event too many. Without it, none is allowed and noted as before.
+    /// </summary>
+    [Fact]
+    public void StartFocusProblems_needs_one_focus_event_when_it_is_required()
+    {
+        Assert.Equal(
+            "at the click: the start focus: no focus event of the app's onto GitSetupWingetButton at or after the click, where the look at the front gives it the focus (D492, design 15.14.2's S2).",
+            Assert.Single(ColdHearing.StartFocusProblems("at the click", Seen() with { FocusEventRequired = true }, F.WingetId, Message).Problems));
+
+        var once = ColdHearing.StartFocusProblems("at the click", Seen(OntoButton(4130)) with { FocusEventRequired = true }, F.WingetId, Message);
+        Assert.Empty(once.Problems);
+        Assert.Contains("at the click: the start focus: 1 focus event(s) of the app's onto GitSetupWingetButton, at 4130 ms on the listener's clock", once.Notes);
+
+        ColdEvent[] twice = [OntoButton(4130), OntoButton(4210)];
+        Assert.Equal(
+            $"at the click: the start focus: an event too many: 2 focus events onto GitSetupWingetButton, where the look at the front gives it the focus once (D492, design 15.14.2's S2): {ColdHearing.Brief(twice[0])}; {ColdHearing.Brief(twice[1])}.",
+            Assert.Single(ColdHearing.StartFocusProblems("at the click", Seen(twice) with { FocusEventRequired = true }, F.WingetId, Message).Problems));
+
+        Assert.Empty(ColdHearing.StartFocusProblems("at the click", Seen(), F.WingetId, Message).Problems);
+    }
+
+    /// <summary>
+    /// The start kept behind as D490 made it (the cold listener's run of 2026-12-06 at 16:04 on 140d794, as made-up events:
+    /// one focus event of the app's onto the winget button 0.4 s after the window's first sight, at 1,000 ms on the
+    /// listener's clock; the look's line before the click; nothing after the click) fails the new rules on both sides of
+    /// the click: before it the focus event behind, the look's line behind and the missing wait's line; after it the missing
+    /// focus event (<see cref="ColdStartSeen.FocusEventRequired"/>) and the missing front lines (<see cref="ColdFrontRule.KeptBehind"/>).
+    /// </summary>
+    [Fact]
+    public void The_start_kept_behind_as_D490_made_it_fails_before_and_after_the_click()
+    {
+        var behind = OntoButton(1400);
+        string[] log = [At1604("10.101", Backend), At1604("10.398", Look)];
+
+        var before = ColdHearing.BeforeTheClickProblems("before the click", [behind], log).Problems;
+        Assert.Equal(3, before.Count);
+        Assert.StartsWith("before the click: 1 focus event(s) of the app's while the window was behind, where the start focus waits for the window's front", before[0], StringComparison.Ordinal);
+        Assert.StartsWith("before the click: the app's log just before the click holds 1 start focus line(s), where the look runs only once the window is in front", before[1], StringComparison.Ordinal);
+        Assert.StartsWith("before the click: the app's log just before the click holds no wait's line", before[2], StringComparison.Ordinal);
+
+        var after = ColdHearing.StartFocusProblems("at the click", new ColdStartSeen([], WingetFocused, [ScrollPane, Screen], log, FocusEventRequired: true), F.WingetId, Message).Problems;
+        Assert.StartsWith("at the click: the start focus: no focus event of the app's onto GitSetupWingetButton at or after the click", Assert.Single(after), StringComparison.Ordinal);
+
+        var front = ColdHearing.StartFrontProblems("at the click", log, ColdFrontRule.KeptBehind, [Wall1604(13, 100.0)]).Problems;
+        Assert.Equal(2, front.Count);
+        Assert.StartsWith("at the click: the front lines: the app's log holds no wait's line", front[0], StringComparison.Ordinal);
+        Assert.StartsWith("at the click: the front lines: the app's log holds no front line", front[1], StringComparison.Ordinal);
+    }
 
     // ---- The palette's words, phase 6's K10 entries (design 15.4.4 fact 6, 15.4.9) ----
 

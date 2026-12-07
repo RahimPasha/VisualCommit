@@ -1,6 +1,9 @@
 // The two kinds of start of the cold listener's first-run facts (the lead's ruling R1 of D487, the package "start"'s third
 // part, "front"): "in front as soon as the window exists" (StartKind.InFront: Cold_first_run, Cold_first_run_registering)
-// and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). What they rest
+// and "kept behind at the start" (StartKind.KeptBehind: Cold_first_run_behind). Since D492 the first-run screen's start
+// focus waits for its window's front (docs/phase-8a-design.md 15.14.2's S2): a start kept behind waits for the app's wait's
+// line ("Start focus front: the window is not in front; …") and looks on a second past it before the fact's click, so that
+// the click finds the app waiting and a product that looks behind fails before the click (15.14.4). What they rest
 // on, measured by the lead on 2026-12-01 (front-spike/run-2): a test process with no right to the foreground starts the app
 // behind whatever is in front; a click on the title bar of a window that started behind makes it the foreground window, and
 // the window gets WM_NCACTIVATE with a non-zero wParam then and nothing else (no WM_ACTIVATE, no Activated); SetWindowPos(HWND_TOPMOST,
@@ -51,11 +54,14 @@ public sealed partial class RealApp
         /// <summary>
         /// Kept behind at the start: LockSetForegroundWindow(LSFW_LOCK) before Process.Start; at the main window's first
         /// sight the foreground read, the window made topmost without activation (so that a later click lands), no click,
-        /// the foreground read 100, 500, 1,000 and 3,000 ms after the first sight, and the app's log read at the last of them;
-        /// when that log holds no start focus line (D490, design 15.13.2 S1 and S2: the first-run screen's first button takes
-        /// the focus whether or not the window is in Windows' foreground; <see cref="ColdHearing.StartFocusLines"/>, either
-        /// form), a look every <see cref="FrontStart.BehindLookEveryMs"/> ms until <see cref="FrontStart.BehindLineWithinMs"/>
-        /// ms after the first sight, each one read of the foreground and one of the log, until it does.
+        /// the foreground read 100, 500, 1,000 and 3,000 ms after the first sight, and the app's log read at the last of them.
+        /// Then the app's wait's line (D492, design 15.14.2's S2: the first-run screen's start focus waits for the window's
+        /// front, and the look's read writes <c>Start focus front: the window is not in front; …</c> as the wait begins):
+        /// while the log holds none, a look every <see cref="FrontStart.BehindLookEveryMs"/> ms until
+        /// <see cref="FrontStart.BehindLineWithinMs"/> ms after the first sight; once it does, the looks go on until the later
+        /// of +3,000 ms and the line's stamp plus <see cref="FrontStart.BehindPastTheWaitLineMs"/>, so that a second of the
+        /// app's wait is seen before the click; each look one read of the foreground and one of the log. A look's line, an
+        /// in-front or front line, a close's or a failed read's line seen meanwhile ends the waiting at once, noted.
         /// LockSetForegroundWindow(LSFW_UNLOCK) at the fact's end when the lock succeeded (<see cref="FrontStart.Release"/>).
         /// </summary>
         KeptBehind,
@@ -187,8 +193,8 @@ public sealed partial class RealApp
     /// (<see cref="Click"/>) and, kept behind, the app's log as the start last read it (<see cref="LogAtLastRead"/>) and
     /// LockSetForegroundWindow's results. The fact makes it, hands it to <c>Launch</c> or <c>LaunchHeard</c>, notes its lines
     /// after the launch and, kept behind, calls <see cref="Release"/> in a finally at its end; disposing it releases the lock
-    /// too (once). One start per object. A start kept behind waits for the app's start focus line (D490, design 15.13.4; the
-    /// lead's ruling on F4).
+    /// too (once). One start per object. A start kept behind waits for the app's wait's line and a second past it (D492,
+    /// design 15.14.4; the lead's ruling on F4).
     /// </summary>
     public sealed class FrontStart(StartKind kind) : IDisposable
     {
@@ -196,13 +202,23 @@ public sealed partial class RealApp
         public static IReadOnlyList<int> BehindReadsMs { get; } = [100, 500, 1_000, 3_000];
 
         /// <summary>
-        /// Kept behind: how long after the window's first sight the start waits for the app's start focus line when the log
-        /// read at the last of <see cref="BehindReadsMs"/> does not hold one (the lead's ruling on F4): a correct app may show its
-        /// first-run screen later than that.
+        /// Kept behind: how long after the window's first sight the start waits for the app's wait's line (D492, design
+        /// 15.14.2's log: <c>Start focus front: the window is not in front; the start focus waits for its front.</c>) when the
+        /// log read at the last of <see cref="BehindReadsMs"/> does not hold one (the lead's ruling on F4): a correct app may
+        /// show its first-run screen later than that. With no wait's line by then, the start ends its waiting, noted, and the
+        /// fact clicks all the same.
         /// </summary>
         public const int BehindLineWithinMs = 15_000;
 
-        /// <summary>Kept behind: during that wait a look this often, in milliseconds, each one read of the foreground and one of the app's log.</summary>
+        /// <summary>
+        /// Kept behind: once the app's log holds its wait's line, the looks go on until the later of +3,000 ms and the line's
+        /// stamp plus this many milliseconds (the stamp taken against <see cref="FirstSeenAt"/>, both wall clocks), and never
+        /// past <see cref="BehindLineWithinMs"/> plus this after the first sight: so that at least a second of the app's wait,
+        /// about thirty of its reads, is seen before the click (D492, design 15.14.4).
+        /// </summary>
+        public const int BehindPastTheWaitLineMs = 1_000;
+
+        /// <summary>Kept behind: during the wait for the app's wait's line and past it a look this often, in milliseconds, each one read of the foreground and one of the app's log.</summary>
         public const int BehindLookEveryMs = 100;
 
         /// <summary>In front: the reads of the foreground after the click's end, in milliseconds (R1).</summary>
@@ -278,8 +294,9 @@ public sealed partial class RealApp
 
         /// <summary>
         /// Kept behind: the app's log as the start last read it with success: at the read +3,000 ms after the window's first
-        /// sight, or, when that log held no start focus line, at the look of the wait that found one, or at the wait's last look
-        /// (<see cref="LogReadAfterFirstSeenMs"/> says when); null when no read of it succeeded (<see cref="LogReadFailure"/> says why).
+        /// sight, or at the last of the looks after it, of the wait for the app's wait's line and past it, the look that ended
+        /// the waiting at once among them (D492; <see cref="LogReadAfterFirstSeenMs"/> says when); null when no read of it
+        /// succeeded (<see cref="LogReadFailure"/> says why).
         /// </summary>
         public IReadOnlyList<string>? LogAtLastRead { get; private set; }
 
@@ -301,8 +318,12 @@ public sealed partial class RealApp
             StartKind.InFront when Click?.Refused is { } refused => $"the window is not in front: the click on its title bar was refused, {refused}",
             StartKind.InFront when Click is not null => "the window is not in front: no read after the click on its title bar found it in front",
             StartKind.InFront => "the window is not in front: the start's steps stopped before their end",
-            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}; {(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $"the app's log last read {logMs:0.0} ms after the window was first seen, holding {ColdHearing.StartFocusLines(LogAtLastRead ?? []).Count} start focus line(s)") : "the app's log not read")}"),
+            _ => string.Create(CultureInfo.InvariantCulture, $"kept behind: {_reads.Count(read => read.InFront)} of {_reads.Count} read(s) of the foreground after the window was first seen found the app's window in front; LSFW_LOCK {(Locked is { } locked ? locked ? "succeeded" : "failed" : "was not called")}; {(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $"the app's log last read {logMs:0.0} ms after the window was first seen, holding {ColdHearing.StartFocusLines(LogAtLastRead ?? []).Count} start focus line(s) and {WaitLinesIn(LogAtLastRead ?? [])} wait's line(s)") : "the app's log not read")}"),
         };
+
+        /// <summary>The app's wait's lines among <paramref name="lines"/> (D492: <see cref="ColdStartFrontKind.NotInFront"/>).</summary>
+        private static int WaitLinesIn(IReadOnlyList<string> lines) =>
+            ColdHearing.StartFrontLines(lines).Count(line => line.Kind == ColdStartFrontKind.NotInFront);
 
         /// <summary>
         /// Kept behind, at the fact's end, in a finally: LockSetForegroundWindow(LSFW_UNLOCK) when LSFW_LOCK succeeded, its
@@ -519,11 +540,16 @@ public sealed partial class RealApp
         }
 
         /// <summary>
-        /// Kept behind (R1, and the lead's ruling on F4): the read at the first sight, topmost without activation, no click, the
-        /// reads at +100 to +3,000 ms, the app's log at the last; when that log holds no start focus line (D490), a look every
-        /// <see cref="BehindLookEveryMs"/> ms until <see cref="BehindLineWithinMs"/> ms after the first sight, each one read of
-        /// the foreground (kept with the others: the fact's condition reads every one) and one of the log, until the log holds
-        /// one.
+        /// Kept behind (R1, the lead's ruling on F4, and D492's wait, design 15.14.4): the read at the first sight, topmost
+        /// without activation, no click, the reads at +100 to +3,000 ms, the app's log at the last. Then the app's wait's line:
+        /// while the log holds none, a look every <see cref="BehindLookEveryMs"/> ms until <see cref="BehindLineWithinMs"/> ms
+        /// after the first sight; once it holds one, the looks go on until the later of +3,000 ms and the line's stamp plus
+        /// <see cref="BehindPastTheWaitLineMs"/> (<see cref="PastTheWaitLine"/>), so that the click comes a second into the
+        /// app's wait at least. Each look one read of the foreground (kept with the others: the fact's condition reads every
+        /// one) and one of the log. A look's line in either form, an in-front or front line, a close's or a failed read's line
+        /// seen meanwhile ends the waiting at once, noted (<see cref="EndsTheWaiting"/>), so that a product that looks behind
+        /// fails fast, judged before the click. With no wait's line by <see cref="BehindLineWithinMs"/>, the waiting ends,
+        /// noted, and the fact clicks all the same.
         /// </summary>
         private void KeepBehind(Process process, string dataDirectory)
         {
@@ -541,40 +567,120 @@ public sealed partial class RealApp
                 ReadForeground(when, seen);
             }
 
-            var lines = ReadTheLog(dataDirectory, seen, string.Create(CultureInfo.InvariantCulture, $"at the read +{BehindReadsMs[^1]:#,0} ms after the window first seen"), noteSuccess: true);
-            if (lines > 0)
+            var last = BehindReadsMs[^1];
+            var lastRead = string.Create(CultureInfo.InvariantCulture, $"at the read +{last:#,0} ms after the window first seen");
+            var read = ReadTheLog(dataDirectory, seen, lastRead, noteSuccess: true);
+            if (EndsTheWaiting(read, lastRead))
             {
                 return;
             }
 
-            Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log {(lines is null ? "could not be read, so it holds no known" : "holds no")} start focus line: the start waits for one, a look every {BehindLookEveryMs} ms until {BehindLineWithinMs:#,0} ms after the window first seen, each look one read of the foreground (Win32 alone) and one of the app's log file"));
-            for (var at = BehindReadsMs[^1] + BehindLookEveryMs; at <= BehindLineWithinMs; at += BehindLookEveryMs)
+            double? until = null;
+            if (read is { Waits: > 0 })
             {
-                var when = string.Create(CultureInfo.InvariantCulture, $"+{at:#,0} ms after the window first seen (a look of the wait for the start focus line)");
+                until = PastTheWaitLine(read, last, lastRead);
+                if (until <= last)
+                {
+                    Mark(string.Create(CultureInfo.InvariantCulture, $"the looks past the wait's line end at the read +{last:#,0} ms after the window first seen: the click may come"));
+                    return;
+                }
+            }
+            else
+            {
+                Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log {(read is null ? "could not be read, so it holds no known" : "holds no")} wait's line (\"{ColdHearing.StartFrontNotInFront}\", D492): the start waits for one, a look every {BehindLookEveryMs} ms until {BehindLineWithinMs:#,0} ms after the window first seen, each look one read of the foreground (Win32 alone) and one of the app's log file"));
+            }
+
+            for (var at = last + BehindLookEveryMs; ; at += BehindLookEveryMs)
+            {
+                if (until is null && at > BehindLineWithinMs)
+                {
+                    Mark(string.Create(CultureInfo.InvariantCulture, $"the wait for the app's wait's line ran out at {BehindLineWithinMs:#,0} ms after the window first seen: the app's log as last read{(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $", {logMs:0.0} ms after the window first seen,") : string.Empty)} holds none; the fact clicks all the same"));
+                    return;
+                }
+
+                var look = until is null ? "a look of the wait for the app's wait's line" : "a look past the wait's line";
+                var when = string.Create(CultureInfo.InvariantCulture, $"+{at:#,0} ms after the window first seen ({look})");
                 if (!SleepUntil(process, seen + Ticks(at), $"the wait for the look {when}"))
                 {
                     return;
                 }
 
                 ReadForeground(when, seen);
-                lines = ReadTheLog(dataDirectory, seen, $"at the look {when}", noteSuccess: false);
-                if (lines > 0)
+                read = ReadTheLog(dataDirectory, seen, $"at the look {when}", noteSuccess: false);
+                if (EndsTheWaiting(read, $"at the look {when}"))
                 {
-                    Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read at the look {when} holds {lines} start focus line(s): the wait ends"));
+                    return;
+                }
+
+                if (until is null && read is { Waits: > 0 })
+                {
+                    until = PastTheWaitLine(read, at, $"at the look {when}");
+                }
+
+                if (until is { } end && at >= end)
+                {
+                    Mark(string.Create(CultureInfo.InvariantCulture, $"the looks past the wait's line end at the look +{at:#,0} ms after the window first seen: the click may come"));
                     return;
                 }
             }
-
-            Mark(string.Create(CultureInfo.InvariantCulture, $"the wait for the start focus line ran out at {BehindLineWithinMs:#,0} ms after the window first seen: the app's log as last read{(LogReadAfterFirstSeenMs is { } logMs ? string.Create(CultureInfo.InvariantCulture, $", {logMs:0.0} ms after the window first seen,") : string.Empty)} holds none"));
         }
 
         /// <summary>
-        /// Kept behind: one read of the app's log file (no window is asked), kept as <see cref="LogAtLastRead"/> with its time
-        /// from the first sight; returns how many start focus lines it holds (<see cref="ColdHearing.StartFocusLines"/>, either
-        /// form), or null when the read failed (noted, with why, in <see cref="LogReadFailure"/>). A read that succeeded is
-        /// noted when <paramref name="noteSuccess"/>.
+        /// Kept behind: once the app's log holds its wait's line, until when the looks go on, in milliseconds after the
+        /// window's first sight: the later of +3,000 ms (the last of <see cref="BehindReadsMs"/>) and the line's stamp plus
+        /// <see cref="BehindPastTheWaitLineMs"/>, the stamp taken against <see cref="FirstSeenAt"/> (both wall clocks; the
+        /// look's own time, <paramref name="foundAtMs"/>, for a line with no stamp), and never past
+        /// <see cref="BehindLineWithinMs"/> plus <see cref="BehindPastTheWaitLineMs"/>; marked with the line's stamp.
         /// </summary>
-        private int? ReadTheLog(string dataDirectory, long seen, string when, bool noteSuccess)
+        private double PastTheWaitLine(BehindLogRead read, double foundAtMs, string when)
+        {
+            var stampMs = read.FirstWaitAt is { } stamp && FirstSeenAt is { } sight ? (stamp - sight).TotalMilliseconds : (double?)null;
+            var until = Math.Min(Math.Max(BehindReadsMs[^1], (stampMs ?? foundAtMs) + BehindPastTheWaitLineMs), BehindLineWithinMs + BehindPastTheWaitLineMs);
+            var stamped = stampMs is { } ms
+                ? string.Create(CultureInfo.InvariantCulture, $"stamped {Wall(read.FirstWaitAt)}, {ms:+0;-0;0} ms from the window's first sight (the log cuts its stamps to whole milliseconds)")
+                : "with no stamp, so the look's own time stands for it";
+            Mark(string.Create(CultureInfo.InvariantCulture, $"the app's log read {when} holds {read.Waits} wait's line(s), the first {stamped}: the looks go on until +{until:#,0} ms after the window first seen (the later of +{BehindReadsMs[^1]:#,0} ms and {BehindPastTheWaitLineMs:#,0} ms past that line, at most +{BehindLineWithinMs + BehindPastTheWaitLineMs:#,0} ms), so that a second of the app's wait is seen before the click"));
+            return until;
+        }
+
+        /// <summary>
+        /// Kept behind: whether one read of the app's log (<paramref name="read"/>, null when it failed) ends the waiting at
+        /// once, marked with what it holds: a look's line in either form (the look ran behind), an in-front or front line (the
+        /// app read itself in front behind another window), a close's line or a failed read's line (D492, design 15.14.4), so
+        /// that a product that looks behind is judged before the click with no wait of seconds.
+        /// </summary>
+        private bool EndsTheWaiting(BehindLogRead? read, string when)
+        {
+            if (read is null || (read.Looks == 0 && read.Ending.Count == 0))
+            {
+                return false;
+            }
+
+            var held = read.Ending.Select(line => $"the front line {ColdHearing.StartFrontLineInWords(line)}").ToList();
+            if (read.Looks > 0)
+            {
+                held.Insert(0, string.Create(CultureInfo.InvariantCulture, $"{read.Looks} start focus line(s), the first {read.FirstLook}"));
+            }
+
+            Mark($"the app's log read {when} holds {string.Join("; ", held)}: the waiting ends at once, so that a start that looked behind is judged before the click (D492, design 15.14.4)");
+            return true;
+        }
+
+        /// <summary>
+        /// Kept behind: what one read of the app's log found (<see cref="ReadTheLog"/>; D492, design 15.14.4): its look's lines
+        /// in either form (<see cref="ColdHearing.StartFocusLines"/>) and the first in words, its wait's lines and the first's
+        /// stamp, and its front lines that end the waiting at once (in front at the look, in front after the wait, the
+        /// window's close, a failed read), in their order.
+        /// </summary>
+        private sealed record BehindLogRead(int Looks, string? FirstLook, int Waits, DateTimeOffset? FirstWaitAt, IReadOnlyList<ColdStartFrontLine> Ending);
+
+        /// <summary>
+        /// Kept behind: one read of the app's log file (no window is asked), kept as <see cref="LogAtLastRead"/> with its time
+        /// from the first sight; returns what it holds (<see cref="BehindLogRead"/>: the counts of look's lines and of wait's
+        /// lines, the first wait's line's stamp, and the lines that end the waiting), or null when the read failed (noted, with
+        /// why, in <see cref="LogReadFailure"/>). A read that succeeded is noted when <paramref name="noteSuccess"/>.
+        /// </summary>
+        private BehindLogRead? ReadTheLog(string dataDirectory, long seen, string when, bool noteSuccess)
         {
             var ticks = Stopwatch.GetTimestamp();
             var wall = DateTimeOffset.Now;
@@ -584,13 +690,16 @@ public sealed partial class RealApp
                 LogAtLastRead = lines;
                 LogReadAfterFirstSeenMs = Milliseconds(ticks - seen);
                 LogReadFailure = null;
-                var startFocus = ColdHearing.StartFocusLines(lines).Count;
+                var looks = ColdHearing.StartFocusLines(lines);
+                var front = ColdHearing.StartFrontLines(lines);
+                var waits = front.Where(line => line.Kind == ColdStartFrontKind.NotInFront).ToList();
+                var ending = front.Where(line => line.Kind is ColdStartFrontKind.InFront or ColdStartFrontKind.InFrontAfter or ColdStartFrontKind.Closed or ColdStartFrontKind.ReadFailed).ToList();
                 if (noteSuccess)
                 {
-                    Mark(ticks, wall, string.Create(CultureInfo.InvariantCulture, $"the app's log read {when}: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines, {startFocus} start focus line(s)"));
+                    Mark(ticks, wall, string.Create(CultureInfo.InvariantCulture, $"the app's log read {when}: {lines.Count} line(s), {ColdHearing.SpeechLines(lines).Count} of them speech lines, {looks.Count} start focus line(s), {waits.Count} wait's line(s) and {front.Count - waits.Count} other front line(s)"));
                 }
 
-                return startFocus;
+                return new BehindLogRead(looks.Count, looks.Count > 0 ? ColdHearing.StartFocusLineInWords(looks[0]) : null, waits.Count, waits.Count > 0 ? waits[0].At : null, ending);
             }
             catch (IOException ex)
             {
