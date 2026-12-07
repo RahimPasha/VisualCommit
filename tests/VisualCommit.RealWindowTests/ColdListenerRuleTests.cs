@@ -1906,6 +1906,54 @@ public class ColdListenerRuleTests
     }
 
     /// <summary>
+    /// The check's click before the first key (<c>EnsureForeground</c>'s, the rule's <c>checkClickAt</c>) is noted against
+    /// the front line and never judged (D492, design 15.14.4; the review of the proof's side): the check clicks only when it
+    /// finds the window behind just before the first key, which can be well after the window came in front, its wait ended
+    /// and it left the front again. So a start in front in the second form holds with the check's click after the front
+    /// line, with no click of the start's and with the start's click before the wait's line, and with the check's click
+    /// between the wait's line and the front line, its order noted each time; the start's own click after the wait's line
+    /// is judged as before, the check's click beside it; the start kept behind takes no check's click.
+    /// </summary>
+    [Fact]
+    public void StartFrontProblems_notes_the_checks_click_and_judges_the_starts_alone()
+    {
+        var check = Wall1604(11, 400.0);
+        const string waited = "at start: the front lines: the window waited 33 ms for its front, by the app's own count: \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00";
+        const string secondForm = "at start: the front lines: the second form of a start in front, the look before the window was in front: \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00, then \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00; ";
+        const string noStartClick = "no click of the start's on the title bar came after the wait's line (the window came in front by itself, by a click before that line or by the check's click, noted apart)";
+        const string notJudged = " (to the millisecond, as the log cuts its stamps); not judged: the check clicks only when it finds the window behind just before the first key, which can be after the window came in front, its wait ended and it left the front again (D492, design 15.14.4)";
+        const string checkAfter = "at start: the front lines: the check's click on the title bar before the first key, its call begun at 2026-12-06 16:04:11.400 -07:00, came after the wait's line, and the front line -870 ms from it" + notJudged;
+
+        // The window came in front by itself after the look, and left the front before the check: no click of the start's.
+        var byItself = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [], check);
+        Assert.Empty(byItself.Problems);
+        Assert.Equal([waited, secondForm + noStartClick, checkAfter], byItself.Notes);
+
+        // The start's click before the wait's line, the check's after the front line.
+        var startBefore = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 100.2)], check);
+        Assert.Empty(startBefore.Problems);
+        Assert.Equal([waited, secondForm + noStartClick, checkAfter], startBefore.Notes);
+
+        // The check's click between the wait's line and the front line: the window came in front by it.
+        var broughtIn = ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [], Wall1604(10, 512.6));
+        Assert.Empty(broughtIn.Problems);
+        Assert.Equal(
+            [
+                waited,
+                secondForm + noStartClick,
+                "at start: the front lines: the check's click on the title bar before the first key, its call begun at 2026-12-06 16:04:10.512 -07:00, came after the wait's line, and the front line +18 ms from it" + notJudged,
+            ],
+            broughtIn.Notes);
+
+        // The start's own click after the wait's line is judged as before, the check's click beside it.
+        Assert.Equal(
+            "at start: the front lines: the front line \"Start focus front: the window is in front after 33 ms.\" at INF, logged at 2026-12-06 16:04:10.530 -07:00 is stamped before the click on the title bar at 2026-12-06 16:04:10.540 -07:00, which came after the wait's line \"Start focus front: the window is not in front; the start focus waits for its front.\" at INF, logged at 2026-12-06 16:04:10.497 -07:00: after such a click the window comes in front by it (D492, design 15.14.4).",
+            Assert.Single(ColdHearing.StartFrontProblems("at start", WaitedInFrontLog, ColdFrontRule.InFront, [Wall1604(10, 540.4)], check).Problems));
+
+        Assert.Throws<ArgumentException>(() => ColdHearing.StartFrontProblems("at the click", KeptBehindLog, ColdFrontRule.KeptBehind, [KeptBehindClick], check));
+    }
+
+    /// <summary>
     /// The start kept behind as D492 makes it (<see cref="ColdFrontRule.KeptBehind"/>): one wait's line before the click's
     /// down, one front line at or after it, the look's line after the front line: no problem; noted, the wait's age by the
     /// app's own count and the front line's time from the click's down on the wall clock.

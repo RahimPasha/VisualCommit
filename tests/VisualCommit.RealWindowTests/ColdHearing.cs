@@ -1566,12 +1566,19 @@ public static partial class ColdHearing
     /// another window in front); each other count or order a problem. Noted: the front line's milliseconds (above) and the
     /// milliseconds from the click's down to the front line.</item>
     /// </list>
+    /// <paramref name="checkClickAt"/>, the check's click before the first key (<c>EnsureForeground</c>), is judged as one of
+    /// <paramref name="clicksAt"/>, after them, as design 15.14.4 has it.
     /// </summary>
-    public static ColdJudgement StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule rule, IReadOnlyList<DateTimeOffset> clicksAt)
+    public static ColdJudgement StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule rule, IReadOnlyList<DateTimeOffset> clicksAt, DateTimeOffset? checkClickAt = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(label);
         ArgumentNullException.ThrowIfNull(logLines);
         ArgumentNullException.ThrowIfNull(clicksAt);
+        if (checkClickAt is { } check)
+        {
+            clicksAt = [.. clicksAt, check];
+        }
+
         if (rule == ColdFrontRule.KeptBehind && clicksAt.Count != 1)
         {
             throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"The start kept behind is judged against its one click's down, not {clicksAt.Count} clicks."), nameof(clicksAt));
