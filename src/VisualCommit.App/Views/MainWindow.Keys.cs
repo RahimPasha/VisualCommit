@@ -43,6 +43,22 @@ public partial class MainWindow : IWindowKeyActions
     /// </summary>
     private bool _startLooked;
 
+    // D492's seam (docs/phase-8a-design.md 15.14.3), as the contract's stub (15.14.4): the look reads
+    // none of the three yet, and StartFrontPeriod is always null.
+
+    /// <summary>
+    /// The reader of the front the start focus waits on (D492): null, the product's, for the window's
+    /// own (<c>WindowFront.Of</c>). Public for the tests: a test sets a <c>FakeWindowFront</c> before
+    /// the first-run screen shows.
+    /// </summary>
+    public IWindowFront? StartFront { get; set; }
+
+    /// <summary>The clock of the wait's age (D492); tests set a <c>ManualTimeProvider</c>.</summary>
+    public TimeProvider StartFrontClock { get; set; } = TimeProvider.System;
+
+    /// <summary>The wait's period while it is on (D492); else null.</summary>
+    public TimeSpan? StartFrontPeriod => null;
+
     /// <summary>The window's key router (6.3).</summary>
     private KeyRouter Router => _router ??= new KeyRouter(this);
 
