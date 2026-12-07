@@ -268,10 +268,11 @@ highlighted entry, the first-run screen's message when no focus tells it and its
 single-instance notice's status, each said once; texts held for the front are released also when a
 window started behind another is brought forward (measured for a click on its title bar; D487);
 elsewhere, as on macOS and Linux, those texts but the palette's are polite live regions (D463, D475,
-D476, D482, D483). At a start the first-run screen's first button takes the keyboard focus, without
-the keyboard's frame, and the screen is a group named by its message, so that a screen reader says
-the message with the focus: the one start that gives a focus, in place of saying that message again
-until UI Automation's calls showed it delivered, which Narrator was never heard to speak (D490). A
+D476, D482, D483). At a start the first-run screen's first button takes the keyboard focus once the
+window is in front (D492), without the keyboard's frame, and the screen is a group named by its
+message, so that a screen reader says the message with the focus: the one start that gives a focus,
+in place of saying that message again until UI Automation's calls showed it delivered, which
+Narrator was never heard to speak (D490). A
 user guide of 33 pages, built by mdBook into a site on GitHub Pages with pictures made from demo
 data at each build, opens from F1, the palette, About and the first-run screen (D408, D439). The
 tests never use the machine's git for a git that is missing, too old or failing: they point the app
@@ -615,14 +616,15 @@ Program.Main                        src/VisualCommit.App/Program.cs
   "Conventions".
 - `Program.Main` logs unhandled exceptions to the same log file.
 
-### Git's detection and the first-run screen (R4, D405, D420, D423, D424, D449, D453, D490)
+### Git's detection and the first-run screen (R4, D405, D420, D423, D424, D449, D453, D490, D492)
 
 Phase 8a. `Core/Git/GitSetup.cs` (`GitLookup`, `IGitSetupProbe`, `GitGuidance`, `LinuxDistribution`,
 `GitSetupState`, `GitSetupStates`), `Core/ProgramSearch.cs`, `Git/GitLocator.cs`,
 `Git/GitSetupProbe.cs` (`MachineGitSetupProbe`) and `Git/OsRelease.cs`; `Services/GitAccess.cs`,
 `ViewModels/GitSetup/` (`GitSetupViewModel`, `GitSetupTexts`),
 `ViewModels/MainWindowViewModel.Git.cs`, `ViewModels/Settings/GitProgramViewModel.cs`,
-`Views/Shell/GitSetupView` and, for the start focus, `Views/MainWindow.Keys.cs` in the App. The
+`Views/Shell/GitSetupView` and, for the start focus, `Views/MainWindow.Keys.cs`,
+`Views/WindowFront.cs` and `Views/StartFrontWait.cs` in the App. The
 app carries no git (D405). How the session's searches start, join and probe a chosen file is
 under "Start-up and composition".
 
@@ -733,8 +735,9 @@ under "Start-up and composition".
   the screen's states (`InScreenState`), reads "Set up Git…", or "Details…" while the helper is
   missing, which undoes "Continue without it", and shows the first tab that shows the screen, else a
   new tab.
-- **Its name and the start focus** (D490, amending D450; `docs/phase-8a-design.md` 15.13.2's S1 to
-  S4, 13.1's ruling 131). The view's root (`GitSetup`), which takes no focus, is a Group to UI
+- **Its name and the start focus** (D490, amending D450, and D492, amending D490's S2;
+  `docs/phase-8a-design.md` 15.13.2's S1 to S4, 15.14.2, 13.1's rulings 131 and 136). The view's
+  root (`GitSetup`), which takes no focus, is a Group to UI
   Automation (`AutomationProperties.ControlTypeOverride="Group"`, the type's word "group", where a
   `UserControl` is Custom), named by the screen's message as it shows
   (`GitSetupViewModel.ScreenName`, raised with `Content`): the title; then
@@ -755,36 +758,93 @@ under "Start-up and composition".
   keeps two flags (`MainWindow.Keys.cs`): an element other than the window has had the keyboard
   focus since it opened (set by its `GotFocus` handler, `OnGotFocusInWindow`, so by a Tab, an F6, a
   click, a dialog, the palette, a menu or the start focus itself), and its one look has run (ruling
-  131). With either set, the offer goes on at once and writes nothing. Else the look comes through
-  `FocusReturn.WhenActive`, at once for a window that started behind another, which Avalonia holds
-  active (S2), and runs once in the window's life: a look that gives no focus ends the rule as one
-  that gives it does, and another offer that waited beside it for the window's activation only goes
-  on. The look (`GiveStartFocus`) reads the conditions again (nothing has had the focus; the focused
-  element is nothing or the window; no dialog is open, `Dialogs.IsOpen`, which the palette sets too;
-  the target shown and enabled) and gives the target the focus with `NavigationMethod.Unspecified`:
-  no keyboard frame shows (S3), as Windows shows no focus cue before a key is used, so no picture
-  changes, and the first Tab goes to the second button, framed. One Info line says it, "Start focus:
-  {the button's AutomationId}.", or one Debug line why none was given, "Start focus: none
-  ({reason}).", the reason "an element has had the focus" (written only when the flag was set
-  between the offer and the look), "the focus is on an element" or "a dialog is open" (which no path
-  reaches with the flag unset, kept as a defence), or "no button to take it"; neither holds a word
-  of the screen. So the focus is given at the start, or, when the screen first showed while a
-  repository tab was active, at the first switch to an empty tab made with nothing focused; no later
-  showing gets it, since each follows an act of the user's and D462's rules place the focus then. In
-  a window behind another the focus event is raised while it is behind, and none when it comes to
-  the front: a reader is left to find the focus by its own reading there (S2). The look runs at
+  131). An offer made while the window waits for its front, or between that wait's end and the look
+  (below), is checked first and joins that look, whatever has had the focus meanwhile. Else, with
+  either flag set, the offer goes on at once and writes nothing. Else the look comes through
+  `FocusReturn.WhenActive` and, for a window with a Win32 handle, only once the window is in front
+  (below), and runs once in the window's life: a look that gives no focus ends the rule as one that
+  gives it does, and another offer that waited beside it for the window's activation joins its wait
+  or only goes on. The look (`GiveStartFocus`) reads the conditions again (nothing has had the
+  focus; the focused element is nothing or the window; no dialog is open, `Dialogs.IsOpen`, which
+  the palette sets too; the latest joined offer's target shown and enabled, `LatestTarget`) and
+  gives that target the focus with `NavigationMethod.Unspecified`: no keyboard frame shows (S3), as
+  Windows shows no focus cue before a key is used, so no picture changes, and the first Tab goes to
+  the second button, framed. One Info line says it, "Start focus: {the button's AutomationId}.", or
+  one Debug line why none was given, "Start focus: none ({reason}).", the reason "an element has had
+  the focus" (written only when the flag was set between the offer and the look), "the focus is on
+  an element" or "a dialog is open" (which no path reaches with the flag unset, kept as a defence),
+  or "no button to take it"; neither holds a word of the screen. Then every joined offer goes on, in
+  the order offered. So the focus is given at the start, once the window is in front, or, when the
+  screen first showed while a repository tab was active, at the first switch to an empty tab made
+  with nothing focused; a showing that begins while the window waits for its front is told by that
+  look's focus, and no showing that begins after the window's look gets it, since each follows an
+  act of the user's and D462's rules place the focus then. At a start in front the look runs at
   `Loaded`, before pending input, so a key pressed in the instant the screen shows acts on the first
-  button (design 15.13.8, limit 3). Every other start still begins with the focus on nothing (see
-  "Conventions").
-- **What it announces** (D476, D489, D490; `Views/Shell/GitSetupView.axaml.cs`). Where the window
-  announces (see "Screen readers: the graph's row and the announcements"), the view asks its
+  button (design 15.13.8, limit 3); at a start behind, a key pressed at the front before the wait's
+  next read (within one period, below), or before the look at the window's activation when that read
+  came first, acts first: Tab or F6 moves the focus, the look gives none, and the showing is
+  announced (G1; limit 3 as D492 amends it). Every other start still begins with the focus on
+  nothing (see "Conventions").
+- **The start focus waits for the front** (D492, amending D490's S2; `docs/phase-8a-design.md`
+  15.14.2 and 15.14.3, 13.1's ruling 136; `Views/WindowFront.cs`, `Views/StartFrontWait.cs`,
+  `MainWindow.Keys.cs`). Avalonia holds a window that started behind another active (design 15.9.1),
+  and D490 gave the start focus there at once, which the owner's fourth listen heard spoken while
+  another program's window had the keyboard (13.1's ruling 134). So on Windows the look first reads
+  the window's front. The window is in front when the root of Windows' foreground window is the
+  window (`UiaInterop.IsForegroundRoot`, `GetAncestor(GetForegroundWindow(), GA_ROOT)`, false while
+  no window is in the foreground), the one test of "in front" that the speech layer's raiser calls
+  too (`UiaSpeechRaiser.IsInFront`). The window's reader of it (`IWindowFront`) comes from
+  `WindowFront.Of(window)`: on Windows, for a window whose platform handle is not zero and is
+  described as `HWND`, a reader that makes that test anew at each read; elsewhere none. Inside
+  `FocusReturn.WhenActive`'s callback the window reads its front (`LookWhenInFront`). In front, it
+  writes "Start focus front: the window is in front." at Debug, and the look runs at once. Not in
+  front, it gives no focus, raises no focus event, runs no offer's continuation, so that no decision
+  of a showing is posted (G1), and says nothing; it writes "Start focus front: the window is not in
+  front; the start focus waits for its front." at Info and begins a wait (`StartFrontWait`): a
+  `DispatcherTimer` at `Background` that reads the front every 25 ms (`FastPeriod`) until the wait
+  is two minutes old (`FastFor`) and every 100 ms (`SlowPeriod`) after, until a read finds the
+  window in front, a read throws, or the window closes. It has no other end, and it reads nothing of
+  the speech layer, so it is the same with a backend, without one and after a backend was dropped.
+  Every offer made while it is on joins it. A read that finds the window in front ends it with
+  "Start focus front: the window is in front after {n} ms." at Info, n its age in whole
+  milliseconds. A read that throws, at the look or at a tick, counts as a read in front, with "Start
+  focus front: the foreground could not be read ({type}); the start focus looks as if the window
+  were in front." at Warning, the exception's type's name in it and the exception attached. The
+  window's close ends it with "Start focus front: the window closed before it came to the front." at
+  Debug, and no look and no decision follow. Ended with the window active, the wait runs the
+  window's one look over every offer that joined it, in its tick, at `Background`. Ended while
+  Avalonia still holds the window inactive (its activation not yet handled), it keeps the offers for
+  the look at the activation (`_lookOffers`, through `FocusReturn.WhenActive`), which a new offer
+  joins; that look (`LookAfterTheWait`) reads the front once more, since a window can be activated
+  inside its own thread while another program has the front (design 15.9.1): behind again, the
+  window waits again with every kept offer and writes the wait's line again; else the look runs. A
+  window that closes before that activation gets no look, no decision and no line of its close. The
+  look gives the focus to the latest joined offer's target that gives an element shown and enabled
+  (`LatestTarget`); within one window every offer names the same element, since the screen's view is
+  made once, when the screen first shows, and is then only hidden and shown again (every tab is
+  given the window's one `GitSetupViewModel`; ruling 136 (3)), so `LatestTarget` guards a case the
+  app does not reach. A window with no Win32 handle (the headless platform, whose handle is the
+  stub's, macOS, Linux) reads no front and writes no front line: its look runs on Avalonia's
+  `IsActive` alone, through `FocusReturn.WhenActive`, as D490 had it. D490's two lines do not
+  change; every front line begins "Start focus front:", which no reader of D490's lines takes for a
+  look's line, and none holds a word of the screen, so a log tells a start behind from one in front
+  and says how long the window waited. The seam for tests: `MainWindow.StartFront` (null in the app;
+  a test sets a `FakeWindowFront` before the screen shows, and the headless window then takes the
+  path of a window with a Win32 handle), `StartFrontClock` (the wait's clock, a `TimeProvider`;
+  tests set a `ManualTimeProvider`) and `StartFrontPeriod` (the wait's period while it is on, else
+  null).
+- **What it announces** (D476, D489, D490, D492; `Views/Shell/GitSetupView.axaml.cs`). Where the
+  window announces (see "Screen readers: the graph's row and the announcements"), the view asks its
   `SpeechTurn` for these, each held for the window's front (`WaitsForFront`) and said once. A
   showing (begun at the start, after a search that ends on one of the screen's states while git had
   worked, after "Details…" undoes "Continue without it", and at the first switch to an empty tab of
   a showing that began while a repository tab was active) is told by one channel (G1 as D490 amends
-  it): the start focus's offer above runs at `Loaded`, as the turn's other focus moves do (D462's
-  `FocusAfterSwitch` among them), and then posts the showing's decision (`DecideShowing`) at
-  `Background`, after them all, which waits through `FocusReturn.WhenActive` for an active window,
+  it, and its first sentence as D492 amends it): the start focus's offer above runs at `Loaded`, as
+  the turn's other focus moves do (D462's `FocusAfterSwitch` among them; at a start behind another
+  window its look waits for the front), and its continuation then posts the showing's decision
+  (`DecideShowing`) at `Background`, after them all; the continuation never runs while the look
+  waits for the front, so at a start behind the decision is posted only after the look at the front.
+  The decision waits through `FocusReturn.WhenActive` for an active window,
   since a deactivation takes the focus from the window and its activation gives it back (ruling
   131 (1)); in a window that is no `MainWindow` the decision is posted at once. The decision does
   nothing when the showing has ended or a later one has begun; otherwise the showing counts as its
@@ -833,7 +893,8 @@ under "Start-up and composition".
   `GitSetupShellTests`, `GitSetupStartFocusTests`, `GitSetupControlViewTests`,
   `GitSetupSpeechTests`, `FirstRunFocusTests`, `FirstRunSearchTests` and part F's checks F1 to F14
   (`VisualCommit.VisualTests.Phase8a`); the real-window pass's phase 8a launches 7 to 9, with the
-  stand-in, launch 7 reading the start focus before its first capture, and 10, with the machine's
+  stand-in, launch 7 reading the start focus before its first capture and noting the app's front
+  lines (D492), and 10, with the machine's
   git and a configuration line it cannot read; and the cold listener's three first-run facts
   (`Cold_first_run`, `Cold_first_run_behind`, `Cold_first_run_registering`), which hold the start
   focus as a screen reader meets it (see "Tests"). No test of the first run starts `cmd.exe`,
@@ -7699,7 +7760,7 @@ sheet and a README of the owner's choice and changes, are kept under `docs/brand
   (Testing) reads the files for these tests and the real-window pass (see "Tests"), and phase 8a's
   part B lays the `.ico`'s frames and the other files out in both themes.
 
-### Screen readers: the graph's row and the announcements (D474 to D490)
+### Screen readers: the graph's row and the announcements (D474 to D490, D492)
 
 Phase 8a (`docs/phase-8a-design.md` 15). A screen reader hears the app through two channels, one for
 each kind of element, and never through both for one element (D474). What takes the keyboard focus
@@ -7709,10 +7770,11 @@ hears it whatever it has read before, provided the focused peer's parents lead u
 peer, which the app mends before each focus event (the route, below; D485). The commit graph's row
 is heard so, through the graph's two row cursors (see "Commit graph"), and so is every control the
 keys reach, by its name and its help text (see "Conventions"), and since D490 the first-run screen
-at a start: its first button takes the keyboard focus, and the screen around it is a group named by
-its message, for a reader to say as the focus's context (see "Git's detection and the first-run
-screen"). What never takes the focus is announced: the status bar's operation text, a selected row
-of the graph that moves while the focus is elsewhere, the command palette's highlighted entry, the
+at a start: its first button takes the keyboard focus once the window is in front (D492), and the
+screen around it is a group named by its message, for a reader to say as the focus's context (see
+"Git's detection and the first-run screen"). What never takes the focus is announced: the status
+bar's operation text, a selected row of the graph that moves while the focus is elsewhere, the
+command palette's highlighted entry, the
 first-run screen's title and body at a showing that no focus tells, a new title of it and its error
 line, and the single-instance notice's status. On Windows 10 1709 and later each is a UI Automation
 notification from a hidden window of the app's own, through the seam below, raised once while the
@@ -7743,7 +7805,15 @@ focus entered the screen Narrator said the container's name and type before the 
 text. So D490 retired D486 and D488, and the start takes the route by the focus that design
 15.8.10's 10.9 (b) had kept as the fallback for a reader that drops a consulted text: the start
 focus, the screen a group named by its message, and a showing told by one channel. What a reader
-says at such a start is design 15.13.5's expectation, unheard until the owner's fourth listen.
+says at such a start is design 15.13.5's expectation, unheard until the owner's fourth listen. At
+that listen (2026-12-06; design 15.14.1, 13.1's ruling 134) Narrator said at a start in front, by
+the focus and once, the window, the group's message and "group", and the first button, as expected;
+at a start behind another window it said the same at once, while another program's window had the
+keyboard, since D490 gave the focus there as soon as the screen showed. D492 gives it only once the
+window is in front (see "Git's detection and the first-run screen"). What a reader says at a start
+behind on D492's build, nothing of the app while the window is behind and at the front the window,
+the group's message and the first button, is design 15.14.5's expectation, unheard until the owner's
+fifth listen.
 
 - **The seam** (`Accessibility/Speech.cs`, `ISpeechBackend.cs`; D474 (2), D475, D487). `Speech`,
   static and for the UI thread alone, is the one way a control says a text without a peer. It keeps
@@ -7870,16 +7940,17 @@ says at such a start is design 15.13.5's expectation, unheard until the owner's 
   foreground window's root, gets none and its live elements stay polite; it logs the backend at Info
   and never throws: a failure is logged and gives no backend. The backend is a `RuledSpeechBackend`
   over a `UiaSpeechRaiser`, which answers `IsInFront` with whether the root of the foreground window
-  (`GetAncestor(GetForegroundWindow(), GA_ROOT)`) is its window and raises
-  `UiaRaiseNotificationEvent(provider, NotificationKind_Other, processing, text, activityId)`. The
-  raiser makes the sender when it is made, with the backend, as the cold start's spike measured it
-  (phase 8a's design 15.8.3, 3.7): a `SpeechWindow`, a hidden, disabled child window of the
-  top-level window, of no size, of the class `VisualCommitSpeech`, registered once per process,
-  whose window procedure is a static `UnmanagedCallersOnly` method given as a function pointer, so
-  that no delegate can be collected; one that cannot be made then is made at the first raise, and
-  one that still cannot gives that raise Windows' error, which latches the backend. The window
-  answers `WM_GETOBJECT` for UI Automation's root object with its `SpeechProvider`, counting each
-  answer, and writes the Debug line of each of its first eight answers only after the answer is
+  (`GetAncestor(GetForegroundWindow(), GA_ROOT)`, in `UiaInterop.IsForegroundRoot`, the one test of
+  "in front", which the start focus's reader of its window's front calls too, D492) is its window
+  and raises `UiaRaiseNotificationEvent(provider, NotificationKind_Other, processing, text,
+  activityId)`. The raiser makes the sender when it is made, with the backend, as the cold start's
+  spike measured it (phase 8a's design 15.8.3, 3.7): a `SpeechWindow`, a hidden, disabled child
+  window of the top-level window, of no size, of the class `VisualCommitSpeech`, registered once per
+  process, whose window procedure is a static `UnmanagedCallersOnly` method given as a function
+  pointer, so that no delegate can be collected; one that cannot be made then is made at the first
+  raise, and one that still cannot gives that raise Windows' error, which latches the backend. The
+  window answers `WM_GETOBJECT` for UI Automation's root object with its `SpeechProvider`, counting
+  each answer, and writes the Debug line of each of its first eight answers only after the answer is
   made, in a catch of the line's own, so that a log that fails never loses an answer (phase 8a's
   design 13.1, ruling 124, C); at `WM_DESTROY` it tells UI Automation to forget its providers
   (`UiaReturnRawElementProvider(hwnd, 0, 0, null)`) and disconnects its provider
@@ -8021,21 +8092,28 @@ says at such a start is design 15.13.5's expectation, unheard until the owner's 
   window has a handle, so `TryMake`'s rules, the raiser, the speech window and the front's hook are
   held by the real window alone: the cold listener (`Phase8aColdListener`, eleven launches that
   listen as a screen reader that reads nothing below what UI Automation hands it, one channel per
-  step; its three first-run facts hold the start focus, at a start in front, at one kept behind and
-  found at a click on the title bar, and at one met by a client still registering) and launch 13
-  (the row's focus events, and the route at the resolver's close); see "Tests". Since D490 no fact
-  in the real window holds the release at the front (D487), which its headless facts hold (design
-  15.13.8, limit 5). On the merged code (`933d800`) the lead ran `Cold_first_run_registering`,
-  `Cold_first_run_behind`, and `Cold_rows` then `Cold_first_run` in one process, all passed
-  (2026-12-01), and launch 13 alone passed at the route's merge (`594956e`, 2026-12-01); on
-  2026-12-03 the class passed whole on that code, 12 of 12, and phase 8a's part, 13 of 13. On D490's
-  merged code with the lead's fix (`140d794`, 2026-12-06) `Cold_first_run`, `Cold_first_run_behind`,
-  `Cold_first_run_registering` and `Cold_notice_status` passed in one command, 4 of 4 in 1 min 54 s,
-  158 s with the lock and the build, and phase 8a's part of the pass passed, 13 of 13, its launch 7
-  finding the screen's first button, `GitSetupWingetButton`, UI Automation's focused element before
-  its first picture [LEAD: the cold listener's eleven facts whole on the final commit, with their
-  results]; the pass has not run whole on it [LEAD: the first whole pass on the final commit, its
-  date and result].
+  step; its three first-run facts hold the start focus, at a start in front, at one kept behind,
+  which gives no focus behind and gives it at the click on the title bar, and at one met by a client
+  still registering) and launch 13 (the row's focus events, and the route at the resolver's close);
+  see "Tests". Since D490 no fact in the real window holds the release at the front (D487), which
+  its headless facts hold (design 15.13.8, limit 5). On the merged code (`933d800`) the lead ran
+  `Cold_first_run_registering`, `Cold_first_run_behind`, and `Cold_rows` then `Cold_first_run` in
+  one process, all passed (2026-12-01), and launch 13 alone passed at the route's merge (`594956e`,
+  2026-12-01); on 2026-12-03 the class passed whole on that code, 12 of 12, and phase 8a's part, 13
+  of 13. On D490's merged code with the lead's fix (`140d794`, 2026-12-06) `Cold_first_run`,
+  `Cold_first_run_behind`, `Cold_first_run_registering` and `Cold_notice_status` passed in one
+  command, 4 of 4 in 1 min 54 s, 158 s with the lock and the build, and phase 8a's part of the pass
+  passed, 13 of 13, its launch 7 finding the screen's first button, `GitSetupWingetButton`, UI
+  Automation's focused element before its first picture. On D492's merged code (`f8a8605`, whose
+  code is the merges', `3d318ee`, 2026-12-07) the same four facts passed in one command, 4 of 4 in
+  2 min 14 s, 276 s with the lock and the build, `Cold_first_run_behind` finding the wait's line
+  before its click, the front line 72 ms after the click's down and its one focus event onto
+  `GitSetupWingetButton` 134 ms after it; `Cold_rows` then `Cold_first_run` in one command passed, 2
+  of 2 in 1 min 58 s, 134 s with the lock; and phase 8a's part of the pass passed, 13 of 13 in 6 min
+  24 s, 393 s with the lock, its launch 7 finding the same button focused with the window in front
+  and no click [LEAD: the cold listener's eleven facts whole on the final commit, with their
+  results]; the pass has not run whole on either [LEAD: the first
+  whole pass on the final commit, its date and result].
 
 ### Conventions
 
@@ -8212,8 +8290,9 @@ says at such a start is design 15.13.5's expectation, unheard until the owner's 
   built on `FocusReturn.AfterRun` or `AfterKeyboardPressThatHides`, and the window's after a switch
   of tabs, look only while the window is active, as the rule does (`FocusReturn.WhenActive`).
 - A start gives the keyboard focus to nothing, but in one case since D490: when the first-run screen
-  first shows in a main window in which nothing has had the focus, its first button takes it,
-  without the frame, once in the window's life (`MainWindow.OfferStartFocus`; see "Git's detection
+  first shows in a main window in which nothing has had the focus, its first button takes it once
+  the window is in front (D492), without the frame, and only once in the window's life
+  (`MainWindow.OfferStartFocus`; see "Git's detection
   and the first-run screen"). Every other start, a restored repository's or the welcome page's,
   still begins with the focus on nothing: a screen reader reads the window's first element, and the
   keyboard needs F6 to reach a region. A first focus for those starts would change the walk-through
@@ -8305,6 +8384,7 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
 | `AutomationSweep`, `AutomationProblem` | same | Phase 8a (design 1.12, 9.3.8; D456): the sweep of names (see "Conventions"). `FindProblems(root, state)` lists every interactive control element of a window whose name breaks a rule (`empty`, `type name`, `key text`, `duplicate`), in the walk's order with the duplicates last; `AssertNamed` throws `AutomationSweepException` with every problem, one per line; `RuleBroken(name, acceleratorKey)` is a rule's check alone. `AccessibleNameSweepTests` (`VisualCommit.VisualTests.Phase8a`) and `AutomationSweepTests` (App) use it |
 | `FocusEventRecorder`, `RecordedFocus` | same | Phase 8a (D474 (1); design 15.1.6): a window's focus events as a client is told of them: the window's automation peer, made as a client's first read makes it, and each of its `FocusChanged` events, with the focused peer and its automation id, class, control type, name, help text and selection (`IsSelected`, null without the pattern) read at the event; a different `Peer` is a different element, as a different runtime id is to a client. `ShellDriver.RecordFocusEvents()` makes one; `Count` and `Since(mark)` read what came after a mark |
 | `RecordingSpeech` | same | Phase 8a (D474 (2), D487; design 15.1.6): an `ISpeechBackend` that records every request a window's controls make, in order, says nothing and applies none of the Windows backend's rules (`RuledSpeechBackendTests` holds those); `IsBroken` false unless a test sets it, `IsDisposed` once the window closed or the recorder was replaced or dropped; `Withdrawn` lists the activities withdrawn, each call's in the order given, and `WithdrawCalls` counts the calls (a screen's hide is one); it never raises `FrontGained` itself: a test raises it with `RaiseFrontGained()`, as a raiser's window procedure would, and `FrontGainedHandlers` counts `Speech`'s handler. Put in by `AppSession.Start`'s or `ShellDriver.Start`'s `speech`, `ShellDriver.RecordSpeech()` or `RecordingSpeech.On(window)`; `Since(mark)` and `Of(activity)` read it |
+| `FakeWindowFront` | same | Phase 8a (D492; design 15.14.3): stands in for a window's reading of its front (`IWindowFront`). A test sets it as the window's `MainWindow.StartFront` before the first-run screen shows, so that the headless window, which has no Win32 handle, takes the start focus's path of Windows, and moves the window behind or in front by `InFront` (false at first: behind); while `Failure` is set each read throws it, and `Reads` counts the reads, a thrown one among them; each read verifies the UI thread. `GitSetupStartFocusTests` uses it |
 | `Screenshot` | same | A captured frame: save as PNG, read pixel colours |
 | `LayoutAudit` | same | `FindClippedText` lists every visible text that is not shown in full; with `allowShortenedWithToolTip` it lets through text cut with "…" on purpose whose whole text is in a tooltip, and with `allowScrolledOutOfView` text cut only by a scrolling list's edge (since phase 5 also a list's partly shown row where a page around the list ends too). A wrapped line's trailing space is not counted. Since phase 8a's review a parent's clip geometry (`Clip`, which may reach outside its bounds) counts as a clip as its bounds do when it clips to them, the two intersected when it has both, so that the audit still sees the clip of the settings screen's section, which clips by a geometry while at its top (`LayoutAuditTests`) |
 | `FreshApplication` | same | Runs part of a test with a new Avalonia application object: how a scripted check crosses a restart (D32). Its wait for its turn on the headless UI thread does not count against the test (D132) |
@@ -8543,7 +8623,15 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
     showing then announced once; a showing at a switch of tabs decided after the switch's focus
     moves; a window not active gets it once active; a deactivation between the focus and the
     decision announces nothing; the look at `Loaded` and the decision at `Background`; the log's
-    lines, with no word of the screen; a window's one look; 27 tests in 13 methods),
+    lines, with no word of the screen; a window's one look; and since D492, with a `FakeWindowFront`
+    as the window's reader of its front: a start behind that gives no focus, posts no decision and
+    says nothing while it waits, with a backend, with none and with one dropped while it waits, and
+    looks once at the front; a start found in front, which says so at Debug and looks at once; an
+    element focused, a showing begun and the window closed while the look waits; a window found in
+    front while inactive, which reads its front again at its activation, in front or behind again; a
+    read that throws, at the look or at a later read; the wait's schedule, on a manual clock; two
+    restored tabs shown behind, which share one look; and a showing begun between the front and the
+    activation, which joins the one look; 41 tests in 23 methods),
     `GitSetupControlViewTests` (each main button's context in UI Automation's control view: the
     screen's scroll viewer alone, unnamed, with no id and a Pane, then the screen; one fact),
     `GitSetupSpeechTests` (what the screen announces, heard by a `RecordingSpeech` from the window's
@@ -8597,9 +8685,10 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
     `AccessibleNameSweepTests` (see "Conventions"); the live regions and the focus events as a
     client reaches them (`ClientWalk`, `GitSetupShellTests`, `InstanceNoticeLiveRegionTests`,
     `OutcomeAtFocusTests`); the first-run screen's start focus and its context in the control view
-    (`GitSetupStartFocusTests`, `GitSetupControlViewTests`; D490); and what the first-run screen and
-    the single-instance notice announce, through a `RecordingSpeech` (`GitSetupSpeechTests`,
-    `InstanceNoticeSpeechTests`; see "Screen readers: the graph's row and the announcements").
+    (`GitSetupStartFocusTests`, `GitSetupControlViewTests`; D490, D492); and what the first-run
+    screen and the single-instance notice announce, through a `RecordingSpeech`
+    (`GitSetupSpeechTests`, `InstanceNoticeSpeechTests`; see "Screen readers: the graph's row and
+    the announcements").
   - The project links App.Tests' `RecordingActions.cs` and `RecordingLog.cs`, as 7a's and 7b's do,
     and the real-window pass compiles its `Phase8aExpectations*.cs`. Its checks are in phase 8a's
     report.
@@ -9051,8 +9140,9 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
     the test holds the data folder's `instance.lock` itself: the notice, no answer and Close with
     exit code 2, then the lock freed and Try again starting the app in that process. Launch 7 runs
     with the stand-in at `none`; once its window is in front it waits for UI Automation's focused
-    element to be the screen's first button, the winget button (D490's start focus, which shows no
-    frame), before its first capture, and its F4 chooses the machine's git (D446) in Windows' Open
+    element to be the screen's first button, the winget button (D490's start focus, given once the
+    window is in front since D492, which shows no frame), before its first capture, and notes the
+    app's front lines, not judged; its F4 chooses the machine's git (D446) in Windows' Open
     dialog, which leaves an entry in the user's lists of recent files; launch 8 runs the stand-in
     answering `git version 2.29.0`, launch 9 with a failure text, and launch 10, which takes no
     capture, real git with a line of its global configuration it cannot read. Launches 7 and 8 look
@@ -9094,11 +9184,11 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
     within 0.14 % to 1.76 % of their twins (0.55 % to 3.66 % compared in place only), and the
     notice's three, masked, within 2.90 % to 3.19 %.
 - **The cold listener** (`Phase8aColdListener.cs`, `ColdHearing.cs`, `RealApp.ColdListener.cs`,
-  `RealApp.Front.cs`; D474 (3), D477, D487, D490; phase 8a's design 15.4, 15.9.4, 15.13.4). Eleven
-  facts, each a fresh process of the built app, in their own order (`Phase8aColdOrder`, from
-  `ColdHearing.FactOrder`), outside `Phase8aOrder`: `Cold_rows`, `Cold_tab_switch`,
-  `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`, `Cold_palette`, `Cold_first_run`,
-  `Cold_first_run_behind`, `Cold_first_run_registering`, `Cold_notice_status` and
+  `RealApp.Front.cs`; D474 (3), D477, D487, D490, D492; phase 8a's design 15.4, 15.9.4, 15.13.4,
+  15.14.4). Eleven facts, each a fresh process of the built app, in their own order
+  (`Phase8aColdOrder`, from `ColdHearing.FactOrder`), outside `Phase8aOrder`: `Cold_rows`,
+  `Cold_tab_switch`, `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`, `Cold_palette`,
+  `Cold_first_run`, `Cold_first_run_behind`, `Cold_first_run_registering`, `Cold_notice_status` and
   `Fallback_live_regions`; a twelfth, `Cold_first_run_unconsulted`, which read with no listener how
   the start texts ended in the app's log, went with D490. They run in every whole pass, with no
   variable to turn them on or off (D477: a gate check that skips unless a variable is set can pass a
@@ -9125,41 +9215,69 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   region's event of the app's; at most one focus event of the app's, onto the screen's first button
   (none allowed and noted: the focus came before a client asked for the window's root), one more
   only after a click on the title bar that had to bring the window back, and none onto another
-  element, the app's own window included; UI Automation's focused element that button, and its
-  context in the control view, past an unnamed Pane of the app's with no id (the screen's own scroll
-  viewer, which a reader passes over as layout, `ColdHearing.IsPassedOver`), the element `GitSetup`,
-  a Group, "group", named by the screen's message (`ColdHearing.ScreenName`), with no help text; and
-  in the app's log exactly one "Start focus: {that button}." line and no speech line of
-  `VisualCommit.GitSetup`. The first button is read from UI Automation in the screen's order, not
-  assumed, and the focused element with its context is read on purpose
-  (`RealApp.FocusedWithContext`), after the start's listen and before the first key.
-  `Cold_first_run` then presses Tab to "Check again", as many times as the screen shows buttons
-  before it (three with winget found), any other number a problem rather than a throw, so that a
-  start without its focus still gives the later steps, and goes on with "Check again" (G4), Choose
-  (G3) and its control as before. `Cold_first_run_behind` splits its events at its click on the
-  title bar by when each came (`ColdHearing.SplitAtTheClick`): before the click no notification and
-  no live region's event, a focus event noted and not judged, and the start focus line in the app's
-  log just before the click (`BeforeTheClickProblems`); what came after the click is judged by the
-  start focus's rule. `Cold_first_run_registering` meets the start focus while its listener still
-  registers. A fact always ends with "verdict: PASS" or "verdict: FAIL" and every problem in words,
-  also after a step that stopped on an exception. The three first-run facts start the app in one of
-  two kinds (`RealApp.FrontStart`; D487), by Win32 alone from `Process.Start` until the window is in
-  the state the fact wants, before any UI Automation call of the test's but the registering fact's
-  listener: in front as soon as the window exists (`StartKind.InFront`: the main window's handle
-  polled every 10 ms, the window made topmost without activation, one real click on its title bar
-  when another window is in front), for `Cold_first_run` and `Cold_first_run_registering`, whose
-  listener registers from the window's first sight on a thread of its own, so that the start focus
-  is given while a client registers; or kept behind (`StartKind.KeptBehind`:
-  `LockSetForegroundWindow` before the start, undone at the fact's end when it succeeded, no click
-  until the fact's own, 3 s after the window's first sight, or later when the app's log then holds
-  no start focus line: a look every 100 ms until one comes, up to 15 s), for
+  element, the app's own window included; for the start kept behind, from its click on, exactly one
+  onto that button (`ColdStartSeen.FocusEventRequired`, D492); UI Automation's focused element that
+  button, and its context in the control view, past an unnamed Pane of the app's with no id (the
+  screen's own scroll viewer, which a reader passes over as layout, `ColdHearing.IsPassedOver`), the
+  element `GitSetup`, a Group, "group", named by the screen's message (`ColdHearing.ScreenName`),
+  with no help text; and in the app's log exactly one "Start focus: {that button}." line and no
+  speech line of `VisualCommit.GitSetup`. Beside it, since D492, `ColdHearing.StartFrontProblems`
+  judges the app's front lines over the whole log against its first look's line: a close's or a
+  failed read's line, or a line that begins "Start focus front:" in none of the forms, a problem; a
+  front line after the look's line a problem; the in-front line at DBG, the wait's line and the
+  front line at INF. At a start in front (`ColdFrontRule.InFront`: `Cold_first_run`,
+  `Cold_first_run_registering`) the lines are in one of two forms, noted which: the in-front line
+  alone (the window in front at the look), or the wait's line and then the front line (the look came
+  before the window was in front), a pair that may repeat, since a wait again at an activation
+  behind is the product's correct behaviour (ruling 135); for a single pair the front line is
+  stamped at or after the first of the start's own clicks on the title bar that came after the
+  wait's line. The check's click before the first key (`EnsureForeground`'s `ClickWall`) is handed
+  to the rule apart (`checkClickAt`) and noted against the two lines, never judged: the check clicks
+  only when it finds the window behind just before the first key, which can be after the window came
+  in front, its wait ended and it left the front again (ruling 136 (1)). At the start kept behind
+  (`ColdFrontRule.KeptBehind`) the rule is strict: exactly one wait's line, stamped before the
+  click's down, exactly one front line, at or after it, and no in-front line. The first button is
+  read from UI Automation in the screen's order, not assumed, and the focused element with its
+  context is read on purpose (`RealApp.FocusedWithContext`), after the start's listen and before the
+  first key. `Cold_first_run` then presses Tab to "Check again", as many times as the screen shows
+  buttons before it (three with winget found), any other number a problem rather than a throw, so
+  that a start without its focus still gives the later steps, and goes on with "Check again" (G4),
+  Choose (G3) and its control as before. `Cold_first_run_behind` listens from its click on the title
+  bar until the app's log holds a look's line and `U.EventWait` past the look that found it, at most
+  60 s, and splits its events at the click by when each came (`ColdHearing.SplitAtTheClick`). Before
+  the click (`BeforeTheClickProblems`, D492) no notification, no live region's event and no focus
+  event of the app's, and none of these whose sender's process could not be read and that carries
+  one of the screen's main buttons' ids, the screen's or the speech window's id, or the screen's
+  activity (ruling 136 (2)); in the app's log just before the click no look's line, exactly one
+  wait's line and no in-front or front line. After it, the start focus's rule with the focus event
+  required and the front lines' rule for the start kept behind: exactly one focus event of the
+  app's, onto the first button, the front line at or after the click's down and the look's line
+  after it; the milliseconds from the down to the front line and to the focus event are noted.
+  `Cold_first_run_registering` meets the start focus while its listener
+  still registers. A fact always ends with "verdict: PASS" or "verdict: FAIL" and every problem in
+  words, also after a step that stopped on an exception. The three first-run facts start the app in
+  one of two kinds (`RealApp.FrontStart`; D487), by Win32 alone from `Process.Start` until the
+  window is in the state the fact wants, before any UI Automation call of the test's but the
+  registering fact's listener: in front as soon as the window exists (`StartKind.InFront`: the main
+  window's handle polled every 10 ms, the window made topmost without activation, one real click on
+  its title bar when another window is in front), for `Cold_first_run` and
+  `Cold_first_run_registering`, whose listener registers from the window's first sight on a thread
+  of its own, so that the start focus is given while a client registers; or kept behind
+  (`StartKind.KeptBehind`: `LockSetForegroundWindow` before the start, undone at the fact's end when
+  it succeeded, no click until the fact's own, which comes once the app's log holds its wait's line,
+  a second past that line's stamp and not before 3 s after the window's first sight
+  (`BehindPastTheWaitLineMs`): the log is read at 3 s and then at a look every 100 ms, each look one
+  read of the foreground and one of the log, up to 15 s for the line (`BehindLineWithinMs`), after
+  which the fact clicks all the same, and a look's line or another front line seen meanwhile ends
+  the waiting at once, so that a start that looked behind is judged before the click; D492), for
   `Cold_first_run_behind`, which clicks nothing when a read found the window in front. So who has
   the front at a start no longer depends on which program is in front on the desktop: in the first
   real runs of 2026-12-01 the app had started behind another program's maximised window in four
   launches of four. `ColdHearing` holds the rules, pure (no window, no app, no UI Automation call,
-  no clock), and `ColdListenerRuleTests` (92 facts; 96 before D490, which took twenty facts of the
-  retired rules away and added sixteen of the start focus's), which start no app, hold every one
-  with made-up events and log lines, the class's order among them, in the whole pass and under
+  no clock), and `ColdListenerRuleTests` (103 facts since D492, which added ten and, at its review,
+  one more, changed two and replaced one; 92 before it, and 96 before D490, which took twenty facts
+  of the retired rules away and added sixteen of the start focus's), which start no app, hold every
+  one with made-up events and log lines, the class's order among them, in the whole pass and under
   `--filter-class "*ColdListenerRuleTests"`. Run alone: `bash scripts/heavy-run.sh --project
   tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"` (Windows
   only; it takes the keyboard and the mouse and starts the app eleven times; 6 min 33 s at its first
@@ -9177,11 +9295,11 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   phases 0 to 8a 40 min 56 s at phase 8a's (on `750eb33`), where the 220 captures compared with
   their twins at 3 % differed in at most 2.36 % of their pixels (4.09 % compared in place only).
   Since then the narrator package (D477) has added the cold listener, eleven facts since D490
-  (twelve before), which start the app, and `ColdListenerRuleTests`' 92 (96 before D490) and
-  `GraphFocusShapeTests`' 35, which start none: counted by their attributes, the whole pass holds
-  283 tests, 97 that start the app, 181 that start none and the 5 of the series, and it has not run
-  whole on that code [LEAD: the count, time and result of the first whole pass on the final commit].
-  Phase 5 changed two
+  (twelve before), which start the app, and `ColdListenerRuleTests`' 103 (92 before D492, 96 before
+  D490) and `GraphFocusShapeTests`' 35, which start none: counted by their attributes, the whole
+  pass holds 294 tests, 97 that start the app, 192 that start none and the 5 of the series (283 and
+  181 before D492), and it has not run whole on that code [LEAD: the count, time and result of the
+  first whole pass on the final commit]. Phase 5 changed two
   earlier passes: phase 2's rests the pointer at the
   neutral point at 1100×700 (it rested at (130, 687), on the status bar's operation text, which
   since phase 5 can carry a tooltip: the restore bar's Restore is the discard's Undo, and 17c
@@ -10271,16 +10389,21 @@ SkiaSharp 4.x, which Avalonia 12.1.3 does not take), SkiaSharp 3.119.4, SkiaShar
 3.119.4 and HarfBuzzSharp.NativeAssets.Linux 8.3.1.3; the last three are the versions Avalonia.Skia
 12.1.3 resolves, so they move with `AvaloniaVersion`. Only the tool references them and no
 transitive pinning is set, so no other project's packages change.
-The screen reader's route (D474 to D490) adds none: its Windows sender is built on .NET's own
-source-generated COM and `LibraryImport`. It rests on Avalonia's code as read at 12.1.3 (the
+The screen reader's route (D474 to D490 and D492) adds none: its Windows sender is built on .NET's
+own source-generated COM and `LibraryImport`. It rests on Avalonia's code as read at 12.1.3 (the
 automation nodes and peers, the focus manager, Tab's Once groups and the dispatcher's rule for
 pending input, and since D485 and D487 a peer's parent links, the order of `GotFocus` and the
 focused element's change in `KeyboardDevice.SetFocusedElement`, and the window procedure's hook,
 `Win32Properties.AddWndProcHookCallback`), so `AvaloniaPinTests` (App) fails when Avalonia is no
 longer 12.1.3 (12.1.3 with build metadata or a pre-release label passes, 12.1.30 fails), and its
-message lists what to read again at the new tag; the list does not name the hook. At an upgrade the
-route's repair is also turned off and the facts of the second showings are run, to see whether
-Avalonia's defect remains (D485; see "Screen readers: the graph's row and the announcements").
+message lists what to read again at the new tag, the hook and the top-level window's `WM_NCACTIVATE`
+among them. Since D492 the start focus's wait also rests on Avalonia.Base 12.1.3's
+`DispatcherTimer`, whose constructor with an interval, a priority and a handler starts the timer,
+read in its IL (the wait stops its timer before it gives it a new `Interval`), and `WindowFront.Of`
+on the platform handle's descriptor (`HWND` on Windows, `STUB` on the headless platform; phase 8a's
+design 15.14.10, item 3); the pin's message names neither. At an upgrade the route's repair is also
+turned off and the facts of the second showings are run, to see whether Avalonia's defect remains
+(D485; see "Screen readers: the graph's row and the announcements").
 `scripts/compare-pictures.py`, the gate's comparison of pictures, and since phase 8a
 `scripts/scan-contrast.py`, the contrast round's scan, need Python with Pillow and NumPy on the
 machine that runs them; nothing in the build or the tests does.
