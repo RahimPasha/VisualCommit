@@ -1353,12 +1353,16 @@ public static partial class ColdHearing
     /// focus waits for the window's front, and nothing of the screen goes out while the window is behind. Of the listener's
     /// events from the start to the click, each notification, live region's event and focus event of the app's a problem
     /// (the focus events counted in one, onto the button or onto any other element, the app's window among them; none is
-    /// noted). Of the app's log as read just before the click: a look's line in either form a problem (the look ran
-    /// behind); of the front lines, exactly one wait's line (<see cref="ColdStartFrontKind.NotInFront"/>), noted, none or
-    /// two a problem, and each in-front line at the look or front line a problem (the app read itself in front while every
-    /// read of the start found another window there). The rest of the front lines, and the look's line's words, are judged
-    /// with the start after the click (<see cref="StartFrontProblems"/> and <see cref="StartFocusProblems"/> over the whole
-    /// log). Each problem starts with <paramref name="label"/>.
+    /// noted); and, as <see cref="StartFocusProblems"/>' rule 2 has it after the click, the focus events, notifications and
+    /// live region's events whose sender's process could not be read and that carry one of the screen's main buttons' ids
+    /// (<c>F.ButtonOrder</c>: the first button is not read while the window is behind), the screen's or the speech window's
+    /// id, or <c>VisualCommit.GitSetup</c>'s activity, counted in one problem (the review of D492's proof). Of the app's log
+    /// as read just before the click: a look's line in either form a problem (the look ran behind); of the front lines,
+    /// exactly one wait's line (<see cref="ColdStartFrontKind.NotInFront"/>), noted, none or two a problem, and each
+    /// in-front line at the look or front line a problem (the app read itself in front while every read of the start found
+    /// another window there). The rest of the front lines, and the look's line's words, are judged with the start after the
+    /// click (<see cref="StartFrontProblems"/> and <see cref="StartFocusProblems"/> over the whole log). Each problem starts
+    /// with <paramref name="label"/>.
     /// </summary>
     public static ColdJudgement BeforeTheClickProblems(string label, IReadOnlyList<ColdEvent> events, IReadOnlyList<string> logBeforeTheClick)
     {
@@ -1387,6 +1391,16 @@ public static partial class ColdHearing
         else
         {
             notes.Add($"{label}: no focus event of the app's while the window was behind");
+        }
+
+        // What a reader would hear behind and the listener cannot tell whose it is: StartFocusProblems' rule 2 before the
+        // click, with the screen's main buttons for its first button, which is not read while the window is behind.
+        var unknown = events.Where(heard => !heard.FromApp && heard.ProcessId is null
+            && heard.Kind is ColdEventKind.Focus or ColdEventKind.Notification or ColdEventKind.LiveRegion
+            && ((heard.AutomationId is { Length: > 0 } id && (F.ButtonOrder.Contains(id) || id == F.ScreenId || id == U.SpeechSenderId)) || heard.ActivityId == U.Activities.GitSetup)).ToList();
+        if (unknown.Count > 0)
+        {
+            problems.Add(string.Create(CultureInfo.InvariantCulture, $"{label}: {unknown.Count} event(s) whose sender's process could not be read carry one of the screen's main buttons' ids, the screen's or the speech window's id, or {U.Activities.GitSetup}'s activity, while the window was behind: a screen reader would hear them, and the listener cannot tell whose they are (D492, design 15.14.2's S2): {BriefAll(unknown)}."));
         }
 
         var looks = StartFocusLines(logBeforeTheClick);
