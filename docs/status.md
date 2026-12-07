@@ -2120,10 +2120,18 @@ is "In progress" again since 2026-11-29.
   its own front (the root of Windows' foreground window) when the look may run; behind, it gives no
   focus and says nothing, and reads again on a timer (every 25 ms, every 100 ms after two minutes)
   until a read finds it in front, when the one look runs; lines of their own in the log, `Start
-  focus front: …`; a window with no Win32 handle keeps D490's rule. (b) next: the packages `atfront`
-  (the product and its headless tests) and `atfront-proof` (the real-window harness and its rule
-  tests, compiled by its builder and run by the lead alone) built in worktrees, tests first,
-  reviewed and merged with `--no-ff` (design 15.14.7); (c) the lead's runs on the merged code, the
+  focus front: …`; a window with no Win32 handle keeps D490's rule. (b) done (2026-12-07; ruling
+  136): the packages `atfront` (the product and its headless tests) and `atfront-proof` (the
+  real-window harness and its rule tests) built in worktrees from a contract commit, tests first,
+  each reviewed and its findings mended by a fixer who showed each one first, and merged with
+  `--no-ff` as `109ce4cf` and `3d318eef`. The lead ran the real-window project's four classes with
+  no window on each of the proof's commits (the tests failing before each change and passing after
+  it, 169 of 169 on the last) and, on the merged code, the root build (no warning), the first-run
+  screen's six classes (92 of 92, `GitSetupStartFocusTests` 41), the app's three speech classes (69
+  of 69) and the four classes with no window (169 of 169). The reviews changed one rule of the
+  design: the check's click before the first key is noted against the app's front lines and not
+  judged, since it can rightly come after the window's wait has ended (ruling 136 (1));
+  `ColdListenerRuleTests` has 103 facts for it. (c) next: the lead's runs on the merged code, the
   owner told before each that takes the desktop: the first-run screen's classes, the app's speech
   classes, the real-window project's classes with no window, the cold listener's first-run facts and
   phase 8a's part of the real-window pass; pushed, CI read and recorded; (d) the Release build of

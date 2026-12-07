@@ -9031,6 +9031,65 @@ changed now. (6) The wait's cost in processor time is not measured now; it is no
 accepts `WindowFront.Of`'s guard. The texts of the two designs, the judges and the reviews are in
 the lead's scratch folder (`front1/`), outside the repository.
 
+**D492 built, reviewed and merged (the lead, 2026-12-07).** 136. The two packages of 15.14.7 were
+built by a workflow of the lead's, tests first on both sides: a contract commit (`3ab5a2c6`:
+`IWindowFront`, `StartFrontWait`'s lines and schedule, `MainWindow`'s three seam members as a stub,
+`FakeWindowFront`), then for each side a builder, a reviewer and a fixer who had to show each
+finding before mending it, all Opus. `atfront` (`wip/p8a-atfront`): `4b80de29`, the headless facts,
+failing on the stub (by its builder's run: 41 tests, the 27 earlier ones passing, the 14 new cases
+each failing at its first assert); `303ae572`, the code; the review's fixes `e6514ba7` and
+`e82ab647`; merged as `109ce4cf`. `atfront-proof` (`wip/p8a-atfront-proof`): `fa08580c`, the rule
+tests, failing on stubs; `3f70fc64`, `d4d015fe` and `9b7e5885`, the rules, the start kept behind's
+wait and the facts; the review's fixes `9ff717be` and `2a54107d`, `3e11cee5` and `91888c1a`, and
+`6635d84a`; merged as `3d318eef`. No agent ran the real-window project or started the app: the
+proof's builder and fixer ran the rule tests in a scratch harness outside the repository
+(`C:/vc-wt/scratch/atfront-proof/`, copies of `ColdHearing.cs` and `ColdListenerRuleTests.cs`).
+**The lead's runs before the merge**, the real-window project's four classes with no window on each
+of the proof's commits: `fa08580c` 168 tests, 12 failed, the changed, the replaced and the ten new
+facts, each at an assert; `9b7e5885` 168 of 168; `9ff717be` 169, the new fact failed; `2a54107d` 169
+of 169; `3e11cee5` 169, the changed fact failed; `91888c1a` 169 of 169; `6635d84a` 169 of 169. **On
+the merged code** (`3d318eef`): the root build with no warning; the first-run screen's six classes
+of phase 8a's walk-through project 92 of 92 (`GitSetupStartFocusTests` 41), App.Tests' three speech
+classes 69 of 69, the four classes with no window 169 of 169. The lead read both diffs: the product
+follows 15.14.3's code line for line. **What the reviews found, and what the lead settles.** (1) The
+proof's rule as designed failed a correct log. 15.14.4 put the check's click before the first key
+(`EnsureForeground`'s `ClickWall`) among the clicks the in-front rule holds the front line against.
+The check clicks only when it finds the window behind just before the first key, which can be after
+the window came in front, its wait ended and it left the front again; the front line is then rightly
+stamped before that click. So `StartFrontProblems` takes the start's own clicks alone as `clicksAt`,
+each made right after a read that found the window behind, and the check's click apart
+(`checkClickAt`), noted against the wait's line and the front line and never judged; the start kept
+behind takes none. This amends 15.14.4's rule and leaves ruling 135 (3) a matter of a note's words.
+A rule test holds it, failing first (`9ff717be`). (2) Before the click of the start kept behind, an
+event whose sender's process could not be read and that carries one of the screen's main buttons'
+ids, the screen's or the speech window's id, or the screen's activity is a problem, as
+`StartFocusProblems`' rule 2 has it after the click: a reader would hear it, and the listener cannot
+tell whose it is. (3) The headless fact 10 did not hold what 15.14.4 said of it: it passed with both
+joins of the kept offers removed. Its premise was wrong, and so was 15.14.3's "a view made again
+offers again": within one window the screen's view is made once, when the screen first shows (every
+tab is given the window's one view model, and `CommitGraphView`'s slot only shows and hides it), so
+a hide and a show offer the same element again. The fact now begins its second showing at the
+activation, in the dispatcher rounds before the kept look: without the join that offer reads the
+front itself, one read more and a Debug in-front line, and the fact failed so on a build with the
+joins removed. `LatestTarget` guards a case the app does not reach within one window, and no
+headless fact holds it: it stays, its summary says so, and the lead accepts that as a limit. (4)
+Facts 4 and 10 assert the hide's withdrawal by its calls and ids, failing on a build whose hide
+withdraws nothing. (5) 15.14.2's list of the orders a log can hold lacked three: after a tick's read
+that throws while Avalonia holds the window inactive, the read at the activation writes a second
+Warning, or the wait's line again and its end, before the look's line; or the window closes before
+its activation and no look's line follows. The code is the design's own; `StartFrontProblems` counts
+every failed read's line as a problem by its kind, so none of these passes for a clean start. (6)
+The counts: `ColdListenerRuleTests` has 103 facts where 15.14.4 says 102, and the four classes 169
+where 15.14.7 says 168; `GitSetupStartFocusTests` has its 41. (7) What ruling 135 (7) asked the
+builders to confirm: Avalonia.Base 12.1.3's `DispatcherTimer(interval, priority, callback)` adds its
+handler and calls `Start`, read in its IL, and the first fact's reads show the timer ticking; a new
+`Interval` on a running timer sets the next tick one new period on, and the code stops the timer,
+sets it and starts it all the same; with `WindowFront.Of`'s guard removed the build fails with
+CA1416, with it there is no warning; the headless window's handle is described as `STUB`, so no
+reader is made there and the 27 earlier tests run D490's path. 15.14's text is brought to (1) to (6)
+with the docs as built. **Next**: the lead's runs on the desktop, the owner told before each
+(15.14.7's item 5), then the Release build and the owner's page.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
