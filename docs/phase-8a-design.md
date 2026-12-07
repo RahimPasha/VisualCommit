@@ -9003,6 +9003,34 @@ times and not answered: the question is dropped, and the step is taken again who
 (Settings, down to About, Enter, Narrator+W, Esc). The gate's round follows that listen, on the
 final commit.
 
+**D492's design read and settled (the lead, 2026-12-06).** 135. The design of D492 (15.14) was drawn
+up by a workflow of the lead's: two designers who saw nothing of each other, two judges, a
+synthesis, two reviewers and a fixer, all Opus. Both judges preferred the window's own read of its
+front on a timer, probe B's way, which was heard and measured, to a wait on the speech layer's front
+signal; the synthesis took it with the other design's log prefix, its Debug line at a start found in
+front, one function for "in front" and the in-front rule's two forms. The reviews found one fault of
+substance in the product's design: between a wait's end and the look at an activation that comes
+after it, a new offer could have looked by itself, or left the look a target no longer shown; the
+section now keeps the offers to that look and reads the front once more there. The lead read the
+section whole and settled what it left open. (1) The in-front rule's second form may repeat: a wait
+again at an activation behind is the product's correct behaviour, so `StartFrontProblems` holds two
+or more pairs of the wait's line and the front line at a start in front, their count noted and the
+click's order not judged; the start kept behind stays strict. A rule that fails a correct log would
+cost a gate's round for no fault. (2) The slow stage, a read every 100 ms once the wait is two
+minutes old, is accepted unheard: the worst it can give is the window's first element read before
+the group and the button, which is noted and no finding; the owner's page keeps the fourth listen's
+five seconds. (3) The moment of the check's click (`ClickWall`) stays the wall clock before the
+call, described as such. (4) The owner's page asks, beside the design's steps 20 and 20b and the
+control, ruling 134's two asks: step 21a's Narrator+0 after a refusal, and step 17 again. (5) The
+section's limit (11), the single-instance notice's focus given whether or not its window is in
+front, is the same kind of finding outside D492: the notice is a window its user has just started
+and is in front in the ordinary case; it is recorded for phase 8b's start in the handoff and not
+changed now. (6) The wait's cost in processor time is not measured now; it is no part of the gate.
+(7) The builders confirm what the design only read: that Avalonia 12.1.3's
+`DispatcherTimer(interval, priority, callback)` starts the timer, and that the platform analyzer
+accepts `WindowFront.Of`'s guard. The texts of the two designs, the judges and the reviews are in
+the lead's scratch folder (`front1/`), outside the repository.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
@@ -18439,13 +18467,20 @@ fallback for "a reader [that] drops or cuts a consulted text", which is what Nar
   given once in a window's life: the first focus anywhere, its own among them, ends the rule. No
   other start gets a focus by this rule (a restored repository, the welcome page, a dashboard:
   15.13.8, limit 6), and no later showing of the screen does: each follows an act of the user's, and
-  D462's rules place the focus then.
+  D462's rules place the focus then. [Amended by D492 (15.14.2): the offer is posted at Loaded, and
+  its look runs, for a window with a Win32 handle, only once the window is in front (S2); before the
+  look the window writes the lines of its front, `Start focus front: …`; an offer made while S2's
+  wait is on joins it, and the one look gives the focus to the latest joined offer's target; and no
+  showing that begins after the window's look gets a start focus.]
 - **S2, the window behind another.** The focus is given at the same moment whether or not the window
   is in Windows' foreground: `WhenActive` reads Avalonia's `IsActive`, which is true for a window
   that started behind another (15.9.1), so the look runs at once. Avalonia raises the focus event
   then, and none when the window later comes to the front (its focused element has not changed, and
   a front by `WM_NCACTIVATE` alone brings no activation). A reader finds the focus by its own
-  reading at the front. No second event is raised and the focus is not moved to make one.
+  reading at the front. No second event is raised and the focus is not moved to make one. [Replaced
+  by D492 (15.14.2) after the owner's fourth listen, in which Narrator spoke that focus event while
+  the window was behind another (13.1's ruling 134): the start focus is given only once the window
+  is in front.]
 - **S3, no frame.** `NavigationMethod.Unspecified` shows no keyboard frame (the screen's buttons
   frame only at `:focus-visible`), as Windows shows no focus cue until a key is used, and as ruling
   102 has a focus the app gives by itself. No picture changes. The first Tab goes to the second
@@ -18468,7 +18503,9 @@ fallback for "a reader [that] drops or cuts a consulted text", which is what Nar
   body are asked as before, `VisualCommit.GitSetup`, All, held for the front, once each. Either way
   the showing counts as told (the title asked for G2's and G4's rules). No text is said again until
   consulted: `SaidUntilConsulted` goes. A title that changes while a showing's decision is pending
-  waits for the decision, which reads the title as it is then.
+  waits for the decision, which reads the title as it is then. [Amended by D492 (15.14.2): at a
+  start behind another window S1's look waits for the front, and the decision is posted after the
+  look, never while that wait is on.]
 - **What goes.** D486's and D488's rules, which G1 alone used: the mark `SaidUntilConsulted`; a kept
   text and an awaiting one; the wait and its budget of time in front; the tries every 150 ms and
   their timer; the last try and the drop at the limit; the guard; the delivery calls, the look, the
@@ -18603,7 +18640,9 @@ says them; the report's "Changes to expected results" has the entry (2026-12-06,
   the title bar is noted as such if used). Expected after it comes to the front: the same words as
   in front. Noted and no finding: the same words heard while the window is still behind (a reader
   that speaks a focus event of a window that is not in front), then at the front the window alone or
-  the words again.
+  the words again. [Amended by D492 (15.14.5): the words heard while the window is still behind are
+  the fourth listen's finding; expected now is nothing of VisualCommit while it is behind, and the
+  words as the window comes to the front.]
 - **The control, after either start.** Shift+Tab once, then Tab once: the focus leaves the group and
   comes back, and Narrator says the group's message and "group" again before "Install with winget…,
   button". It tells a group that Narrator does not speak as the context from a start whose reading
@@ -18706,15 +18745,16 @@ needs its release). The mark kept unused (code that nothing reaches, tested as i
 said again whenever the focus comes into the screen from outside: after F6, after Windows' Open
 dialog, on a return from another window. (3) A key pressed in the instant the screen shows acts on
 the first button: the look runs at Loaded, before pending input; no first button acts without a
-confirmation of its own except Download, which opens a page. (4) In a window too low for the screen
-the focus scrolls its button into view, as a Tab onto it does. (5) D487's release has no fact in the
-real window any more; its headless facts hold it. (6) Every other start still begins with the focus
-on nothing, a repository's and the welcome page's: a reader reads the window's first element, and
-the keyboard needs F6. A first focus for those is not this fix's (it would change step 1, U4 and the
-facts with git) and is noted for phase 8b. (7) In the helper-missing state the first button is
-"Check again", whose description is the title: a reader that speaks descriptions says the title
-after the message. (8) The name's change reaches VoiceOver and Orca too, unheard there, as all of
-this route is.
+confirmation of its own except Download, which opens a page. [Amended by D492 (15.14.2): at a start
+behind, a key pressed at the front before the wait's next read acts first.] (4) In a window too low
+for the screen the focus scrolls its button into view, as a Tab onto it does. (5) D487's release has
+no fact in the real window any more; its headless facts hold it. (6) Every other start still begins
+with the focus on nothing, a repository's and the welcome page's: a reader reads the window's first
+element, and the keyboard needs F6. A first focus for those is not this fix's (it would change step
+1, U4 and the facts with git) and is noted for phase 8b. (7) In the helper-missing state the first
+button is "Check again", whose description is the title: a reader that speaks descriptions says the
+title after the message. (8) The name's change reaches VoiceOver and Orca too, unheard there, as all
+of this route is.
 
 #### 15.13.9 The three designs and their judges
 
@@ -19019,3 +19059,1205 @@ What a screen reader says at a start is still the expectation of 15.13.5, unhear
 unknowns, from Narrator's own reading at the front to what it says of "Check again"'s description,
 stay open until the owner's fourth listen (steps 20 in front and started behind, the control, 21 and
 21a), and the listener's passes above show what the app raises, not what a reader speaks.
+
+### 15.14 atfront: the first-run screen's start focus waits for the front (D492)
+
+Written on 2026-12-06, before its code, after the owner's fourth listen (13.1's ruling 134), from
+two designs drawn up independently from the lead's brief and judged by two readers (15.14.9).
+
+#### 15.14.1 What the fourth listen met
+
+The owner listened from 20:52 to about 21:10 local time on 2026-12-06, Narrator on, Windows 11 build
+26300: the Release build of `140d794` (About: 0.1.0 (140d794)), started from
+`narrator-walk-no-git.cmd` (the stand-in `none`: "VisualCommit needs Git"), and the probe build of
+`ce7f144` (15.13.10, item 10).
+
+- **Steps 20, 20a, 21 and 21a: as expected.** A start in front gave, by the focus, once,
+  "VisualCommit, window", the group's message and "group", and "Install with winget…, button"; the
+  control (Shift+Tab, then Tab) gave the group's message again; each Enter on "Check again" was
+  answered by the title, once. At 21a the owner wrote "Narrator + 0: No advanced information
+  available". No chosen program was probed in the whole sitting (no `git --version` line, no raise
+  on `VisualCommit.GitSetupError`), so 21a's refusal was not produced in this listen; it was heard
+  in the second and the third. That settles 15.13.6's (1) to (4) for a start in front: Narrator
+  says the focused button with its group, takes the app's focus event when it comes after its own
+  first look, says the name of about 170 characters whole, and says "group". None of 15.13.6's (a)
+  to (d) happened. The speech recap and step 17's line were not written.
+- **Step 20b, a start behind: DIFFERENT.** The owner double-clicked the start file, clicked
+  Explorer's title bar at once, waited five seconds and pressed the app's button on the taskbar.
+  Narrator said, while Explorer's window was in front and had the keyboard: "VisualCommit window,
+  VisualCommit needs Git. VisualCommit works through the Git installed on this computer, and it
+  found none: not on the PATH, nor in Git for Windows' usual install folders. group, Install with
+  winget…, button,". In the owner's words: "Right from the beggining it started to narrate. Even
+  though I clicked on the explorer title window but it did not stp narrating." So 15.13.6's (5) is
+  answered: Narrator speaks a focus event raised while the window is behind another, and D490's S2
+  raises one then, since Avalonia holds a window that started behind another active (15.9.1). What
+  Narrator said as the window then came to the front was not written down.
+- **The probe starts.** Probe A (`front-refocus`: D490's look, then the focus cleared and given
+  again at the front): DIFFERENT, the same words at once, and after them the taskbar's own words as
+  the owner went to its button. Probe B (`at-front`: the look made only once the window is the
+  foreground window, found by a read every 25 ms at Background): as expected, nothing of
+  VisualCommit before the taskbar's button, and the window, the group's message and the button
+  after it. Probe C not done.
+- **The app's log** (read by the lead). Five starts of the product: the window opened 2,185 to
+  7,796 ms after the process started, and `Start focus: GitSetupWingetButton.` came 261 to 783 ms
+  after the window opened. The product writes no line that says whether its window was in front at
+  the look, so its log cannot tell the start behind from the starts in front. Four probe starts,
+  their lines under `speech: spike start: `: probe A at 21:05:57, in front at the look; probe A at
+  21:06:21, the look 307 ms after the window opened with the window behind, the window in front
+  40,363 ms later and the focus cleared and given again then; probe B at 21:08:12, not the
+  foreground window at its first look, 678 ms after the window opened, and the look 12,587 ms
+  later, its line 29 ms after the read that found the window in front; probe A at 21:09:32, behind
+  at the look and in front 87,606 ms later. Start 7 shows the window behind at the look for the
+  owner's procedure and the product's own look.
+- **Probe B in the cold listener** (16:44 that day, `Cold_first_run_behind` on the Release build of
+  `ce7f144`, its notes outside the repository, in the lead's folder of the listens' runs,
+  `gate/narrator/runs/d490/probe-ce7f144-at-front.run.txt`): no focus event of the app's while the
+  window was kept behind; the look's line 35 ms after the read that found the window in front; one
+  focus event of the app's, onto the winget button, 104 ms after the click's down, and none onto
+  another element. The fact failed by design: its harness, built for D490, waited 15 s for a start
+  focus line before the click (126 reads of the foreground) and required one there.
+
+So what D490's S2 gave a start behind is what the owner heard as the fault: the words came while the
+keyboard was in another program's window, where a key pressed on "Install with winget…, button"
+acts on that window. D474's rule for what the app says is "while its window is in front", D487 holds
+the screen's texts for the front, and the focus was the one exception, by S2, which 15.13.5 noted as
+unheard. The lead's decision (D492): the first-run screen's start focus is given only when its
+window is in front. A start in front is as it was.
+
+#### 15.14.2 The rules
+
+- **S2, replaced: the window behind another (D492).** The start focus is given only when its window
+  is in front. On Windows, for a window with a Win32 handle (Avalonia's platform handle, not zero,
+  its descriptor `HWND`), the window is in front when the root of Windows' foreground window is the
+  window (`GetAncestor(GetForegroundWindow(), GA_ROOT)`), the one test by which the speech layer
+  holds what it says for the front (D474 (2), D487). Once `FocusReturn.WhenActive` lets the look
+  run, the window reads its front. In front, it writes one Debug line and the look runs at once, as
+  before. Not in front (another window in front, or none), no look runs: no focus is given, no
+  focus event is raised, no decision of a showing is posted (G1) and nothing is said; one Info line
+  is written, and the window waits. A dispatcher timer at `Background` reads the front again every
+  25 ms for the wait's first two minutes and every 100 ms after them, until a read finds the window
+  in front or the window closes; it has no other end. At the read that finds the window in front
+  one Info line gives the wait's length, and the look runs then, once, with S1's conditions read
+  then: the wait is before the window's one look, not a second look (13.1's ruling 131), and an
+  element that had the focus meanwhile, or a dialog open, gives no focus and S1's Debug line, as
+  before. A window that this read finds in front while Avalonia still holds it inactive (its
+  activation not yet handled) looks once it is active (`FocusReturn.WhenActive`), and reads its
+  front once more then: behind again, it waits again, and the wait's line is written again. An
+  offer made while the wait is on, or between its end and the look, joins it: after that look
+  every waiting offer's `then` runs, in the order offered, and the look's target is the latest
+  offer's that gives an element shown and enabled. A window that closes while it waits gets no
+  look and no decision, and one Debug line; one that closes after the read that found it in front
+  and before its activation gets no look and no decision either, and no line of its close. A read
+  that throws counts as a read in front, with one Warning. The wait reads nothing of the speech
+  layer: it is the same with a backend, with `VISUALCOMMIT_SPEECH=off`, before Windows 10 1709 and
+  after a backend latched and was dropped. Avalonia raises the look's focus event at the front, and
+  a reader says the window, the group's message and the button there, as at a start in front;
+  nothing of the screen goes out while the window is behind. **Where the window has no Win32
+  handle** (the headless platform, whose handle is the stub's; macOS; Linux), no front is read and
+  no line of it is written: the look runs through `FocusReturn.WhenActive` alone, on Avalonia's
+  `IsActive`, as D490 had it, so no picture and no headless behaviour of a start changes.
+- **S1, four sentences.** "The look is posted at `DispatcherPriority.Loaded` from the layout pass
+  that first shows the view, and runs through `FocusReturn.WhenActive`." becomes "The offer is
+  posted at `DispatcherPriority.Loaded` from the layout pass that first shows the view; its look
+  runs through `FocusReturn.WhenActive` and, for a window with a Win32 handle, only once the window
+  is in front (S2)." After "neither holds a word of the screen." comes "Before the look, a window
+  with a Win32 handle writes the lines of its front (S2), which begin `Start focus front: ` and hold
+  no word of the screen either." After "It is given once in a window's life: the first focus
+  anywhere, its own among them, ends the rule." comes "A window has one look (13.1's ruling 131).
+  An offer made while S2's wait is on, or between its end and the look, joins it. The one look, at
+  the front, gives the focus to the latest joined offer's target that is shown and enabled, and then
+  every joined offer goes on, in the order offered. So a showing that begins while the window waits
+  behind is told by that look's focus." And "and no later showing of the screen does" becomes "and
+  no showing that begins after the window's look does". The rest of S1, and S3 and S4, do not
+  change.
+- **G1, its first sentence.** "As a showing begins, the view first lets the turn's focus moves
+  happen (S1's look, D462's `FocusAfterSwitch`, both at Loaded), then decides at Background" becomes
+  "As a showing begins, the view first lets the turn's focus moves happen (S1's look, D462's
+  `FocusAfterSwitch`, both at Loaded; at a start behind another window S1's look waits for the
+  front, S2), then decides at Background, after S1's look and never while S2's wait is on". The
+  rest of G1, and G2 to G4, do not change.
+- **15.13.8's limit 3** gains: "At a start behind, a key pressed at the front before the wait's next
+  read (within one period of 25 ms, or of 100 ms once the wait is two minutes old), or before the
+  look at the window's activation when that read came first, acts first: Tab or F6 moves the focus,
+  the look gives none, and the showing is announced (G1)."
+- **What "in front" is.** On Windows 10 and 11, for a `Window` whose platform handle is not zero and
+  is described as `HWND` (every real main window): `UiaInterop.IsForegroundRoot(handle)`, through
+  the reader `WindowFront.Of` makes (15.14.3), read by `MainWindow` at the look and at the
+  activation after a wait, and by `StartFrontWait` at each tick of the wait; and by
+  `UiaSpeechRaiser.IsInFront`, which calls the same function. A minimised window that is the
+  foreground window is in front by this test, and keys go to it. On the headless platform, macOS
+  and Linux: not read (`WindowFront.Of` gives null); `IsActive` alone, through
+  `FocusReturn.WhenActive`. In a test: `MainWindow.StartFront`, a fake, takes the window's reader's
+  place and runs the same path as on Windows.
+- **The log.** Every new line begins `Start focus front: `, which does not begin with S1's
+  `Start focus: `, so that no reader of S1's lines takes one for a look's line; none holds a word of
+  the screen, a title, a body or a path.
+  - Debug, at the look's read that finds the window in front: `Start focus front: the window is in
+    front.`
+  - Info, at the look's read that finds it not in front, as the wait begins: `Start focus front:
+    the window is not in front; the start focus waits for its front.`
+  - Info, at the read that ends the wait, `{n}` the wait's age in whole milliseconds, invariant
+    digits, no separator: `Start focus front: the window is in front after {n} ms.`
+  - Debug, at the window's close while the wait is on: `Start focus front: the window closed before
+    it came to the front.`
+  - Warning, at a read that throws (the look's or a tick's), `{type}` the exception's type's name,
+    the exception attached: `Start focus front: the foreground could not be read ({type}); the start
+    focus looks as if the window were in front.`
+  - S1's two lines, unchanged, written by the look: `Start focus: {AutomationId}.` at Info, `Start
+    focus: none ({reason}).` at Debug.
+
+  The orders a log can hold: a start in front, the Debug front line and then the look's line; a
+  start behind, the wait's line, the front line and then the look's line; a start behind found in
+  front while inactive and behind again at its activation, the wait's line, the front line, the
+  wait's line, the front line and then the look's line (the second front line's `{n}` counted from
+  the second wait's begin); a start behind whose window closes while it waits, the wait's line and
+  the close's line; a start behind found in front while inactive whose window closes before its
+  activation, the wait's line and the front line, and no look's line; a read that throws at the
+  look, the Warning and the look's line, at a tick the wait's line, the Warning and the look's line,
+  at the activation after a wait the wait's line, the front line, the Warning and the look's line;
+  a window with no Win32 handle, the look's line alone, as at `140d794`. So a listen's log tells a
+  start behind from one in front, and says how long the window waited.
+- **What does not change.** S1's conditions and its reasons; S3; S4; G1 as D490 amended it, but for
+  its first sentence; "What goes" and "What stays", D487's release among what stays (the start
+  focus does not use its signal); the speech layer's behaviour; the screen's texts; every picture.
+
+#### 15.14.3 The code
+
+Under `src/VisualCommit.App/`:
+
+- **`Views/WindowFront.cs`, new.** The window's own reading of its front.
+
+  ```csharp
+  /// <summary>Whether a window is in front, as the start focus reads it (D492, S2).</summary>
+  public interface IWindowFront
+  {
+      bool IsInFront { get; }
+  }
+
+  internal static class WindowFront
+  {
+      private const string HandleDescriptor = "HWND";
+
+      /// <summary>On Windows, for a non-zero "HWND", its reader; else null (D490's rule).</summary>
+      public static IWindowFront? Of(TopLevel window)
+      {
+          ArgumentNullException.ThrowIfNull(window);
+          if (!OperatingSystem.IsWindows())
+          {
+              return null;
+          }
+
+          return window.TryGetPlatformHandle() is { Handle: not 0 } handle
+              && string.Equals(handle.HandleDescriptor, HandleDescriptor, StringComparison.Ordinal)
+              ? new Win32Front(handle.Handle)
+              : null;
+      }
+
+      [SupportedOSPlatform("windows")]
+      private sealed class Win32Front(nint handle) : IWindowFront
+      {
+          public bool IsInFront => UiaInterop.IsForegroundRoot(handle);
+      }
+  }
+  ```
+
+  The guard is the shape of `WindowsSpeech.TryMake`'s, which the platform analyzer accepts.
+- **`Accessibility/Win32/UiaInterop.cs`.** One function, the one test of "in front" (D474 (2), D487,
+  D492): `public static bool IsForegroundRoot(nint window) => GetAncestor(GetForegroundWindow(),
+  GaRoot) == window;` (false while no window is in the foreground, since `GetAncestor(0, …)` is 0
+  and the window's handle is not). The class's summary names the start focus's reader among its
+  callers.
+- **`Accessibility/Win32/UiaSpeechRaiser.cs`.** `IsInFront`'s body becomes
+  `UiaInterop.IsForegroundRoot(_topLevel)`: the same expression, one place. Nothing else of the
+  speech layer changes.
+- **`Views/StartFrontWait.cs`, new.** The wait, its schedule and its lines; public for the tests,
+  since the app has no `InternalsVisibleTo`.
+
+  ```csharp
+  /// <summary>How a wait for the front ended (D492).</summary>
+  internal enum StartFrontEnd { Front, ReadFailed, Closed }
+
+  /// <summary>
+  /// The first-run screen's start focus waiting for its window's front (D492, S2): the offers made
+  /// while it is on, and a dispatcher timer at Background that reads the front every FastPeriod
+  /// until the wait is FastFor old and every SlowPeriod after, until a read finds the window in
+  /// front, a read throws, or the window closes; then it stops and tells its owner, once.
+  /// </summary>
+  public sealed class StartFrontWait
+  {
+      public const string InFrontLine = "Start focus front: the window is in front.";
+
+      public const string NotInFrontLine =
+          "Start focus front: the window is not in front; the start focus waits for its front.";
+
+      public const string ClosedLine =
+          "Start focus front: the window closed before it came to the front.";
+
+      public static TimeSpan FastPeriod { get; } = TimeSpan.FromMilliseconds(25);
+
+      public static TimeSpan FastFor { get; } = TimeSpan.FromMinutes(2);
+
+      public static TimeSpan SlowPeriod { get; } = TimeSpan.FromMilliseconds(100);
+
+      public static TimeSpan PeriodAfter(TimeSpan waited) =>
+          waited < FastFor ? FastPeriod : SlowPeriod;
+
+      public static string InFrontAfterLine(long milliseconds) =>
+          string.Create(
+              CultureInfo.InvariantCulture,
+              $"Start focus front: the window is in front after {milliseconds} ms.");
+
+      public static string ReadFailedLine(string exceptionType) =>
+          $"Start focus front: the foreground could not be read ({exceptionType}); "
+          + "the start focus looks as if the window were in front.";
+
+      private readonly Window _window;
+      private readonly IWindowFront _front;
+      private readonly TimeProvider _clock;
+      private readonly long _began;
+      private readonly Action<StartFrontWait, StartFrontEnd, Exception?> _ended;
+      private readonly List<(Func<InputElement?> Target, Action Then)> _offers = [];
+      private readonly DispatcherTimer _timer;
+      private bool _over;
+
+      internal StartFrontWait(
+          Window window,
+          IWindowFront front,
+          TimeProvider clock,
+          Action<StartFrontWait, StartFrontEnd, Exception?> ended)
+      {
+          (_window, _front, _clock, _ended) = (window, front, clock, ended);
+          _began = clock.GetTimestamp();
+
+          // This constructor starts the timer (Avalonia.Base.xml 12.1.3); its first tick is a
+          // period on.
+          _timer = new DispatcherTimer(FastPeriod, DispatcherPriority.Background, OnTick);
+          window.Closed += OnClosed;
+      }
+
+      internal TimeSpan Period => _timer.Interval;
+
+      internal TimeSpan Waited => _clock.GetElapsedTime(_began);
+
+      internal IReadOnlyList<(Func<InputElement?> Target, Action Then)> Offers => _offers;
+
+      internal void Join(Func<InputElement?> target, Action then) => _offers.Add((target, then));
+
+      private void OnTick(object? sender, EventArgs e)
+      {
+          if (_over)
+          {
+              return;
+          }
+
+          bool inFront;
+          try
+          {
+              inFront = _front.IsInFront;
+          }
+          catch (Exception exception)
+          {
+              End(StartFrontEnd.ReadFailed, exception);
+              return;
+          }
+
+          if (inFront)
+          {
+              End(StartFrontEnd.Front, failure: null);
+              return;
+          }
+
+          // Avalonia.Base.xml does not say what a new Interval does to a running timer.
+          var period = PeriodAfter(Waited);
+          if (period != _timer.Interval)
+          {
+              _timer.Stop();
+              _timer.Interval = period;
+              _timer.Start();
+          }
+      }
+
+      private void OnClosed(object? sender, EventArgs e)
+      {
+          if (!_over)
+          {
+              End(StartFrontEnd.Closed, failure: null);
+          }
+      }
+
+      private void End(StartFrontEnd how, Exception? failure)
+      {
+          _over = true;
+          _timer.Stop();
+          _window.Closed -= OnClosed;
+          _ended(this, how, failure);
+      }
+  }
+  ```
+
+- **`Views/MainWindow.Keys.cs`.** New members beside `_hadFocus` and `_startLooked`; the look
+  (`GiveStartFocus`) and `OnGotFocusInWindow` unchanged, but that `GiveStartFocus` takes its log
+  from `StartLog` (the same expression); `OfferStartFocus`'s summary written again for S2 as D492
+  has it.
+
+  ```csharp
+  /// <summary>The start focus's wait for its window's front (D492, S2); null while none.</summary>
+  private StartFrontWait? _frontWait;
+
+  /// <summary>The offers of a wait that found the window in front while Avalonia held it
+  /// inactive, kept for the look at its activation, which a new offer joins (D492, S2); null
+  /// while none.</summary>
+  private List<(Func<InputElement?> Target, Action Then)>? _lookOffers;
+
+  /// <summary>The reader of the front the start focus waits on (D492): null, the product's, for
+  /// the window's own (WindowFront.Of). Public for the tests: a test sets a FakeWindowFront before
+  /// the first-run screen shows.</summary>
+  public IWindowFront? StartFront { get; set; }
+
+  /// <summary>The clock of the wait's age (D492); tests set a ManualTimeProvider.</summary>
+  public TimeProvider StartFrontClock { get; set; } = TimeProvider.System;
+
+  /// <summary>The wait's period while it is on (D492); else null.</summary>
+  public TimeSpan? StartFrontPeriod => _frontWait?.Period;
+
+  private IAppLog StartLog => _shell?.Services.Log ?? NullAppLog.Instance;
+
+  /// <summary>The window's reader of its front: the test's, else WindowFront.Of's; null without
+  /// a Win32 handle.</summary>
+  private IWindowFront? FrontReader => StartFront ?? WindowFront.Of(this);
+
+  internal void OfferStartFocus(Func<InputElement?> target, Action then)
+  {
+      ArgumentNullException.ThrowIfNull(target);
+      ArgumentNullException.ThrowIfNull(then);
+
+      // First: an offer made while the look waits for the front, or for the activation after
+      // it, waits beside it, whatever has had the focus meanwhile, so that no then runs before
+      // the look (ruling 131, S2).
+      if (_frontWait is { } waiting)
+      {
+          waiting.Join(target, then);
+          return;
+      }
+
+      if (_lookOffers is { } pending)
+      {
+          pending.Add((target, then));
+          return;
+      }
+
+      if (_hadFocus || _startLooked)
+      {
+          then();
+          return;
+      }
+
+      FocusReturn.WhenActive(this, () => LookWhenInFront(target, then));
+  }
+
+  /// <summary>Inside WhenActive's callback: the wait or the look after it pending, the offer joins
+  /// it; the one look run, the offer goes on; else the window's front read (no reader: D490's look
+  /// at once).</summary>
+  private void LookWhenInFront(Func<InputElement?> target, Action then)
+  {
+      if (_frontWait is { } waiting)
+      {
+          waiting.Join(target, then);
+          return;
+      }
+
+      if (_lookOffers is { } pending)
+      {
+          pending.Add((target, then));
+          return;
+      }
+
+      if (_startLooked)
+      {
+          then();
+          return;
+      }
+
+      if (FrontReader is { } front)
+      {
+          var inFront = ReadStartFront(front);
+          if (inFront == false)
+          {
+              _frontWait = new StartFrontWait(this, front, StartFrontClock, OnFrontWaitEnded);
+              _frontWait.Join(target, then);
+              StartLog.Info(StartFrontWait.NotInFrontLine);
+              return;
+          }
+
+          if (inFront == true)
+          {
+              StartLog.Debug(StartFrontWait.InFrontLine);
+          }
+      }
+
+      Look([(target, then)]);
+  }
+
+  /// <summary>The look's read: true or false; null when it threw, its Warning written.</summary>
+  private bool? ReadStartFront(IWindowFront front)
+  {
+      try
+      {
+          return front.IsInFront;
+      }
+      catch (Exception exception)
+      {
+          StartLog.Warning(StartFrontWait.ReadFailedLine(exception.GetType().Name), exception);
+          return null;
+      }
+  }
+
+  /// <summary>The wait's end: at the close its Debug line and nothing more; else its line and,
+  /// the window active, the one look over the offers that waited; the window inactive, the
+  /// offers kept for the look at its activation (LookAfterTheWait).</summary>
+  private void OnFrontWaitEnded(StartFrontWait wait, StartFrontEnd how, Exception? failure)
+  {
+      _frontWait = null;
+      if (how == StartFrontEnd.Closed)
+      {
+          StartLog.Debug(StartFrontWait.ClosedLine);
+          return;
+      }
+
+      if (failure is not null)
+      {
+          StartLog.Warning(StartFrontWait.ReadFailedLine(failure.GetType().Name), failure);
+      }
+      else
+      {
+          StartLog.Info(StartFrontWait.InFrontAfterLine((long)wait.Waited.TotalMilliseconds));
+      }
+
+      List<(Func<InputElement?> Target, Action Then)> offers = [.. wait.Offers];
+      if (IsActive)
+      {
+          Look(offers);
+          return;
+      }
+
+      // In front, but Avalonia has not handled the activation yet: a new offer joins these, and
+      // the front is read once more at the activation, which can come with the window behind
+      // again (15.9.1).
+      _lookOffers = offers;
+      FocusReturn.WhenActive(this, LookAfterTheWait);
+  }
+
+  /// <summary>The look at the activation after a wait that found the window in front while it
+  /// was inactive: the front read once more; behind again, the wait again with every kept
+  /// offer, its line written again; else (in front, or the read threw) the one look.</summary>
+  private void LookAfterTheWait()
+  {
+      if (_lookOffers is not { } offers)
+      {
+          return;
+      }
+
+      _lookOffers = null;
+      if (FrontReader is { } front && ReadStartFront(front) == false)
+      {
+          _frontWait = new StartFrontWait(this, front, StartFrontClock, OnFrontWaitEnded);
+          foreach (var (target, then) in offers)
+          {
+              _frontWait.Join(target, then);
+          }
+
+          StartLog.Info(StartFrontWait.NotInFrontLine);
+          return;
+      }
+
+      Look(offers);
+  }
+
+  /// <summary>The window's one look (ruling 131), when none has run: the latest offer's target
+  /// that gives an element shown and enabled; then every offer's then, in their order.</summary>
+  private void Look(IReadOnlyList<(Func<InputElement?> Target, Action Then)> offers)
+  {
+      if (!_startLooked)
+      {
+          _startLooked = true;
+          GiveStartFocus(() => LatestTarget(offers));
+      }
+
+      foreach (var (_, then) in offers)
+      {
+          then();
+      }
+  }
+
+  private static InputElement? LatestTarget(
+      IReadOnlyList<(Func<InputElement?> Target, Action Then)> offers)
+  {
+      for (var i = offers.Count - 1; i >= 0; i--)
+      {
+          if (offers[i].Target() is
+              { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } shown)
+          {
+              return shown;
+          }
+      }
+
+      return null;
+  }
+  ```
+
+  Where the window has no reader, `Look([(target, then)])` is D490's callback as built: one
+  `WhenActive` registration per offer, the first to run looks with its own target, and a later one
+  finds `_startLooked` set and only goes on. Within a wait the look takes the latest offer's target:
+  the screen's view is made by a `DataTemplate` in `CommitGraphView`, so a view made again offers
+  again with a target of its own, and an earlier view's target, no longer shown, gives null and is
+  passed over. Between the wait's end and the look (a window found in front while Avalonia holds it
+  inactive), a new offer joins the offers that waited, whether it comes before the activation or in
+  the two dispatcher rounds `WhenActive` lets pass after it, when `IsActive` is already true; so no
+  `then` runs before the look, and the look's target is the latest offer's here too. The deferred
+  look reads the front once more, because a window can be activated inside its own thread while
+  another program has the front (15.9.1): behind, the window waits again with all of them (the
+  wait's line again).
+- **`Views/Shell/GitSetupView.axaml.cs`.** Comments only: the class summary's "it offers its window
+  the start focus (… at Loaded): in a window where nothing has had the keyboard focus, the screen's
+  first button takes it" gains ", once the window is in front (D492)", and `AskShowingWhenShown`'s
+  summary says that the offer's `then`, which posts the decision, runs after the look, so at a start
+  behind only at the front.
+- **Not changed.** `FocusReturn`, `Speech`, `ISpeechBackend`, `RuledSpeechBackend`, `WindowsSpeech`,
+  the screen's view model, texts and XAML, every log line of D490, every picture and guide shot.
+
+Under `tests/`:
+
+- **`VisualCommit.Testing/Headless/FakeWindowFront.cs`, new.** `public sealed class
+  FakeWindowFront : IWindowFront`: `InFront` (settable, false at first), `Failure` (an exception
+  each read throws while it is set), `Reads` (how many times the window has read it); `IsInFront`
+  checks the UI thread (`Dispatcher.UIThread.VerifyAccess()`), counts the read and answers or
+  throws.
+
+#### 15.14.4 The tests
+
+Written first, each new fact failing on a stub of the seam (`StartFront`, `StartFrontClock` and
+`StartFrontPeriod` present and ignored by the look, `StartFrontPeriod` always null;
+`StartFrontWait`'s public statics present), each passing with the code.
+
+- **New, headless** (`GitSetupStartFocusTests`, `tests/VisualCommit.VisualTests.Phase8a`; 41 tests
+  where it has 27). A helper `FrontLines(app)`: the log's lines matching `\[(?<level>[A-Z]{3})\]
+  (?<message>Start focus front: .*)$`, each its level and message; the class's `StartFocusLines`,
+  which matches `Start focus: ` alone, stays. Unless a test says otherwise: Windows without git with
+  winget found (`FakeGitAnswer.Missing`); the start's search held (`probe.HoldNext()`); a
+  `RecordingSpeech`; at `hold.Started`, `app.Window.StartFront = front`, a `new FakeWindowFront()`,
+  behind; then the release. `app.WaitForAsync` drives the dispatcher and the wait's timer in real
+  time, as the palette's pause runs in `PaletteSpeechTests`. Each fact asserts the focus and the
+  front lines it expects as soon as the screen shows (`WaitForGitSetupAsync`, which settles), before
+  its first wait: at a start behind nothing focused and `FrontLines` exactly the wait's line, which
+  the look's read writes in the same `Loaded` job in which D490's look gave the focus. So on the
+  stub each fails at an assert, not on a wait's time-out (`ShellDriver.DefaultWaitTimeout`, 60 s).
+  1. `A_start_behind_gives_no_start_focus_and_tells_nothing_until_the_window_is_in_front`, a theory
+     over the backend: `recorder`; `none` (no `speech` given: the headless window makes no
+     backend); `dropped while waiting` (once the wait's line is there, the recorder's `IsBroken` set
+     and `Speech.IsAnnouncing` read on the screen's view, so that `Speech` drops it). After the
+     screen shows (nothing focused and the wait's line, as above), waits for three reads. Asserts:
+     nothing focused, no `GotFocus` in the window, `StartFocusLines` empty, `FrontLines` exactly
+     `[("INF", NotInFrontLine)]`, nothing of `VisualCommit.GitSetup` recorded, `StartFrontPeriod`
+     25 ms. Then `front.InFront = true`, waits for the look's line. Asserts: the winget button
+     focused, without `:focus-visible`, the window's one `GotFocus`; `FrontLines` the wait's line
+     and one matching `^Start focus front: the window is in front after \d+ ms\.$`, both INF,
+     before `("INF", "Start focus: GitSetupWingetButton.")` in the log; nothing of `GitSetup`
+     recorded; `StartFrontPeriod` null; no read in the next 200 ms of the dispatcher running.
+  2. `A_start_in_front_by_the_windows_reading_says_so_at_Debug_and_looks_at_once`: the fake in
+     front before the release. Asserts: `FrontLines` exactly `[("DBG", InFrontLine)]`, before the
+     look's line `("INF", "Start focus: GitSetupWingetButton.")`; one read; `StartFrontPeriod` null
+     throughout; the button focused; nothing recorded.
+  3. `An_element_focused_while_the_look_waits_ends_the_rule_at_the_front_and_the_showing_is_told`:
+     behind; the wait's line; the toolbar's `SettingsButton` given the focus
+     (`NavigationMethod.Tab`, as `GitSetupSpeechTests`' fact 8 places it); settles. Asserts:
+     nothing of `GitSetup` recorded (no decision while the wait is on), `StartFocusLines` empty. In
+     front, waits for the look's line. Asserts: `StartFocusLines` exactly `[("DBG", "Start focus:
+     none (an element has had the focus).")]`; the focus still on `SettingsButton`; `GitSetup`
+     recorded exactly `[Showing(title), Showing(body)]`.
+  4. `A_showing_begun_while_the_look_waits_waits_beside_it_and_the_window_has_one_look`: the helper
+     missing (`F.MissingHelper`, git found). Behind; the wait's line; `ContinueCommand`, waits for
+     the screen to hide; `ShowGitSetupCommand`, waits for the screen; settles. Asserts: one wait's
+     line, nothing focused, nothing of `GitSetup` recorded but the hide's withdrawal. In front,
+     waits for the look's line. Asserts: `FrontLines` the wait's line and the front line;
+     `StartFocusLines` exactly `[("INF", "Start focus: GitSetupCheckAgainButton.")]`; "Check again"
+     focused, the window's `GotFocus` exactly that button's; nothing of `GitSetup` recorded (the
+     second showing told by the focus, the first's decision ended by the hide).
+  5. `A_window_closed_while_the_look_waits_gets_no_look_and_no_decision_and_its_reads_stop`: behind;
+     the wait's line; two reads; the window closed as `AppSession.Dispose` closes it
+     (`Shell.ConfirmClose()`, then `Window.Close()`); settles. Asserts: `FrontLines` exactly the
+     wait's line and `("DBG", ClosedLine)`; `StartFocusLines` empty; no read in the next 200 ms;
+     nothing recorded; no focus given.
+  6. `A_window_found_in_front_while_inactive_reads_its_front_again_at_its_activation`, a theory
+     over the front at the activation, `in front` and `behind again`: behind; the wait's
+     line; the platform's `Deactivated` and `LostFocus` (the class's `PlatformCallback`);
+     `front.InFront = true`; waits for the front line; settles. Asserts: no look's line, nothing
+     focused, nothing recorded, `StartFrontPeriod` null. For `behind again`,
+     `front.InFront = false`. The platform's `Activated`; settles. `in front` asserts: one more
+     read, the look's line, the winget button focused once, nothing of `GitSetup` recorded.
+     `behind again` asserts: no look's line, nothing focused, `FrontLines` the wait's line, the
+     front line and the wait's line again, `StartFrontPeriod` 25 ms; then `front.InFront = true`,
+     waits for the look's line: a second front line before it, the winget button focused once,
+     nothing recorded.
+  7. `A_read_of_the_foreground_that_fails_ends_the_wait_with_the_look_as_in_front`, a theory: `at
+     the look` (the fake's `Failure`, an `InvalidOperationException`, set before the release) and
+     `at a later read` (set once the wait's line is there). Asserts: the lines the Warning
+     `ReadFailedLine("InvalidOperationException")` and the look's line for the first; the wait's
+     line, the Warning and the look's line for the second; the button focused; nothing recorded;
+     `StartFrontPeriod` null.
+  8. `The_wait_reads_every_25_ms_for_two_minutes_and_every_100_ms_after`. First the schedule:
+     `FastPeriod` 25 ms, `SlowPeriod` 100 ms, `FastFor` two minutes, `PeriodAfter` of zero, of
+     `FastFor` less one tick, of `FastFor` and of five hours. Then a `ManualTimeProvider` as
+     `StartFrontClock`; behind; the wait's line; `StartFrontPeriod` 25 ms. The clock advanced by
+     `FastFor` less one millisecond, two more reads: still 25 ms. Advanced by one millisecond, one
+     more read, settles: 100 ms. In front: the front line reads `Start focus front: the window is in
+     front after 120000 ms.` (the manual clock's age), and the look follows.
+  9. `Two_restored_tabs_shown_behind_share_one_look_at_the_front`: as
+     `Two_restored_tabs_give_the_focus_once_to_the_active_tabs_screen`, the fake behind. While
+     behind: nothing focused, nothing recorded, one wait's line. At the front: one front line, one
+     look's line, the focus once, on the active tab's screen's first button, nothing recorded.
+  10. `A_showing_begun_between_the_front_and_the_activation_joins_the_one_look`: the helper missing,
+     as in 4. Behind; the wait's line; the platform's `Deactivated` and `LostFocus`;
+     `front.InFront = true`; waits for the front line. Then `ContinueCommand`, waits for the screen
+     to hide; `ShowGitSetupCommand`, waits for the screen; settles. Asserts: no look's line, nothing
+     focused, nothing of `GitSetup` recorded but the hide's withdrawal. The platform's `Activated`;
+     settles. Asserts: `StartFocusLines` exactly `[("INF", "Start focus:
+     GitSetupCheckAgainButton.")]`, the second view's "Check again" focused, the window's `GotFocus`
+     exactly that button's, nothing of `GitSetup` recorded. (With the second offer outside the kept
+     offers, the look would take the first view's target, no longer shown, give no focus, and the
+     second showing's decision would announce the title and the body.)
+
+  On the stub each fails at its first assert after the screen shows, none on a wait's time-out: 2 on
+  its missing Debug line, 7 at the look on its missing Warning, 8 after its schedule's asserts,
+  which pass on the stub, and the others on the focus given before the front with the wait's line
+  missing.
+- **Unchanged, headless, and why.** The headless window's handle is the stub's (zero, or not
+  described as `HWND`), so `WindowFront.Of` gives null: no timer, no front line, and `Look` with one
+  offer, which is D490's callback. So these pass unchanged: `GitSetupStartFocusTests`' 27 tests of
+  `140d794` (ruling 131's one look and the inactive window's facts among them), whose helper matches
+  `Start focus: ` alone; `GitSetupSpeechTests` (13), `GitSetupShellTests` (15),
+  `GitSetupControlViewTests` (1), `FirstRunFocusTests`, `OutcomeAtFocusTests`,
+  `AccessibleNameSweepTests`, `KeyboardPassTests`; the walk-through's parts F, G and U and their
+  pictures, each the gate's file where the list has it; `VisualCommit.App.Tests`' speech classes
+  (`RuledSpeechBackendTests` 29, `SpeechSeamTests` 25, `SpeechProviderTests` 15: no rule of the
+  layer changes, and no headless test reaches `UiaSpeechRaiser.IsInFront`, whose body is now one
+  call of the same expression); `tests/VisualCommit.GuideShots`. CI's jobs run them headless too.
+- **The real-window harness** (`tests/VisualCommit.RealWindowTests`; built by its builder with
+  `dotnet build tests/VisualCommit.RealWindowTests -c Release`, run by the lead alone).
+  - `ColdHearing.cs`, new: the harness's own copies of the lines, `StartFrontPrefix` (`Start focus
+    front: `), `StartFrontInFront`, `StartFrontNotInFront`, `StartFrontClosed`, and two generated
+    regexes, `^Start focus front: the window is in front after (?<ms>\d+) ms\.$` and `^Start focus
+    front: the foreground could not be read \((?<type>[^()]+)\); the start focus looks as if the
+    window were in front\.$`; beside `ColdStartFocusLine`, `public enum ColdStartFrontKind {
+    InFront, NotInFront, InFrontAfter, Closed, ReadFailed, Other }`, `public sealed record
+    ColdStartFrontLine(DateTimeOffset? At, string? Level, string Message, ColdStartFrontKind Kind,
+    long? AfterMs)` and `public enum ColdFrontRule { InFront, KeptBehind }`; and
+    `ReadStartFrontLine(string)` (null for a line whose message does not begin with the prefix),
+    `StartFrontLines(IEnumerable<string>)` and `StartFrontLineInWords(ColdStartFrontLine)`.
+    `ReadStartFocusLine` and `StartFocusLines` do not change: a front line does not begin with
+    `Start focus: `.
+  - `ColdHearing.StartFrontProblems(string label, IReadOnlyList<string> logLines, ColdFrontRule
+    rule, IReadOnlyList<DateTimeOffset> clicksAt)`, new, judged over the whole log against its
+    first look's line (S1's, either form); `clicksAt` the moments of the clicks the fact made on the
+    title bar before its first key, in order, each the wall clock just before the left button's
+    down or, for the check's click (`EnsureForeground`, below), just before the call that sends it.
+    Each problem starts with `label`. For both rules: each `Closed`, `ReadFailed` and `Other` line
+    one problem by its kind, its level not judged; a front line after the first look's line a
+    problem; the `InFront` line at DBG, the `NotInFront` and `InFrontAfter` lines at INF, a line of
+    those three kinds at another level a problem; the waited milliseconds noted. A log with no
+    look's line (a window closed after a read found it in front and before its activation, 15.14.2's
+    orders) has its front lines judged by their forms alone, and the want of a look's line noted: it
+    is `StartFocusProblems`' problem, which requires exactly one start focus line. **`InFront`**
+    (`Cold_first_run`, `Cold_first_run_registering`): exactly one of two forms, else a problem that
+    names the lines: one `InFront` line (the window in front at the look); or one `NotInFront` line
+    and after it one `InFrontAfter` line (the look came before the window was in front: before the
+    start's own click, whose topmost call waits on the app's UI thread and once returned 504 ms
+    after the first sight, 15.9.4, or before a window that came in front by itself). When a click
+    of `clicksAt` came after the `NotInFront` line, the `InFrontAfter` line is stamped at or after
+    the first such click's moment, both cut to the millisecond as the log cuts its stamps, else a
+    problem. Noted: which form, and for the second whether a click came after the wait's line. A
+    log with neither form is a problem: on Windows the app reads its front before the look. The
+    second form may repeat (the wait again at an activation that came with the window behind,
+    15.14.2's orders, which is the product's correct behaviour): two or more pairs of a `NotInFront`
+    line and an `InFrontAfter` line, in order, hold too, their count noted and the click's order not
+    judged (the lead, 13.1's ruling 135). **`KeptBehind`** (`Cold_first_run_behind`, `clicksAt` its
+    one click's down, `ClickTitleBarTimed`'s `Began`): exactly one `NotInFront` line, stamped before
+    the click's down; exactly one `InFrontAfter` line, stamped at or after it, both times cut to the
+    millisecond as the log cuts its stamps; no `InFront` line (the app read itself in front at the
+    look while every read of the start found another window in front); each other count or order a
+    problem. Noted: the front line's milliseconds, and the milliseconds from the click's down to the
+    front line.
+  - `ColdStartSeen` gains one optional parameter at its end, `bool FocusEventRequired = false`;
+    `StartFocusProblems` (its signature unchanged) then requires exactly one focus event of the
+    app's onto the first button among the events: none is a problem ("no focus event of the app's
+    onto {button} at or after the click, where the look at the front gives it the focus (D492,
+    design 15.14.2's S2)"), two or more are "an event too many". Without it, as now, but the note
+    for none loses its S2 clause: "allowed (the focus was given before a client asked for the
+    window's root; D490, design 15.13.2 S1)".
+  - `BeforeTheClickProblems`, its signature unchanged, judges what S2 now promises behind: a
+    notification and a live region's event of the app's, problems as now; each focus event of the
+    app's a problem, where it was noted ("{n} focus event(s) of the app's while the window was
+    behind, where the start focus waits for the window's front and raises nothing behind (D492,
+    design 15.14.2's S2)"); a look's line in either form in the log just before the click a
+    problem (the look ran behind); of the front lines just before the click, exactly one
+    `NotInFront` line, noted, none or two a problem, an `InFront` or `InFrontAfter` line a problem.
+  - `SplitAtTheClick`, `BehindConditionProblems` (its rule; its summary's words follow D492, below)
+    and the rest: unchanged.
+- **The rule tests** (`ColdListenerRuleTests`, 102 where it has 92):
+  - Changed: `StartFocusProblems_holds_no_focus_event_with_the_button_focused_and_notes_it` (the
+    note's words); `BehindConditionProblems_reads_the_foreground_before_the_click` in its made-up
+    reads' words and its comment alone (the looks' words of `RealApp.Front.cs` below; the rule does
+    not change, and it passes before and after).
+  - Replaced: `BeforeTheClickProblems_notes_the_focus_behind_and_needs_the_start_focus_line` by
+    `BeforeTheClickProblems_fails_a_focus_event_or_a_look_behind_and_needs_the_wait_line`: the log
+    up to the wait's line and no event pass, its line noted; a focus event onto the button, and one
+    onto the app's window, each one problem; a look's line in either form, a missing wait's line,
+    two wait's lines, an `InFront` line and an `InFrontAfter` line before the click each one
+    problem; a notification of `GitSetup`, and a live region's event of the app's, each one
+    problem, as before.
+  - New: `The_start_front_lines_are_read_by_their_words_and_none_is_a_start_focus_line` (each form
+    with its time, level, kind and milliseconds; a line of the prefix in no form reads `Other`;
+    `ReadStartFocusLine` of each front line and `ReadStartFrontLine` of `Start focus:
+    GitSetupWingetButton.` are null); `The_harness_reads_the_front_lines_in_the_apps_own_words`
+    (`ReadStartFrontLine` over `StartFrontWait.InFrontLine`, `NotInFrontLine`,
+    `InFrontAfterLine(12587)`, `ClosedLine` and `ReadFailedLine("Win32Exception")` gives each kind,
+    the milliseconds 12587: this ties the harness's copies to the product's words; the harness
+    reaches the app's public types through `VisualCommit.Testing`'s reference to the app, as
+    `ColdHearing` does for `VisualCommit.App.ViewModels.Graph` and `Phase8aColdListener` for
+    `VisualCommit.App.Views.Commands`, its own reference to the app having
+    `ReferenceOutputAssembly="false"`, and `ColdListenerRuleTests` adds `using
+    VisualCommit.App.Views;`);
+    `StartFrontProblems_holds_a_start_in_front_in_either_form_and_notes_which` (the second form
+    twice over holds too, its count noted);
+    `StartFrontProblems_fails_a_start_in_front_with_no_form_both_forms_or_an_unended_wait` (also a
+    front line after the look's);
+    `StartFrontProblems_fails_a_front_found_before_a_click_that_came_after_the_wait` (the second
+    form with a click after the wait's line and the front line stamped before its down);
+    `StartFrontProblems_holds_a_start_kept_behind_by_its_wait_ended_after_the_click` (notes the
+    front line's milliseconds and those from the click's down);
+    `StartFrontProblems_fails_a_start_kept_behind_read_in_front_or_out_of_order` (an `InFront` line,
+    no wait's line, two wait's lines, a wait's line after the click, the wait's line with no
+    `InFrontAfter` line, two `InFrontAfter` lines, a front line before the click, the look's line
+    before the front line: one problem each; and a front line stamped in the millisecond of the
+    click's down, which counts as at or after it: none);
+    `StartFrontProblems_fails_a_closed_wait_a_failed_read_a_wrong_level_and_a_line_in_no_form` (a
+    `Closed`, a `ReadFailed` and an `Other` line one problem each at any level; a `NotInFront` line
+    at DBG and an `InFront` line at INF one problem each; a log with the wait's line and the front
+    line and no look's line no problem of this rule, its want noted);
+    `StartFocusProblems_needs_one_focus_event_when_it_is_required` (none fails, one onto the button
+    passes, two fail); `The_start_kept_behind_as_D490_made_it_fails_before_and_after_the_click` (the
+    run of 2026-12-06 at 16:04 on `140d794` as made-up events: one focus event onto the button 0.4 s
+    after the first sight and the look's line before the click, nothing after it;
+    `BeforeTheClickProblems` gives the focus event behind, the look's line behind and the missing
+    wait's line, and `StartFocusProblems` with `FocusEventRequired` and `StartFrontProblems` with
+    `KeptBehind` give the missing focus event and the missing front lines).
+- **`RealApp.Front.cs`.** `FrontStart.BehindPastTheWaitLineMs = 1_000`, new. A start kept behind
+  (`KeepBehind`) reads the foreground at +100 to +3,000 ms and the log at +3,000 ms, as now; then it
+  waits for the app's wait's line (`ColdStartFrontKind.NotInFront`) where it waited for a start
+  focus line, a look every `BehindLookEveryMs` (100) until `BehindLineWithinMs` (15,000) after the
+  first sight, each look one read of the foreground (kept in `Reads`, which the condition reads)
+  and one of the log; once the line is there, the looks go on, so that at least a second of the
+  wait (about thirty of its reads) is seen before the click, until the later of +3,000 ms and the
+  line's own stamp plus `BehindPastTheWaitLineMs` (the stamp taken against `FirstSeenAt`, both wall
+  clocks), and never past `BehindLineWithinMs` plus `BehindPastTheWaitLineMs` after the first
+  sight; a look's line in either form, an `InFront` or `InFrontAfter` line, a close's or a failed
+  read's line seen meanwhile ends the waiting at once, noted, so that a product that looks behind
+  fails fast, judged before the click. With no wait's line by `BehindLineWithinMs` the start ends
+  its waiting, noted, and the fact clicks all the same, as now. `ReadTheLog` returns the counts of
+  look's lines and of wait's lines and the first wait's line's stamp; `Summary` for a start kept
+  behind says both counts. The words follow D492: the looks' words become "(a look of the wait for
+  the app's wait's line)" and "(a look past the wait's line)", and the marks of `KeepBehind` say
+  what it waits for; the summaries of `FrontStart` (its last sentence), `BehindLineWithinMs`,
+  `BehindLookEveryMs`, `LogAtLastRead`, `KeepBehind`, `ReadTheLog` and `StartKind.KeptBehind`, the
+  file's head, and `ColdHearing.BehindConditionProblems`' summary ("each look of the start's wait
+  for its start focus line") say D492's wait's line. `BringInFront`, the topmost call, the click
+  and `Release` do not change.
+- **`Phase8aColdListener.cs`.** `JudgeTheStart` gains `ColdFrontRule front,
+  IReadOnlyList<DateTimeOffset> clicksAt` after `reactivatedAt`, and `bool focusEventRequired =
+  false` after `registeredBeforeTheStart`; it passes the last into `ColdStartSeen` and judges
+  `ColdHearing.StartFrontProblems(label, log, front, clicksAt)` over the same log, its notes and
+  problems written as the others'. `StartFocused` gains the same two required parameters after
+  `mark` and passes them on; `FocusMetWhileRegistering` gains `IReadOnlyList<DateTimeOffset>
+  clicksAt` and calls `StartFocused` with `ColdFrontRule.InFront` and them. `EnsureForeground` also
+  returns `ClickWall`, the wall clock just before `ClickTitleBar` is called (null with no click), a
+  third element its callers' named reads do not see. That click's down follows the title bar's
+  check, the pointer's move and FlaUI's wait against a double click, which sleeps only after a
+  click at the same point within the double-click time; so for the check's click the rule holds
+  the front line against a moment before the down by at most that wait, which the fact's note of
+  the click says. `StartFocusLogged` and `NoteTheRegistration` do not
+  change: they read S1's lines alone. `NoteStartFocusAgainstTheFront` also notes each front line in
+  words with its time against the start's first read that found the window in front; its summary
+  says D492.
+- **The three first-run facts, as they must be after the change.**
+  - `Cold_first_run`: the start in front as now (one click on the title bar when the window is not
+    in front by itself), the check before the first key as now; at the start `StartFocusProblems`
+    as now (at most one focus event onto the button, none allowed and noted, one more after a click
+    of the check) and `StartFrontProblems` with `InFront` and `clicksAt` built of the start's own
+    click, its `Began`, when `start.Click` is not null and its `Refused` is null, and the check's,
+    `ensured.ClickWall`, when it is not null; then its Tabs, "Check again", Choose and the control
+    as now.
+  - `Cold_first_run_registering`: the same two rules at its start, its `clicksAt` built from
+    `start.Click` and `ensured.ClickWall` in the same way and handed to `FocusMetWhileRegistering`;
+    nothing else changes.
+  - `Cold_first_run_behind`: the start kept behind as `KeepBehind` now makes it; the condition
+    before the click as now; the app's log read just before the click; the click as now
+    (`ClickTitleBarTimed`). Then it listens from the click until the log holds a look's line and
+    `U.EventWait` past the look that found it, at most `LoadTimeout`, where it listened a fixed
+    `U.EventWait`; the events split at the click by when each came. Before the click
+    (`BeforeTheClickProblems`): no notification, no live region's event, no focus event of the
+    app's, no look's line, exactly one wait's line. After it (`JudgeTheStart` with `KeptBehind`,
+    `clicksAt` the click's down, `focusEventRequired: true`): exactly one focus event of the app's,
+    onto the screen's first button; none onto another element; no notification; UI Automation's
+    focused element that button, its context `GitSetup`, a Group named by the screen's message with
+    no help text; over the whole log exactly one `Start focus: GitSetupWingetButton.`, no speech
+    line of `GitSetup`, the wait's line before the click, the front line at or after it and the
+    look's line after the front line. Noted: the milliseconds from the click's down to the front
+    line (wall clock) and to the focus event (the listener's clock). Its summary, its verdict's
+    words ("the first-run screen's start focus held while behind and given at the click on the
+    title bar") and the class's comments follow S2 as D492 has it.
+  - `FactOrder`, the other facts and `Phase8aOrderTests`: unchanged; eleven facts.
+- **Launch 7** (`Phase8aRealWindowPass.F.cs`, `StartFocusOnFirstButton`) already makes the app's
+  window the foreground window, one real click on its title bar when it is not
+  (`EnsureForegroundBeforeFirstKey`), before it waits at most `StepTimeout` for UI Automation's
+  focused element to be the first button; a start behind now gets its focus after that click, and
+  the wait is the same. One addition: after the read, a note of the app's front lines in words
+  (`ColdHearing.StartFrontLines(app.LogLines())`), not judged. No other launch waits for the start
+  focus (launch 7 alone calls `StartFocusOnFirstButton`); launches 8 to 10 read the screen and take
+  `f5a` and `f6a` with no key and no read of the focus, and the start focus shows no frame (S3), so
+  their captures do not depend on when, or whether, it is given.
+- **Which fail on today's code, and pass after.** Headless: the ten new methods, each shown on the
+  stub as above. The rule tests: `atfront-proof`'s first commit (15.14.7, item 3) holds them against
+  stubs of the new members (`StartFrontProblems` giving no problem and no note,
+  `ReadStartFrontLine` null, `StartFrontLines` empty, `StartFrontLineInWords` empty,
+  `ColdStartSeen.FocusEventRequired` read by nothing) and today's `BeforeTheClickProblems`; there
+  the changed note's fact, the replaced fact and each of the ten new facts fail, since each new one
+  asserts a problem, a note or a line read that a stub does not give, and the lead's run of the
+  classes with no window on that commit shows it. On the last commit they pass, the 16:04 run's fact
+  holding that D490's start behind fails the new rules. On the desktop: on `140d794` under the new
+  harness the in-front facts fail on the missing front lines and `Cold_first_run_behind` on the
+  focus event and the look's line behind and the missing wait's line; on the new code all three
+  are expected to pass. Launch 7 passes on both.
+
+#### 15.14.5 What the owner hears: the hand check's steps 20 and 20b
+
+The words below are what is expected, with what is noted and is no finding. The page for the listen
+says them; the report's "Changes to expected results" has the entry (2026-12-06, D492), since step
+20b's expected result changes after the UI exists, for the reason 15.14.1 gives. The Release build
+of the merged commit is listened to, not the probe.
+
+- **Step 20, a start in front by itself.** Unchanged (15.13.5): by the focus, once, "VisualCommit,
+  window"; then the group, "VisualCommit needs Git. VisualCommit works through the Git installed on
+  this computer, and it found none: not on the PATH, nor in Git for Windows' usual install folders."
+  and "group"; then "Install with winget…, button". Noted and no finding: "Scan off"; the window's
+  first element read first ("New tab, button"), when Narrator read the window before the focus
+  came, as long as the group and the button follow. Not to be heard: the message twice; "custom";
+  "New tab, button" as the last words; an announcement of the title or the body after the button.
+- **Step 20b, a start behind another window.** As at the fourth listen: double-click the start file,
+  at once one click on Explorer's title bar, five seconds, then the app's button on the taskbar (a
+  click on the app's title bar is noted as such if used). **While the window is behind:** nothing
+  of VisualCommit, however long it stays there: Narrator says Explorer's own words (at the fourth
+  listen "File Explorer window, Items View list, …, narrator-walk-no-git.cmd, … selected") and
+  nothing of the app's window, its message or its button. **After the taskbar's button**, by the
+  focus, once: "VisualCommit, window" (heard "VisualCommit window" at the fourth listen), the
+  group's message and "group", and "Install with winget…, button", as probe B was heard. Noted and
+  no finding: the taskbar's own words as the pointer or the focus reaches it (probe A's recap had
+  "Taskbar pane" and the tray's buttons), before the app's; "New tab, button" read first, when
+  Narrator reads the window before the focus comes, as long as the group and the button follow;
+  "Scan off". A finding: any word of the app's window, its message or its button while Explorer's
+  window is in front; nothing of the screen at the front; the message twice; "custom"; "New tab,
+  button" as the last words; an announcement of the title or the body after the button.
+- **The control, after step 20b.** Shift+Tab once, then Tab once: the group's message and "group"
+  again before "Install with winget…, button", as at 20a.
+- Steps 21 and 21a are not asked again for D492, which changes nothing after a start's focus. The
+  owner's page also carries the two asks of 13.1's ruling 134, which are no part of this design:
+  step 21a's Narrator+0 after a refusal, with `whoami.exe` chosen in the Open dialog, and step 17
+  taken again whole.
+- **The log, read by the lead after the listen.** The start behind holds `Start focus front: the
+  window is not in front; the start focus waits for its front.` at Info, then `Start focus front:
+  the window is in front after {n} ms.` at Info, its n about the time from the screen's showing to
+  the taskbar's button, then `Start focus: GitSetupWingetButton.` (the first two lines twice, and no
+  fault, when the window was found in front while inactive and was behind again at its activation;
+  15.14.2's orders); the start in front holds `Start focus front: the window is in front.` at Debug
+  and then the look's line. A look's line before the front line at a start behind is a fault of
+  the product, whatever was heard.
+
+#### 15.14.6 What is not known, what would show the design wrong, and what follows then
+
+1. **Narrator at a start behind with the product.** Probe B was heard; the product reads the same
+   front on the same 25 ms timer at the same priority and makes the look in the tick, and differs in
+   its lines, its slow stage, `WhenActive` at the front, the read again at an activation that comes
+   after the front and the offers' list, none of which changes what goes out at the front. Shown
+   wrong by the screen's words heard while behind (then the log has a look's line before the front
+   line: a fault of the product) or by nothing of the screen at the front (the log says whether the
+   front line and the look's line came). Next: the owner's step 20b on the product's Release build
+   (15.14.5).
+2. **The slow stage is unheard.** After two minutes behind the look comes up to one period of 100
+   ms after the front, about 109 ms on Windows' clock tick of 15.6 ms (inferred; not measured),
+   where probe B's came within about 31. Every front of the listens lay in the first two minutes
+   (8.4 s to 87.6 s, and the owner's five seconds). Shown wrong by "VisualCommit window, New tab,
+   button" with the group or the button missing at such a start. Next, if the lead wants it heard:
+   step 20b with two and a half minutes before the taskbar's button; then either a slow period of
+   50 ms, or the speech layer's `FrontGained` handed to the wait as a sign that reads at once. The
+   sign is valid: in the front spike's three starts behind (`front-spike/run-2`, B-1, B-2, K-1) the
+   read at the first `WM_NCACTIVATE` with wParam 1 of the click found the window in front, 16 to 29
+   ms after the left button's down. It was not built now because it changes the speech layer
+   (15.14.8).
+3. **The timer's real cadence for a window behind or minimised.** A USER timer of 25 ms is expected
+   to tick about every 31 ms; whether Windows 11 stretches the timers of a window that is behind or
+   minimised (coalescing, power throttling) is not measured. Shown by the cold listener's note of
+   the milliseconds from the click's down to the front line in `Cold_first_run_behind`: well above
+   one period plus the look's own time (probe B: 35 ms) asks for a measurement; the next step is the
+   sign of (2).
+4. **The other ways to the front** (Alt+Tab, another program's `SetForegroundWindow`, a restore from
+   minimised, the single-instance guard's bring-forward, which lets the running app take the
+   foreground and calls `Activate()`) are measured with no build. The wait depends on no message,
+   only on the read, which is the definition of in front. Shown wrong by a front that gives no look:
+   the log then holds the wait's line and no front line while the window was in front. A front the
+   guard asks for and Windows refuses (the taskbar's button flashes) leaves the window behind, and
+   the wait goes on, as it should.
+5. **The wait's cost is not measured.** About 32 wakes of the UI thread a second for two minutes,
+   about 9 after, each a dispatcher job and two user32 calls (inferred). Next, the lead's, optional
+   and no part of the gate: the Release build left behind another window for ten minutes and for
+   two hours, its process's CPU time read twice with `Get-Process`. Shown wrong by a share above a
+   tenth of a percent of one core; then a longer slow period or the sign of (2).
+6. **A read at a start in front that says not in front** (`GetForegroundWindow` answering 0 while
+   the foreground changes hands, as the start's own reads found for its first 138 ms on 2026-12-06
+   at 16:04, or a window that comes in front by itself after the look). Harmless for a user: the
+   look comes one period later, nothing is said twice. The in-front facts accept it as their second
+   form and note it; it shows how often the look comes before the start's own click.
+7. **A tick before the UI thread has handled a cross-thread activation.** Whether Avalonia can run a
+   due timer's job before the queue's activation is not checked. The look's `WhenActive`, the offers
+   kept for it and the front read again at the activation make it harmless, whether the window is
+   still in front then or behind again; headless facts 6 (both rows) and 10 hold that path. How
+   often it happens on the desktop is not known: a log that holds the wait's line twice says that a
+   window was behind again at its activation, and one still in front then leaves no mark.
+8. **The look after a wait at Background.** D490's look at a start in front runs at Loaded, so that
+   a reader's call at the dispatcher's default priority finds the focus given (15.13.9); the look
+   after a wait runs in the tick, at Background, after such calls. Probe B had the same order and
+   was heard as expected. Shown wrong by the group or the button missing at 20b; next, the look
+   posted at Loaded from the window's `WM_NCACTIVATE` sign of (2).
+9. **The in-front facts' second form in the real window**: how often the look comes before the
+   start's own click is not known; the rule allows it and the notes count it.
+10. **NVDA, JAWS, VoiceOver and Orca**: unheard, as for the whole route.
+
+#### 15.14.7 The packages, their order and "done when"
+
+1. **Docs first** (the lead): this section, D492, 15.13.2's S2 replaced and the sentences of 15.14.2
+   amended in place, the report's entry under "Changes to expected results" (step 20b; the cold
+   table's rows of the three first-run facts), status. Done when committed before any code.
+2. **`atfront`**, the product and its headless tests (`src/VisualCommit.App/Views/WindowFront.cs`,
+   `Views/StartFrontWait.cs`, `Views/MainWindow.Keys.cs`, `Views/Shell/GitSetupView.axaml.cs`'
+   comments, `Accessibility/Win32/UiaInterop.cs`, `Accessibility/Win32/UiaSpeechRaiser.cs`;
+   `tests/VisualCommit.Testing/Headless/FakeWindowFront.cs`,
+   `tests/VisualCommit.VisualTests.Phase8a/GitSetupStartFocusTests.cs`). Its first commit is the
+   contract: the seam (`IWindowFront`, the three properties as the stub) and `StartFrontWait`'s
+   public statics, which the proof reads. Then the ten new methods, written first and shown to
+   fail on the stub; then the code. The builder runs only the classes it touches, with plain
+   `dotnet test` and a `--filter-class`: `dotnet test --project
+   tests/VisualCommit.VisualTests.Phase8a --filter-class "*GitSetupStartFocusTests" --filter-class
+   "*GitSetupSpeechTests" --filter-class "*GitSetupShellTests" --filter-class
+   "*GitSetupControlViewTests" --filter-class "*FirstRunFocusTests" --filter-class
+   "*OutcomeAtFocusTests"`, and `dotnet test --project tests/VisualCommit.App.Tests --filter-class
+   "*SpeechSeamTests" --filter-class "*RuledSpeechBackendTests" --filter-class
+   "*SpeechProviderTests"`. Done when those pass (41 in `GitSetupStartFocusTests`), `dotnet build`
+   at the root gives no warning (the platform analyzer among them), no log line of D490 changed, and
+   no line of `src/VisualCommit.App/Accessibility/` changed but `IsForegroundRoot`, the raiser's one
+   body and the comment.
+3. **`atfront-proof`**, the real-window harness and its rule tests (`ColdHearing.cs`,
+   `ColdListenerRuleTests.cs`, `RealApp.Front.cs`, `Phase8aColdListener.cs`,
+   `Phase8aRealWindowPass.F.cs`), from `atfront`'s first commit, in a worktree of its own. Built
+   with `dotnet build tests/VisualCommit.RealWindowTests -c Release`; never run by an agent. Its
+   first commit holds the changed, replaced and new rule tests, compiled against stubs of the new
+   members (15.14.4's "Which fail"); the rules and the facts follow in later commits. Done when
+   that build gives no warning on each commit. The lead runs the four classes with no window on the
+   tests-first commit, where the changed and the replaced facts and every new fact fail, and again
+   on the last commit before the merge, where all pass.
+4. **Reviews** of the two, by two Opus readers (the rules against the code and the record; the tests
+   and the contract between the branches), each finding verified, the confirmed ones fixed with a
+   fact that fails before the fix; on the proof's side the lead runs that fact before and after the
+   fix.
+5. **The lead's runs**, after the merge of both:
+   - The changed classes as in 2; the walk-through's project whole through `scripts/heavy-run.sh`,
+     its pictures against the gate's list. Done when all pass and parts F's, G's and U's pictures
+     are the gate's files (a part K picture of a kind that varies from run to run, as on `140d794`,
+     read pixel by pixel).
+   - The real-window project's four classes with no window. Done when 168 of 168 pass
+     (`ColdListenerRuleTests` 102, `Phase8aOrderTests` 10, `WaitForRuleTests` 21,
+     `GraphFocusShapeTests` 35).
+   - On the desktop, the owner told: `Cold_first_run`, `Cold_first_run_behind`,
+     `Cold_first_run_registering` and `Cold_notice_status` in one command; then `Cold_rows` and
+     `Cold_first_run` in one command (a start in front by itself, as at a user's start). Done when
+     all pass, `Cold_first_run_behind`'s run.txt holds the wait's line before the click, the front
+     line at or after it with its milliseconds from the click's down, and exactly one focus event of
+     the app's after it, and each in-front start's notes say which form it met.
+   - Phase 8a's part of the real-window pass (`--filter-class "*Phase8aRealWindowPass"`, the owner
+     told), for launch 7. Done when 13 of 13 pass, launch 7 reads the winget button focused and its
+     note gives the app's front lines, and `f1a`, `f5a` and `f6a` differ from their scripted twins
+     no more than on `140d794`.
+6. **Docs as built** (after the lead's runs), each place 15.14.8 names: the report's step table's
+   row 20b, U4's and R7's rows, part U's opening paragraph and its conventions' counts, the cold
+   listener's paragraph before the cold table, the walk-through's text of step 20b and its paragraph
+   on what the app's log tells; `docs/architecture.md` ("Its name and the start focus", "What it
+   announces", "Screen readers", the real window's paragraph, the overview and "Conventions");
+   `docs/plan.md`'s phase 8a section and risk 53; `CLAUDE.md` (the two bullets and the docs map's
+   row); the handoff; this section's "As built".
+7. The Release build of the merged commit, the owner's page (steps 20, 20b and the control after
+   20b, with the expected words of 15.14.5, and ruling 134's two asks) and its start files; then the
+   owner's listen, with the app's log read after it; then the gate on the final commit.
+
+#### 15.14.8 What this changes in the record, what was rejected, and the limits
+
+**Amended.** D490 (1)'s "at the same moment for a window that started behind another", and
+15.13.2's S2, replaced as 15.14.2 has it, with S1's four sentences, G1's first sentence and
+15.13.8's limit 3. 15.13.5's expectation for the start behind: "the same words heard while the
+window is still behind" was noted and no finding, and is now the finding; the report's "Changes to
+expected results" records it with its reason, the fourth listen. D477: `Cold_first_run_behind`
+judges the start behind, where it noted its focus events, and the in-front facts judge the front
+lines. Kept as they are: D474 (2), D475's hold, D487 (the release at the front stays the speech
+layer's, and the start focus does not use its signal), D489, and the rest of D490.
+
+**What changes in the record.** `docs/decisions.md`: D492. The report
+(`docs/test-reports/phase-8a.md`): "Changes to expected results" for step 20b; the step table's row
+20b (its expected words, which note the words heard while behind as no finding, and its reason,
+which says that the start focus is given at the same moment whether or not the window is in
+front); U4's row (its start kept behind, which since D492 gets the focus at the click, in what it
+checks and in its R column); the R7 row of "What proves each Delivers item"
+(`GitSetupStartFocusTests` 41, `ColdListenerRuleTests` 102); part U's opening paragraph ("as the
+screen first shows" gains "once the window is in front") and its conventions' counts (the same
+two); the cold listener's paragraph before the cold table (`StartFrontProblems` beside
+`StartFocusProblems`, and for the start kept behind exactly one focus event after the click and
+none before); the cold table's rows of the three first-run facts; the walk-through's text of steps
+20 and 20b; and its paragraph on what the app's log tells at steps 20 and 20b (the front lines).
+`docs/architecture.md`: in "Its name and the start focus", "at once for a window that started
+behind another, which Avalonia holds active (S2)" and "In a window behind another the focus event
+is raised while it is behind, and none when it comes to the front: a reader is left to find the
+focus by its own reading there (S2)" go, replaced by S2's wait, its lines, `WindowFront`,
+`StartFrontWait`, the offers kept to the activation and the seam, and its sentences on the one look
+and on 15.13.8's limit 3 follow 15.14.2; "What it announces", G1's first sentence as amended (at a
+start behind the decision is posted only after the look at the front, never while S2's wait is
+on); in "Screen readers: the graph's row and the announcements", its sentence on the first-run
+screen at a start gains "once the window is in front (D492)", and its paragraph on the real window
+has "at one kept behind, which gives no focus behind and gives it at the click on the title bar"
+for "at one kept behind and found at a click on the title bar"; the overview's and "Conventions'"
+sentences on the start focus gain "once the window is in front (D492)"; and in "Tests" the cold
+listener's paragraph on the three first-run facts follows 15.14.4 (`StartFrontProblems`, the start
+kept behind's click after its wait's line, `ColdListenerRuleTests`' 102 facts). `docs/plan.md`: the
+phase 8a section's paragraph on D490 (the start focus once the window is in front, D492); and risk
+53, where "also in a window that started behind another" becomes "once the window is in front
+(D492)", its limits of the start focus take 15.13.8's limit 3 as amended and this section's limits
+(4) to (7), and "Not heard" names the product at a start behind until the owner's next listen.
+`CLAUDE.md`: the bullet on the variables, where "the first-run screen's first button takes it"
+gains "once the window is in front (on Windows the root of the foreground window; while it waits
+behind another window nothing of the screen is said, and the log says so at Info, `Start focus
+front: …`)"; the cold listener's bullet, where `Cold_first_run_behind` clicks its title bar once
+the app's log holds its wait's line, a second after that line's stamp and not before 3 s after the
+window's first sight (at most 15 s for the line, then it clicks all the same), and at once when the
+log holds while behind a look's line or a front line other than the wait's, the fact then failing;
+where it requires before the click no focus event of the app's, no look's line and exactly one
+wait's line, and after it exactly one focus event onto the first button, the front line after the
+click and the look's line after the front line; and where the in-front facts accept a wait ended
+before the look, noted; and the docs map's row for `docs/phase-8a-design.md` (15.14, D492). The
+handoff. **The guide:** `docs/guide/src/first-run.md` ("When
+VisualCommit starts on this screen, the first button in its row of buttons has the keyboard focus,
+so Enter presses it.") and `keyboard-and-screen-readers.md` ("When VisualCommit starts on the
+first-run screen, the first button in the screen's row of buttons has the keyboard focus, so no key
+is needed to reach it and Enter presses it.") say nothing of a window behind another, and both stay
+true when the focus comes at the front: no page changes.
+
+**Rejected here.** The speech layer's front as the wait (the other design: `Speech.WhenInFront`, the
+backend's `FrontGained`, the window's `Activated` and a poll every 250 ms): it changes six files of
+a speech layer that passed the gate and three listens, ties the start focus to the backend's life
+(made, latched, dropped, replaced), finds a front by the title bar with no backend only by its poll,
+up to 250 ms on, and its look by the sign comes a read job later; none of those delays was heard.
+The backend's `FrontGained` added to the timer as a sign (the first judge's graft): valid (15.14.6
+(2)), but `Speech` would have to hand it out, a change in the speech layer for a gain within one
+period; kept as the next step of 15.14.6 (2), (3) and (8). The window's own `Activated` as a sign:
+no `Activated` comes at a front by the title bar after a start behind (15.9.1), and the read finds
+every other front within a period; a second path for less than a period. A window-procedure hook of
+the start focus's own: a second hook on Avalonia's one combined delegate, whose order the raiser's
+remarks constrain, and no headless test reaches it. `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)`:
+measured wrong both ways (15.9.1). Avalonia's `IsActive` alone: true at a start behind, the cause of
+the fault. A constant 25 ms (about 345,000 wakes in three hours behind, against about 100,000 with
+the slow stage) and a slow stage of 250 ms or more (a delay at the front a reader may hear). A limit
+on the wait: it would lose the look of a window brought to the front after it, or give the focus
+behind. Probe A's `front-refocus` (heard DIFFERENT: the words came behind), `front-event` (measured
+empty, ruling 132) and `late:<ms>` (an arbitrary delay, unheard). The probe's `_startLooked` set as
+the wait begins: a second offer's `then` would run while the window is behind. The first offer's
+target at the look: a view made again offers again, and the earlier one's target is no longer
+shown. Ending the wait at an element's focus: constraint 4 of the lead's brief has the look's
+reading at the front decide, and one end keeps one path. The look posted at Loaded from the tick:
+the tick runs at Background, after the higher priorities' jobs, so the post would run next all the
+same. The wait's lines under S1's prefix `Start focus: `: every reader of S1's lines would have to
+tell them apart (`ColdHearing.ReadStartFocusLine` and `StartFocusLines`,
+`FrontStart.KeepBehind` and `ReadTheLog`, `StartFocusLogged`, `NoteStartFocusAgainstTheFront`,
+`NoteTheRegistration`, the headless `StartFocusLines`), and the lead's reading of a listen's log
+too. A wait's line at a start in front judged a problem unless a click came after it (the first
+judge's remedy): a window can come in front by itself after the look, as in a start whose click is
+given up because the window is in front just before its down, and that start is correct.
+
+**Limits.** (1) What Narrator says at a start behind with the product is unheard until the owner's
+next listen (15.14.6 (1)). (2) The look after a wait runs at Background (15.14.6 (8)). (3) At a
+start behind, a key pressed at the front before the wait's next read acts first (15.13.8's limit 3
+as amended). (4) A front shorter than one period is not seen; nothing is said behind, and the look
+waits for the next front. (5) After two minutes behind the look comes up to about 109 ms after the
+front, unheard (15.14.6 (2)). (6) The wait wakes the UI thread for as long as the window stays
+behind (15.14.6 (3), (5)). (7) A click on one of the screen's buttons while the window is behind
+brings it to the front and focuses the button before the next read: the look gives none ("an
+element has had the focus"), and G1's decision finds the focus inside the screen and announces
+nothing: the click's focus tells the showing. Only if the button's action has already moved the
+focus out of the screen when the decision runs (winget's confirmation, Choose's dialog) are the
+title and the body announced, held for the front. (8) With `VISUALCOMMIT_SPEECH=off` and before
+Windows 10 1709 the wait is the same, and the polite live regions follow D474 (2) as D490 left
+them; unheard. (9) On macOS and Linux D490's rule holds: whether a window that opens behind another
+is left inactive there, and what VoiceOver and Orca say, is not known. (10) NVDA and JAWS are
+unheard. (11) The single-instance notice (D448) gives "Try again" the focus as it opens whether or
+not its window is in front: the same kind of finding, outside D492: the notice is a window its user
+has just started, and the lead records it for phase 8b's start (13.1's ruling 135). (12) 15.13.8's
+other limits stand.
+
+#### 15.14.9 The two designs and their judges
+
+On 2026-12-06 two designers, given the lead's brief and nothing of each other, each drew up a whole
+design. Design A waited on the speech layer's front: `Speech.WhenInFront`, ended by the backend's
+`FrontGained` at `WM_NCACTIVATE`, the window's `Activated`, a change of backend and a poll every 250
+ms, with Win32's read where the window has no backend, and lines of their own that named the sign
+that found the front. Design B read the window's own front on a `DispatcherTimer` at Background,
+every 25 ms and every 100 ms after two minutes, the look made in the tick, probe B's way made into
+product code, and touched no speech code. Two judges read both: one for the desktop's correctness,
+who scored A 7 and B 8, and one for the proof and the risk to the gate, who scored A 6 and B 7; both
+preferred B. This section is design B's, with what follows.
+
+The blockers, resolved. B's rule for the in-front facts failed any wait's line unless the check
+before the first key had clicked, so a start whose own click came after the look would have failed
+the gate with no fault in the product (both judges): A's two forms are taken (15.14.4), with the
+front line held to the click's order where a click came after the wait's line. A's offer tested
+`_hadFocus || _startLooked` before it joined the wait, so an offer could run its `then` behind in an
+unreachable edge: moot with B's order, which joins the wait first.
+
+Taken from A: the lines' own prefix, `Start focus front: `, so that no reader of S1's lines changes;
+the Debug line at a start found in front, so that a log states the front in both cases; the one
+function `UiaInterop.IsForegroundRoot`, which the raiser calls too (the second judge); the rule
+`StartFrontProblems` with its `InFront` and `KeptBehind` split, and a focus event required after the
+click of a start kept behind; the headless fact of two restored tabs shown behind; the instance
+notice's limit. Taken from B: the mechanism and its schedule, the seam (`MainWindow.StartFront`,
+`FakeWindowFront`, a `ManualTimeProvider` for the wait's age), the wait joined first, the latest
+offer's target, the close's end, the headless facts, the dwell of a second past the wait's line
+before the click, and the note in launch 7.
+
+Not taken: A's wait in the speech layer and its poll; the first judge's graft of the speech layer's
+`FrontGained` as a sign beside the timer, for the reason in 15.14.8, and its condition that a wait's
+line at a start in front needs a click after it; B's line texts under S1's prefix. Corrected: B gave
+as a reason against any sign that a read made at `WM_NCACTIVATE` can find the window still behind;
+the front spike's record says otherwise (15.14.6 (2)), as the first judge read, and the timer is
+chosen here for what it was heard and measured to do and for reading nothing of the speech layer,
+not for that reason.
+
+The two reviews of this section, one of the product and one of the proof, changed it so. The
+product's: a wait that finds the window in front while Avalonia holds it inactive keeps its offers
+for the look at the activation, which a new offer joins and which reads the front once more, where
+an offer in that gap could have looked by itself or left the look a stale target (headless facts 6
+and 10); S1 says that a showing begun while the window waits gets the look's focus; and the log's
+orders, the facts' first asserts and limit 7 were corrected. The proof's: the rule tests' counts,
+a tests-first commit that the lead runs, the harness's signatures, the clicks' moments, the dwell's
+bound, more cases in the rule tests, and every place of the record that states D490's start behind.
+
+The lead read the section whole and settled what it left open: 13.1's ruling 135.

@@ -2112,20 +2112,27 @@ is "In progress" again since 2026-11-29.
   the sitting, so step 21a's refusal was not produced, and its "Narrator + 0: No advanced
   information available" was answered with no refusal shown. No recap, and no line on step 17. **The
   mend**: the first-run screen's start focus is given only when its window is in front (D492, which
-  amends D490's S2 alone). **Next, in order**: (a) under way: D492 and its design section (15.14),
+  amends D490's S2 alone). **Next, in order**: (a) done: D492 and its design section (15.14),
   written before its code by a workflow of the lead's (two independent designs, two judges, a
-  synthesis, two refuters and a fixer, all Opus; their texts in the lead's scratch folder,
-  `front1/`), with the report's entry under "Changes to expected results" for step 20b and the cold
-  table's start behind; (b) the packages built in a worktree, tests first, reviewed and merged with
-  `--no-ff`; (c) the lead's runs on the merged code, the owner told before each that takes the
-  desktop: the first-run screen's classes, the app's speech classes, the real-window project's
-  classes with no window, the cold listener's first-run facts and phase 8a's part of the real-window
-  pass; pushed, CI read and recorded; (d) the Release build of that commit and the owner's page for
-  a short fifth listen: step 20 (a start in front), 20b (the start behind), 21a with `whoami.exe`
-  chosen in the Open dialog and Narrator+0 written down, and step 17 taken again whole; (e) the docs
-  as built; (f) the owner's listen, then the gate on the final commit: the whole default run, a
-  rest, ruling 127's runs, the real-window pass, the list of pictures and the inspection, the live
-  command (the three tokens made again by the owner), the guide's site, CI.
+  synthesis, two reviewers and a fixer, all Opus; their texts in the lead's scratch folder,
+  `front1/`) and settled by the lead (ruling 135), with the report's entry under "Changes to
+  expected results" for step 20b and the cold table's first-run facts. As designed: the window reads
+  its own front (the root of Windows' foreground window) when the look may run; behind, it gives no
+  focus and says nothing, and reads again on a timer (every 25 ms, every 100 ms after two minutes)
+  until a read finds it in front, when the one look runs; lines of their own in the log, `Start
+  focus front: …`; a window with no Win32 handle keeps D490's rule. (b) next: the packages `atfront`
+  (the product and its headless tests) and `atfront-proof` (the real-window harness and its rule
+  tests, compiled by its builder and run by the lead alone) built in worktrees, tests first,
+  reviewed and merged with `--no-ff` (design 15.14.7); (c) the lead's runs on the merged code, the
+  owner told before each that takes the desktop: the first-run screen's classes, the app's speech
+  classes, the real-window project's classes with no window, the cold listener's first-run facts and
+  phase 8a's part of the real-window pass; pushed, CI read and recorded; (d) the Release build of
+  that commit and the owner's page for a short fifth listen: step 20 (a start in front), 20b (the
+  start behind), 21a with `whoami.exe` chosen in the Open dialog and Narrator+0 written down, and
+  step 17 taken again whole; (e) the docs as built; (f) the owner's listen, then the gate on the
+  final commit: the whole default run, a rest, ruling 127's runs, the real-window pass, the list of
+  pictures and the inspection, the live command (the three tokens made again by the owner), the
+  guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
