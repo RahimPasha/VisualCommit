@@ -2162,10 +2162,15 @@ is "In progress" again since 2026-11-29.
   17 taken again whole. (e) done (2026-12-07): the docs as built, written by five writers in a
   worktree, read against the code by two reviewers and corrected, with the marks CI's run answers
   filled in, merged as `1efa957b`: design 15.14's notes where the build differs and its 15.14.10,
-  the report, architecture.md, CLAUDE.md, plan.md and the handoff. (f) next: the owner's fifth
-  listen, asked on 2026-12-07 ("Waiting on the owner"), with the app's log of the sitting read after
-  it (the front lines of the start behind: the wait's line, the front line, then the look's line);
-  then the gate on the final commit: the whole default run, a rest, ruling 127's runs, the
+  the report, architecture.md, CLAUDE.md, plan.md and the handoff. (f) done: the owner's fifth
+  listen is in (2026-12-30; ruling 138): steps 20, 20b, 20c, 21a and 17 each as expected. The app's
+  log of the sitting holds one start without git, which waited 17.9 s behind another window with no
+  focus given and took it as it came to the front: **the start behind is mended as heard.** The log
+  holds no second start without git (a start in front on this build stands on the fourth listen and
+  the cold listener) and no chosen program (Narrator+0 after a refusal has no answer; the question
+  is dropped, nothing rests on it). The report's rows, the handoff and the plan take the listen's
+  results with the round's, at the close. (g) next: the gate on the final commit, on .NET SDK
+  10.0.405 (installed on 2026-12-12): the whole default run, a rest, ruling 127's runs, the
   real-window pass, the list of pictures and the inspection, the live command (the three tokens made
   again by the owner), the guide's site, CI.
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
@@ -3710,16 +3715,18 @@ risks to watch.
   "Install with winget…, button" as its taskbar button brings it forward), 20c (Shift+Tab, then Tab,
   after 20b), 21a (two Tabs to "Choose git.exe…", Enter, `whoami.exe` chosen in the Open dialog, and
   Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
-  recap. **For the new round, from the owner:** all three live tokens have expired (GitHub's on
-  2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted round
-  needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says, as a
-  Windows user variable through the Environment Variables dialog or the lead's script that reads it
-  from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps' and
-  GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the chat
-  on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten minutes on
-  the fixed build before handing back. Without the owner's yes the lead did not start it, so the
-  owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off names
-  five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
+  recap. **The fifth listen is in (2026-12-30):** every step as expected, no recap; the start behind
+  mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
+  walk-through. **For the new round, from the owner:** all three live tokens have expired (GitHub's
+  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted
+  round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says,
+  as a Windows user variable through the Environment Variables dialog or the lead's script that
+  reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps'
+  and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the
+  chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten
+  minutes on the fixed build before handing back. Without the owner's yes the lead did not start it,
+  so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off
+  names five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
   enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
   order against Narrator's own focus speech, and its word for a row that is not selected). **To look
   over, since the second listen (2026-12-06):** D489 (an outcome that leaves the words as they were

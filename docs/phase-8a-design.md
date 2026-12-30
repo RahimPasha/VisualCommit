@@ -9138,6 +9138,50 @@ says with this build is unheard until then (15.14.6 (1)). **Open beside the list
 tokens, which the gate's live command needs made again by the owner; and the gate's round on the
 final commit, which follows the owner's answer.
 
+**The owner's fifth listen, on the Release build of `f8a8605`, as the lead reads it (the lead,
+2026-12-30).** 138. The owner took the page (version `1796633029-b248`) on 2026-12-30 from 16:13
+local time and pasted its summary: steps 20, 20b, 20c, 21a and 17 each "as expected", and no recap.
+The lead read the app's log of the sitting beside it (`visualcommit-20261230.log` in the walk's data
+folder, the only log there that day). **The start behind is mended as heard.** The log holds one
+start without git. Its window opened at 16:14:20, 28.4 s after its process began; the look at
+16:14:21.151 found the window not in front and wrote the wait's line; `Start focus front: the window
+is in front after 17898 ms.` came at 16:14:39.047 and `Start focus: GitSetupWingetButton.` 148 ms
+after it; no other front line and no speech line of the screen. So in the owner's hands the window
+waited behind another for 17.9 s with no focus given, and took it as it came to the front; the owner
+heard nothing of VisualCommit meanwhile and the window, the group's message and the first button
+after it, and marked the step as expected. That is D492's S2 heard with Narrator, and 15.14.6's
+first unknown answered. **What the log does not hold, and what the lead settles.** (1) A second
+start without git. The page asked two, step 20 left alone and step 20b behind Explorer's window; the
+sitting has one, in the form of the start behind, as the report's row 20 foresees ("a window that
+opens behind another is taken as 20b"): with the window 28 s in coming, the start meant for step 20
+came up behind. So a start in front was not heard on D492's build. It stands on the fourth listen,
+which heard it on D490's build (ruling 134), and on the cold listener's three starts in front on
+`f8a8605`, each in the first form with one focus event (ruling 137): D492 changes nothing that a
+start in front raises. The lead accepts that and does not ask again; the owner can take it at any
+time, one start with nothing touched. (2) A chosen program. The log has no `git --version` of a
+chosen program and no raise on `VisualCommit.GitSetupError`: as at the fourth listen, Windows' Open
+dialog chose nothing, so no refusal was on the screen, and no answer of Narrator+0 was written. The
+question was asked at the third, fourth and fifth listens and is dropped. Nothing rests on it: the
+buttons keep their descriptions whatever the answer (D463 (3)), the refusal's announcement was heard
+as expected at the second and third listens, and the cold listener holds it on `f8a8605`. (3) Step
+17 was taken on the sitting's second start, with git (16:21:36; its window after 4.1 s; the settings
+opened at 16:21:58): as expected, which closes the second listen's DIFFERENT that was never
+described. Step 20c, Shift+Tab and Tab after the start behind: as expected; the log holds nothing of
+a Tab. **Noted.** The first start's 28.4 s from the process's begin to its window, on a build not
+started for three weeks, against 4.1 s for the same build's second start minutes later: the laptop's
+cold start, not the app's ordinary one (plan.md's risk 10), and the case D492 mends, since a start
+that slow comes up behind whatever the user has turned to. **The machine since the runs of
+2026-12-07**: .NET SDK 10.0.405, installed on 2026-12-12 in place of 10.0.400 (the runtime 10.0.16),
+Windows' updates KB5135565, KB5143579 and KB5137299 of 2026-12-14, the last boot on 2026-12-26; git
+2.56.0.windows.4 as before. A clean-up of the temporary folder in those weeks emptied the lead's
+scratch folder; the runs' files of 2026-12-07 are kept in `…/gate/narrator/runs/d492/`. **Next**:
+the gate's round on the final commit, whose code is the merges' (`3d318eef`): the root build on the
+new SDK, the whole default run alone on the laptop, a rest, the cold listener whole and `Cold_rows`
+with `Cold_first_run` three times (ruling 127, as D490 and D492 leave it), the real-window pass, the
+list of pictures and the inspection of what changed, the guide's site, CI's run; and the live
+command, which waits for the owner's tokens: the user's variables were last written on 2026-12-03,
+before Azure DevOps' and GitLab's tokens expired.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
