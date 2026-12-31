@@ -18,7 +18,7 @@ folder on the development machine is still named "Visual Git"; that has no effec
 | 6. Multi-repo and productivity | Done | `phase/6-multi-repo` | [phase-6](handoffs/phase-6.md) | [phase-6](test-reports/phase-6.md) |
 | 7a. Hosting foundation and GitHub | Done | `phase/7a-hosting-github` | [phase-7a](handoffs/phase-7a.md) | [phase-7a](test-reports/phase-7a.md) |
 | 7b. Azure DevOps and GitLab | Done | `phase/7b-hosting-azure-gitlab` | [phase-7b](handoffs/phase-7b.md) | [phase-7b](test-reports/phase-7b.md) |
-| 8a. Release readiness in the app | In progress | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
+| 8a. Release readiness in the app | Blocked | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
 | 8b. Packaging and public beta | Not started | `phase/8b-packaging-beta` | | |
 
 States: Not started, In progress, Blocked (cannot continue or close without the owner, or without
@@ -27,21 +27,25 @@ acceptance (whole gate passed, not yet merged), Done (merged).
 
 ## Current phase
 
-Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In progress** on
-`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`. The automated part
-of its gate passed on 2026-11-27 on `750eb33`, every picture was inspected, and the report, the
-closing docs and the cold-read check were in. On 2026-11-29 the owner made the first six steps of
-the Narrator walk-through, one of the gate's three checks by hand, and Narrator spoke no row of the
-commit graph: the fault D455 and D460 had named as the route's open risk. Its fix is code, so the
-state went from "Blocked" back to "In progress" that day; the route gets a new decision, the fix is
-built, the gate's passes run again on its commit, and the owner then makes the three checks by hand
-("Next step"). It is the in-app half of the public release; 8b, the packaging, follows it. Phase 7b
-was accepted by the owner on 2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate
-ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on
-2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on
-2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on
-2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on
-2026-10-06 (merge commit `b5f4723`).
+Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **Blocked** on
+`phase/8a-release-readiness` since 2026-12-31, started on 2026-11-19 from `master` at `66063f3`: the
+fix of the screen reader's route is built and merged, the owner has made the checks by hand, and the
+gate's round on the final code has its default run, but its real-window pass failed on one timed
+check (Q1) on a laptop that ran at about half its speed, and waits for the owner's restart of the
+laptop, as its live command waits for the owner's three tokens ("Waiting on the owner"; design
+13.1's rulings 141 and 142). What led here: the automated part of its gate passed on 2026-11-27 on
+`750eb33`, every picture was inspected, and the report, the closing docs and the cold-read check
+were in. On 2026-11-29 the owner made the first six steps of the Narrator walk-through, one of the
+gate's three checks by hand, and Narrator spoke no row of the commit graph: the fault D455 and D460
+had named as the route's open risk. Its fix is code, so the state went from "Blocked" back to "In
+progress" that day; the route gets a new decision, the fix is built, the gate's passes run again on
+its commit, and the owner then makes the three checks by hand ("Next step"). It is the in-app half
+of the public release; 8b, the packaging, follows it. Phase 7b was accepted by the owner on
+2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a
+was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`),
+phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`),
+phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`),
+phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
 
 Gate commit: none stands for acceptance at the moment. `750eb33` is the commit of the counted round
 of 2026-11-27: its real-window pass ran on it, and it changes only
@@ -1320,7 +1324,9 @@ Test step for minutes again, read "Known issues" in the phase 0 handoff first.
 
 **The fix of the screen reader's route for the graph's rows (D460), built as a package; then the
 gate's passes again on its commit; then the owner's three checks by hand, and step 27.** The phase
-is "In progress" again since 2026-11-29.
+was "In progress" again from 2026-11-29 and is "Blocked" since 2026-12-31: the gate's round waits
+for the owner (the laptop restarted, the three tokens), and the last bold parts of the item on that
+round below, (g), say what is done and what follows the owner's "Continue".
 
 - *What the owner heard* (2026-11-29; the report's "Checks by hand", the Narrator row, has the
   words): the window, the tab's button and the left panel were named, but on the graph Narrator said
@@ -2200,22 +2206,28 @@ is "In progress" again since 2026-11-29.
   processor limited to 89 %, no core ran above its nominal speed with one busy thread, 88 to 93 % of
   the commit limit was in use, and a process took about 90 ms to start. A second pass on the laptop
   as it is would fail the same way, so none is taken and nothing is changed for it: **the round
-  waits for the laptop** ("Waiting on the owner"). **Next, the lead's, not waiting:** the inspection
-  of the default run's scripted pictures (59 are other files than in the gate's list of 2026-11-27;
-  no later pass writes them again), and the closing docs for what is known (the fifth listen's
-  results, the default run's three attempts, the cold listener's time); then the phase is set to
-  "Blocked". **Then, after the owner's restart and "Continue":** Q1's check alone once in each of
-  the two builds, not counted, the owner told (`750eb33`'s worktree is `C:/vc-wt/p8a-q1-base`, its
-  Release build made); if `750eb33`'s build reads under two seconds again, the whole real-window
-  pass once, rested, the owner told, on the commit of that hour, which differs from `68e13d1a` in
-  docs alone (D246's two conditions: the `git diff --stat` between the two outside the docs and
-  `tests/VisualCommit.RealWindowTests` prints nothing, and the scripted pictures are the files of
-  the list written after the default run, `…/gate/round-68e13d1/pictures-after-default-run.sha256`);
-  then the list of pictures and the real-window pictures' inspection (each looked at afresh if the
-  pass runs at 100 %, against the round of 2026-11-27 if it runs at 200 %), the live command (the
-  three tokens made again by the owner), the guide's site, CI. If that pass fails on Q1 alone while
-  the takes alone pass, it is taken a second and last time; after that, and at once if the laptop
-  does not read as in November after a restart, Q1 on this laptop is the owner's call (ruling 141).
+  waits for the laptop** ("Waiting on the owner"). **Done since, not waiting** (ruling 142): the
+  default run's scripted pictures are inspected (the 59 that are other files than in the gate's list
+  of 2026-11-27 each passed with two readers, run `wf_e999d4f9-c9c`, seven Opus agents, 1.65M
+  tokens; the other 1,180 are the files inspected on 2026-11-27, and no later pass writes any of
+  them again), and the fifth listen's results are in the report, the handoff, plan.md,
+  architecture.md and CLAUDE.md (run `wf_66f9069d-61d`, three Opus agents, 0.73M tokens; merged as
+  `e98cd9fb`), the Narrator walk-through's row with the lead's verdict, passed on the fix. **The
+  phase is "Blocked" since 2026-12-31.** **Then, after the owner's restart and "Continue":** Q1's
+  check alone once in each of the two builds, not counted, the owner told (`750eb33`'s worktree is
+  `C:/vc-wt/p8a-q1-base`, its Release build made); if `750eb33`'s build reads under two seconds
+  again, the whole real-window pass once, rested, the owner told, on the commit of that hour, which
+  differs from `68e13d1a` in docs alone (D246's two conditions: the `git diff --stat` between the
+  two outside the docs and `tests/VisualCommit.RealWindowTests` prints nothing, and the scripted
+  pictures are the files of the list written after the default run,
+  `…/gate/round-68e13d1/pictures-after-default-run.sha256`); then the list of pictures and the
+  real-window pictures' inspection (each looked at afresh if the pass runs at 100 %, against the
+  round of 2026-11-27 if it runs at 200 %), the live command (the three tokens made again by the
+  owner), the guide's site, CI; then the round's marks (`[LEAD: …]`) in the report, the handoff,
+  plan.md, architecture.md and CLAUDE.md, steps 22 to 26 with the cold-read check, and step 27. If
+  that pass fails on Q1 alone while the takes alone pass, it is taken a second and last time; after
+  that, and at once if the laptop does not read as in November after a restart, Q1 on this laptop is
+  the owner's call (ruling 141).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3712,6 +3724,18 @@ risks to watch.
 
 ## Waiting on the owner
 
+- **Blocked since 2026-12-31: two things from the owner, then "Continue"** (design 13.1's rulings
+  141 and 142; the long bullet below has how it came about). (1) **The laptop restarted**, with only
+  VS Code open while the real-window pass runs, on its charger on a hard surface and, if it can be,
+  on its own screen with the lid open, as at the gate of 2026-11-27. The round's real-window pass
+  failed on Q1 alone, 3,023 ms where the check allows 2,000, and the build that read 1,626 ms on
+  2026-11-27 read 3,319 and 3,809 ms that hour, so the laptop is why and not the code; after
+  "Continue" the lead measures Q1 alone first, the owner told, and takes the desktop for the pass,
+  about an hour, only if it reads as in November. If it does not after a restart, it is the owner's
+  call where the gate's pass is made or what Q1 is read against. (2) **The three live tokens made
+  again** (GitHub's, Azure DevOps' and GitLab's, all expired; this section's long bullet says how,
+  never typed in a shell and never pasted into a chat): the round's live command needs them.
+  Everything else of the round is done or follows that pass ("Next step").
 - **The gate's three checks by hand: the first listen is in, and they are made again after the fix
   (2026-11-29).** On 2026-11-29 the owner made steps 1 to 6 of the Narrator walk-through: Narrator
   spoke no row of the commit graph (the report's "Checks by hand" has the words heard), and the

@@ -9358,6 +9358,49 @@ is read against. The live command waits for the owner as well (the three tokens)
 wait: the inspection of the default run's scripted pictures, which no later pass writes again, and
 the closing docs for what is known.
 
+**The round's scripted pictures inspected; the fifth listen in the docs; the phase "Blocked" (the
+lead, 2026-12-31).** 142. What ruling 141 left as not waiting is done. **The scripted pictures.**
+The default run of `68e13d1a` wrote 1,239 scripted pictures, the names of the gate's list of
+2026-11-27 with none more and none fewer; 1,180 are byte for byte the files that round inspected and
+passed, and 59 differ. The round's copy is kept (`…/gate/round-68e13d1/visual/`), each of the 59
+with a sheet of the capture, the reference and the changed pixels (`inspect/sheets/`;
+`inspect_prep_r68.py` beside the rounds). Run `wf_e999d4f9-c9c` (seven Opus agents, 1.65M tokens, 7
+minutes): three inspectors, a second reader for each batch who read every capture and its reference
+whole and was told to refute, and a reader of the set. **All 59 passed with both readers, none in
+doubt**, each by what differs from run to run: 16 a temporary folder's name (in two of them it moves
+a word to the line above or below inside its frame), 17 a caret, 14 a few anti-aliasing pixels, 8
+the progress bar's segment or a held percentage, 3 a fake's port, and phase 0's
+`06c-restarted-first-frame`, whose status bar reads "Git 2.56.0" where the reference reads "Looking
+for Git...": check 6 takes the first frame before the app is ready, its notes record both forms, and
+phase 8a's report met the same 603 pixels on 2026-11-20. The set's reader found the two lists' names
+the same and the 59 exactly the names whose hashes differ; in the code since `750eb33` (37 files,
+all of the app's, three views among them changed in automation properties, the speech's attached
+text and one binding) nothing that a picture should show, the first-run screen's pictures without a
+keyboard frame on a button and the graph's frame where it was; and in the report since then no
+expected result changed in what a picture must show, so none of the 1,180 was judged again. The
+verdicts are kept (`inspect/verdicts/scripted-result.json`). The inspection of the scripted pictures
+stands for the round as long as the code does not change: no later pass writes them. The real-window
+pictures are inspected after the pass that stands. **The fifth listen in the docs.** Run
+`wf_66f9069d-61d` (three Opus agents, 0.73M tokens, 12 minutes) in the docs' worktree: a writer, a
+checker who read the diff word by word against ruling 138 and found seven points (two statements the
+ruling does not support: a notification's order counted as heard, and the app's log given as showing
+what Narrator said; three places the writer had left that the change now contradicted; two of
+wording), and a fixer who applied all seven. The lead read the result, told the log's part from the
+owner's in three more sentences, and gave the Narrator walk-through's row its verdict: **the check
+stands as passed on the fix**, each step from the second listen on marked as expected, or a finding
+mended and heard again (step 20 at the fourth listen, step 21's silence at the third, the start
+behind at the fifth), or closed (step 5, no finding; step 17, as expected at the fifth); not heard,
+and accepted as the report and plan.md's risk 53 name them, are a start in front on D492's build and
+Narrator's answer to Narrator+0 after a refusal. Merged as `e98cd9fb` (`232de76b` on
+`wip/p8a-docs-listen5`): the report, the handoff, plan.md, architecture.md and CLAUDE.md, docs
+alone; the marks on the gate's round stay. **The phase is "Blocked" from this commit**: the round's
+real-window pass waits for the laptop (ruling 141) and its live command for the owner's three
+tokens, both the owner's to give. Nothing else of the round is open on the lead's side but what
+follows that pass: the list of pictures, the real-window pictures' inspection, the guide's site, CI,
+the round's marks in the docs, the cold-read check and step 27. The worktree of `750eb33`
+(`C:/vc-wt/p8a-q1-base`) is kept for Q1's takes after the restart and removed at the close with the
+others.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
