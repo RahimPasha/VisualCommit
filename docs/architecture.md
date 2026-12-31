@@ -7812,8 +7812,10 @@ at a start behind another window it said the same at once, while another program
 keyboard, since D490 gave the focus there as soon as the screen showed. D492 gives it only once the
 window is in front (see "Git's detection and the first-run screen"). What a reader says at a start
 behind on D492's build, nothing of the app while the window is behind and at the front the window,
-the group's message and the first button, is design 15.14.5's expectation, unheard until the owner's
-fifth listen.
+the group's message and the first button, was design 15.14.5's expectation, unheard until the
+owner's fifth listen. At that listen (2026-12-30, on the Release build of `f8a8605`; 13.1's ruling
+138) it was heard so: nothing of the app while its window waited behind another, 17.9 s by the app's
+log, and the window, the group's message and the first button as it came to the front.
 
 - **The seam** (`Accessibility/Speech.cs`, `ISpeechBackend.cs`; D474 (2), D475, D487). `Speech`,
   static and for the UI thread alone, is the one way a control says a text without a peer. It keeps
