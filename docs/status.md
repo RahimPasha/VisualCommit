@@ -2177,12 +2177,19 @@ is "In progress" again since 2026-11-29.
   2026-11-27. The laptop was slow, not the code: the owner's programs leave 2.5 GB of memory free at
   rest, the processor falls to about 60 % of its nominal speed within a minute of full load, and
   phase 8a's walk-through alone took 18 min 13 s (15 min 44 s on 2026-12-07) but 4.5 times that
-  beside three projects. **Next: the default run again with two projects at once** (`bash
-  scripts/heavy-run.sh --max-parallel-test-modules 2`, alone on the laptop, on the commit that
-  records ruling 139); then a rest, ruling 127's runs, the real-window pass, the list of pictures
-  and the inspection, the live command (the three tokens made again by the owner), the guide's site,
-  CI. If the watchdog stops a project again with no assertion failed, the phase is set to "Blocked"
-  until the owner has restarted the laptop ("Waiting on the owner").
+  beside three projects. **The second attempt, two projects at once, on `aaad7411` from 20:07 to
+  22:45, does not stand either** (ruling 140): `VisualCommit.App.Tests` was stopped by the hang
+  watchdog in one of `UndoStepTests`' long undo chains (181 s counted, 101 git calls ended, no
+  assertion failed; 41 s alone afterwards), the 7a handoff's Known issue, while
+  `VisualCommit.Git.Tests` ran beside it; the other twelve projects passed (7,470 passed, 5 skipped)
+  in 2 h 33 min at about their times of 2026-11-27's four at once. **Next: the default run a third
+  and last time, one project at a time** (`bash scripts/heavy-run.sh --max-parallel-test-modules 1`,
+  alone on the laptop, overnight, on the commit that records ruling 140, which amends ruling 139's
+  stop rule once and says why); then a rest, ruling 127's runs, the real-window pass, the list of
+  pictures and the inspection, the live command (the three tokens made again by the owner), the
+  guide's site, CI. There is no setting below one at a time and no fourth attempt: if the watchdog
+  stops a project in it with no assertion failed, the phase is set to "Blocked" and nothing more of
+  the gate runs until the owner has restarted the laptop ("Waiting on the owner").
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3729,19 +3736,25 @@ risks to watch.
   mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
   walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139): a restart
   of the laptop, and only VS Code open while the round runs, with the laptop on its charger on a
-  hard surface; the round's second default run does not wait for it, but the laptop is short of
-  memory and hot under four projects at once, and the real-window pass's two-second check is read
-  against the same laptop. **For the new round, from the owner:** all three live tokens have expired
-  (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new
-  counted round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6
-  says, as a Windows user variable through the Environment Variables dialog or the lead's script
-  that reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure
-  DevOps' and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered**
-  (in the chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about
-  ten minutes on the fixed build before handing back. Without the owner's yes the lead did not start
-  it, so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the
-  hand-off names five things as unproven (a position such as "1 of 9" on a row, a row said twice as
-  the focus enters the list, whether Narrator speaks a notification from the hidden sender, a
+  hard surface; the round's default runs do not wait for it (the third and last, one project at a
+  time, is ruling 140's), but the laptop is short of memory and hot under load, and the real-window
+  pass's two-second check is read against the same laptop. **The owner's call** (ruling 140; the 7a
+  handoff's Known issue on the long undo chains, "a stop again is the owner's call"): on the laptop
+  as it was on 2026-12-30 neither four nor two projects at once kept `UndoStepTests`' chains and
+  `git mergetool --tool-help` off the watchdog's limits. For the runs after this gate, one of: a
+  restarted laptop with the other programs closed before a gate's run and the script as it is (the
+  lead's recommendation); fewer projects at once as the script's default; a limit of their own for
+  the long chains, which D264 refused. **For the new round, from the owner:** all three live tokens
+  have expired (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command
+  of the new counted round needs each made again: GitHub's is a new one, made and set as phase 7a's
+  design 14.6 says, as a Windows user variable through the Environment Variables dialog or the
+  lead's script that reads it from the clipboard, never typed in a shell and never pasted into a
+  chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not
+  answered** (in the chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself
+  for about ten minutes on the fixed build before handing back. Without the owner's yes the lead did
+  not start it, so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix;
+  the hand-off names five things as unproven (a position such as "1 of 9" on a row, a row said twice
+  as the focus enters the list, whether Narrator speaks a notification from the hidden sender, a
   notification's order against Narrator's own focus speech, and its word for a row that is not
   selected). **To look over, since the second listen (2026-12-06):** D489 (an outcome that leaves
   the words as they were is said again), D490 (at a start the first-run screen's first button takes

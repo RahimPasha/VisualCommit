@@ -9228,6 +9228,58 @@ failed, the round waits for the laptop: the phase is set to "Blocked", and the o
 unblocks it. The real-window pass after it is made rested, as ruling 116 says, and Q1's two seconds
 are read against this day's speed (1,626 ms rested on 2026-11-27).
 
+**The round's default run, second attempt: it does not stand either; a third and last, one project
+at a time (the lead, 2026-12-30).** 140. On `aaad7411`, whose code is `3d318eef`'s, the whole
+default run through the script with `--max-parallel-test-modules 2`, with nothing of the lead's
+beside it, 20:06:54 to 22:44:39: **`VisualCommit.App.Tests` was stopped by the hang watchdog** 2,618
+s into its run, at about 20:50, in
+`UndoStepTests.A_stash_is_popped_back_by_undo_and_made_again_by_redo_with_its_message_and_a_pop_is_stored_back`,
+which had run 181 s counted. The harness's note, written at 165 s, shows a chain that moved and no
+hang: the queue ran the test's last step ("Undo pop of stash …") with nothing waiting, and 101 git
+calls had ended since the open, the last, a `git cat-file blob`, after 1.6 s. No assertion failed.
+`VisualCommit.Git.Tests` ran beside it at that time, and both start git processes throughout. The
+other twelve projects passed, `VisualCommit.Git.Tests` whole with its `git mergetool --tool-help`
+among them: 7,475 tests counted, 7,470 passed, 5 skipped, none failed, in 2 h 33 min 3 s (9,464 s
+with the lock; exit code 127). The attempt is no part of the gate. **What it measured.** With two at
+once the twelve took about what they took with four at once in the gate's run of 2026-11-27:
+`VisualCommit.Git.Tests` 1 h 2 min 18 s (1 h 10 min 35 s then), `VisualCommit.Hosting.Tests` 35 min
+30 s (1 h 9 min 54 s), phase 8a's walk-through 31 min 14 s (33 min 53 s), phase 3's 21 min 27 s (24
+min 1 s), phase 6's 21 min 58 s (16 min 17 s), phase 7a's 16 min 43 s (16 min 23 s), phase 5's undo
+walk-through 15 min 14 s (52 min 29 s), phase 5's 12 min 5 s (20 min 45 s), phase 4's 10 min 6 s (13
+min 9 s), phases 0 to 2's 8 min 58 s (7 min 3 s), phase 7b's 8 min 34 s (16 min 24 s), part L's 6
+min 19 s (4 min 59 s). So the laptop does under load about half of what it did then, as ruling 139
+measured, and it is slow, not broken. After the run, reading only: the stopped test alone, at 22:47,
+passed in 40.6 s, the time the 7a handoff gives such a chain (30 to 40 s); memory at rest 2.5 GB
+free and 29.3 GB committed of 33.4, as before the run; of the tasks Windows' Task Scheduler shows as
+last started that evening none started between 20:32 and 21:31 (one that ran again later would not
+show); the virus scanner's last quick scan is of 2026-12-26. The stop is the 7a handoff's Known
+issue: the kept undo chains of `UndoStepTests` lie near the watchdog's 180 s under load, D343 kept
+them off it, and "a stop again is the owner's call". Between the two attempts every project has
+passed whole once on this code, `VisualCommit.App.Tests` in the first (2 h 14 min 57 s) and
+`VisualCommit.Git.Tests` in the second; that is no whole run, and the gate takes one. The log is
+kept outside the repository (`…/gate/round-aaad741/default-run.log`). **What the lead does, and
+ruling 139's rule amended once.** Ruling 139 said that after a second stop with no assertion failed
+the round waits for the laptop and the phase is set to "Blocked". The lead does not take that step
+yet, for what the second attempt showed and ruling 139 could not know: at two at once the laptop ran
+twelve projects at their ordinary times, the one stop is a known chain that takes its ordinary time
+alone, and one setting is left that takes a second project's load away altogether. So the default
+run is taken **a third and last time with one project at a time**: `bash scripts/heavy-run.sh
+--max-parallel-test-modules 1`, the script's own argument, within D343's "at most four"; no test,
+limit or wait changes, and no limit is raised for a laptop in this state (D264's reason). It runs
+overnight, alone on the laptop, on the commit that records this ruling, which changes docs alone.
+There is no setting below it and no fourth attempt: if the watchdog stops a project in it with no
+assertion failed, the phase is set to "Blocked" and nothing more of the gate runs until the owner
+has restarted the laptop. If it passes, it is the round's default run, and the report says all three
+attempts. The owner's restart, asked in the chat for ruling 139, is still asked: the real-window
+pass's waits and Q1's two seconds are read on the same laptop. **The owner's call, whatever the
+third attempt says** (the 7a handoff's Known issue; "Waiting on the owner"): on the laptop as it was
+on this day, D343's four at once no longer keep the long undo chains off the watchdog's limit, and
+two at once did not either. What is to be chosen for the runs after this gate: a restarted laptop
+with the owner's other programs closed before a gate's run, with the script as it is, which the lead
+recommends, because the tests and their limits then say the same on every machine; or fewer projects
+at once as the script's default; or a limit of their own for the long chains, which D264 refused
+because it would keep a real hang there unseen for longer.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
