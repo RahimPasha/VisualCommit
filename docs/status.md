@@ -2182,14 +2182,40 @@ is "In progress" again since 2026-11-29.
   watchdog in one of `UndoStepTests`' long undo chains (181 s counted, 101 git calls ended, no
   assertion failed; 41 s alone afterwards), the 7a handoff's Known issue, while
   `VisualCommit.Git.Tests` ran beside it; the other twelve projects passed (7,470 passed, 5 skipped)
-  in 2 h 33 min at about their times of 2026-11-27's four at once. **Next: the default run a third
-  and last time, one project at a time** (`bash scripts/heavy-run.sh --max-parallel-test-modules 1`,
-  alone on the laptop, overnight, on the commit that records ruling 140, which amends ruling 139's
-  stop rule once and says why); then a rest, ruling 127's runs, the real-window pass, the list of
-  pictures and the inspection, the live command (the three tokens made again by the owner), the
-  guide's site, CI. There is no setting below one at a time and no fourth attempt: if the watchdog
-  stops a project in it with no assertion failed, the phase is set to "Blocked" and nothing more of
-  the gate runs until the owner has restarted the laptop ("Waiting on the owner").
+  in 2 h 33 min at about their times of 2026-11-27's four at once. **The third attempt, one project
+  at a time** (`bash scripts/heavy-run.sh --max-parallel-test-modules 1`; ruling 140 amended ruling
+  139's stop rule once and says why), **on `68e13d1a` from 22:51 on 2026-12-30 to 02:40 on
+  2026-12-31, passed and is the round's default run** (ruling 141): 9,192 tests, 9,185 passed, 7
+  skipped, none failed, in 3 h 45 min 1 s (13,733 s with the lock), the watchdog stopping nothing.
+  Ruling 127's runs passed after it, the owner told (02:41 to 02:59): `Phase8aColdListener` whole,
+  11 of 11 in 6 min 55 s, and `Cold_rows` then `Cold_first_run` in one command three times, 2 of 2
+  each. **The real-window pass, 04:06 to 05:10 after a rest of 68 minutes, does not stand:** 294
+  tests counted, 288 passed, the performance series' five skipped, and one failed, phase 1's Q1: the
+  first rows of the 100,000-commit repository after 3,023 ms, where the check allows 2,000. Every
+  comparison with a scripted picture held, on two external monitors at 100 % (work area 1920×1032;
+  the round of 2026-11-27 ran on the laptop's own screen at 200 %). **The laptop, not the code**
+  (plan.md's risk 10's method): Q1's check alone read 4,781 ms straight after the pass, and then by
+  turns, a minute apart, 3,319 and 3,809 ms in the build of `750eb33`, which read 1,626 ms in the
+  gate's pass of 2026-11-27, and 2,817 and 3,055 ms in the round's build. Windows reports the
+  processor limited to 89 %, no core ran above its nominal speed with one busy thread, 88 to 93 % of
+  the commit limit was in use, and a process took about 90 ms to start. A second pass on the laptop
+  as it is would fail the same way, so none is taken and nothing is changed for it: **the round
+  waits for the laptop** ("Waiting on the owner"). **Next, the lead's, not waiting:** the inspection
+  of the default run's scripted pictures (59 are other files than in the gate's list of 2026-11-27;
+  no later pass writes them again), and the closing docs for what is known (the fifth listen's
+  results, the default run's three attempts, the cold listener's time); then the phase is set to
+  "Blocked". **Then, after the owner's restart and "Continue":** Q1's check alone once in each of
+  the two builds, not counted, the owner told (`750eb33`'s worktree is `C:/vc-wt/p8a-q1-base`, its
+  Release build made); if `750eb33`'s build reads under two seconds again, the whole real-window
+  pass once, rested, the owner told, on the commit of that hour, which differs from `68e13d1a` in
+  docs alone (D246's two conditions: the `git diff --stat` between the two outside the docs and
+  `tests/VisualCommit.RealWindowTests` prints nothing, and the scripted pictures are the files of
+  the list written after the default run, `…/gate/round-68e13d1/pictures-after-default-run.sha256`);
+  then the list of pictures and the real-window pictures' inspection (each looked at afresh if the
+  pass runs at 100 %, against the round of 2026-11-27 if it runs at 200 %), the live command (the
+  three tokens made again by the owner), the guide's site, CI. If that pass fails on Q1 alone while
+  the takes alone pass, it is taken a second and last time; after that, and at once if the laptop
+  does not read as in November after a restart, Q1 on this laptop is the owner's call (ruling 141).
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3734,35 +3760,44 @@ risks to watch.
   Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
   recap. **The fifth listen is in (2026-12-30):** every step as expected, no recap; the start behind
   mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
-  walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139): a restart
-  of the laptop, and only VS Code open while the round runs, with the laptop on its charger on a
-  hard surface; the round's default runs do not wait for it (the third and last, one project at a
-  time, is ruling 140's), but the laptop is short of memory and hot under load, and the real-window
-  pass's two-second check is read against the same laptop. **The owner's call** (ruling 140; the 7a
-  handoff's Known issue on the long undo chains, "a stop again is the owner's call"): on the laptop
-  as it was on 2026-12-30 neither four nor two projects at once kept `UndoStepTests`' chains and
-  `git mergetool --tool-help` off the watchdog's limits. For the runs after this gate, one of: a
-  restarted laptop with the other programs closed before a gate's run and the script as it is (the
-  lead's recommendation); fewer projects at once as the script's default; a limit of their own for
-  the long chains, which D264 refused. **For the new round, from the owner:** all three live tokens
-  have expired (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command
-  of the new counted round needs each made again: GitHub's is a new one, made and set as phase 7a's
-  design 14.6 says, as a Windows user variable through the Environment Variables dialog or the
-  lead's script that reads it from the clipboard, never typed in a shell and never pasted into a
-  chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not
-  answered** (in the chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself
-  for about ten minutes on the fixed build before handing back. Without the owner's yes the lead did
-  not start it, so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix;
-  the hand-off names five things as unproven (a position such as "1 of 9" on a row, a row said twice
-  as the focus enters the list, whether Narrator speaks a notification from the hidden sender, a
-  notification's order against Narrator's own focus speech, and its word for a row that is not
-  selected). **To look over, since the second listen (2026-12-06):** D489 (an outcome that leaves
-  the words as they were is said again), D490 (at a start the first-run screen's first button takes
-  the focus and the screen is a group named by its message; D486 and D488 retired) and D491 (a font
-  failure met once in CI's macOS job is recorded and watched, and its fix is weighed at phase 8b's
-  start: plan.md's risk 54), with rulings 128 to 133; and, since the fourth listen, D492 (the
-  first-run screen's start focus is given only once its window is in front), with rulings 134 to
-  137.
+  walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139), **and the
+  round waits for it since 2026-12-31** (ruling 141): a restart of the laptop, and only VS Code open
+  while the real-window pass runs, with the laptop on its charger on a hard surface and, if it can
+  be, on its own screen with the lid open, as at the gate of 2026-11-27 (on 2026-12-31 it was on two
+  external monitors with its own screen off; whether that holds the processor back is not
+  established). The round's default run passed at the third attempt, one project at a time, but its
+  real-window pass failed on Q1 alone, 3,023 ms where the check allows 2,000, and the build that
+  read 1,626 ms on 2026-11-27 read 3,319 and 3,809 ms that hour: the laptop ran at about half its
+  speed (Windows reports the processor limited to 89 %, with no core above its nominal speed; 88 to
+  93 % of the commit limit in use, eight `WUDFHost` processes among the holders with 3.5 GB; up
+  since 2026-12-26). After the restart the owner says "Continue", and the lead measures Q1 alone,
+  the owner told, before it takes the desktop for the pass, about an hour. **If the laptop does not
+  come back to its speed of November after a restart, it is the owner's call** where the gate's pass
+  is made or what Q1 is read against; the lead changes neither the limit nor the check. **The
+  owner's call** (ruling 140; the 7a handoff's Known issue on the long undo chains, "a stop again is
+  the owner's call"): on the laptop as it was on 2026-12-30 neither four nor two projects at once
+  kept `UndoStepTests`' chains and `git mergetool --tool-help` off the watchdog's limits. For the
+  runs after this gate, one of: a restarted laptop with the other programs closed before a gate's
+  run and the script as it is (the lead's recommendation); fewer projects at once as the script's
+  default; a limit of their own for the long chains, which D264 refused. **For the new round, from
+  the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure DevOps' and
+  GitLab's on 2026-12-04); the live command of the new counted round needs each made again: GitHub's
+  is a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through the
+  Environment Variables dialog or the lead's script that reads it from the clipboard, never typed in
+  a shell and never pasted into a chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says,
+  in the same way. **Asked and not answered** (in the chat on 2026-11-29 and 2026-11-30): whether
+  the lead may start Narrator itself for about ten minutes on the fixed build before handing back.
+  Without the owner's yes the lead did not start it, so the owner's listen of 2026-12-03 is the
+  first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
+  such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
+  a notification from the hidden sender, a notification's order against Narrator's own focus speech,
+  and its word for a row that is not selected). **To look over, since the second listen
+  (2026-12-06):** D489 (an outcome that leaves the words as they were is said again), D490 (at a
+  start the first-run screen's first button takes the focus and the screen is a group named by its
+  message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
+  and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
+  133; and, since the fourth listen, D492 (the first-run screen's start focus is given only once its
+  window is in front), with rulings 134 to 137.
   133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
   D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in

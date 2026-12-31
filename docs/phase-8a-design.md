@@ -9280,6 +9280,84 @@ recommends, because the tests and their limits then say the same on every machin
 at once as the script's default; or a limit of their own for the long chains, which D264 refused
 because it would keep a real hang there unseen for longer.
 
+**The round's default run passed at the third attempt; its real-window pass failed on Q1 alone, and
+the two builds run by turns say it is the laptop (the lead, 2026-12-31).** 141. **The default run.**
+On `68e13d1a`, whose code is `3d318eef`'s, `bash scripts/heavy-run.sh --max-parallel-test-modules
+1`, alone on the laptop, from 22:50:55 on 2026-12-30 to 02:39:49: passed, 9,192 tests, 9,185 passed,
+7 skipped, none failed, in 3 h 45 min 1 s (13,733 s with the lock; exit code 0), and the watchdog
+stopped nothing. One at a time the projects took: `VisualCommit.App.Tests` 1 h 2 min 3 s,
+`VisualCommit.Git.Tests` 43 min 59 s, `VisualCommit.Hosting.Tests` 22 min 50 s, phase 8a's
+walk-through 17 min 46 s, phase 5's undo walk-through 15 min 56 s, phase 3's 14 min 12 s, phase 6's
+13 min 39 s, phase 5's 7 min 52 s, phase 4's 6 min 33 s, phase 7b's 6 min 27 s, phase 7a's 5 min 26
+s, phases 0 to 2's 4 min 15 s and part L's 3 min 51 s. It is the round's default run, as ruling 140
+said, and the report says all three attempts. The list of pictures written after it holds 1,239
+scripted pictures, 59 of them other files than in the gate's list of 2026-11-27; they are inspected.
+**The display.** On this day the laptop was on two external monitors, each 1920×1080 at 100 % with a
+work area of 1920×1032, its own screen off; the rounds of 2026-11-27 ran on its own screen at 200 %
+(1500×952). A real-window picture compares with a reference only at the same scaling (ruling 137),
+so the pictures of a pass at 100 % are each looked at afresh. **Ruling 127's runs**, the owner told
+in the chat before each, 02:41 to 02:59: `Phase8aColdListener` whole, 11 of 11 in 6 min 55 s (571 s
+with the lock and the Release build), and `Cold_rows` then `Cold_first_run` in one command three
+times, 2 of 2 each (2 min 4 s, 2 min 11 s and 2 min 8 s; 143, 145 and 141 s with the lock). In all
+four `Cold_first_run` found its window in front by itself, the first form of D492's front lines;
+`Cold_first_run_behind` was kept behind at each of its five reads, with one wait's line, and its
+front line (`… in front after 3174 ms.`) came 50 ms after the click's down. With the pass's own run
+of the class these are the two runs ruling 127 asks. **The real-window pass.** After a rest from
+02:59 to 04:06, the scheduler read (nothing due before 04:18): `bash scripts/heavy-run.sh --project
+tests/VisualCommit.RealWindowTests -c Release` from 04:06:37 to 05:10:19: 294 tests counted, 288
+passed, the performance series' five skipped, and **one failed,
+`Phase1RealWindowPass.Checks_8_and_9_the_100k_commit_repo_and_Q1`: the first rows of the
+100,000-commit repository after 3,023 ms, where the check allows 2,000** (its frames within their
+bounds: 95th percentile 1.6 ms, the longest 14.1 ms); 1 h 3 min 22 s, 3,821 s with the lock, exit
+code 2. The check ran at about 04:52, three quarters of an hour into the pass (the classes' order
+differs from run to run). Nothing else failed: every comparison with a scripted picture held at 100
+%, where phases 0 to 7b's parts had not run in this phase's rounds; the cold listener's eleven facts
+passed a second time; phase 0's check D and A1's second capture did not run, a 1920×1080 window not
+fitting the work area. The Task Scheduler shows as last started during the pass Zoom's updater
+(04:18:37), Windows' `RefreshCache` (04:39:50), `EasyDuplicateFinder`'s hourly reminder (04:42:01),
+Office's Serviceability Manager (05:03:28) and two `SoftLanding` tasks (05:04:01), none at 04:52.
+**The pass does not stand**, and its pictures are no part of the gate; its `run.txt` files and the
+pictures' hashes are kept outside the repository (`…/gate/round-68e13d1/real-window-attempt-1/`, the
+log `real-window.log` beside it). **The build or the laptop** (plan.md's risk 10: the old and the
+new build run alternately on the same machine). Q1's check alone on `68e13d1a`, three minutes after
+the pass: 4,781 ms. Then the build of `750eb33`, the Gate commit of 2026-11-27, whose pass read
+1,626 ms, in a worktree of its own (`C:/vc-wt/p8a-q1-base`; its Release build made 05:18 to 05:21,
+phase 1's scripted pictures copied in), and the check alone by turns, each take a minute after the
+one before, 05:26 to 05:34, the owner told: `750eb33` 3,319 ms, `68e13d1a` 2,817 ms, `68e13d1a`
+3,055 ms, `750eb33` 3,809 ms, the frames within their bounds in every take
+(`…/gate/round-68e13d1/q1-ab/`). **The build that read 1,626 ms five weeks before read twice that,
+and the round's build no more than it: the code has not slowed Q1, the laptop has.** What the laptop
+showed that hour, read only: Windows' counters give a processor performance limit of 89 % with limit
+flags 2; with one busy thread no core ran above 101 % of its nominal speed (by Intel's figures the
+i7-8650U is a 1.9 GHz part that bursts to 4.2 GHz), at rest 81 to 120 %, and under eight threads 70
+% after a minute (ruling 139); 1.3 to 2.5 GB of memory available of 15.9, and 29.3 to 31.0 GB
+committed against a limit of 33.4 (88 to 93 %, the higher with the lead's build servers still up),
+eight `WUDFHost` processes among the holders with 3.5 GB of their own, almost all paged out; `cmd /c
+exit` 76 to 115 ms from its start to its exit over 15 takes and `git --version` 88 to 178 ms; `git
+log --all --topo-order` on the 100,000-commit repository 0.97 to 1.34 s for its first 500 commits
+and 2.9 to 3.3 s whole; the laptop up since 2026-12-26, on Windows build 26300.10251. No reading of
+these from November exists, so only Q1 and the default run's times compare the two days, and both
+say about half the speed. What holds the processor back (heat on the dock with the laptop's own
+screen off, the power the dock gives, a Windows build since) is not established, and the lead
+changes no setting and stops none of the owner's programs to find out. **What follows.** A second
+pass on the laptop as it is would fail Q1 the same way, rested or not, so none is taken, and nothing
+is changed for it: the limit is the requirement's (Q1), and a laptop at half its speed is no reason
+to move it. **The round waits for the laptop**: the owner's restart, asked for ruling 139, with the
+other programs closed and, if it can be, the laptop on its own screen with the lid open, as on
+2026-11-27. After it, at the owner's "Continue": the lead takes Q1's check alone once in each of the
+two builds, not counted and the owner told; if `750eb33`'s build reads under two seconds again, the
+whole real-window pass is taken once, rested, on the commit of that hour, which differs from
+`68e13d1a` in docs alone, so that by D246 the default run of `68e13d1a` stands with it (the `git
+diff --stat` between the two outside the docs and `tests/VisualCommit.RealWindowTests` prints
+nothing, and the scripted pictures are the files of the list written after the default run,
+`…/gate/round-68e13d1/pictures-after-default-run.sha256`, checked again before the pass). If that
+pass fails on Q1 alone while the takes alone pass, it is read against its hour and taken a second
+and last time; after that, Q1 on this laptop is the owner's call. If the laptop does not read as in
+November after a restart, it is the owner's call at once: where the gate's pass is made, or what Q1
+is read against. The live command waits for the owner as well (the three tokens). What does not
+wait: the inspection of the default run's scripted pictures, which no later pass writes again, and
+the closing docs for what is known.
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
