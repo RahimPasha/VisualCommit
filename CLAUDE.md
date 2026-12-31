@@ -737,11 +737,11 @@ What to know about them:
   says so at Info, `Start focus front: …`), and the log names the button at Info
   (`Start focus: {the button's automation id}.`); the screen is a group whose automation name is its
   whole message, so that a reader says the message with the focus, and nothing of it is announced
-  (heard so with Narrator at a start in front at the owner's fourth listen, 2026-12-06; at a start
-  behind another window, design 15.14.5's expectation, unheard until the owner's fifth listen). A
-  showing of the screen with the keyboard focus outside it announces its title and then its body,
-  once each, held for the front. `VISUALCOMMIT_SPEECH=off` turns the notifications off, and the
-  polite live regions speak instead, as on macOS and Linux (the palette's highlight has none;
+  (heard so with Narrator at a start in front at the owner's fourth listen, 2026-12-06, and at a
+  start behind another window, as the window came to the front, at the fifth, 2026-12-30). A showing
+  of the screen with the keyboard focus outside it announces its title and then its body, once each,
+  held for the front. `VISUALCOMMIT_SPEECH=off` turns the notifications off, and the polite live
+  regions speak instead, as on macOS and Linux (the palette's highlight has none;
   `docs/architecture.md`, "Screen readers: the graph's row and the announcements"). Every test
   process starts without that variable: `GitIsolation.MachineIndependence` removes it.
 - Windows cleans the temp folder under the tests when a disk is low: Storage Sense, on with "delete
