@@ -9182,6 +9182,52 @@ list of pictures and the inspection of what changed, the guide's site, CI's run;
 command, which waits for the owner's tokens: the user's variables were last written on 2026-12-03,
 before Azure DevOps' and GitLab's tokens expired.
 
+**The round's default run, first attempt: it does not stand, and what the laptop measured (the lead,
+2026-12-30).** 139. On `958cd174`, whose code is `3d318eef`'s, after the root build on .NET SDK
+10.0.405 (no warning, 4 min 53 s where about 2 minutes is usual), the whole default run through the
+script, four projects at once, with nothing of the lead's beside it, 16:35 to 19:09:
+**`VisualCommit.Git.Tests` was stopped by the hang watchdog** 1,334 s into its run, in
+`MergeToolHelpTests.The_live_run_lists_the_tools_this_git_knows_and_keeps_them`, whose `git
+mergetool --tool-help` had run for 601 s against its own limit of ten minutes (the phase 6 handoff:
+20 to 60 s alone, over 180 s under the default run's load); no assertion failed. The other twelve
+projects passed: 6,552 tests counted, 6,545 passed, 7 skipped, none failed, in 2 h 33 min 32 s
+(9,250 s with the lock; exit code 127). The attempt is no part of the gate. **The laptop was slow,
+not the code.** The twelve took 1.1 to 3 times their time of the gate's run of 2026-11-27, also four
+at once: `VisualCommit.App.Tests` 2 h 14 min 57 s (1 h 35 min 25 s then), phase 8a's walk-through 1
+h 21 min 19 s (33 min 53 s), phase 3's 43 min 51 s (24 min 1 s), phase 4's 27 min 29 s (13 min 9 s),
+part L's 15 min 12 s (4 min 59 s), `VisualCommit.Hosting.Tests` 1 h 20 min 8 s (1 h 9 min 54 s).
+What the lead measured after it, reading only: (1) `git mergetool --tool-help` alone, within two
+minutes of the run's end: 55 s, exit 0, the 40 lines git prints. (2) The processor (a Surface Book
+2's i7-8650U, 1.9 GHz nominal; Windows' counters `% Processor Performance` and `% of Maximum
+Frequency` under eight threads of arithmetic): three and six minutes after the run, 57 to 61 % of
+nominal once all eight ran; after 28 minutes of rest, 136 % in the first three seconds, 75 % after
+twelve and 69 % after a minute, still falling. So the limit is heat, it returns within a minute of
+full load, and a long run is made at about 60 % of nominal. Windows' log has said "the speed of
+processor 7 is being limited by system firmware" once a day since at least 2026-10-15, through the
+gate of 2026-11-27 too, so that line alone tells this day from no other; no firmware or driver
+changed since (the updates' list). (3) Memory at rest, with nothing of the lead's running: 2.5 GB
+free of 15.9, 28.9 GB committed of a limit of 33.4, 2.7 GB in Windows' compression store; the
+owner's programs hold 23.8 GB of private memory, VS Code's 26 processes 5.0 GB, one Windows driver
+host 3.2 GB (grown since the boot of 2026-12-26), Chrome 2.4 GB, and about one processor core is
+busy at rest (VS Code's graphics process a quarter of a core, on average, since that boot). The lead
+stops none of them: they are the owner's. (4) Phase 8a's walk-through alone, 19:45 to 20:04: 408 of
+408 in 18 min 13 s (1,115 s with the lock), against 15 min 44 s (952 s) alone on 2026-12-07 on the
+same code: 1.16 times. Beside three other projects it took 4.5 times its time alone this afternoon,
+where it took 2.15 times on 2026-11-27. **So the laptop alone is near its ordinary speed, and four
+projects at once cost twice what they did**: the memory left for them and the heat under full load
+are the measured differences, and which weighs more is not established. The files are kept outside
+the repository (`…/gate/round-958cd17/`: `default-run.log`, `cpu-cap.txt`, `walk-8a-alone.log`, the
+list of the attempt's pictures). **What the lead does.** The round's default run is taken again with
+at most two projects side by side: `bash scripts/heavy-run.sh --max-parallel-test-modules 2`, the
+script's own argument, within D343's "at most four"; the tests, their limits and their waits are
+unchanged, and no test's limit is raised for a laptop in this state. It runs on the commit that
+records this ruling, which changes docs alone. The owner is asked, in the chat, for what the lead
+cannot do: a restart of the laptop and only VS Code open during the round; the second attempt does
+not wait for it. If the second attempt loses a project to the watchdog again with no assertion
+failed, the round waits for the laptop: the phase is set to "Blocked", and the owner's restart
+unblocks it. The real-window pass after it is made rested, as ruling 116 says, and Q1's two seconds
+are read against this day's speed (1,626 ms rested on 2026-11-27).
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,

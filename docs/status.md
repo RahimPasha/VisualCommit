@@ -2169,10 +2169,20 @@ is "In progress" again since 2026-11-29.
   holds no second start without git (a start in front on this build stands on the fourth listen and
   the cold listener) and no chosen program (Narrator+0 after a refusal has no answer; the question
   is dropped, nothing rests on it). The report's rows, the handoff and the plan take the listen's
-  results with the round's, at the close. (g) next: the gate on the final commit, on .NET SDK
-  10.0.405 (installed on 2026-12-12): the whole default run, a rest, ruling 127's runs, the
-  real-window pass, the list of pictures and the inspection, the live command (the three tokens made
-  again by the owner), the guide's site, CI.
+  results with the round's, at the close. (g) under way: the gate on the final commit, on .NET SDK
+  10.0.405 (installed on 2026-12-12). **The default run's first attempt, on `958cd174` on 2026-12-30
+  from 16:35, does not stand** (ruling 139): `VisualCommit.Git.Tests` was stopped by the hang
+  watchdog, `git mergetool --tool-help` past its ten minutes and no assertion failed, and the other
+  twelve projects passed (6,545 passed, 7 skipped) in 2 h 33 min at up to three times their time of
+  2026-11-27. The laptop was slow, not the code: the owner's programs leave 2.5 GB of memory free at
+  rest, the processor falls to about 60 % of its nominal speed within a minute of full load, and
+  phase 8a's walk-through alone took 18 min 13 s (15 min 44 s on 2026-12-07) but 4.5 times that
+  beside three projects. **Next: the default run again with two projects at once** (`bash
+  scripts/heavy-run.sh --max-parallel-test-modules 2`, alone on the laptop, on the commit that
+  records ruling 139); then a rest, ruling 127's runs, the real-window pass, the list of pictures
+  and the inspection, the live command (the three tokens made again by the owner), the guide's site,
+  CI. If the watchdog stops a project again with no assertion failed, the phase is set to "Blocked"
+  until the owner has restarted the laptop ("Waiting on the owner").
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
@@ -3717,24 +3727,29 @@ risks to watch.
   Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
   recap. **The fifth listen is in (2026-12-30):** every step as expected, no recap; the start behind
   mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
-  walk-through. **For the new round, from the owner:** all three live tokens have expired (GitHub's
-  on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new counted
-  round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6 says,
-  as a Windows user variable through the Environment Variables dialog or the lead's script that
-  reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure DevOps'
-  and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered** (in the
-  chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about ten
-  minutes on the fixed build before handing back. Without the owner's yes the lead did not start it,
-  so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the hand-off
-  names five things as unproven (a position such as "1 of 9" on a row, a row said twice as the focus
-  enters the list, whether Narrator speaks a notification from the hidden sender, a notification's
-  order against Narrator's own focus speech, and its word for a row that is not selected). **To look
-  over, since the second listen (2026-12-06):** D489 (an outcome that leaves the words as they were
-  is said again), D490 (at a start the first-run screen's first button takes the focus and the
-  screen is a group named by its message; D486 and D488 retired) and D491 (a font failure met once
-  in CI's macOS job is recorded and watched, and its fix is weighed at phase 8b's start: plan.md's
-  risk 54), with rulings 128 to 133; and, since the fourth listen, D492 (the first-run screen's
-  start focus is given only once its window is in front), with rulings 134 to 137.
+  walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139): a restart
+  of the laptop, and only VS Code open while the round runs, with the laptop on its charger on a
+  hard surface; the round's second default run does not wait for it, but the laptop is short of
+  memory and hot under four projects at once, and the real-window pass's two-second check is read
+  against the same laptop. **For the new round, from the owner:** all three live tokens have expired
+  (GitHub's on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04); the live command of the new
+  counted round needs each made again: GitHub's is a new one, made and set as phase 7a's design 14.6
+  says, as a Windows user variable through the Environment Variables dialog or the lead's script
+  that reads it from the clipboard, never typed in a shell and never pasted into a chat; Azure
+  DevOps' and GitLab's as phase 7b's design 15.8 says, in the same way. **Asked and not answered**
+  (in the chat on 2026-11-29 and 2026-11-30): whether the lead may start Narrator itself for about
+  ten minutes on the fixed build before handing back. Without the owner's yes the lead did not start
+  it, so the owner's listen of 2026-12-03 is the first time Narrator is heard on the fix; the
+  hand-off names five things as unproven (a position such as "1 of 9" on a row, a row said twice as
+  the focus enters the list, whether Narrator speaks a notification from the hidden sender, a
+  notification's order against Narrator's own focus speech, and its word for a row that is not
+  selected). **To look over, since the second listen (2026-12-06):** D489 (an outcome that leaves
+  the words as they were is said again), D490 (at a start the first-run screen's first button takes
+  the focus and the screen is a group named by its message; D486 and D488 retired) and D491 (a font
+  failure met once in CI's macOS job is recorded and watched, and its fix is weighed at phase 8b's
+  start: plan.md's risk 54), with rulings 128 to 133; and, since the fourth listen, D492 (the
+  first-run screen's start focus is given only once its window is in front), with rulings 134 to
+  137.
   133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
   D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
   rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
