@@ -33,26 +33,26 @@ Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In p
 made the checks by hand, and the gate's round on the final code has its default run, but its
 real-window pass failed on one timed check (Q1) on a laptop that ran at about half its speed, was no
 faster after the owner's restart of 2027-01-01, and came back to its speed off its dock that
-evening; the owner has made the three live tokens again, and the round goes on ("Next step"; design
-13.1's rulings 141 to 143). What led here: the automated part of its gate passed on 2026-11-27 on
-`750eb33`, every picture was inspected, and the report, the closing docs and the cold-read check
-were in. On 2026-11-29 the owner made the first six steps of the Narrator walk-through, one of the
-gate's three checks by hand, and Narrator spoke no row of the commit graph: the fault D455 and D460
-had named as the route's open risk. Its fix is code, so the state went from "Blocked" back to "In
-progress" that day; the route gets a new decision, the fix is built, the gate's passes run again on
-its commit, and the owner then makes the three checks by hand ("Next step"). It is the in-app half
-of the public release; 8b, the packaging, follows it. Phase 7b was accepted by the owner on
-2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a
-was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`),
-phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`),
-phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`),
-phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
+evening, where the round's real-window pass and live command passed and every picture was inspected;
+the closing docs and the cold-read check are left ("Next step"; design 13.1's rulings 141 to 144).
+What led here: the automated part of its gate passed on 2026-11-27 on `750eb33`, every picture was
+inspected, and the report, the closing docs and the cold-read check were in. On 2026-11-29 the owner
+made the first six steps of the Narrator walk-through, one of the gate's three checks by hand, and
+Narrator spoke no row of the commit graph: the fault D455 and D460 had named as the route's open
+risk. Its fix is code, so the state went from "Blocked" back to "In progress" that day; the route
+gets a new decision, the fix is built, the gate's passes run again on its commit, and the owner then
+makes the three checks by hand ("Next step"). It is the in-app half of the public release; 8b, the
+packaging, follows it. Phase 7b was accepted by the owner on 2026-11-08 and merged into `master`
+(merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge
+commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge
+commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge
+commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge
+commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
 
-Gate commit: none stands for acceptance at the moment. `750eb33` is the commit of the counted round
-of 2026-11-27: its real-window pass ran on it, and it changes only
-`tests/VisualCommit.RealWindowTests` after `0f9099a`, the commit its default run ran on (D246;
-design 13.1's ruling 116). The fix of the screen reader's route changes the app, so both passes of
-the gate run again on the fix's commit, and this line then names that commit. When a phase is set to
+Gate commit: `d89af2ee` (2027-01-01). Its real-window pass and live command ran on it, and the
+default run on `68e13d1a`, from which it differs in docs alone, with the scripted pictures unchanged
+(D246; design 13.1's ruling 144). The commit of the earlier round of 2026-11-27, `750eb33`, stands
+as a record: the fix of the screen reader's route changed the app after it. When a phase is set to
 "Awaiting acceptance", this line names the commit that both passes of the gate ran on (or, by D246,
 the real-window pass's commit when it changes only `tests/VisualCommit.RealWindowTests` after the
 commit the default run ran on); "Phase N accepted" checks that nothing but docs changed after it.
@@ -460,7 +460,7 @@ Gate:
   accepted, so nothing is corrected (ruling 112). The tokens were not made again: they serve until
   GitHub's expires on 2026-11-29 (Azure DevOps' and GitLab's on 2026-12-04), and the counted round's
   run must come before that.
-- [ ] 21. The visual test gate: D246's two runs of 8a's real-window checks on their own, the owner
+- [x] 21. The visual test gate: D246's two runs of 8a's real-window checks on their own, the owner
   present; `dotnet test` and the real-window pass on one commit; the list of pictures; the live
   command on the counted round; every picture of both passes inspected, the changed earlier ones
   against the references; the guide's site from the gate commit's `guide-site` artifact; the checks
@@ -468,9 +468,11 @@ Gate:
   second start from the lead's isolating start file); `docs/test-reports/phase-8a.md` completed. The
   counted round of 2026-11-27 passed on `750eb33` (ruling 116) and stands as a record. The owner's
   first listen on 2026-11-29 (steps 1 to 6 of the walk-through) found Narrator silent on the graph's
-  rows, so this step is open again as a whole: after the fix both passes, the list of pictures, the
-  live command, the inspection and the guide's site are taken again on the fix's commit, and then
-  the three checks by hand ("Next step").
+  rows, so this step was open again as a whole until the round on the fix's code: the checks by hand
+  in the owner's second to fifth listens (2026-12-06 and 2026-12-30), the default run on `68e13d1a`
+  (2026-12-31, at its third attempt), the real-window pass and the live command on `d89af2ee`
+  (2027-01-01, the laptop off its dock), the list of 1,696 pictures, every one inspected, and the
+  guide's site: all passed (rulings 141 to 144).
 
 Closing (CLAUDE.md's "Closing a phase"):
 
@@ -2233,10 +2235,15 @@ round below, (g), say what is done and what follows the owner's "Continue".
   off its dock, on its own charger and screen: the one-thread reading first (15 seconds, no desktop:
   one busy PowerShell loop, and the highest core of the counter `\Processor Information(*)\%
   Processor Performance`), and Q1 alone and the pass as above only if a core goes well above 100 %;
-  if none does, the owner's call at once. **Off the dock (2027-01-01, 21:27; its own charger alone,
-  its own screen at 200 %, lid open): 185 to 197 % with one busy thread, and a process starts in 32
-  to 35 ms (56 to 61 before).** So the phase is "In progress" again and the steps above follow from
-  Q1 alone on.
+  if none does, the owner's call at once. **Off the dock it came back, and the round's passes are
+  done (2027-01-01; ruling 144):** 185 to 197 % with one busy thread; Q1 alone 1,400 and 1,098 ms;
+  the whole real-window pass on `d89af2ee` 289 of 289 with the five of the performance series
+  skipped, Q1 1,862 ms; the list of pictures; the live command 596 of 596; all 47 real-window
+  pictures that changed beyond the window's corners passed with two readers; the guide's site built
+  and its links checked. **What is left, in order:** the round's marks in the docs (run
+  `wf_7e231c1c-ee6`, in the worktree `C:/vc-wt/p8a-docs` on `wip/p8a-docs-gate2`, merged by the
+  lead); the second attempt of CI's run 47778230618, started for its macOS and Linux pictures, read,
+  and its pictures looked at; the cold-read check (step 25); step 27 with "Awaiting acceptance".
 - *Then, in order:* (1) done: the route is decided (D474, ruling 117). (2) done: the package's
   design (section 15, D475 to D482, ruling 118) and the report's rewritten expected results. (3)
   done: the contract commit (`7db9a00`). (4) Done, merged as `bcea692` and `36af018`; what this item
