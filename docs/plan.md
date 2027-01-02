@@ -1018,31 +1018,31 @@ Opus readers read each of the 59 and of the 47 whole, the second told to refute,
 set went through the 345; all 1,696 passed, none in doubt. The live command passed 596 of 596 on
 `d89af2ee` after its 582 offline tests, with the three tokens made again by the owner, and met one
 new thing, a member of GitLab's merge request that its fake does not send (risk 42). CI's run of the
-Gate commit's code, 47778230618 on `f8a8605`, passed in all six jobs at its first attempt (risk 8;
-[LEAD: CI attempt 2 and its pictures]), and the guide's workflow, started by hand on the Gate commit
-as D451 says (53253913684), passed, with no finding among its site's links. The Gate commit is
-`d89af2ee`. What did not run is what the plan allows: phase 0's check D and A1's second capture, at
-1920×1080. That the dock also caused the default run's two stops is likely and not tested.
-Moved to phase 8b, among its "From phase 8a" items: the checks by hand on a Mac and on Linux that
-the phase sent there, the bundles' icon files, the notices of what 8b's packaging adds, the
-updater's place before the single-instance guard and D401's question beside the first-run screen,
-the start before the window opens in the published build, and the guide's install and reporting
-pages; the fix of the screen reader's route moved two items to phase 8b, a first focus for every
-start other than the first-run screen's (D490; design 15.13.8, limit 6) and the single-instance
-notice's focus, given whether or not its window is in front (D492; design 15.14.8, limit 11); and
-the gate's last live run moved one, GitLab's new member into its fake (risk 42). To the backlog:
-what the lead's rulings and the review before the gate left (below), beside D457's three rows (the
-reload after the refs change, Pull's settings reads and design 10.3.6's summary mode), D469's
-de-emphasis and what D473 leaves of the real-window harness's waits, and, for phase 8b, D472's three
-places of a path in text and D471's test of the guide's picture widths. Left as they were recorded:
-risk 44's GitLab rate limit against restored tabs, a candidate the Delivers item named for the
-performance pass, and risk 38's lookups, both outside the phase (ruling 2). Left to the
-owner: the lead's 145 rulings and the decisions made without the owner, the click that
-carries the focus frame (ruling 107), and GitHub Pages' source at "Phase 8a accepted" (ruling
-64, D451); the handoff's "Waiting on the owner" gives each. Recorded as risks: the temp
-folder's cleaner (48), git 2.34's worktree guard (49), the single-instance
-guard's limits (50), the held fetch with no percentage (51), the guide's words against the app's
-(52) and the screen reader's route (53). What was built and proven is in
+Gate commit's code, 47778230618 on `f8a8605`, passed in all six jobs at its first attempt and again
+on 2027-01-01, when it was run for its expired pictures (risk 8), whose macOS and Ubuntu ones passed
+their inspection, and the guide's workflow, started by hand on the Gate commit as D451 says
+(53253913684), passed, with no finding among its site's links. The Gate commit is `d89af2ee`. What
+did not run is what the plan allows: phase 0's check D and A1's second capture, at 1920×1080. That
+the dock also caused the default run's two stops is likely and not tested. Moved to phase 8b, among
+its "From phase 8a" items: the checks by hand on a Mac and on Linux that the phase sent there, the
+bundles' icon files, the notices of what 8b's packaging adds, the updater's place before the
+single-instance guard and D401's question beside the first-run screen, the start before the window
+opens in the published build, and the guide's install and reporting pages; the fix of the screen
+reader's route moved two items to phase 8b, a first focus for every start other than the first-run
+screen's (D490; design 15.13.8, limit 6) and the single-instance notice's focus, given whether or
+not its window is in front (D492; design 15.14.8, limit 11); and the gate's last live run moved one,
+GitLab's new member into its fake (risk 42). To the backlog: what the lead's rulings and the review
+before the gate left (below), beside D457's three rows (the reload after the refs change, Pull's
+settings reads and design 10.3.6's summary mode), D469's de-emphasis and what D473 leaves of the
+real-window harness's waits, and, for phase 8b, D472's three places of a path in text and D471's
+test of the guide's picture widths. Left as they were recorded: risk 44's GitLab rate limit against
+restored tabs, a candidate the Delivers item named for the performance pass, and risk 38's lookups,
+both outside the phase (ruling 2). Left to the owner: the lead's 145 rulings and the decisions made
+without the owner, the click that carries the focus frame (ruling 107), and GitHub Pages' source at
+"Phase 8a accepted" (ruling 64, D451); the handoff's "Waiting on the owner" gives each. Recorded as
+risks: the temp folder's cleaner (48), git 2.34's worktree guard (49), the single-instance guard's
+limits (50), the held fetch with no percentage (51), the guide's words against the app's (52) and
+the screen reader's route (53). What was built and proven is in
 [handoffs/phase-8a.md](handoffs/phase-8a.md), the gate in
 [test-reports/phase-8a.md](test-reports/phase-8a.md).
 

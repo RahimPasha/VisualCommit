@@ -9360,24 +9360,25 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   (`68e13d1a` with `d89af2ee`), the same names: 1,180 scripted and 65 real-window pictures are the
   files of 2026-11-27, 345 real-window ones changed only in the window's two rounded bottom corners,
   and the other 106, 59 scripted and 47 real-window, were each read whole by
-  two readers; all passed (rulings 142 and 144) [LEAD: CI attempt 2 and its pictures]. Since phase
-  8a `--expected <file>`, given once or more (D419), tells the changes a merge is meant to make from
-  the rest: the file maps `phase-N/<folder>/<name>.png`, or an `fnmatch` pattern of such paths, to
-  boxes `[left, top, right, bottom]` in the picture's own pixels, and a picture's boxes are those of
-  every key that matches it, from every file, united. The summary then has four headings, in this
-  order: "Changed outside the expected regions" (per picture, the changed pixels outside its boxes),
-  "Changed, not expected", "Expected, not changed" and "Changed size" (a picture whose size differs,
-  unexpected whatever its boxes); its difference pictures draw a change inside the boxes in amber,
-  one outside them in red and each box's edge in blue. Without the option the output is as before.
-  `python -I scripts/scan-contrast.py <pictures folder> <output folder> [--jobs N]` is the contrast
-  round's pixel scan (D419): its detectors look for phase 7b's colours (the placeholder at Fluent's
-  opacity 0.5, the dark danger `#E5606B` and its button, the dark accent on a hovered or selected
-  row), each also under a dialog's backdrop, so it runs on phase 7b's references. It writes
-  `scan.json`, the eight lists `colours-<list>.txt` (`any`, `none`, `placeholder`,
-  `placeholder-double-backdrop`, `danger`, `danger-on-row`, `danger-button`, `accent-on-row`), which
-  `docs/test-reports/phase-8a-contrast/` holds as the scan wrote them, `report.txt` and
-  `expected.json`, the boxes in which the round may change each picture, for `--expected`. It needs
-  Pillow and NumPy too and is no part of the build or the tests.
+  two readers; all passed (rulings 142 and 144), and so did the 103 of CI's macOS and Ubuntu
+  pictures that differ visibly from those of 2026-11-27 (the 8a report's "Other platforms"). Since
+  phase 8a `--expected <file>`, given once or more (D419), tells the changes a merge is meant to
+  make from the rest: the file maps `phase-N/<folder>/<name>.png`, or an `fnmatch` pattern of such
+  paths, to boxes `[left, top, right, bottom]` in the picture's own pixels, and a picture's boxes
+  are those of every key that matches it, from every file, united. The summary then has four
+  headings, in this order: "Changed outside the expected regions" (per picture, the changed pixels
+  outside its boxes), "Changed, not expected", "Expected, not changed" and "Changed size" (a picture
+  whose size differs, unexpected whatever its boxes); its difference pictures draw a change inside
+  the boxes in amber, one outside them in red and each box's edge in blue. Without the option the
+  output is as before. `python -I scripts/scan-contrast.py <pictures folder> <output folder> [--jobs
+  N]` is the contrast round's pixel scan (D419): its detectors look for phase 7b's colours (the
+  placeholder at Fluent's opacity 0.5, the dark danger `#E5606B` and its button, the dark accent on
+  a hovered or selected row), each also under a dialog's backdrop, so it runs on phase 7b's
+  references. It writes `scan.json`, the eight lists `colours-<list>.txt` (`any`, `none`,
+  `placeholder`, `placeholder-double-backdrop`, `danger`, `danger-on-row`, `danger-button`,
+  `accent-on-row`), which `docs/test-reports/phase-8a-contrast/` holds as the scan wrote them,
+  `report.txt` and `expected.json`, the boxes in which the round may change each picture, for
+  `--expected`. It needs Pillow and NumPy too and is no part of the build or the tests.
 
 ### The fake of GitHub (D250, D265 to D267)
 

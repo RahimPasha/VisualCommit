@@ -414,8 +414,8 @@ default run.
     all 345; a reader of the reports found no failure in any run.txt and nothing missing that the
     pass of 2026-11-27 had run.
 
-  **All 1,696 pictures of the round are inspected and passed.** CI's pictures of this round ("Other
-  platforms"): [LEAD: CI attempt 2 and its pictures].
+  **All 1,696 pictures of the round are inspected and passed.** CI's pictures of this round, macOS's
+  and `ubuntu-latest`'s, passed too ("Other platforms").
 - Copies: `D:/Projects/Personal/phase8-work/gate/round-68e13d1/` (the logs, `visual/` with the
   default run's pictures, the cold listener's `cold-whole/` and `cold-pair-1/` to `cold-pair-3/`,
   `real-window-attempt-1/`, `real-window-attempt-2/`, Q1's takes in `q1-ab/`, `q1-after-restart/`
@@ -8120,7 +8120,24 @@ containers; none failed, and the keychain steps passed. The Test steps took 44 m
 (Microsoft's installer) and 7 min 4 s (Ubuntu's packages) in the two bare containers, each under
 four fifths of its limit (D377; status.md's CI section). Its pictures had expired, kept for 14 days,
 so the lead started the run again on 2027-01-01 for macOS's and Linux's:
-[LEAD: CI attempt 2 and its pictures].
+its second attempt, from 22:37 that day, is green in all six jobs with the same counts of tests. Its
+Test steps took 44 min 54 s on Windows, 44 min 8 s on macOS, 6 min 29 s on `ubuntu-latest`, 7 min 3
+s in the floor's job, and 8 min 5 s (Microsoft's installer, .NET SDK 10.0.405) and 5 min 56 s
+(Ubuntu's packages, 10.0.116) in the two bare containers; Windows ran on git 2.56.1.windows.2, the
+others on the gits of the table below. The macOS and `ubuntu-latest` jobs' 1,239 pictures each were
+downloaded (`D:/Projects/Personal/phase8-work/gate/ci-47778230618-2/`, with the verdicts) and
+compared with the same job's of 2026-11-27: 1,165 of macOS's and 1,158 of Ubuntu's are the same
+files, the 19 of part F among them in both, so the start focus given since shows nothing there. Of
+the 74 and 81 that differ, 55 and 48 differ by more than 32 levels of 255 somewhere. Two Opus
+inspectors, one for each job, looked at each of these 103 and at 29 and 26 of phase 8a's pictures
+beside their Windows twins, and a second reader, told to refute, opened 41 whole (run
+`wf_9f816996-efe`, 0.79M tokens, 9 minutes): all pass, none in doubt. They differ by temporary
+folders' names, carets, the progress bar's segment and held percentages, a fake's port and the two
+first-frame captures. The other 52 differ by at most 25 levels in at most 21 pixels, but for phase
+3's `18b-pull-progress` on macOS (242 pixels of the progress bar, at most 3 levels); they were
+judged by these numbers, and only two of them were looked at. One difference from Windows is not in
+the list below, and phase 3's report has it: on macOS a Markdown heading in a diff is drawn at the
+regular weight (`k6a`, `u2a`, `u3b`; the app ships JetBrains Mono's Regular face alone).
 
 The CI run of the counted round of 2026-11-27,
 [46007767846](https://github.com/RahimPasha/VisualCommit/actions/runs/46007767846), on `750eb33`,

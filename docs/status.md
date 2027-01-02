@@ -16,7 +16,7 @@ folder on the development machine is still named "Visual Git"; that has no effec
 | 6. Multi-repo and productivity | Done | `phase/6-multi-repo` | [phase-6](handoffs/phase-6.md) | [phase-6](test-reports/phase-6.md) |
 | 7a. Hosting foundation and GitHub | Done | `phase/7a-hosting-github` | [phase-7a](handoffs/phase-7a.md) | [phase-7a](test-reports/phase-7a.md) |
 | 7b. Azure DevOps and GitLab | Done | `phase/7b-hosting-azure-gitlab` | [phase-7b](handoffs/phase-7b.md) | [phase-7b](test-reports/phase-7b.md) |
-| 8a. Release readiness in the app | In progress | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
+| 8a. Release readiness in the app | Awaiting acceptance | `phase/8a-release-readiness` | [phase-8a](handoffs/phase-8a.md) | [phase-8a](test-reports/phase-8a.md) |
 | 8b. Packaging and public beta | Not started | `phase/8b-packaging-beta` | | |
 
 States: Not started, In progress, Blocked (cannot continue or close without the owner, or without
@@ -25,23 +25,23 @@ acceptance (whole gate passed, not yet merged), Done (merged).
 
 ## Current phase
 
-Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In progress** on
-`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`, in its closing
-steps: the whole gate has passed on the final code (Gate commit below), the owner has made the
-checks by hand, and the closing docs are merged; the cold-read check and step 27 are left ("Next
-step"). What led here: the gate's first counted round (`e4b323c`, 2026-11-26) does not stand; the
-counted round of 2026-11-27 (`0f9099a` with `750eb33`) passed and stood until the app changed again;
-on 2026-11-29 the owner's first Narrator listen heard no row of the commit graph, the risk D455 and
-D460 had named; the fix (D474 to D492) was built, merged and heard in four more listens (2026-12-06
-and 2026-12-30); the last round (`68e13d1a` with `d89af2ee`, 2026-12-30 to 2027-01-01) stands, held
-up by a laptop that its dock slowed to about half its speed (design 13.1's rulings 139 to 144). It
-is the in-app half of the public release; 8b, the packaging, follows it. Phase 7b was accepted by
-the owner on 2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate ran on
-`cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24
-(merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12
-(merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10
-(merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06
-(merge commit `b5f4723`).
+Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **Awaiting acceptance** on
+`phase/8a-release-readiness` since 2027-01-01, started on 2026-11-19 from `master` at `66063f3`: the
+whole gate has passed on the final code (Gate commit below), the owner has made the checks by hand,
+and the closing docs and the cold-read check are in ([handoff](handoffs/phase-8a.md),
+[report](test-reports/phase-8a.md)). What led here: the gate's first counted round (`e4b323c`,
+2026-11-26) does not stand; the counted round of 2026-11-27 (`0f9099a` with `750eb33`) passed and
+stood until the app changed again; on 2026-11-29 the owner's first Narrator listen heard no row of
+the commit graph, the risk D455 and D460 had named; the fix (D474 to D492) was built, merged and
+heard in four more listens (2026-12-06 and 2026-12-30); the last round (`68e13d1a` with `d89af2ee`,
+2026-12-30 to 2027-01-01) stands, held up by a laptop that its dock slowed to about half its speed
+(design 13.1's rulings 139 to 144). It is the in-app half of the public release; 8b, the packaging,
+follows it. Phase 7b was accepted by the owner on 2026-11-08 and merged into `master` (merge commit
+`3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`),
+phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`),
+phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`),
+phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and
+phase 0 on 2026-10-06 (merge commit `b5f4723`).
 
 Gate commit: `d89af2ee` (2027-01-01). Its real-window pass and live command ran on it, and the
 default run on `68e13d1a`, from which it differs in docs alone, with the scripted pictures unchanged
@@ -484,7 +484,7 @@ Closing (CLAUDE.md's "Closing a phase"):
   merge. Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the route,
   its known issues and the prototype branches. Written since, and brought to the gate's last round
   on 2027-01-01 (`9bfbe2fc`).
-- [ ] 25. The cold-read check, and its gaps fixed (2026-11-27). Three fresh Opus readers with the
+- [x] 25. The cold-read check, and its gaps fixed (2026-11-27). Three fresh Opus readers with the
   repository alone: a session on the Windows machine told "Start phase 8b", a cloud session told the
   same, and a session told "Phase 8a accepted". They hit 63 gaps
   (`D:/Projects/Personal/phase8-work/gate/cold-read-result.json`); each is fixed in the docs or left
@@ -493,17 +493,19 @@ Closing (CLAUDE.md's "Closing a phase"):
   was misspelt; the research's recommendations for phase 8b's questions lay outside the repository
   alone, and are now in `docs/phase-8b-questions.md`; the two templates lacked "Checks by hand" and
   "Naming". Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30): made
-  again on 2027-01-01, on the docs at `3933a350`, by four readers, who named 48 gaps (ruling 145;
-  the handoff's same paragraph).
-- [ ] 26. The CI run of the gate's commit read and recorded here, with each job's result:
+  again on 2027-01-01, on the docs at `3933a350`, by four readers, who named 48 gaps; each is fixed
+  but the two that are rules of the owner's (ruling 145; the handoff's same paragraph; "Waiting on
+  the owner").
+- [x] 26. The CI run of the gate's commit read and recorded here, with each job's result:
   46007767846 on `750eb33`, success in all six jobs at its first attempt (the CI section). Open
-  again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the new Gate commit's
-  run is read and recorded when the gate has run again.
-- [ ] 27. This file: links to the handoff and the report, the "Gate commit", what waits on the
+  again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the run of the new Gate
+  commit's code, 47778230618 on `f8a86058`, is green in all six jobs at both its attempts, and the
+  guide's runs 53253913684 and 53259966348 are green (the CI section).
+- [x] 27. This file: links to the handoff and the report, the "Gate commit", what waits on the
   owner, and the state "Awaiting acceptance" or "Blocked"; the owner told what passed, what did not
   and what needs a decision. Done on 2026-11-27 in its "Blocked" form (the links, the Gate commit,
-  the owner's bullet, the owner told); done again with "Awaiting acceptance" when step 21's checks
-  by hand are in.
+  the owner's bullet, the owner told); done again on 2027-01-01 with "Awaiting acceptance". Weekly
+  share not read at the closing steps.
 
 ### CI
 
@@ -514,6 +516,10 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [53259966348](https://github.com/RahimPasha/VisualCommit/actions/runs/53259966348), the guide's
+  workflow for the push of `854262a4` (the cold-read check's fixes, one sentence of the guide among
+  them; docs alone), 2027-01-01: **success** in 2 min 4 s, its `deploy` job skipped off `master`;
+  `scripts/check-guide-links.py` found nothing in its site. No push after it touches the guide.
 - [53253913684](https://github.com/RahimPasha/VisualCommit/actions/runs/53253913684), the guide's
   workflow on the Gate commit, `d89af2ee`, started by hand on 2027-01-01 (D451): **success**, its
   build about 2 minutes, its `deploy` job skipped off `master`; `scripts/check-guide-links.py` found
@@ -534,8 +540,12 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
   [47778230657](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230657), success, its
   build 2 min 30 s, its `deploy` job skipped off `master`. The pushes after it, from `e6b3ed0b`
   (ruling 137) on, changed only docs and started no CI run. Its pictures expired after 14 days, so
-  the lead started the run again on 2027-01-01 (attempt 2) for macOS' and Linux'
-  ([LEAD: CI attempt 2 and its pictures]).
+  the lead started the run again on 2027-01-01 for macOS' and Linux': **attempt 2, success in all
+  six jobs**, the same counts, its Test steps 44 min 54 s on Windows, 44 min 8 s on macOS, 6 min 29
+  s on `ubuntu-latest`, 7 min 3 s in the floor's job and 8 min 5 s and 5 min 56 s in the two
+  containers (Microsoft's installer, Ubuntu's packages). The 103 pictures of its macOS and
+  `ubuntu-latest` jobs that differ visibly from those of 2026-11-27 were inspected and passed (the
+  report's "Other platforms").
 - [47718248371](https://github.com/RahimPasha/VisualCommit/actions/runs/47718248371), for `140d794`
   (D490's code: the first-run screen's start focus, its group named by its message, a showing told
   by one channel, the speech layer without D486's and D488's rules, their tests and the cold
@@ -1328,21 +1338,15 @@ Test step for minutes again, read "Known issues" in the phase 0 handoff first.
 
 ### Next step
 
-**The cold-read check, then "Awaiting acceptance".** The gate has passed on `d89af2ee` (rulings 141
-to 144) and the closing docs are merged (`9bfbe2fc`). Left, in order:
+**Wait for the owner's "Phase 8a accepted".** Nothing else is to be done on the phase before it.
 
-1. CI: the second attempt of run 47778230618 (the Gate commit's code), started on 2027-01-01 for its
-   macOS and Linux pictures, which had expired: read it, look at phase 8a's pictures of both
-   platforms beside the round's, and replace the six marks `[LEAD: CI attempt 2 and its pictures]`
-   (the report twice, the handoff, plan.md, architecture.md and this file's CI section).
-2. The cold-read check's fixes (step 25; design 13.1's ruling 145) merged from `wip/p8a-docs-gate2`
-   and pushed. They change a page of the guide, so the push starts the guide's workflow: its run is
-   read and recorded as a new first entry of the CI section (D451).
-3. The worktree `C:/vc-wt/p8a-docs` removed, step 27, the state "Awaiting acceptance", and the owner
-   told (CLAUDE.md's closing steps 6 and 7). This section then says to wait for "Phase 8a accepted"
-   and, when it comes, to read CLAUDE.md's "Phase N accepted" row on this branch: `master`'s copy is
-   older and lacks the check of the notices (D433), the question on GitHub Pages and the reading of
-   the guide's run.
+When it comes, read CLAUDE.md's "Phase N accepted" row **on this branch** and follow it: `master`'s
+copy is older and lacks the check of the notices (D433), the question on GitHub Pages and the
+reading of the guide's run. The handoff's "Waiting on the owner" has the commands for GitHub Pages
+and the places that the merge and the guide's first deploy make untrue. If the owner names something
+wrong instead, a change to anything but docs sets the phase back as CLAUDE.md's Rules say. The docs'
+worktree `C:/vc-wt/p8a-docs` is still there, its branch `wip/p8a-docs-gate2` merged and nothing in
+it uncommitted; it can go (`git worktree remove`).
 
 How the phase came here is in the Notes: "How the fix and the last round went" is what stood in this
 section from 2026-11-29 to 2027-01-01, and where another document says status.md's "Next step" for a
@@ -3822,9 +3826,8 @@ here it is as of 2027-01-01.
 
 ## Waiting on the owner
 
-- **Phase 8a's acceptance.** When the table above says "Awaiting acceptance", the owner says "Phase
-  8a accepted" (or what is wrong). The gate passed on `d89af2ee`; the report and the handoff have
-  what was checked.
+- **Phase 8a's acceptance.** Asked on 2027-01-01: the owner says "Phase 8a accepted", or what is
+  wrong. The gate passed on `d89af2ee`; the report and the handoff have what was checked.
 - **GitHub Pages** (D408, D451): at the acceptance, before `master` is pushed, its source is set to
   "GitHub Actions" (the repository's Settings, Pages), by the owner or, at the owner's word, by the
   session; the owner has not said which. If the `github-pages` environment then admits more than
