@@ -132,7 +132,9 @@ commit `019e68a`).
   6's gate beyond the status bar's git box in `reference-verdicts.md`), and phase 6's gate's 364
   real-window files (round 4, `b561b7c`). The counted round's own copy, also outside the repo, is
   `D:/Projects/Personal/phase7a-work/gate/round-a2c312a/`: its `artifacts/visual` (as `visual/`),
-  its list `phase-7a-pictures.sha256` and the pass's log `real-window-a2c312a.log`.
+  its list `phase-7a-pictures.sha256` and the pass's log `real-window-a2c312a.log`. `phase7a-work/`
+  was deleted on 2027-01-02 and `gate7a-reference/` is gone too, so every path in them that this
+  handoff names is history.
 - **Live command**: run 1 (step 16, `0ffbcc2`'s build of `7015753`'s code) 80 of 80 in 33 s; run 2,
   the gate's run before its pictures (`f926b86`), 112 of 112 in 63 s with its build, every probe
   "the fake: same". The counted round's run, on `a2c312a`: 112 of 112 in 29.9 s (46 s with its

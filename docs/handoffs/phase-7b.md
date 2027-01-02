@@ -119,6 +119,8 @@ merged; the acceptance resets `master`'s).
   7a's gate's 375 real-window files. The counted round's copy is
   `D:/Projects/Personal/phase7b-work/gate/round-3dc0887/` (its `visual/`, the list, the comparison,
   the inspection's batches, sheets and verdicts), its runs' outputs in `gate/counted/`.
+  `phase7b-work/` was deleted on 2027-01-02 and `gate7b-reference/` is gone too, so every path in
+  them that this handoff names is history.
 - **Live command**: stage 1 (2026-11-05, on `8faa839`) 8 of 9, GitLab's list refused for a missing
   permission (D385), and GitLab's class again with a new token (2026-11-06) 4 of 4; Azure DevOps'
   probes again for open point 8 (2026-11-07); stage 2 (on `fdb2c05`, 2026-11-08) 11 of 11, each
@@ -149,7 +151,7 @@ merged; the acceptance resets `master`'s).
 |---|---|
 | Machine | Windows 11 Pro 10.0.26300 on an Intel Core i7-8650U laptop; screen 3000×2000 at 200 % scaling (1500×952 logical work area). The whole phase was built on this machine, partly by Opus sub-agents in worktrees under `D:/Projects/Personal/vc-wt/p7b-<name>`; no cloud session worked on it |
 | .NET SDK | 10.0.303 (`global.json` stays at 10.0.100 with `latestFeature`); CI's containers 10.0.114 (Ubuntu's packages) and 10.0.403 (Microsoft's installer) |
-| Git | 2.56.0.windows.4, first on `PATH` (D248), with `core.fsmonitor=true` in the owner's global configuration and `credential.helper=manager` in the install's system configuration (Waiting on the owner). Kept for runs with another git first on `PATH`: Git for Windows 2.43.0 in `D:/Projects/Personal/phase7b-work/verify/git243/git-2.43.0-hb` (the containers' version), and MinGit 2.31.1, 2.43.0 and 2.56.0.windows.2 in `D:/Projects/Personal/phase7b-work/research/scratch-g3-git/` (`git-2.31.1/`, `git-2.43.0/` and `git-2.56.0.2/`; 2.31 is the bindings' floor, D274 and D277). On CI at the gate: Windows 2.56.0.windows.4, macOS 2.56.0 (Homebrew, over curl 8.23.0, which loses a URL's user: its `git-url-user.txt` reads Lost; D389, risk 43), `ubuntu-latest` 2.56.0, the two containers 2.43.0 |
+| Git | 2.56.0.windows.4, first on `PATH` (D248), with `core.fsmonitor=true` in the owner's global configuration and `credential.helper=manager` in the install's system configuration (Waiting on the owner). Kept for runs with another git first on `PATH`: Git for Windows 2.43.0 in `D:/Projects/Personal/phase8-work/tools/gits/git-2.43.0-hb` (the containers' version; both folders were moved there on 2027-01-02), and MinGit 2.31.1, 2.43.0 and 2.56.0.windows.2 in `D:/Projects/Personal/phase8-work/tools/gits/scratch-g3-git/` (`git-2.31.1/`, `git-2.43.0/` and `git-2.56.0.2/`; 2.31 is the bindings' floor, D274 and D277). On CI at the gate: Windows 2.56.0.windows.4, macOS 2.56.0 (Homebrew, over curl 8.23.0, which loses a URL's user: its `git-url-user.txt` reads Lost; D389, risk 43), `ubuntu-latest` 2.56.0, the two containers 2.43.0 |
 | Packages | Unchanged from 7a: Avalonia 12.1.3, Avalonia.AvaloniaEdit 12.0.0, TextMateSharp and TextMateSharp.Grammars 2.0.4, CommunityToolkit.Mvvm 8.4.2, Tmds.DBus.Protocol 0.94.1, xunit.v3 3.2.2 (pinned, D24), FlaUI.UIA3 5.0.0. No new package or icon |
 | New projects | `tests/VisualCommit.VisualTests.Phase7b` (twelve test processes in the default run); the live command's project gains a class per provider |
 | Ports | 47397, 47398 and 47399 for 7b's fakes of Azure DevOps, GitLab and GitHub, in its walk-through and its real-window part, each falling back to a free port when it is taken (D363, amending D97); 47396 reserved; 47391 to 47395 as before |

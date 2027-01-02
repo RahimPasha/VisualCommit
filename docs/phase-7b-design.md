@@ -8,7 +8,7 @@ handoff and status cite its sections as "design N.N". Binding inputs: `docs/plan
 "Workflow" sections and its risks; D344 to D356 and the decisions they leave standing; the 7a handoff's
 "For the next phase", "Known issues" and "Things that cost time"; the lead's 31 rulings of 2026-10-31
 ("ruling n"). The research is outside the repository, in
-`D:/Projects/Personal/phase7b-work/research/`: notes r1 to r8 ("r5 4.2") and their gap rounds ("g1
+`D:/Projects/Personal/phase7b-work/research/` (deleted on 2027-01-02): notes r1 to r8 ("r5 4.2") and their gap rounds ("g1
 G0.3": g1 at the end of r5, g2 of r6, g3 of r7, g4 of r4, g4's D4 at the end of r1). A fact keeps its
 mark, MEASURED, READ or ASSUMED, wherever a fake or a test copies it. A fake that copies an ASSUMED
 answer names it for the live command to confirm (D342); an answer the live command does not reach,

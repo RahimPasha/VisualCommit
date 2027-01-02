@@ -1050,6 +1050,9 @@ the screen reader's route (53). What was built and proven is in
 
 Covers O19, R1 and R2, and Q6 on the three platforms.
 
+It waits for the owner (D494, 2027-01-02): the owner uses the app privately for a few weeks first and
+decides then whether it is published, and in what form.
+
 The second half of phase 8 (D399). The owner's answers so far: D400 (the installers, the updates and
 the beta on GitHub Releases, each release approved by the owner), D401 (the update check is asked
 at the first start), D402 (Windows ships its beta unsigned, and the signing route is chosen before

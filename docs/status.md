@@ -32,8 +32,8 @@ commit `e4c36bb`); its gate ran on `d89af2ee`. Phase 7b was accepted on 2026-11-
 `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10 (merge commit
 `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit
 `b5f4723`). The next phase to start is phase 8b, packaging and the public beta, if and when the
-owner wants it: the owner said on 2027-01-02 that they are not sure yet about publishing the app
-("Waiting on the owner").
+owner wants it: on 2027-01-02 the owner decided to use the app privately for a few weeks first and
+to decide about publishing after that (D494).
 
 Gate commit: none yet. When a phase is set to "Awaiting acceptance", this line names the commit that
 both passes of the gate ran on (or, by D246, the real-window pass's commit when it changes only
@@ -94,8 +94,10 @@ CLAUDE.md's "What to know" (D377, D420).
 
 ### Next step
 
-Wait for the owner: either "Start phase 8b", or what they decide about publishing ("Waiting on the
-owner", the first bullet). Nothing of phase 8b starts unasked.
+Wait for the owner, who uses the app privately first and decides about publishing afterwards (D494;
+the owner's reminder is set for 2027-03-02): "Start phase 8b", a smaller phase 8b, or no release.
+Nothing of phase 8b starts unasked. What the owner reports from using the app meanwhile, a fault or
+a wish, is a change outside a phase, made only when the owner asks for it.
 
 When it comes, the [phase 8a handoff](handoffs/phase-8a.md), "For the next phase", says what to
 reuse, what to do first and which risks to watch; [phase-8b-questions.md](phase-8b-questions.md) has
@@ -119,8 +121,10 @@ when what these say of the machine, the gits and the run times is brought up to 
   removed the last worktree, the empty `D:/Projects/Personal/vc-wt` and `.claude/worktrees`, and the
   50 merged `wip/` branches (their names and tips:
   `D:/Projects/Personal/phase8-work/gate/local-branches-2027-01-02.txt`); `C:/vc-wt` is empty and
-  the owner's to delete. The old phases' working folders (about 9.5 GB on D:) were listed for the
-  owner, who is asked before anything of them is deleted.
+  the owner deletes it. The same day, at the owner's word, the old phases' working folders were
+  deleted for good (the 8a handoff's Known issues name them and what is left): a path in
+  `phase7a-work/`, `phase7b-work/` or `phase8-work/`'s `wave1/` to `wave4/`, `references/`,
+  `baseline/`, `ci/`, `wp0/` and `icon/` that a document still names is history.
 - **The Windows development machine** (the 8a handoff's "Environment" has the detail and how to tell
   that it changed): Windows 11 Pro, build 26300.10251, on an Intel Core i7-8650U laptop; .NET SDK
   10.0.405 since 2026-12-12 (`global.json` stays at 10.0.100); git 2.56.0.windows.4, first on `PATH`
@@ -131,9 +135,10 @@ when what these say of the machine, the gits and the run times is brought up to 
   laptop's own charger, after the one-thread reading (D493; CLAUDE.md's "What to know"). The laptop
   is also slower when hot: it rests before the gate's default run and again before the real-window
   pass, which times Q1 (limit 2,000 ms; 1,626 ms in the pass of 2026-11-27 and 1,862 ms in that of
-  2027-01-01; plan risk 10). On 2027-01-01 C: had 81 GB free and D:, which holds the repository, 2.7
-  GB. The owner excluded the repository's folder and `%TEMP%\VisualCommit.Tests` from the virus
-  scanner on 2026-10-12; whether that is in effect cannot be read without administrator rights.
+  2027-01-01; plan risk 10). On 2027-01-02, after the clean-up, C: had 81 GB free and D:, which
+  holds the repository, 13 GB. The owner excluded the repository's folder and
+  `%TEMP%\VisualCommit.Tests` from the virus scanner on 2026-10-12; whether that is in effect cannot
+  be read without administrator rights.
 - **Run times** (CLAUDE.md's "What to know" has each project's). The default run took 1 h 53 min 8 s
   for 8,936 tests on 2026-11-27, at most four projects at once (D343), and 3 h 45 min 1 s for 9,192
   in the gate's last round, one project at a time on the laptop slowed, most likely by its dock;
@@ -160,7 +165,7 @@ when what these say of the machine, the gits and the run times is brought up to 
   effects) and phase 6's ("Things that cost time").
 - **Worktrees.** Sub-agents build in git worktrees outside the main folder: under
   `D:/Projects/Personal/vc-wt/` in phases 7b and 8a, and under `C:/vc-wt/` since 2026-11-29, because
-  D: is nearly full (`.claude/worktrees/`, which git ignores, before that). Look at both drives
+  D: was nearly full (`.claude/worktrees/`, which git ignores, before that). Look at both drives
   first. A merged worktree is removed at once (plan risk 27), its `git fsmonitor--daemon` stopped
   before it, through git alone, as CLAUDE.md's "What to know" says. The handoffs' "Things that cost
   time" have the rest.
@@ -180,11 +185,11 @@ when what these say of the machine, the gits and the run times is brought up to 
 
 ## Waiting on the owner
 
-- **Whether and when the app is published** (2027-01-02): the owner said they are not sure yet and
-  asked what the lead thinks. The repository is public already, with the MIT licence and no release;
-  what is open is phase 8b: installers, a public beta and the guide's site. The lead's advice, given
-  that day: use the app privately first, then decide. Phase 8b waits for the owner's word, and so
-  does a change of its scope.
+- **Whether and when the app is published**: the owner uses it privately for a few weeks first and
+  decides after that (D494, 2027-01-02); the owner's reminder is set for 2027-03-02. The repository
+  is public already, with the MIT licence and no release; what is open is phase 8b: installers, a
+  public beta and the guide's site. Phase 8b waits for the owner's word, and so does a change of its
+  scope.
 - **GitHub Pages** (D408, D451), which puts the user guide on the web at
   `https://rahimpasha.github.io/VisualCommit/`: asked at the acceptance on 2027-01-02 and not
   decided, so its source is not set and no site exists. Until it is, the `deploy` job of the guide's
@@ -232,10 +237,9 @@ when what these say of the machine, the gits and the run times is brought up to 
   (D241) among them. The versions of Avalonia and SkiaSharp (D491; its section 15) the lead decides
   unless the owner wants to. The handoff's "Open questions" adds what a cloud session does of a
   phase whose gate needs installers, signing and a Mac, and how it hands over.
-- **The laptop**: which of the working folders outside the repository go, with D: nearly full, and
-  whether the unmerged `wip/p7b-palette-growth` and the two `backup/*` branches do (the handoff's
-  Known issues); and Storage Sense's cleaning of temporary files, which is still on and which only
-  the owner switches off (D468).
+- **The laptop**: whether the unmerged `wip/p7b-palette-growth` and the two `backup/*` branches go
+  (the handoff's Known issues); and Storage Sense's cleaning of temporary files, which is still on
+  and which only the owner switches off (D468).
 - **Git Credential Manager since git 2.56** (2026-10-28): the install's system configuration sets
   `credential.helper=manager`, and a plain `git push` from Claude Code waits on its sign-in window,
   so the sessions push in the form of CLAUDE.md's Commands row, with `gh`'s login. Signing in to it
@@ -270,8 +274,8 @@ when what these say of the machine, the gits and the run times is brought up to 
 - **Phase 5's acceptance**: given on 2026-10-17; merged into `master` (`c299939`); its gate ran on
   `1b2e734`.
 
-An answer that changes the plan, the scope or the architecture becomes a decision; on 2027-01-01 the
-next free number is D494. What stood here and has been answered or done (the owner's answers before
+An answer that changes the plan, the scope or the architecture becomes a decision; on 2027-01-02 the
+next free number is D495. What stood here and has been answered or done (the owner's answers before
 phases 4, 5, 7a, 7b and 8, the licence, the sandboxes, the risks left by D413, phase 8a's own
 questions) is in decisions.md or in the 8a handoff's "Answered during 8a"; where the Progress and
 the Notes above or another document cites a bullet of this section that is gone, it means this file
