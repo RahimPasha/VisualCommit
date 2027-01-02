@@ -7278,12 +7278,17 @@ a rest, measured 1,827 ms, its 459 frames at a 95th percentile of 1 ms and a lon
 7b changed neither the lines nor how the pass reads them, and neither did phase 8a: Q1 is M1 of its
 performance measures, still taken by phase 1's pass against its bounds of 2,000 ms to the first
 rows, 8 ms at the 95th percentile and 33 ms for the longest frame (D436), and the other measures
-have lines and a class of their own (next section). At phase 8a's gate the pass that stands (on
-`750eb33`, 2026-11-27, begun about an hour after the pass before it ended) measured 1,626 ms, its
-468 frames after the load at a 95th percentile of 0.9 ms and a longest of 4.8 ms. The two passes
-before it, on code that is the same for Q1, do not stand as the gate's: the first round's (on
-`e4b323c`, after a rest of 14 minutes; ruling 115) measured 1,912 ms, and the one on `0f9099a`,
-nine minutes after the default run, 1,938 ms (ruling 116; plan risk 10).
+have lines and a class of their own (next section). At phase 8a's gate the pass that stood for the
+counted round of 2026-11-27 (on `750eb33`, begun about an hour after the pass before it ended)
+measured 1,626 ms, its 468 frames after the load at a 95th percentile of 0.9 ms and a longest of 4.8
+ms. The two passes before it, on code that is the same for Q1, did not stand: the first round's (on
+`e4b323c`, after a rest of 14 minutes; ruling 115) measured 1,912 ms, and the one on `0f9099a`, nine
+minutes after the default run, 1,938 ms (ruling 116). In the gate's last counted round the first
+pass (on `68e13d1a`, 2026-12-31) failed on Q1 alone, at 3,023 ms, with the laptop on its dock, where
+its processor does not go above its base speed; off the dock the check alone read 1,400 ms in
+`750eb33`'s build and 1,098 ms in the round's. The pass that stands (on `d89af2ee`, 2027-01-01, off
+the dock) measured 1,862 ms, about 26 minutes into the pass, its 468 frames at a 95th percentile of
+0.9 ms and a longest of 8.4 ms (rulings 141, 143 and 144; plan risk 10).
 
 ### Start-up, memory and reload measures (D436 to D438, D457, D458, D461, D467)
 
@@ -8113,9 +8118,16 @@ log, and the window, the group's message and the first button as it came to the 
   `GitSetupWingetButton` 134 ms after it; `Cold_rows` then `Cold_first_run` in one command passed, 2
   of 2 in 1 min 58 s, 134 s with the lock; and phase 8a's part of the pass passed, 13 of 13 in 6 min
   24 s, 393 s with the lock, its launch 7 finding the same button focused with the window in front
-  and no click [LEAD: the cold listener's eleven facts whole on the final commit, with their
-  results]; the pass has not run whole on either [LEAD: the first
-  whole pass on the final commit, its date and result].
+  and no click. In the gate's last counted round, on the same code, the eleven facts passed whole on
+  their own (on `68e13d1a`, 2026-12-31: 11 of 11 in 6 min 55 s, 571 s with the lock and the build),
+  then `Cold_rows` with `Cold_first_run` in one command three times, 2 of 2 each, and the eleven
+  again in both whole passes: the first (on `68e13d1a`, 2026-12-31), which failed on Q1 alone, and
+  the one that stands (on `d89af2ee`, 2027-01-01). In that one `Cold_first_run` and
+  `Cold_first_run_registering` found the window in front by itself, `Cold_first_run_behind`'s front
+  line came 63 ms after the click's down and its one focus event onto the button 85 ms after it,
+  `Cold_first_run_registering` heard no focus event, which its rule allows, and launch 13 heard
+  exactly one focus event onto the row for the click, for each of its three moves and at the
+  resolver's close.
 
 ### Conventions
 
@@ -8795,13 +8807,21 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   33 min 35 s. Phase 8a adds one project, `VisualCommit.VisualTests.Phase8a`, so thirteen (D416);
   the stand-in for git is in the solution but is no test project, and the guide's pictures
   (`VisualCommit.GuideShots`) are outside the solution and the default run. At its gate's counted
-  round (ruling 116) the whole run, on `0f9099a`, whose code is `e632e72`'s (2026-11-27, at most
+  round of 2026-11-27 (ruling 116) the whole run, on `0f9099a`, whose code is `e632e72`'s (at most
   four projects at once through the script, with nothing else running on the laptop, ruling 115's
   rule), passed 8,929 of 8,936 tests in 1 h 53 min 8 s, 7 skipped (D270's four, `IconFilesTests`'
   `iconutil` fact, D447, and two `SingleInstanceGuardTests` of Unix file modes), each project taking
   from 4 min 59 s (part L's walk-through) to 1 h 35 min 25 s (`VisualCommit.App.Tests`) from its
   start to its end; and the real-window pass of phases 0 to 8a, on `750eb33` (D246), passed 140 of
-  145 tests, the performance series' five skipped, in 40 min 56 s.
+  145 tests, the performance series' five skipped, in 40 min 56 s. In the gate's last counted round,
+  on the code after the fix of the screen reader's route (rulings 139 to 144), the whole run passed
+  on `68e13d1a` (2026-12-30 and 31) with one project at a time: 9,185 of 9,192 tests, 7 skipped, in
+  3 h 45 min 1 s, from 3 min 51 s (part L's walk-through) to 1 h 2 min 3 s
+  (`VisualCommit.App.Tests`) a project. Two attempts before it, with four projects at once and with
+  two, were stopped by the hang watchdog with no assertion failed; the laptop was slow in all three,
+  and that its dock was the cause of the two stops is likely and not tested (plan risks 10 and 12).
+  The real-window pass, on `d89af2ee` (2027-01-01, off the dock), passed 289 of 294 tests, the
+  series' five skipped, in 44 min 26 s.
 - **Wait limits** (D341, phase 7a). D237's 60 s applies to every wait of the default run whose
   condition holds only once git, a refresh the watcher starts, a scenario's git or work that slows
   with the machine's load has finished, also where a call site, a helper's default, a field or a
@@ -8828,7 +8848,9 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   The exit code is `dotnet test`'s, 75 when `VISUALCOMMIT_HEAVY_RUN_WAIT_SECONDS` ran out, 1 when
   the script itself could not run. Builders and fixers run the classes they touch with plain `dotnet
   test`; CI does not use the script, which has run only on Windows. Since phase 8a's gate nothing
-  runs beside a counted run on the laptop: no agent, no browser, no download (ruling 115's rule).
+  runs beside a counted run on the laptop: no agent, no browser, no download (ruling 115's rule);
+  and since 2027-01-01 a gate's passes and the performance series run with the laptop off its dock,
+  after a reading of its processor's speed with one busy thread (ruling 144; plan risk 10).
 - **The lagged list** (R8, D262; design 0.4, 16 item 1). At each wave's merge the lead runs, through
   `scripts/heavy-run.sh` with `VISUALCOMMIT_WATCHER_LAG_MS=1500` (see "Watching and refreshing"):
   phases 0 to 2's `Phase2Checks`; App.Tests' `StageListRefreshTests`,
@@ -9181,10 +9203,12 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
     `--filter-class "*Phase8aOrderTests"`, not under the part's filter.
   - At phase 8a's gate D246's two runs of the class alone (on `e4b323c`, 2026-11-26) passed 13 of
     13, in 5 min 41 s and 5 min 5 s; they are made once and stand (ruling 115). In the gate's pass
-    that stands (on `750eb33`, 2026-11-27, ruling 116), at 200 % with a work area of 1500×952, so
-    that part A's 1920×1080 picture did not run, the 22 compared captures of the main window lay
-    within 0.14 % to 1.76 % of their twins (0.55 % to 3.66 % compared in place only), and the
-    notice's three, masked, within 2.90 % to 3.19 %.
+    of 2026-11-27 (on `750eb33`, ruling 116), at 200 % with a work area of 1500×952, so that part
+    A's 1920×1080 picture did not run, the 22 compared captures of the main window lay within 0.14 %
+    to 1.76 % of their twins (0.55 % to 3.66 % compared in place only), and the notice's three,
+    masked, within 2.90 % to 3.19 %; in the pass that stands (on `d89af2ee`, 2027-01-01), at the
+    same scaling and work area, the 22 lay within the same bounds and the notice's three within 2.90
+    % to 3.18 %.
 - **The cold listener** (`Phase8aColdListener.cs`, `ColdHearing.cs`, `RealApp.ColdListener.cs`,
   `RealApp.Front.cs`; D474 (3), D477, D487, D490, D492; phase 8a's design 15.4, 15.9.4, 15.13.4,
   15.14.4). Eleven facts, each a fresh process of the built app, in their own order
@@ -9283,10 +9307,9 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `--filter-class "*ColdListenerRuleTests"`. Run alone: `bash scripts/heavy-run.sh --project
   tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"` (Windows
   only; it takes the keyboard and the mouse and starts the app eleven times; 6 min 33 s at its first
-  whole run with twelve facts, on 2026-12-03, 448 s with the lock and the build; [LEAD: its first
-  whole run with eleven facts on the final commit, its time and its time with the lock and the
-  build]).
-- The whole pass, phases 0 to 8a, runs 145 tests: 86 test methods of the pass (phase 0 1, phase 1
+  whole run with twelve facts, on 2026-12-03, 448 s with the lock and the build; 6 min 55 s at its
+  first with eleven, on 2026-12-31, 571 s with the lock and the build).
+- The whole pass, phases 0 to 8a, held 145 tests: 86 test methods of the pass (phase 0 1, phase 1
   5, phase 2 8, phase 3 15, phase 4 10, phase 5 16, phase 6 8, phase 7a 5, phase 7b 5, phase 8a 13);
   the 4 of `Phase3ExpectationsTests`, which the link pattern `Phase3Expectations*.cs` compiles in
   with phase 3's expectations; the 10 of `Phase8aOrderTests`, the 19 of `PerformanceSeriesTests`
@@ -9300,13 +9323,15 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   (twelve before), which start the app, and `ColdListenerRuleTests`' 103 (92 before D492, 96 before
   D490) and `GraphFocusShapeTests`' 35, which start none: counted by their attributes, the whole
   pass holds 294 tests, 97 that start the app, 192 that start none and the 5 of the series (283 and
-  181 before D492), and it has not run whole on that code [LEAD: the count, time and result of the
-  first whole pass on the final commit]. Phase 5 changed two
-  earlier passes: phase 2's rests the pointer at the
-  neutral point at 1100×700 (it rested at (130, 687), on the status bar's operation text, which
-  since phase 5 can carry a tooltip: the restore bar's Restore is the discard's Undo, and 17c
-  showed "Undid discard of Calculator.cs"; its rests at 1400×900 stay), and phase 3's check 11
-  expects two selected commits' comparison (D162).
+  181 before D492), and as many were counted when it ran on that code. Its first run there (on
+  `68e13d1a`, 2026-12-31), with the laptop on its dock, failed on Q1 alone, in 1 h 3 min 22 s; the
+  one that stands (on `d89af2ee`, 2027-01-01), off the dock, passed 289 and skipped the series' five
+  in 44 min 26 s (2,671 s with the lock, the build made beforehand), and its 220 compared captures
+  differed again in at most 2.36 % of their pixels (4.09 % compared in place only). Phase 5 changed
+  two earlier passes: phase 2's rests the pointer at the neutral point at 1100×700 (it rested at
+  (130, 687), on the status bar's operation text, which since phase 5 can carry a tooltip: the
+  restore bar's Restore is the discard's Undo, and 17c showed "Undid discard of Calculator.cs"; its
+  rests at 1400×900 stay), and phase 3's check 11 expects two selected commits' comparison (D162).
 - `RealApp.PressKeys` sends a navigation key held in a chord (an arrow, Home, End, Page Up or
   Down, Insert, Delete) as its extended scan code, as the keyboard's own keys do: FlaUI sends a
   virtual key without the extended flag, which Windows takes for the number pad's key, and Shift
@@ -9326,24 +9351,28 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   119 new, none in the references alone; its list, `docs/test-reports/phase-7b-pictures.sha256`,
   holds 1,551 pictures, 1,150 scripted and 401 real-window files, which the gate's inspection
   passed with 45 of CI's (D247; the two it held in doubt were judged no defect). Phase 8a's list,
-  `docs/test-reports/phase-8a-pictures.sha256`, holds the counted round's 1,696 pictures, 1,239
-  scripted and 457 real-window files; its inspection judged each against the first round's, all of
-  which had been read, and passed them all with 45 of CI's (ruling 116). Since phase 8a
-  `--expected <file>`, given once or more (D419), tells the changes a merge is meant to make from
+  `docs/test-reports/phase-8a-pictures.sha256`, held the 1,696 pictures of the counted round of
+  2026-11-27, 1,239 scripted and 457 real-window files; its inspection judged each against the first
+  round's, all of which had been read, and passed them all with 45 of CI's (ruling 116). Since
+  2027-01-01 it holds the last counted round's, the same names: 1,180 scripted and 65 real-window
+  pictures are the files of 2026-11-27, 345 real-window ones changed only in the window's two
+  rounded bottom corners, and the other 106, 59 scripted and 47 real-window, were each read whole by
+  two readers; all passed (rulings 142 and 144) [LEAD: CI attempt 2 and its pictures]. Since phase
+  8a `--expected <file>`, given once or more (D419), tells the changes a merge is meant to make from
   the rest: the file maps `phase-N/<folder>/<name>.png`, or an `fnmatch` pattern of such paths, to
   boxes `[left, top, right, bottom]` in the picture's own pixels, and a picture's boxes are those of
   every key that matches it, from every file, united. The summary then has four headings, in this
-  order: "Changed outside the expected regions" (per picture, the changed pixels outside its
-  boxes), "Changed, not expected", "Expected, not changed" and "Changed size" (a picture whose size
-  differs, unexpected whatever its boxes); its difference pictures draw a change inside the boxes in
-  amber, one outside them in red and each box's edge in blue. Without the option the output is as
-  before. `python -I scripts/scan-contrast.py <pictures folder> <output folder> [--jobs N]` is the
-  contrast round's pixel scan (D419): its detectors look for phase 7b's colours (the placeholder at
-  Fluent's opacity 0.5, the dark danger `#E5606B` and its button, the dark accent on a hovered or
-  selected row), each also under a dialog's backdrop, so it runs on phase 7b's references. It
-  writes `scan.json`, the eight lists `colours-<list>.txt` (`any`, `none`, `placeholder`,
-  `placeholder-double-backdrop`, `danger`, `danger-on-row`, `danger-button`, `accent-on-row`),
-  which `docs/test-reports/phase-8a-contrast/` holds as the scan wrote them, `report.txt` and
+  order: "Changed outside the expected regions" (per picture, the changed pixels outside its boxes),
+  "Changed, not expected", "Expected, not changed" and "Changed size" (a picture whose size differs,
+  unexpected whatever its boxes); its difference pictures draw a change inside the boxes in amber,
+  one outside them in red and each box's edge in blue. Without the option the output is as before.
+  `python -I scripts/scan-contrast.py <pictures folder> <output folder> [--jobs N]` is the contrast
+  round's pixel scan (D419): its detectors look for phase 7b's colours (the placeholder at Fluent's
+  opacity 0.5, the dark danger `#E5606B` and its button, the dark accent on a hovered or selected
+  row), each also under a dialog's backdrop, so it runs on phase 7b's references. It writes
+  `scan.json`, the eight lists `colours-<list>.txt` (`any`, `none`, `placeholder`,
+  `placeholder-double-backdrop`, `danger`, `danger-on-row`, `danger-button`, `accent-on-row`), which
+  `docs/test-reports/phase-8a-contrast/` holds as the scan wrote them, `report.txt` and
   `expected.json`, the boxes in which the round may change each picture, for `--expected`. It needs
   Pillow and NumPy too and is no part of the build or the tests.
 
@@ -10203,8 +10232,11 @@ that github.com now answers a commit it lacks beside `author` with 404, which th
 copied before any picture (D394, with D395's change to the avatars). The counted round's run (on
 `3dc0887`, `cb9af6d`'s code) passed 596 of 596 in 2 min 20 s, with nothing new for the fakes.
 Phase 8a changed nothing in the command's project. At its gate the run before the pictures (on
-`fab4073`, 2026-11-26) and the counted round's (on `750eb33`, 2026-11-27, 3 min 4 s) each passed
-596 of 596, after the offline classes' 582 of 582 on the same commit.
+`fab4073`, 2026-11-26), the run of the counted round of 2026-11-27 (on `750eb33`, 3 min 4 s) and the
+last counted round's (on `d89af2ee`, 2027-01-01, 2 min 30 s) each passed 596 of 596, after the
+offline classes' 582 of 582 on the same commit. The last one met one answer unlike the fakes':
+GitLab's merge request now has a member `lock_version`, which its fake does not send and phase 8b
+adds (plan risk 42); the app ignores members it does not know.
 
 ### CI
 
@@ -10290,18 +10322,24 @@ so no limit changed after D377's. On the code of the gate's counted round (`cb9a
 and "Build the opt-in projects" 19 s.
 
 Phase 8a's walk-through project and its tests lengthened them again: the longest Test steps in its
-runs were 45 min 28 s on Windows (run 46007767846, on the Gate commit) and 47 min 44 s on macOS
-(run 45528731262), under D377's 56 minutes; `ubuntu-latest`'s longest was 8 min 12 s (run
-45540349415) and the containers' 8 min 51 s (run 45515065583), under 11 min 12 s, so no limit
-changed. On the Gate commit (`750eb33`, run 46007767846) all six jobs passed at their first attempt:
-Windows with 8,936 tests and 7 skipped, macOS with 8,933 and 3, `ubuntu-latest` with 8,933 and 4,
-and the containers and the floor's job with 8,933 and 7. The Test step took 45 min 28 s on Windows,
-26 min 53 s on macOS, 6 min 47 s on `ubuntu-latest`, 7 min 3 s (Microsoft's installer) and 7 min 45
-s (Ubuntu's packages) in the containers and 7 min 14 s in the floor's job, and "Build the opt-in
-projects" 41 s; the jobs took 48 min 53 s, 28 min 7 s, 8 min 47 s, 9 min 49 s, 14 min 18 s and 9
-min 44 s. In the two runs before it the Windows Test step took 34 min 2 s (45917903492, with nine
-tests fewer) and 40 min 34 s (45965143178, on `e632e72`, the gate's app code, with the same tests):
-the runners' spread.
+runs were 46 min 31 s on Windows (run 46553082461) and 51 min 5 s on macOS (run 46599052016), under
+D377's 56 minutes; `ubuntu-latest`'s longest was 8 min 41 s (run 46487247403), the containers' 8 min
+51 s (run 45515065583), under 11 min 12 s, and the floor's 8 min 53 s (run 47101614964), under 20
+minutes, so no limit changed. On the Gate commit of 2026-11-27 (`750eb33`, run 46007767846) all six
+jobs passed at their first attempt: Windows with 8,936 tests and 7 skipped, macOS with 8,933 and 3,
+`ubuntu-latest` with 8,933 and 4, and the containers and the floor's job with 8,933 and 7. The Test
+step took 45 min 28 s on Windows, 26 min 53 s on macOS, 6 min 47 s on `ubuntu-latest`, 7 min 3 s
+(Microsoft's installer) and 7 min 45 s (Ubuntu's packages) in the containers and 7 min 14 s in the
+floor's job, and "Build the opt-in projects" 41 s; the jobs took 48 min 53 s, 28 min 7 s, 8 min 47
+s, 9 min 49 s, 14 min 18 s and 9 min 44 s. In the two runs before it the Windows Test step took 34
+min 2 s (45917903492, with nine tests fewer) and 40 min 34 s (45965143178, on `e632e72`, that
+round's app code, with the same tests): the runners' spread. On the code of the Gate commit,
+`d89af2ee` (run 47778230618 on `f8a8605`, the commits after it changing only docs), all six jobs
+passed at their first attempt: Windows with 9,192 tests and 7 skipped, macOS with 9,189 and 3,
+`ubuntu-latest` with 9,189 and 4, and the containers and the floor's job with 9,189 and 7. The Test
+step took 44 min 43 s on Windows, 46 min 14 s on macOS, 5 min 39 s on `ubuntu-latest`, 5 min 45 s
+(Microsoft's installer) and 7 min 4 s (Ubuntu's packages) in the containers and 8 min 35 s in the
+floor's job.
 
 Two more jobs, both named "bare ubuntu container", start from an empty `ubuntu:24.04`
 container, run `scripts/setup-linux.sh` in it twice (the second run has to find everything in
@@ -10334,11 +10372,13 @@ its pictures and publishes it to GitHub Pages from `master` alone (see "The user
 app's links"). CI's trigger leaves `docs/**` out, so a push that changes only the guide's pages
 starts the guide's run alone, whose step "App's links" runs the two App.Tests classes that read
 those pages (D451); a push that changes `src/**` starts both. The guide's runs are read and recorded
-as CI's are (`gh run list --workflow guide.yml --branch <branch>`). Its run on the gate's app code,
-45965143205 on `e632e72`, passed; the push of the Gate commit changed nothing the workflow watches
-and started none, so the lead started one by hand (`gh workflow run guide.yml --ref <branch>`, D451:
-46024262689 on `6120f86`, docs alone after the Gate commit), whose site is the one the gate's check
-stands on.
+as CI's are (`gh run list --workflow guide.yml --branch <branch>`). In the gate's round of
+2026-11-27 its run on the app's code, 45965143205 on `e632e72`, passed; the push of that round's
+Gate commit changed nothing the workflow watches and started none, so the lead started one by hand
+(`gh workflow run guide.yml --ref <branch>`, D451: 46024262689 on `6120f86`, docs alone after it).
+The last counted round's was started by hand too, on the Gate commit itself (53253913684 on
+`d89af2ee`), and passed; the links' check found nothing in its site, and the check by hand stands on
+the sites of the two rounds of November (rulings 114 and 116).
 
 CI's gits: Windows ran 2.56.0.windows.2 from 2026-10-15 and 2.56.0.windows.4, the development
 machine's, from 2026-11-02 (run 41484799303 on; run 41414339419, that morning, still ran windows.2);
@@ -10349,7 +10389,7 @@ among them), on its `ubuntu-24.04` image and, from phase 7b's run 42285038375, o
 differed from 2.56 in its version (plan risk 26). In phase 8a's runs Windows ran 2.56.1.windows.1 on
 the runner image 20261116.315.1 in every Windows job but two of 2026-11-19 and 2026-11-20, which ran
 2.56.0.windows.4 (44479788558's first attempt and 44727459663); in the runs whose job logs were
-kept, from 45035307735 (2026-11-22) to 46007767846 (2026-11-27, on the Gate commit), macOS
+kept, from 45035307735 (2026-11-22) to 46007767846 (2026-11-27, on `750eb33`), macOS
 (Homebrew's) and `ubuntu-latest` ran 2.56.1, the two bare containers 2.43.0 (Ubuntu 24.04's) and the
 floor's job 2.34.1 (Ubuntu 22.04's, with Ubuntu's backports). What a job's git does with a URL's
 user after the first 401 (D389, plan risk 43) each job's `git-url-user.txt` records: in run
@@ -10364,9 +10404,10 @@ then ran a git that loses it. The development machine runs 2.56.0.windows.4 sinc
 the first band (10.0.1xx): Ubuntu's packages, which a cloud session and one of the two
 container jobs build with, never leave that band (10.0.112 in October 2026), while the Windows
 machine and the other CI jobs use newer ones (10.0.303 and 10.0.401 then; in November 2026 Ubuntu's
-10.0.114, the laptop's 10.0.303 and the other CI jobs' 10.0.403). Avalonia 12.1.3 (with
-Avalonia.Desktop, Themes.Fluent, Fonts.Inter, Skia, Headless, Headless.XUnit),
-CommunityToolkit.Mvvm 8.4.2, xunit.v3 3.2.2, FlaUI.UIA3 5.0.0. Phase 1 added no packages.
+10.0.114, the laptop's 10.0.303 and the other CI jobs' 10.0.403; the laptop's 10.0.405 since
+2026-12-12). Avalonia 12.1.3 (with Avalonia.Desktop, Themes.Fluent, Fonts.Inter, Skia, Headless,
+Headless.XUnit), CommunityToolkit.Mvvm 8.4.2, xunit.v3 3.2.2, FlaUI.UIA3 5.0.0. Phase 1 added no
+packages.
 Phase 2 added Avalonia.AvaloniaEdit 12.0.0 (built against Avalonia 12.0.0, used with 12.1.3),
 TextMateSharp 2.0.4 and TextMateSharp.Grammars 2.0.4 (with Onigwrap, which ships Oniguruma for
 every platform CI runs on), and the font JetBrains Mono NL 2.304 as a file in the repo. Phase 3
