@@ -28,26 +28,20 @@ acceptance (whole gate passed, not yet merged), Done (merged).
 ## Current phase
 
 Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In progress** on
-`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3` ("Blocked" from
-2026-12-31 to 2027-01-01): the fix of the screen reader's route is built and merged, the owner has
-made the checks by hand, and the gate's round on the final code has its default run, but its
-real-window pass failed on one timed check (Q1) on a laptop that ran at about half its speed, was no
-faster after the owner's restart of 2027-01-01, and came back to its speed off its dock that
-evening, where the round's real-window pass and live command passed and every picture was inspected;
-the closing docs and the cold-read check are left ("Next step"; design 13.1's rulings 141 to 144).
-What led here: the automated part of its gate passed on 2026-11-27 on `750eb33`, every picture was
-inspected, and the report, the closing docs and the cold-read check were in. On 2026-11-29 the owner
-made the first six steps of the Narrator walk-through, one of the gate's three checks by hand, and
-Narrator spoke no row of the commit graph: the fault D455 and D460 had named as the route's open
-risk. Its fix is code, so the state went from "Blocked" back to "In progress" that day; the route
-gets a new decision, the fix is built, the gate's passes run again on its commit, and the owner then
-makes the three checks by hand ("Next step"). It is the in-app half of the public release; 8b, the
-packaging, follows it. Phase 7b was accepted by the owner on 2026-11-08 and merged into `master`
-(merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge
-commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on 2026-10-17 (merge
-commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on 2026-10-11 (merge
-commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on 2026-10-10 (merge
-commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
+`phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`, in its closing
+steps: the whole gate has passed on the final code (Gate commit below), the owner has made the
+checks by hand, and the closing docs are merged; the cold-read check and step 27 are left ("Next
+step"). What led here: a first round of the gate passed on 2026-11-27 on `750eb33`; on 2026-11-29
+the owner's first Narrator listen heard no row of the commit graph, the risk D455 and D460 had
+named; the fix (D474 to D492) was built, merged and heard in four more listens (2026-12-06 and
+2026-12-30); the gate's last round ran from 2026-12-30 to 2027-01-01, held up by a laptop that its
+dock slowed to about half its speed (design 13.1's rulings 139 to 144). It is the in-app half of the
+public release; 8b, the packaging, follows it. Phase 7b was accepted by the owner on 2026-11-08 and
+merged into `master` (merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on
+2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on
+2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on
+2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on
+2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
 
 Gate commit: `d89af2ee` (2027-01-01). Its real-window pass and live command ran on it, and the
 default run on `68e13d1a`, from which it differs in docs alone, with the scripted pictures unchanged
@@ -476,19 +470,20 @@ Gate:
 
 Closing (CLAUDE.md's "Closing a phase"):
 
-- [ ] 22. `docs/architecture.md` describes what is built (`ec731cf`). Open again since the fix's
+- [x] 22. `docs/architecture.md` describes what is built (`ec731cf`). Open again since the fix's
   first merge of product code (`7db9a00`, 2026-11-30): the graph's automation, the announcement seam
-  and its Windows backend, the live setting's rule, `VISUALCOMMIT_SPEECH` and the cold listener are
-  written when the packages are merged (design 15.6).
-- [ ] 23. `docs/plan.md`: what 8a did not deliver moved to the phase that owns it, the risks updated
+  and its Windows backend, the live setting's rule, `VISUALCOMMIT_SPEECH` and the cold listener.
+  Written since, and brought to the gate's last round on 2027-01-01 (`9bfbe2fc`).
+- [x] 23. `docs/plan.md`: what 8a did not deliver moved to the phase that owns it, the risks updated
   (`ec731cf`). Three marks, `[LEAD: …]`, wait in its phase 8a Outcome for the checks by hand and the
   gate's last word. Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30):
-  the screen readers' risk and the limits ruling 118 accepts go in when the packages are merged
-  (design 15.6).
-- [ ] 24. `docs/handoffs/phase-8a.md` written from the template (`ec731cf`). Five marks, `[LEAD:
+  the screen readers' risk (53) and the limits ruling 118 accepts. Written since, and brought to the
+  gate's last round, with the dock in risk 10, on 2027-01-01 (`9bfbe2fc`).
+- [x] 24. `docs/handoffs/phase-8a.md` written from the template (`ec731cf`). Five marks, `[LEAD:
   …]`, wait in it for the owner's checks by hand, the cold-read check, the gate's last word and the
   merge. Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the route,
-  its known issues and the prototype branches go in when the packages are merged (design 15.6).
+  its known issues and the prototype branches. Written since, and brought to the gate's last round
+  on 2027-01-01 (`9bfbe2fc`).
 - [ ] 25. The cold-read check, and its gaps fixed (2026-11-27). Three fresh Opus readers with the
   repository alone: a session on the Windows machine told "Start phase 8b", a cloud session told the
   same, and a session told "Phase 8a accepted". They hit 63 gaps
@@ -1324,6 +1319,32 @@ stopped with the commit that is now `0784112` (decision D37). If a macOS job eve
 Test step for minutes again, read "Known issues" in the phase 0 handoff first.
 
 ### Next step
+
+**The cold-read check, then "Awaiting acceptance".** The gate has passed on `d89af2ee` (rulings 141
+to 144) and the closing docs are merged (`9bfbe2fc`). Left, in order:
+
+1. CI: the second attempt of run 47778230618 (the Gate commit's code), started on 2027-01-01 for its
+   macOS and Linux pictures, which had expired: read it, look at phase 8a's pictures of both
+   platforms beside the round's, and replace the five marks `[LEAD: CI attempt 2 and its pictures]`
+   (the report twice, the handoff, plan.md, architecture.md).
+2. The cold-read check (step 25): fresh readers with the repository alone; their gaps fixed in the
+   docs, the outcome written into the handoff's bullet on that check.
+3. The worktree `C:/vc-wt/p8a-docs` removed, step 27, the state "Awaiting acceptance", and the owner
+   told (CLAUDE.md's closing steps 6 and 7).
+
+How the phase came here is in the Notes: "How the fix and the last round went" is what stood in this
+section from 2026-11-29 to 2027-01-01, and where another document says status.md's "Next step" for a
+day in that time, it means that account.
+
+Once a phase is running, this always names the single next thing to do and is kept accurate in
+every commit.
+
+### Notes for whoever resumes
+
+**How the fix and the last round went.** The account that stood under "Next step" from 2026-11-29 to
+2027-01-01, moved here unchanged when that section went back to naming one next thing: the owner's
+five listens, the fix of the screen reader's route and the gate's last round, each part in the words
+of its day. Older than it, and below it, is "How the steps went".
 
 **The fix of the screen reader's route for the graph's rows (D460), built as a package; then the
 gate's passes again on its commit; then the owner's three checks by hand, and step 27.** The phase
@@ -2284,10 +2305,120 @@ round below, (g), say what is done and what follows the owner's "Continue".
   pictures, batches and verdicts, the drafts' copies, the workflows' results, the start files of the
   checks by hand in `hand/`) are outside the repository in `D:/Projects/Personal/phase8-work/gate/`.
 
-Once a phase is running, this always names the single next thing to do and is kept accurate in
-every commit.
+What stood under "Waiting on the owner" on the checks by hand and the gate's last round until
+2027-01-01, moved here unchanged:
 
-### Notes for whoever resumes
+- **The gate's three checks by hand: the first listen is in, and they are made again after the fix
+  (2026-11-29).** On 2026-11-29 the owner made steps 1 to 6 of the Narrator walk-through: Narrator
+  spoke no row of the commit graph (the report's "Checks by hand" has the words heard), and the
+  owner asked for the fix before listening again. **Asked on 2026-12-03: the second listen.** The
+  fix is built, proven by the automatic listener and merged (D474 to D488), and the owner asked to
+  listen before anything else, so the gate's passes follow the owner's answers. All three checks are
+  made on the Release build of `c7a4509` (About reads 0.1.0 (c7a4509)): the walk-through from step
+  1, with Narrator turned on before `narrator-walk.cmd` is started and `narrator-walk-no-git.cmd`
+  for step 20, then the second start and phase 6's System step, which have no answer yet. What to
+  expect at each step is on the owner's page, brought up to the new route; each step is answered "as
+  expected" or "different" with the words heard, and the speech recap is optional (ruling 127).
+  **The second listen is in (2026-12-06):** 18 of the walk's 22 steps as expected, the second start,
+  the System step and the icon's look as expected; steps 5, 17, 20 and 21 DIFFERENT ("Next step":
+  step 5 no finding, step 21 mended by D489). **Asked on 2026-12-06:** the speech recaps of steps 17
+  and 20, which the owner kept and offered. **The recaps were given on 2026-12-06** ("Next step":
+  step 20 a finding, step 17 open). **Asked on 2026-12-06, on the owner's page** (about eight
+  minutes, Narrator on first): part 1, two probe starts of the lead's probe build
+  (`narrator-probe-1.cmd`, then `narrator-probe-2.cmd`; Narrator says some of "Probe 1" to "Probe
+  40"), the first number heard at each and the speech recap pasted into the chat; part 2, steps 20,
+  21 and 21a on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)), step 20 only to open
+  the screen; and one line on what differed at step 17 ("Theme" and the section names again, nothing
+  after Esc, or something else). Step 20's mend follows the probe's measurement and is heard in a
+  later listen. **The third listen is in (2026-12-06):** the probe starts' recap, step 21 mended as
+  heard, step 21a as expected, step 20 as that build has it ("Next step"; ruling 130); no line on
+  step 17, and at 21a not which answer Narrator+0 gave on "Choose git.exe…" after the refusal.
+  **Asked again on 2026-12-06, in the chat:** those two lines; neither holds the work up.
+  **Asked on 2026-12-06, on the owner's page (the fourth listen;** about ten minutes, Narrator on
+  first; the page's version `1796600875-edc1`, design 13.1's ruling 132): on the Release build of
+  `140d794` (About reads 0.1.0 (140d794)), step 20 (a start in front, `narrator-walk-no-git.cmd`:
+  the screen's message as the name of the group, then "Install with winget…, button"), 20a (the
+  control: Shift+Tab, then Tab), 21 (three Tabs to "Check again", Narrator+0, two Enters), 21a
+  (Choose, with Narrator+0 written down), 20b (the same start behind another window, brought forward
+  by its taskbar button), the speech recap, and one line on step 17; and, only if a start lacks the
+  screen's words, three probe starts of the lead's probe build (`ce7f144`):
+  `narrator-start-probe-a.cmd` (the focus given again at the front), `-b.cmd` (the focus given only
+  at the front) and `-c.cmd` (the focus six seconds after the front). **The fourth listen is in
+  (2026-12-06):** step 20 mended as heard; the start behind a finding, its mend D492 ("Next step";
+  ruling 134); probe A and B taken, C not; no recap and no line on step 17. **Asked on 2026-12-07,
+  on the owner's page (the fifth listen;** about ten minutes, Narrator on first; the page's version
+  `1796633029-b248`, design 13.1's ruling 137): on the Release build of `f8a8605` (About reads 0.1.0
+  (f8a8605)), D492's merged code, with the two start files as before (the probe start files are not
+  used any more): step 20 (a start in front, as last time), 20b (the same start behind Explorer's
+  window: nothing of VisualCommit while it is behind, then the window, the group's message and
+  "Install with winget…, button" as its taskbar button brings it forward), 20c (Shift+Tab, then Tab,
+  after 20b), 21a (two Tabs to "Choose git.exe…", Enter, `whoami.exe` chosen in the Open dialog, and
+  Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
+  recap. **The fifth listen is in (2026-12-30):** every step as expected, no recap; the start behind
+  mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
+  walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139), **and the
+  round waits for it since 2026-12-31** (ruling 141): a restart of the laptop, and only VS Code open
+  while the real-window pass runs, with the laptop on its charger on a hard surface and, if it can
+  be, on its own screen with the lid open, as at the gate of 2026-11-27 (on 2026-12-31 it was on two
+  external monitors with its own screen off; whether that holds the processor back is not
+  established). The round's default run passed at the third attempt, one project at a time, but its
+  real-window pass failed on Q1 alone, 3,023 ms where the check allows 2,000, and the build that
+  read 1,626 ms on 2026-11-27 read 3,319 and 3,809 ms that hour: the laptop ran at about half its
+  speed (Windows reports the processor limited to 89 %, with no core above its nominal speed; 88 to
+  93 % of the commit limit in use, eight `WUDFHost` processes among the holders with 3.5 GB; up
+  since 2026-12-26). After the restart the owner says "Continue", and the lead measures Q1 alone,
+  the owner told, before it takes the desktop for the pass, about an hour. **If the laptop does not
+  come back to its speed of November after a restart, it is the owner's call** where the gate's pass
+  is made or what Q1 is read against; the lead changes neither the limit nor the check. **The
+  owner's call** (ruling 140; the 7a handoff's Known issue on the long undo chains, "a stop again is
+  the owner's call"): on the laptop as it was on 2026-12-30 neither four nor two projects at once
+  kept `UndoStepTests`' chains and `git mergetool --tool-help` off the watchdog's limits. For the
+  runs after this gate, one of: a restarted laptop with the other programs closed before a gate's
+  run and the script as it is (the lead's recommendation); fewer projects at once as the script's
+  default; a limit of their own for the long chains, which D264 refused. **For the new round, from
+  the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure DevOps' and
+  GitLab's on 2026-12-04); the live command of the new counted round needs each made again: GitHub's
+  is a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through the
+  Environment Variables dialog or the lead's script that reads it from the clipboard, never typed in
+  a shell and never pasted into a chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says,
+  in the same way. **Asked and not answered** (in the chat on 2026-11-29 and 2026-11-30): whether
+  the lead may start Narrator itself for about ten minutes on the fixed build before handing back.
+  Without the owner's yes the lead did not start it, so the owner's listen of 2026-12-03 is the
+  first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
+  such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
+  a notification from the hidden sender, a notification's order against Narrator's own focus speech,
+  and its word for a row that is not selected). **To look over, since the second listen
+  (2026-12-06):** D489 (an outcome that leaves the words as they were is said again), D490 (at a
+  start the first-run screen's first button takes the focus and the screen is a group named by its
+  message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
+  and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
+  133; and, since the fourth listen, D492 (the first-run screen's start focus is given only once its
+  window is in front), with rulings 134 to 137.
+  133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
+  D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
+  rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
+  view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and
+  as it moves, "No matches", a disabled entry's reason). What the bullet said when the checks were
+  first asked, still the way to make them, but for the build, which will be the new round's: They
+  are all that is left of step 21, and the phase is "Blocked" on them: it cannot be set to "Awaiting
+  acceptance" before them. (1) The Narrator walk-through, 21 steps and step 21a, about 20 minutes:
+  start `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
+  (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
+  `narrator-walk-no-git.cmd` beside it. (2) A second start behind another window: start
+  `D:/Projects/Personal/phase8-work/gate/hand/second-start/second-start.cmd` twice, the second time
+  with another window in front; say what came to the front. (3) Phase 6's System step: in that app,
+  Theme set to System, then Windows' app mode switched (Settings, Personalization, Colors); the
+  window follows within a second; switched back. The steps and what to expect at each are on the
+  owner's page, https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, which gives a summary to paste
+  into the chat; the report's part U has the walk-through's full text ("The Narrator walk-through by
+  hand"). The build under test is the pass's Release build of `750eb33` (About reads 0.1.0 and that
+  commit). Each result goes into the report's "Checks by hand"; a silence where a row's name is
+  expected is a finding (D460). The icon's look-alike check is not among them: it is the lead's
+  (design 13.4 item 11) and is recorded in the report as made from memory, with no picture of the
+  other icons at hand, which the owner, who chose the mark, can overrule. Also for the owner to say:
+  whether they were at the machine during D246's two runs on 2026-11-26 at 18:17 and 18:31, which
+  D246 asks for and the report's "Run" leaves open; the answer is written there and into the
+  handoff.
 
 **How the steps went.** The account that stood under "Next step" until 2026-11-27, moved here
 unchanged when that section went back to naming one next thing; it runs from the phase's start to
@@ -3740,124 +3871,28 @@ risks to watch.
 
 ## Waiting on the owner
 
-- **Nothing holds the gate's round up (2027-01-01).** The two things it was "Blocked" for since
-  2026-12-31 are given: the laptop is off its dock, on its own charger and screen, and back at its
-  speed (it stays so until the real-window pass and the live command are done), and the three live
-  tokens are made again, 30 days from 2027-01-01 as the script asked for them
-  (`…/phase8-work/gate/set-live-tokens.ps1`, outside the repository, which the owner runs: it opens
-  the pages, says what to choose and prints no token). The long bullet below has how it came about;
-  design 13.1's rulings 141 to 143.
-- **The gate's three checks by hand: the first listen is in, and they are made again after the fix
-  (2026-11-29).** On 2026-11-29 the owner made steps 1 to 6 of the Narrator walk-through: Narrator
-  spoke no row of the commit graph (the report's "Checks by hand" has the words heard), and the
-  owner asked for the fix before listening again. **Asked on 2026-12-03: the second listen.** The
-  fix is built, proven by the automatic listener and merged (D474 to D488), and the owner asked to
-  listen before anything else, so the gate's passes follow the owner's answers. All three checks are
-  made on the Release build of `c7a4509` (About reads 0.1.0 (c7a4509)): the walk-through from step
-  1, with Narrator turned on before `narrator-walk.cmd` is started and `narrator-walk-no-git.cmd`
-  for step 20, then the second start and phase 6's System step, which have no answer yet. What to
-  expect at each step is on the owner's page, brought up to the new route; each step is answered "as
-  expected" or "different" with the words heard, and the speech recap is optional (ruling 127).
-  **The second listen is in (2026-12-06):** 18 of the walk's 22 steps as expected, the second start,
-  the System step and the icon's look as expected; steps 5, 17, 20 and 21 DIFFERENT ("Next step":
-  step 5 no finding, step 21 mended by D489). **Asked on 2026-12-06:** the speech recaps of steps 17
-  and 20, which the owner kept and offered. **The recaps were given on 2026-12-06** ("Next step":
-  step 20 a finding, step 17 open). **Asked on 2026-12-06, on the owner's page** (about eight
-  minutes, Narrator on first): part 1, two probe starts of the lead's probe build
-  (`narrator-probe-1.cmd`, then `narrator-probe-2.cmd`; Narrator says some of "Probe 1" to "Probe
-  40"), the first number heard at each and the speech recap pasted into the chat; part 2, steps 20,
-  21 and 21a on the Release build of `8a14f52` (About reads 0.1.0 (8a14f52)), step 20 only to open
-  the screen; and one line on what differed at step 17 ("Theme" and the section names again, nothing
-  after Esc, or something else). Step 20's mend follows the probe's measurement and is heard in a
-  later listen. **The third listen is in (2026-12-06):** the probe starts' recap, step 21 mended as
-  heard, step 21a as expected, step 20 as that build has it ("Next step"; ruling 130); no line on
-  step 17, and at 21a not which answer Narrator+0 gave on "Choose git.exe…" after the refusal.
-  **Asked again on 2026-12-06, in the chat:** those two lines; neither holds the work up.
-  **Asked on 2026-12-06, on the owner's page (the fourth listen;** about ten minutes, Narrator on
-  first; the page's version `1796600875-edc1`, design 13.1's ruling 132): on the Release build of
-  `140d794` (About reads 0.1.0 (140d794)), step 20 (a start in front, `narrator-walk-no-git.cmd`:
-  the screen's message as the name of the group, then "Install with winget…, button"), 20a (the
-  control: Shift+Tab, then Tab), 21 (three Tabs to "Check again", Narrator+0, two Enters), 21a
-  (Choose, with Narrator+0 written down), 20b (the same start behind another window, brought forward
-  by its taskbar button), the speech recap, and one line on step 17; and, only if a start lacks the
-  screen's words, three probe starts of the lead's probe build (`ce7f144`):
-  `narrator-start-probe-a.cmd` (the focus given again at the front), `-b.cmd` (the focus given only
-  at the front) and `-c.cmd` (the focus six seconds after the front). **The fourth listen is in
-  (2026-12-06):** step 20 mended as heard; the start behind a finding, its mend D492 ("Next step";
-  ruling 134); probe A and B taken, C not; no recap and no line on step 17. **Asked on 2026-12-07,
-  on the owner's page (the fifth listen;** about ten minutes, Narrator on first; the page's version
-  `1796633029-b248`, design 13.1's ruling 137): on the Release build of `f8a8605` (About reads 0.1.0
-  (f8a8605)), D492's merged code, with the two start files as before (the probe start files are not
-  used any more): step 20 (a start in front, as last time), 20b (the same start behind Explorer's
-  window: nothing of VisualCommit while it is behind, then the window, the group's message and
-  "Install with winget…, button" as its taskbar button brings it forward), 20c (Shift+Tab, then Tab,
-  after 20b), 21a (two Tabs to "Choose git.exe…", Enter, `whoami.exe` chosen in the Open dialog, and
-  Narrator+0 written down after the refusal), step 17 taken again whole, and the optional speech
-  recap. **The fifth listen is in (2026-12-30):** every step as expected, no recap; the start behind
-  mended as heard, by the app's log too ("Next step"; ruling 138). Nothing more is asked of the
-  walk-through. **Asked on 2026-12-30, in the chat, for the gate's round** (ruling 139), **and the
-  round waits for it since 2026-12-31** (ruling 141): a restart of the laptop, and only VS Code open
-  while the real-window pass runs, with the laptop on its charger on a hard surface and, if it can
-  be, on its own screen with the lid open, as at the gate of 2026-11-27 (on 2026-12-31 it was on two
-  external monitors with its own screen off; whether that holds the processor back is not
-  established). The round's default run passed at the third attempt, one project at a time, but its
-  real-window pass failed on Q1 alone, 3,023 ms where the check allows 2,000, and the build that
-  read 1,626 ms on 2026-11-27 read 3,319 and 3,809 ms that hour: the laptop ran at about half its
-  speed (Windows reports the processor limited to 89 %, with no core above its nominal speed; 88 to
-  93 % of the commit limit in use, eight `WUDFHost` processes among the holders with 3.5 GB; up
-  since 2026-12-26). After the restart the owner says "Continue", and the lead measures Q1 alone,
-  the owner told, before it takes the desktop for the pass, about an hour. **If the laptop does not
-  come back to its speed of November after a restart, it is the owner's call** where the gate's pass
-  is made or what Q1 is read against; the lead changes neither the limit nor the check. **The
-  owner's call** (ruling 140; the 7a handoff's Known issue on the long undo chains, "a stop again is
-  the owner's call"): on the laptop as it was on 2026-12-30 neither four nor two projects at once
-  kept `UndoStepTests`' chains and `git mergetool --tool-help` off the watchdog's limits. For the
-  runs after this gate, one of: a restarted laptop with the other programs closed before a gate's
-  run and the script as it is (the lead's recommendation); fewer projects at once as the script's
-  default; a limit of their own for the long chains, which D264 refused. **For the new round, from
-  the owner:** all three live tokens have expired (GitHub's on 2026-11-29, Azure DevOps' and
-  GitLab's on 2026-12-04); the live command of the new counted round needs each made again: GitHub's
-  is a new one, made and set as phase 7a's design 14.6 says, as a Windows user variable through the
-  Environment Variables dialog or the lead's script that reads it from the clipboard, never typed in
-  a shell and never pasted into a chat; Azure DevOps' and GitLab's as phase 7b's design 15.8 says,
-  in the same way. **Asked and not answered** (in the chat on 2026-11-29 and 2026-11-30): whether
-  the lead may start Narrator itself for about ten minutes on the fixed build before handing back.
-  Without the owner's yes the lead did not start it, so the owner's listen of 2026-12-03 is the
-  first time Narrator is heard on the fix; the hand-off names five things as unproven (a position
-  such as "1 of 9" on a row, a row said twice as the focus enters the list, whether Narrator speaks
-  a notification from the hidden sender, a notification's order against Narrator's own focus speech,
-  and its word for a row that is not selected). **To look over, since the second listen
-  (2026-12-06):** D489 (an outcome that leaves the words as they were is said again), D490 (at a
-  start the first-run screen's first button takes the focus and the screen is a group named by its
-  message; D486 and D488 retired) and D491 (a font failure met once in CI's macOS job is recorded
-  and watched, and its fix is weighed at phase 8b's start: plan.md's risk 54), with rulings 128 to
-  133; and, since the fourth listen, D492 (the first-run screen's start focus is given only once its
-  window is in front), with rulings 134 to 137.
-  133. **To look over, from before:** D474 to D482 and rulings 117 and 118.
-  D481 changes what D474 (1) meant by "no row exposed": with rows and none selected the focus
-  rests on the row the first Down selects, read as not selected, which mends step 2's "No item in
-  view"; D476 and D482 add announcements beyond D463's (the command palette's entry as it opens and
-  as it moves, "No matches", a disabled entry's reason). What the bullet said when the checks were
-  first asked, still the way to make them, but for the build, which will be the new round's: They
-  are all that is left of step 21, and the phase is "Blocked" on them: it cannot be set to "Awaiting
-  acceptance" before them. (1) The Narrator walk-through, 21 steps and step 21a, about 20 minutes:
-  start `D:/Projects/Personal/phase8-work/gate/hand/narrator/narrator-walk.cmd`, turn Narrator on
-  (Ctrl+Win+Enter) and follow the steps; for step 20 close the app and start
-  `narrator-walk-no-git.cmd` beside it. (2) A second start behind another window: start
-  `D:/Projects/Personal/phase8-work/gate/hand/second-start/second-start.cmd` twice, the second time
-  with another window in front; say what came to the front. (3) Phase 6's System step: in that app,
-  Theme set to System, then Windows' app mode switched (Settings, Personalization, Colors); the
-  window follows within a second; switched back. The steps and what to expect at each are on the
-  owner's page, https://claude.ai/artifact/BE3ha6qo5uM1Vozpympouh, which gives a summary to paste
-  into the chat; the report's part U has the walk-through's full text ("The Narrator walk-through by
-  hand"). The build under test is the pass's Release build of `750eb33` (About reads 0.1.0 and that
-  commit). Each result goes into the report's "Checks by hand"; a silence where a row's name is
-  expected is a finding (D460). The icon's look-alike check is not among them: it is the lead's
-  (design 13.4 item 11) and is recorded in the report as made from memory, with no picture of the
-  other icons at hand, which the owner, who chose the mark, can overrule. Also for the owner to say:
-  whether they were at the machine during D246's two runs on 2026-11-26 at 18:17 and 18:31, which
-  D246 asks for and the report's "Run" leaves open; the answer is written there and into the
-  handoff.
+- **Phase 8a's acceptance.** When the table above says "Awaiting acceptance", the owner says "Phase
+  8a accepted" (or what is wrong). The gate passed on `d89af2ee`; the report and the handoff have
+  what was checked. **GitHub Pages:** before that push of `master` its source is set to "GitHub
+  Actions" (the repository's Settings, Pages), by the owner or, at the owner's word, by the session
+  (D408, D451); the owner has not said which.
+- **To look over, no answer needed** (each can be overturned): D474 to D492 and rulings 117 to 144
+  on the screen reader's route and the gate's last round. Above all D474 (the graph's selected row
+  takes the keyboard focus), D490 and D492 (at a start the first-run screen's first button takes the
+  focus, once its window is in front), D489 (an outcome that leaves the words as they were is said
+  again) and ruling 144 (a gate's passes run with the laptop off its dock; the three choices ruling
+  140 put to the owner on the default run are withdrawn with it). Accepted as limits: with Narrator,
+  a start in front was not heard on D492's build, and Narrator+0 after a refused choice was never
+  written down (plan.md's risk 53).
+- **Asked and not answered, nothing waits for it:** whether the owner was at the machine during
+  D246's two runs on 2026-11-26 at 18:17 and 18:31 (the report's "Run" leaves it open); whether the
+  faults met in Avalonia and SkiaSharp (D474, D485, D491) are reported to those projects, which only
+  the owner decides.
+- **The live tokens** were made again on 2027-01-01 with
+  `D:/Projects/Personal/phase8-work/gate/set-live-tokens.ps1` (outside the repository; the owner
+  runs it: it opens the pages, says what to choose, checks each token and prints none of it) and
+  last 30 days: GitHub's until 2027-01-31, by GitHub's own header, the other two until about then.
+  Phase 8b's live runs need them, or new ones made the same way.
 - **CLAUDE.md's step 4 and two files that have outgrown it (found by the cold-read check,
   2026-11-27).** "Start of every session", step 4, tells a session to read `docs/architecture.md`
   and `docs/decisions.md`. They hold about 1.0 MB and 0.47 MB now, more than a session reads whole,
