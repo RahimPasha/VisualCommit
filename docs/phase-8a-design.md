@@ -17,14 +17,15 @@ step that verifies it. Line numbers are those of `27c5109`; an earlier phase's d
 
 Written before the build, the design grew with it: section 14 (the restore order, ruling 76, D457)
 and section 15 (the screen reader's route after the owner's first listen, D474) were added during
-the phase, and its decisions as built are D454 to D492. Section 15's are D474 to D490 and D492: D474
+the phase, and its decisions as built are D454 to D493. Section 15's are D474 to D490 and D492: D474
 the route (13.1's ruling 117), D475 to D482 its design's (15.7.3), D483 and D484 speech's final
 check's (15.5.4's "As built"), D485 the repair of the focus event's route (13.1's ruling 122;
 15.11), D486 to D488 the start texts' (15.8 to 15.10; D490 retires D486 and D488), D489 an unchanged
 outcome said again (15.12), and D490 and D492 the first-run screen's start focus (15.13, 15.14).
-Section 13.1 carries the rulings that followed the first 76 too, to ruling 144 of 2027-01-01. Where
-a section written before its code differs from what was built, an amendment in place or an "As
-built" paragraph says so, with its decision.
+D493 is how a gate's runs are made (13.1's rulings 144 and 145). Section 13.1 carries the rulings
+that followed the first 76 too, to ruling 145 of 2027-01-01. Where a section written before its code
+differs from what was built, an amendment in place or an "As built" paragraph says so, with its
+decision.
 
 A builder reads section 0, section 1 and its own section, and nothing else. Nothing a package writes
 holds a real person's data: examples use made-up authors at `example.com` and `/home/demo` (ruling
@@ -9440,35 +9441,60 @@ before, and a process started in 32 to 35 ms (56 to 61 before). Q1 alone, not co
 processor does not go above its base speed, and that made ruling 141's failure; the counter "%
 Performance Limit" read 89 in both states and tells nothing. That the two watchdog stops of the
 default run (rulings 139 and 140) came from the dock too is likely and not tested, so the lead
-withdraws the proposals of ruling 140 but one: **from now on a gate's passes and the performance
-series run with the laptop off its dock, on its own charger, and the one-thread reading is taken
-before them** (CLAUDE.md, "What to know"). **The real-window pass that stands**: on `d89af2ee`,
-21:35:50 to 22:20:22, the owner told, nothing beside it: 294 tests, 289 passed, the performance
-series' five skipped, none failed, 44 min 26 s (2,671 s with the lock). Q1 1,862 ms, about 26
-minutes into the pass, its frames within their bounds; the cold listener's eleven facts and launch
-13 passed. D477 asks for launch 13 twice on its own before a counted round as well as the cold
-listener; before this round the lead ran the listener and the pair (ruling 127) and not launch 13
-alone, which passed in both passes of the round, so nothing is taken again for it. By D246 the pass
-stands with the default run of `68e13d1a`: between the two commits only docs changed, and the
-scripted pictures were the files of the list written after that run. **`d89af2ee` is the Gate
-commit.** **The live command**, after the list of pictures: 582 of 582 offline, then 596 of 596 in 2
-min 30 s. Against the run of 2026-11-27 one answer differs: a merge request of GitLab's now has a
-member `lock_version`, which the fake does not send and the app ignores; the fake is code, so it is
-brought up to date with phase 8b's first live run, not after this gate. Nothing private stood in the
-three run.txt or the logs (25 values looked for, in every encoding). **The real-window pictures**
-(run `wf_90b7394c-3c7`, eight Opus agents, 1.76M tokens, 7 minutes), against the captures of
-2026-11-27 at the same scaling: 65 the same files, 345 changed only within 14 pixels of the window's
-two rounded bottom corners, where the desktop shows through, and 47 changed elsewhere, which two
-readers each read whole: 47 pass, none in doubt (carets, temporary folders' names, the progress
-bar's segment and a held percentage, About's commit, a shadow by one level, the title bar's and the
-taskbar's tint over another wallpaper). A third reader confirmed the split and the list with a
-script of its own, and a fourth read every run.txt and found no failure. With ruling 142 all 1,696
-pictures are inspected. **The guide's site**: its workflow, started by hand on `d89af2ee`
-(53253913684), built it, and the links' check found nothing. **CI**: the run of this code is
-47778230618, green on 2026-12-07; its pictures had expired after 14 days, so the lead started the
-run again for macOS' and Linux' (status.md's CI section has the outcome). **The worktrees**: six
-removed, each clean and its daemon stopped through git, their branches kept (the handoff's Known
-issues). What is left is the closing docs, the cold-read check and step 27.
+withdraws ruling 140's three proposals to the owner (a restarted laptop with the other programs
+closed, fewer projects at once as the default, a limit of their own for the long undo chains) and
+puts one rule in their place, D493: **from now on a gate's passes and the performance series run
+with the laptop off its dock, on its own charger, and the one-thread reading is taken before them**
+(CLAUDE.md, "What to know"). The script keeps four projects at once, and no limit changes. **The
+real-window pass that stands**: on `d89af2ee`, 21:35:50 to 22:20:22, the owner told, nothing beside
+it: 294 tests, 289 passed, the performance series' five skipped, none failed, 44 min 26 s (2,671 s
+with the lock). Q1 1,862 ms, about 26 minutes into the pass, its frames within their bounds; the
+cold listener's eleven facts and launch 13 passed. D477 asks for launch 13 twice on its own before a
+counted round as well as the cold listener; before this round the lead ran the listener and the pair
+(ruling 127) and not launch 13 alone, which passed in both passes of the round, so nothing is taken
+again for it. By D246 the pass stands with the default run of `68e13d1a`: between the two commits
+only docs changed, and the scripted pictures were the files of the list written after that run.
+**`d89af2ee` is the Gate commit.** **The live command**, after the list of pictures: 582 of 582
+offline, then 596 of 596 in 2 min 30 s. Against the run of 2026-11-27 one answer differs: a merge
+request of GitLab's now has a member `lock_version`, which the fake does not send and the app
+ignores; the fake is code, so it is brought up to date with phase 8b's first live run, not after
+this gate. Nothing private stood in the three run.txt or the logs (25 values looked for, in every
+encoding). **The real-window pictures** (run `wf_90b7394c-3c7`, eight Opus agents, 1.76M tokens, 7
+minutes), against the captures of 2026-11-27 at the same scaling: 65 the same files, 345 changed
+only within 14 pixels of the window's two rounded bottom corners, where the desktop shows through,
+and 47 changed elsewhere, which two readers each read whole: 47 pass, none in doubt (carets,
+temporary folders' names, the progress bar's segment and a held percentage, About's commit, a shadow
+by one level, the title bar's and the taskbar's tint over another wallpaper). A third reader
+confirmed the split and the list with a script of its own, and a fourth read every run.txt and found
+no failure. With ruling 142 all 1,696 pictures are inspected. **The guide's site**: its workflow,
+started by hand on `d89af2ee` (53253913684), built it, and the links' check found nothing. **CI**:
+the run of this code is 47778230618, green on 2026-12-07; its pictures had expired after 14 days, so
+the lead started the run again for macOS' and Linux' (status.md's CI section has the outcome). **The
+worktrees**: six removed, each clean and its daemon stopped through git, their branches kept (the
+handoff's Known issues). What is left is the closing docs, the cold-read check and step 27.
+
+**The cold-read check, made again (the lead, 2027-01-01).** 145. Closing step 5 on the docs of the
+gate's last round (`3933a350`): three fresh Opus readers with the repository alone (a session told
+"Start phase 8b", one told "Phase 8a accepted", and a newcomer who compared the files on that round)
+and a fourth on the two pages of the guide that changed since the site was last read whole (run
+`wf_a8b576ce-d50`, 1.49M tokens, 6 minutes). They named 48 gaps
+(`…/phase8-work/gate/cold-read-result-2.json`, numbered in `cold-read-gaps-2.json`), none that stops
+a session, and some that would have misled one: the handoff told the next gate to stop every
+fsmonitor daemon on the list, the owner's among them, against CLAUDE.md's own rule; status.md's
+"Waiting on the owner" still gave the old tokens' dates, 116 rulings and D474 as the next decision;
+8b's list of questions lacked the app id, which cannot change after the first beta, and the
+dependencies' question (risk 54); the acceptance's row in CLAUDE.md named too little of what is
+reset; the files gave the gate's rounds three sets of names; and the guide said of a screen reader
+that the start and result of every operation are spoken, where staging, discarding and committing
+show and say nothing in the status bar. The lead's decisions on them: the rounds are "the first
+counted round" (`e4b323c`), "the counted round of 2026-11-27" (`0f9099a`, `750eb33`) and "the last
+round" (`68e13d1a`, `d89af2ee`); **D493** holds the dock's rule and, amending D477, what runs before
+a gate's counted real-window pass (the cold listener whole once, `Cold_rows` then `Cold_first_run`
+three times; launch 13 inside the pass alone). Four Opus fixers, two checkers and one who settled
+what these found did the rest (run `wf_c11ab03d-20e`); what was left, with its reason, is in the
+handoff's bullet on the check. Two rules are the owner's to change and stand as they were
+(status.md's "Waiting on the owner"): CLAUDE.md's step 4, which names two files too large to read
+whole, and its Models rule, which names Opus 5.5 where the lead ran on Opus 5.6 from 2027-01-01.
 
 ### 13.2 What the integration settled
 
@@ -9494,7 +9520,7 @@ activity log's splitter goes to a fixer (D427).
 | Before the counted round | Nothing: the owner chose the mark before §7 was built (1.17, 7.8), and §7 built with it, so nothing waits there. |
 | Before the gate | The three live tokens made again (GitHub's expires on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04), through the masked script; told before each live run (D335). Present for D246's two runs of 8a's real-window checks; told before the pass. **Done:** D246's two runs on 2026-11-26; the three tokens made again by the owner on 2027-01-01, for 30 days, before the live run of the round that stands (15.6). |
 | At the gate, by hand | The Narrator walk-through (9.3.9's 21 steps, about 20 minutes; its one session of two tabs, the ops copy active and the stopped merge second, started by the lead's line with CLAUDE.md's isolating variables and `VISUALCOMMIT_TIME_ZONE=UTC`; steps 20 and 21 on the first-run screen, by a second start with `VISUALCOMMIT_GIT_STAND_IN=none` after the first app has been closed, D421), phase 6's System step (D224), and a second start through the lead's isolating start file (4.6): a `.cmd` file outside the repository that sets CLAUDE.md's isolating variables and starts the Release build, which the owner starts twice, the second time while another window is in front. **Done:** phase 6's System step and the second start as expected on 2026-12-06 (ruling 128); the walk-through passed on the fix, after the fifth listen on 2026-12-30 (rulings 138 and 142). |
-| At "Phase 8a accepted" | Before `master` is pushed, GitHub Pages' source set to "GitHub Actions", by the owner or by the lead through `gh api` at the owner's word (ruling 64, D408). After the push, the guide's run on `master` read, and run again by `workflow_dispatch` if it ran before the setting; then the live address checked. The `github-pages` environment's branch rule read: if it admits more than `master`, the owner's leave asked to set it. |
+| At "Phase 8a accepted" | Before `master` is pushed, GitHub Pages' source set to "GitHub Actions", by the owner or by the lead through `gh api` at the owner's word (ruling 64, D408). Without the owner's answer the merge is pushed all the same, and the guide's workflow is started by hand once the source is set (ruling 145). After the push, the guide's run on `master` read, and run again by `workflow_dispatch` if it ran before the setting; then the live address checked. The `github-pages` environment's branch rule read: if it admits more than `master`, the owner's leave asked to set it. |
 
 ### 13.4 Open points
 
@@ -14518,7 +14544,7 @@ part whole, 13 of 13 in 6 min 30 s (398 s with the lock; 2026-12-03, the owner t
 `D:/Projects/Personal/phase8-work/gate/narrator/start/merge/phase8a-part-01.run.txt`): the resolver
 closed by a real click on its close button, exactly one focus event onto `GraphSelectedRow`,
 "Working changes, 1 conflict", at +505 ms, and UI Automation's focused element after it that row
-with the event's runtime id. On the counted round's commit it was not run on its own again: on that
+with the event's runtime id. On the last round's commits it was not run on its own again: on that
 code, D492's, it had passed within phase 8a's part whole on 2026-12-07 (on `f8a86058`) and within
 the round's first real-window pass on 2026-12-31, which failed on Q1 alone and does not stand
 (13.1's ruling 141). In the pass that stands, on `d89af2ee` on 2027-01-01 (22:01:38 to 22:02:15), it
