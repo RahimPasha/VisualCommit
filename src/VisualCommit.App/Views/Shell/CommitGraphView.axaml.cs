@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App.Controls;
@@ -25,6 +26,20 @@ public partial class CommitGraphView : UserControl
         // follows the panel's state, the graph area's height and the splitter.
         ActivityLog.DataContextChanged += (_, _) => FollowActivityLog(ActivityLog.DataContext as ActivityLogViewModel);
         ActivityLogSplitter.DragCompleted += (_, _) => ActivityLogDragged();
+
+        // A focused splitter moved by the arrows raises no drag's end: the move is fitted and
+        // kept as one is (D427), once the layout has drawn the new height.
+        ActivityLogSplitter.AddHandler(
+            KeyDownEvent,
+            (_, e) =>
+            {
+                if (e.Handled && e.Key is Key.Up or Key.Down)
+                {
+                    Dispatcher.UIThread.Post(ActivityLogDragged, DispatcherPriority.Loaded);
+                }
+            },
+            RoutingStrategies.Bubble,
+            handledEventsToo: true);
         SizeChanged += (_, _) => FitActivityLog();
     }
 
@@ -222,7 +237,8 @@ public partial class CommitGraphView : UserControl
     /// <summary>
     /// The element the graph area gives the focus to (docs/phase-6-design.md 6.6), as
     /// <see cref="FocusGraphAreaContent"/> chooses it, for F6's navigation: the dashboard's list; the
-    /// page's, the interactive list's or the welcome page's main element (<see cref="KeyRegion.IsMainProperty"/>);
+    /// page's, the interactive list's, the welcome page's or the first-run screen's main element
+    /// (<see cref="KeyRegion.IsMainProperty"/>: the screen's first button shown);
     /// the graph; the resolver's result's text or its card's first button; otherwise the first part
     /// that takes the focus. Null when nothing shown can take it.
     /// </summary>
@@ -237,6 +253,12 @@ public partial class CommitGraphView : UserControl
         if (_tab is { ShowsWelcome: true })
         {
             return MainOf(this.GetVisualDescendants().OfType<WelcomeView>().FirstOrDefault()) ?? FirstFocusable(this.GetVisualDescendants().OfType<WelcomeView>().FirstOrDefault());
+        }
+
+        // The first-run screen: its first button shown (each is marked as a main element).
+        if (_tab is { ShowsGitSetup: true })
+        {
+            return MainOf(GitSetupSlot) ?? FirstFocusable(GitSetupSlot);
         }
 
         switch (_repository)

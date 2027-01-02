@@ -179,7 +179,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         // Step 10: Show in graph.
         app.ClickMenuItem(ShowInGraph);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         Shot(app, "b5i-shown-in-graph");
         AssertNoClippedText(app);
         await AssertNoMenuAsync(app, null);
@@ -215,7 +215,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         AssertHistoryRows(app, app.FileHistorySnapshot(), ReaderHistory, selected: 3);
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         shot = Shot(app, "b5j-back-to-graph");
         AssertNoClippedText(app);
         Assert.True(app.ActivityLogView.IsEffectivelyVisible, "The activity log closed with the page.");
@@ -261,7 +261,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         Assert.Equal((260, SideBySideListRight, ContentTop), (page.ListBounds.Left, page.ListBounds.Right, page.ListBounds.Top));
         Assert.Equal((SideBySideListRight, 1520, ContentTop), (page.DiffBounds.Left, page.DiffBounds.Right, page.DiffBounds.Top));
         AssertHistoryRows(app, page, ReaderHistory, selected: 1, authorShown: true, dateShown: false);
-        Assert.Equal(palette.Accent, page.Rows[1].LetterColor);
+        Assert.Equal(palette.AccentOnRow, page.Rows[1].LetterColor); // the selected row's R (D418), the accent in light
         Assert.Equal(palette.Selection, page.Rows[1].Background);
         AssertColour(palette.Selection, shot, new Point(PageRowX, PageRowCentreY(1) + 8), "selected history row's background");
         Assert.Equal("Mira Kovac", TextsIn(app.Find<ListBox>("FileHistoryList").ContainerFromIndex(1)!).Last());
@@ -384,7 +384,7 @@ public sealed partial class Phase5ChecksB : Phase5Checks
         // Step 11: a double-click on line 20's run shows its commit in the graph.
         app.DoubleClick(GutterPointAsReported(app, 20));
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         Shot(app, "b6h-shown-in-graph");
         AssertNoClippedText(app);
         Assert.Null(repository.Page);

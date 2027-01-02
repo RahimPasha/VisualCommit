@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels.Shell;
 using VisualCommit.App.Views.Shell;
 using VisualCommit.Core.Diff;
@@ -192,7 +191,7 @@ public class CompareViewTests
         app.Click(app.FindByAutomationId("CompareClose"));
         Assert.Null(app.Compare());
         Assert.True(app.FindByAutomationId("DetailsPlaceholder").IsEffectivelyVisible);
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
         app.Click(app.WorkingRowPoint());
         Assert.Equal("Keep this draft", repository.Changes.Summary);
 

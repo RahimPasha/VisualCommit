@@ -277,7 +277,7 @@ public class RepositoryOperationsFetchTests
         var held = server.HoldNextFetchPack();
         var fetch = app.Operations.FetchAsync("origin");
         await held.WaitAsync(NetworkTimeout, TestContext.Current.CancellationToken);
-        await WaitUntilAsync(() => app.StatusText.EndsWith('%'), "the fetch's percentage");
+        await WaitForStatusPercentageAsync(app, server, "the fetch's percentage");
 
         Assert.Matches(@"^Fetching from origin… Counting objects \d{1,3}%$", app.StatusText);
         Assert.True(app.Repository.Queue.Current?.CanCancel);
@@ -307,7 +307,7 @@ public class RepositoryOperationsFetchTests
         IToolbarActions toolbar = app.Operations;
         var first = toolbar.FetchAllAsync();
         await held.WaitAsync(NetworkTimeout, TestContext.Current.CancellationToken);
-        await WaitUntilAsync(() => app.StatusText.EndsWith('%'), "the fetch's percentage");
+        await WaitForStatusPercentageAsync(app, server, "the fetch's percentage");
 
         // A running fetch has already asked for what the remote has: a click now waits behind it
         // and fetches again; more clicks while that one waits add nothing (1.2).
@@ -493,7 +493,7 @@ public class RepositoryOperationsFetchTests
         // Step 2: "Fetch origin", held with a percentage shown.
         var held = server.HoldNextFetchPack();
         var fetch = repository.Operations.FetchAsync("origin");
-        await app.WaitForAsync(() => held.IsCompleted && status.Text?.EndsWith('%') == true, "the fetch's percentage", NetworkTimeout);
+        await WaitForPercentageAsync(app, server, held, status, "the fetch's percentage");
         app.Settle();
         TestPictures.Save(app, "remotes-17b-fetch-progress");
         Assert.Matches(@"^Fetching from origin… Counting objects \d{1,3}%$", status.Text);
@@ -518,7 +518,7 @@ public class RepositoryOperationsFetchTests
         // Step 4: the toolbar's Fetch, held, then released.
         held = server.HoldNextFetchPack();
         app.Click(app.FindByAutomationId("FetchButton"));
-        await app.WaitForAsync(() => held.IsCompleted && status.Text?.EndsWith('%') == true, "the toolbar fetch's percentage", NetworkTimeout);
+        await WaitForPercentageAsync(app, server, held, status, "the toolbar fetch's percentage");
         app.Settle();
         TestPictures.Save(app, "remotes-17d-fetch-all-progress");
         Assert.Matches(@"^Fetching from all remotes… Counting objects \d{1,3}%$", status.Text);
@@ -531,6 +531,31 @@ public class RepositoryOperationsFetchTests
         Assert.Equal("Remote work", (await repo.GitAsync("log", "-1", "--format=%s", "refs/remotes/origin/main")).StandardOutput.Trim());
         Assert.Equal(1, repository.Operations.CurrentBranch?.Behind);
         Assert.False(app.Session.Services.DialogHost.IsOpen);
+    }
+
+    /// <summary>
+    /// Waits until the server holds the fetch and the status bar shows a percentage. A timeout says
+    /// what was there instead: whether the response was held, what the status bar read, the text it
+    /// had when the wait started and each text it showed after, and the server's requests and holds
+    /// (<see cref="AuthRemoteServer.DescribeHoldsAndRequests"/>), so that a failure under load can be
+    /// told from a fault of the app.
+    /// </summary>
+    private static async Task WaitForPercentageAsync(ShellDriver app, AuthRemoteServer server, Task held, TextBlock status, string what)
+    {
+        var first = status.Text ?? string.Empty;
+        using var texts = app.RecordStatusTexts();
+        try
+        {
+            await app.WaitForAsync(() => held.IsCompleted && status.Text?.EndsWith('%') == true, what, NetworkTimeout);
+        }
+        catch (TimeoutException ex)
+        {
+            var shown = string.Join(", ", new[] { first }.Concat(texts.Texts).Select(text => $"\"{text}\""));
+            var response = held.IsCompletedSuccessfully ? "held" : held.IsCanceled ? "not held, and its hold was let go" : "not held";
+            throw new TimeoutException(
+                $"{ex.Message} The response was {response}; the status bar read \"{status.Text}\" and showed {shown} from the wait's start.\n{server.DescribeHoldsAndRequests()}",
+                ex);
+        }
     }
 
     [AvaloniaFact]

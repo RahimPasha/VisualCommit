@@ -1,22 +1,34 @@
 name: CI
 
-# Builds and runs the default tests on Windows, macOS and Linux, and twice more in a bare Ubuntu
-# container that the repo's own set-up script prepares. The default tests include the scripted
+# Builds and runs the default tests on Windows, macOS and Linux, twice more in a bare Ubuntu
+# container that the repo's own set-up script prepares, and once in an Ubuntu 22.04 container on
+# git 2.34, the oldest git the release supports (D406). The default tests include the scripted
 # visual walk-through; its screenshots are uploaded so each platform's rendering can be looked
 # at. The real-window pass is Windows-only, takes over the mouse and never runs here; nor does the
 # live command against real GitHub (D250, D337), which needs the owner's token.
 
+# A push or pull request that changes only docs starts no run. The app embeds LICENSE,
+# THIRD-PARTY-NOTICES.md and notices/, and a test holds them to the build (D433), so they are build
+# inputs: the list leaves the docs out, then takes these back (a later pattern wins over an earlier "!").
 on:
   push:
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!LICENSE'
+      - 'THIRD-PARTY-NOTICES.md'
       - 'LICENSE'
+      - 'notices/**'
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
+    paths:
+      - '**'
+      - '!docs/**'
+      - '!**.md'
+      - '!LICENSE'
+      - 'THIRD-PARTY-NOTICES.md'
       - 'LICENSE'
+      - 'notices/**'
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -87,17 +99,19 @@ jobs:
 
       # The real-window pass and the live command against real GitHub are outside the solution,
       # and neither runs here (D337): the pass takes over the mouse, the live command acts on the
-      # owner's account with a token CI never has. Building them keeps them from going stale
-      # unnoticed. It runs also after a failed Test or keychain step, as the keychain steps do, so
-      # that one failing test does not hide a compile break here. Bash, which GitHub runs with -e,
-      # so that a failure of the first build fails the step (PowerShell's step would go by the last
-      # command's exit code alone).
+      # owner's account with a token CI never has. Nor does the user guide's pictures project,
+      # which the guide's own workflow runs (guide.yml, D439). Building them keeps them from going
+      # stale unnoticed. It runs also after a failed Test or keychain step, as the keychain steps
+      # do, so that one failing test does not hide a compile break here. Bash, which GitHub runs
+      # with -e, so that a failure of the first build fails the step (PowerShell's step would go by
+      # the last command's exit code alone).
       - name: Build the opt-in projects
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: bash
         run: |
           dotnet build tests/VisualCommit.RealWindowTests --configuration Release
           dotnet build tests/VisualCommit.LiveHostingTests --configuration Release
+          dotnet build tests/VisualCommit.GuideShots --configuration Release
 
       - name: Upload screenshots
         if: always()
@@ -189,6 +203,55 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: visual-bare-ubuntu-container-${{ matrix.sdk.id }}
+          path: artifacts/visual/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The oldest git the release supports (D406). Stock Ubuntu 22.04 carries git 2.34.1, which no
+  # other job and no development machine runs: until this job, nothing below 2.43 had run the
+  # tests. It is the bare container's job on that image, with the SDK from Microsoft's installer
+  # (22.04's package servers have no .NET 10).
+  git-floor-container:
+    name: ubuntu 22.04 container, git 2.34 (the floor)
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:22.04
+      options: --cap-add=IPC_LOCK
+    timeout-minutes: 35
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      AVALONIA_TELEMETRY_OPTOUT: 1
+      SETUP_LINUX_SDK_SOURCE: installer
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up the container with the repo's script
+        run: bash scripts/setup-linux.sh
+
+      # The job is worth its time only on the floor's git: if the image ever carries another one,
+      # it must say so instead of passing on a newer git.
+      - name: Show tool versions, and stop unless git is 2.34
+        run: |
+          dotnet --version
+          git --version
+          git --version | grep -q '^git version 2\.34\.' || { echo "This job tests git 2.34 (D406), and the image carries another git."; exit 1; }
+
+      - name: Build
+        id: build
+        run: dotnet build --configuration Release
+
+      - name: Test
+        timeout-minutes: 25
+        run: dotnet test --configuration Release --no-build
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-ubuntu-22.04-git-floor
           path: artifacts/visual/
           if-no-files-found: warn
           retention-days: 14

@@ -189,6 +189,22 @@ public class GitIsolationTests
     }
 
     [Fact]
+    public void The_screen_readers_switch_is_removed_from_the_test_process_and_a_started_process()
+    {
+        // docs/phase-8a-design.md 15.1.7: VISUALCOMMIT_SPEECH, written out rather than read from the
+        // app, is removed (null), so that every test process and every app the real-window pass
+        // starts has the announcements' backend where Windows gives one; only a check that sets it
+        // itself meets the polite live regions on Windows.
+        Assert.Contains(new KeyValuePair<string, string?>("VISUALCOMMIT_SPEECH", null), GitIsolation.MachineIndependence);
+        Assert.Null(Environment.GetEnvironmentVariable("VISUALCOMMIT_SPEECH"));
+
+        var startInfo = new ProcessStartInfo("unused");
+        startInfo.Environment["VISUALCOMMIT_SPEECH"] = "off";
+        GitIsolation.ApplyMachineIndependence(startInfo.Environment);
+        Assert.DoesNotContain("VISUALCOMMIT_SPEECH", startInfo.Environment.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task A_proxy_of_the_machine_no_longer_carries_a_request_for_the_test_server()
     {
         await using var server = await AuthRemoteServer.StartAsync();

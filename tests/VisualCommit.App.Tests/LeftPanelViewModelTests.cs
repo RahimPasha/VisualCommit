@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Globalization;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.Core.Git;
@@ -500,6 +501,208 @@ public class LeftPanelViewModelTests
     }
 
     [Fact]
+    public void A_rebuild_that_marks_two_rows_marks_those_two_in_place_and_tells_the_list_of_no_row()
+    {
+        // Two branches hidden while the graph that still has their commits is shown (8.3): no
+        // tooltip yet. Then the graph without them is swapped in, and the panel asks again.
+        var panel = Updated(GraphRefs());
+        panel.Activate(Item(panel, "feature", RefItemKind.Folder, depth: 1));
+        var oldGraph = true;
+        panel.IsInGraph = sha => oldGraph || (sha != Sha('f') && sha != Sha('r'));
+        panel.UpdateFilters(new RepositoryGraphFilter("C:/repo", ["refs/heads/feature/search", "refs/remotes/origin/main"], [], [], [], ["origin"], default));
+        var before = panel.Rows.ToList();
+        var search = Item(panel, "search", RefItemKind.LocalBranch);
+        var remoteMain = Item(panel, "main", RefItemKind.RemoteBranch);
+        Assert.True(before.IndexOf(remoteMain) - before.IndexOf(search) > 1, "No row lies between the two hidden branches' rows.");
+        var changes = Record(panel.Rows);
+        var told = new List<(string Row, string? Property)>();
+        search.PropertyChanged += (_, e) => told.Add(("search", e.PropertyName));
+        remoteMain.PropertyChanged += (_, e) => told.Add(("origin/main", e.PropertyName));
+
+        oldGraph = false;
+        panel.RefreshMarks();
+
+        // The two rows show the tooltips themselves and tell their controls; the list is told of no
+        // row, and every row is the one shown before, so the control of a row a press is on stays
+        // and its release is still a click, wherever the list is scrolled.
+        Assert.Equal("feature/search is hidden in the graph", search.NameToolTip);
+        Assert.Equal("origin/main is hidden in the graph", remoteMain.NameToolTip);
+        Assert.Contains(("search", nameof(RefItemRow.NameToolTip)), told);
+        Assert.Contains(("origin/main", nameof(RefItemRow.NameToolTip)), told);
+        Assert.Empty(changes);
+        Assert.Equal(before, panel.Rows);
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+    }
+
+    [Fact]
+    public void A_solo_and_its_end_mark_every_branch_row_in_place_and_tell_the_list_of_no_row()
+    {
+        var panel = Updated(GraphRefs());
+        panel.Activate(Item(panel, "feature", RefItemKind.Folder, depth: 1));
+        var before = panel.Rows.ToList();
+        var changes = Record(panel.Rows);
+
+        panel.UpdateFilters(new RepositoryGraphFilter("C:/repo", [], ["refs/heads/feature/search"], [], [], ["origin"], default));
+
+        Assert.Empty(changes);
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.True(Item(panel, "search", RefItemKind.LocalBranch).ShowsSoloToggle);
+        Assert.True(Item(panel, "login", RefItemKind.LocalBranch).IsDimmed);
+        Assert.True(Item(panel, "main", RefItemKind.RemoteBranch).IsDimmed);
+        Assert.False(Item(panel, "main", RefItemKind.LocalBranch).IsDimmed);
+
+        panel.UpdateFilters(null);
+
+        Assert.Empty(changes);
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.All(panel.Rows.OfType<RefItemRow>(), row => Assert.Equal(RefRowMarks.None, row.Marks));
+    }
+
+    [Fact]
+    public void A_refresh_that_moves_a_branch_and_changes_a_closed_sections_count_changes_those_rows_in_place()
+    {
+        var panel = Updated(GraphRefs());
+        panel.Activate(Section(panel, RefSection.Tags));
+        var before = panel.Rows.ToList();
+        var main = Item(panel, "main", RefItemKind.LocalBranch);
+        var tags = Section(panel, RefSection.Tags);
+        var changes = Record(panel.Rows);
+        var told = new List<string?>();
+        main.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        // A commit on main: it points to another commit and is two ahead; a tag made outside, in the
+        // closed Tags section, shows only in its count.
+        var refs = GraphRefs();
+        panel.Update(refs with
+        {
+            Refs =
+            [
+                .. refs.Refs.Select(gitRef => gitRef.Name == "main" && gitRef.Kind == RefKind.LocalBranch
+                    ? gitRef with { TargetSha = Sha('z'), Ahead = 2 }
+                    : gitRef),
+                Tag("v0.3", 'z'),
+            ],
+        });
+
+        Assert.Empty(changes);
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.Equal(Sha('z'), main.TargetSha);
+        Assert.Equal("2", main.AheadText);
+        Assert.Contains(nameof(RefItemRow.AheadText), told);
+        Assert.Equal("3", tags.CountText);
+        Assert.Contains("> Tags 3", Describe(panel));
+    }
+
+    [Fact]
+    public void A_rebuild_that_changes_what_a_row_cannot_change_itself_replaces_that_row_alone()
+    {
+        // A row's text is one of the things it does not change itself: here the stash's message,
+        // as if the stash's commit were listed with another one.
+        var panel = Updated(GraphRefs());
+        var before = panel.Rows.ToList();
+        var stash = Item(panel, "On main: Work in progress on README", RefItemKind.Stash);
+        var index = before.IndexOf(stash);
+        var changes = Record(panel.Rows);
+        var refs = GraphRefs();
+
+        panel.Update(refs with { Stashes = [refs.Stashes[0] with { Message = "On main: Another message" }] });
+
+        Assert.Equal([(NotifyCollectionChangedAction.Replace, index)], changes);
+        Assert.NotSame(stash, panel.Rows[index]);
+        Assert.Equal("On main: Another message", panel.Rows[index].Text);
+        Assert.All(Enumerable.Range(0, before.Count).Where(i => i != index), i => Assert.Same(before[i], panel.Rows[i]));
+    }
+
+    [Fact]
+    public void A_branch_created_or_deleted_keeps_its_sections_header_with_the_new_count_and_tells_the_list_of_that_branchs_row_alone()
+    {
+        // next sorts after main, below the folders; the header above them shows the new count itself.
+        var panel = Updated(GraphRefs());
+        var before = panel.Rows.ToList();
+        var header = Section(panel, RefSection.LocalBranches);
+        var main = Item(panel, "main", RefItemKind.LocalBranch);
+        var at = before.IndexOf(main) + 1;
+        var changes = RecordRuns(panel.Rows);
+        var refs = GraphRefs();
+
+        panel.Update(refs with { Refs = [.. refs.Refs, Local("next", 'n')] });
+
+        Assert.Equal([(NotifyCollectionChangedAction.Add, at, 1)], changes);
+        Assert.Same(header, panel.Rows[0]);
+        Assert.Equal("5", header.CountText);
+        Assert.Equal("next", panel.Rows[at].Text);
+        Assert.All(Enumerable.Range(0, at), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.All(Enumerable.Range(at, before.Count - at), i => Assert.Same(before[i], panel.Rows[i + 1]));
+
+        // And deleted again: the header shows 4, and only next's row goes.
+        changes.Clear();
+        panel.Update(GraphRefs());
+
+        Assert.Equal([(NotifyCollectionChangedAction.Remove, at, 1)], changes);
+        Assert.Same(header, panel.Rows[0]);
+        Assert.Equal("4", header.CountText);
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+    }
+
+    [Fact]
+    public void A_folder_opened_and_closed_keeps_its_row_which_shows_its_chevron_itself_and_the_list_is_told_of_its_branches_alone()
+    {
+        var panel = Updated(GraphRefs());
+        var before = panel.Rows.ToList();
+        var feature = Item(panel, "feature", RefItemKind.Folder, depth: 1);
+        var at = before.IndexOf(feature);
+        var told = new List<string?>();
+        feature.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        var changes = RecordRuns(panel.Rows);
+
+        panel.Activate(feature);
+
+        // login and search come in below it; the folder is the row it was, open.
+        Assert.Equal([(NotifyCollectionChangedAction.Add, at + 1, 2)], changes);
+        Assert.Same(feature, panel.Rows[at]);
+        Assert.True(feature is { IsOpen: true, ShowsOpenChevron: true, ShowsClosedChevron: false }, "The kept folder does not show itself open.");
+        Assert.Equal([nameof(RefListRow.IsOpen), nameof(RefItemRow.ShowsClosedChevron), nameof(RefItemRow.ShowsOpenChevron)], told.Order(StringComparer.Ordinal));
+        Assert.Equal(["login", "search"], panel.Rows.Skip(at + 1).Take(2).Select(row => row.Text));
+        Assert.All(Enumerable.Range(0, at + 1), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.All(Enumerable.Range(at + 1, before.Count - at - 1), i => Assert.Same(before[i], panel.Rows[i + 2]));
+
+        changes.Clear();
+        panel.Activate(feature);
+
+        Assert.Equal([(NotifyCollectionChangedAction.Remove, at + 1, 2)], changes);
+        Assert.True(feature is { IsOpen: false, ShowsClosedChevron: true }, "The kept folder does not show itself closed.");
+        Assert.All(Enumerable.Range(0, before.Count), i => Assert.Same(before[i], panel.Rows[i]));
+    }
+
+    [Fact]
+    public void A_section_closed_and_opened_keeps_its_header_and_the_list_is_told_of_its_rows_alone()
+    {
+        var panel = Updated(GraphRefs());
+        var before = panel.Rows.ToList();
+        var tags = Section(panel, RefSection.Tags);
+        var at = before.IndexOf(tags);
+        var told = new List<string?>();
+        tags.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        var changes = RecordRuns(panel.Rows);
+
+        panel.Activate(tags);
+
+        Assert.Equal([(NotifyCollectionChangedAction.Remove, at + 1, 2)], changes);
+        Assert.Same(tags, panel.Rows[at]);
+        Assert.False(tags.IsOpen);
+        Assert.Contains(nameof(RefListRow.IsOpen), told);
+
+        changes.Clear();
+        panel.Activate(tags);
+
+        Assert.Equal([(NotifyCollectionChangedAction.Add, at + 1, 2)], changes);
+        Assert.True(tags.IsOpen);
+        Assert.Equal(GraphScenarioTree, Describe(panel));
+        Assert.All(Enumerable.Range(0, before.Count).Where(i => i <= at), i => Assert.Same(before[i], panel.Rows[i]));
+        Assert.Same(before[^1], panel.Rows[^1]);
+    }
+
+    [Fact]
     public void In_solo_mode_the_branches_neither_soloed_nor_heads_are_dimmed_and_the_solo_button_ends_a_solo()
     {
         var panel = Updated(GraphRefs());
@@ -519,6 +722,27 @@ public class LeftPanelViewModelTests
         panel.SoloToggleClicked += (_, row) => stopped.Add(LeftPanelViewModel.RefNameOf(row));
         search.StopSoloingCommand.Execute(null);
         Assert.Equal(["refs/heads/feature/search"], stopped);
+    }
+
+    /// <summary>What <paramref name="rows"/> tell the view from now on: each change's kind and its index.</summary>
+    private static List<(NotifyCollectionChangedAction Action, int Index)> Record(INotifyCollectionChanged rows)
+    {
+        var changes = new List<(NotifyCollectionChangedAction Action, int Index)>();
+        rows.CollectionChanged += (_, e) => changes.Add((e.Action, e.Action == NotifyCollectionChangedAction.Remove ? e.OldStartingIndex : e.NewStartingIndex));
+        return changes;
+    }
+
+    /// <summary>What <paramref name="rows"/> tell the view from now on: each change's kind, its first index and its number of rows (-1 and 0 for a reset).</summary>
+    private static List<(NotifyCollectionChangedAction Action, int Index, int Count)> RecordRuns(INotifyCollectionChanged rows)
+    {
+        var changes = new List<(NotifyCollectionChangedAction Action, int Index, int Count)>();
+        rows.CollectionChanged += (_, e) => changes.Add(e.Action switch
+        {
+            NotifyCollectionChangedAction.Reset => (e.Action, -1, 0),
+            NotifyCollectionChangedAction.Remove => (e.Action, e.OldStartingIndex, e.OldItems!.Count),
+            _ => (e.Action, e.NewStartingIndex, e.NewItems!.Count),
+        });
+        return changes;
     }
 
     private static LeftPanelViewModel Updated(RepoRefs refs)

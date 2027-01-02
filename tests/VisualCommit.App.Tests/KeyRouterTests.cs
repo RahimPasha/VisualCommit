@@ -349,10 +349,12 @@ public class KeyRouterTests
             Assert.True(app.BranchDrag.IsDragging);
             Assert.True(repository.Diff is null, "A key during the drag opened a diff.");
 
-            // The graph takes none of these keys; a key that moved the focus (Tab) is undone.
+            // The graph takes none of these keys; a key that moved the focus (Tab) is undone. The
+            // graph's Focus() answers false where it hands the focus to its row's cursor or finds the
+            // cursor holding it already (D474's redirect), so its answer is not read.
             graph.Focus();
             app.Settle();
-            Assert.True(ReferenceEquals(graph, app.FocusedElement), $"The graph did not take the focus back: {app.FocusedElement?.GetType().Name ?? "nothing"} has it.");
+            Assert.True(app.GraphHoldsFocus(), $"The graph did not take the focus back: {app.DescribeGraphFocus()}");
         });
         AssertNothingRan(app, toolbar, menus, window);
         TestContext.Current.SendDiagnosticMessage($"The drag was started {drags} times.");

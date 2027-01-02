@@ -185,7 +185,7 @@ public sealed partial class Phase4ChecksB : Phase4Checks
         AssertGraph(app, GI, Lanes, showsDate: true, picture: closed);
         AssertSelectedRows(app, closed, 5);
         AssertGraphSelection(app, OneSha);
-        Assert.True(Graph(app).IsFocused, "The graph does not have the keyboard focus.");
+        Assert.True(app.GraphHoldsFocus(), $"The graph does not have the keyboard focus: {app.DescribeGraphFocus()}");
         AssertNoClippedText(app);
         await AssertGitUnchangedAsync(repo);
         AssertNoRebaseCall(app);

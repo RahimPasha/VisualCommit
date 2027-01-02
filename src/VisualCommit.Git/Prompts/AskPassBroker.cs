@@ -50,9 +50,6 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
     /// <summary>How long a connected helper has to send its request.</summary>
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>The oldest git that reads <c>GIT_CONFIG_COUNT</c> (D277).</summary>
-    private static readonly GitVersion BindingsVersion = new(2, 31, 0);
-
     /// <summary>The <c>GIT_CONFIG_COUNT</c> pairs a bound URL takes (4.6, D340).</summary>
     private const int PairsPerBinding = 3;
 
@@ -63,7 +60,6 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
     private readonly IAppLog _log;
     private readonly IGitCredentialSource _credentials;
     private readonly bool _hasCredentials;
-    private readonly Func<GitVersion?> _gitVersion;
 
     /// <summary>The <c>GIT_CONFIG_COUNT</c> git already gets, after which a bound scope numbers its pairs; null when it is not one git accepts.</summary>
     private readonly int? _inheritedCount;
@@ -84,21 +80,25 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
     /// <summary>1 once the listening loop has ended.</summary>
     private int _listenEnded;
 
+    /// <summary>Whether the helper is there; set again by <see cref="CheckHelper"/>, read by the scopes on any thread.</summary>
+    private volatile bool _helperFound;
+
+    /// <summary>1 once the line about <c>SSH_ASKPASS_REQUIRE</c> was logged: at the session's first Ask or Deny scope.</summary>
+    private int _askPassRequireLogged;
+
     /// <summary>Starts listening.</summary>
     /// <param name="handler">Answers the prompts (the app's dialogs).</param>
     /// <param name="log">The app log.</param>
     /// <param name="helperPath">The helper to name in the variables; null finds it next to this assembly (<see cref="AskPassLocator"/>).</param>
     /// <param name="credentials">Where a bound URL's credential comes from (D255, docs/phase-7a-design.md 1.3); null: none, and no binding is used.</param>
     /// <param name="sessionEnvironment">The session's git environment (D220), which with the process's gives the <c>GIT_CONFIG_COUNT</c> and <c>GIT_CONFIG_PARAMETERS</c> git already gets (4.6); null: none.</param>
-    /// <param name="gitVersion">The detected git's version, or null while unknown; below 2.31 no binding is used (D277). A function, as the broker is made before git's detection ends.</param>
     public AskPassBroker(
         IGitPromptHandler handler,
         IAppLog? log = null,
         string? helperPath = null,
         IGitCredentialSource? credentials = null,
-        IReadOnlyDictionary<string, string?>? sessionEnvironment = null,
-        Func<GitVersion?>? gitVersion = null)
-        : this(handler, log, helperPath, credentials, sessionEnvironment, gitVersion, Environment.GetEnvironmentVariable)
+        IReadOnlyDictionary<string, string?>? sessionEnvironment = null)
+        : this(handler, log, helperPath, credentials, sessionEnvironment, Environment.GetEnvironmentVariable)
     {
     }
 
@@ -113,7 +113,6 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
         string? helperPath,
         IGitCredentialSource? credentials,
         IReadOnlyDictionary<string, string?>? sessionEnvironment,
-        Func<GitVersion?>? gitVersion,
         Func<string, string?> processEnvironment)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -122,7 +121,6 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
         _log = log ?? NullAppLog.Instance;
         _credentials = credentials ?? NullGitCredentialSource.Instance;
         _hasCredentials = credentials is not null;
-        _gitVersion = gitVersion ?? (() => null);
 
         // What git already gets: the session's value when the session names the variable (null
         // removes it), else the process's. The session's environment is applied after the process's.
@@ -146,7 +144,7 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
 
         _inheritsParameters = !string.IsNullOrEmpty(Inherited(ConfigParametersVariable));
         HelperPath = Path.GetFullPath(helperPath ?? AskPassLocator.ExpectedPath);
-        HelperFound = File.Exists(HelperPath);
+        _helperFound = File.Exists(HelperPath);
         if (!HelperFound)
         {
             // Every prompt then fails: git cannot start the helper and reports "could not read
@@ -161,11 +159,48 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
         _listening = Task.Run(ListenAsync);
     }
 
+    /// <summary>
+    /// The Info line of the session's first Ask or Deny scope on macOS and Linux: every such scope
+    /// sets <c>SSH_ASKPASS_REQUIRE=force</c>, which an OpenSSH older than 8.4 ignores (D424).
+    /// </summary>
+    public const string AskPassRequireLineUnix =
+        "Git and ssh get SSH_ASKPASS_REQUIRE=force, so that ssh asks through VisualCommit; OpenSSH older than 8.4 ignores it and asks in the terminal VisualCommit was started from, if there is one.";
+
+    /// <summary>
+    /// The same line on Windows, where the app is a window program and starts every git without a
+    /// console window (<see cref="GitRunner"/>): ssh inherits git's hidden console, never the
+    /// terminal the app was started from.
+    /// </summary>
+    public const string AskPassRequireLineWindows =
+        "Git and ssh get SSH_ASKPASS_REQUIRE=force, so that ssh asks through VisualCommit; OpenSSH older than 8.4 ignores it, and on Windows no terminal shows its question: cancel the operation if it waits.";
+
+    /// <summary>The line for Windows (<paramref name="windows"/>) or for macOS and Linux.</summary>
+    public static string AskPassRequireLineFor(bool windows) => windows ? AskPassRequireLineWindows : AskPassRequireLineUnix;
+
     /// <summary>The helper's full path, as the variables of every <c>Ask</c> and <c>Deny</c> scope name it.</summary>
     public string HelperPath { get; }
 
-    /// <summary>Whether the helper was found when the broker started.</summary>
-    public bool HelperFound { get; }
+    /// <summary>Whether the helper was found: when the broker started, or since by <see cref="CheckHelper"/>.</summary>
+    public bool HelperFound => _helperFound;
+
+    /// <summary>The path the helper was looked for at, while it is missing; null once it is there.</summary>
+    public string? MissingHelperPath => HelperFound ? null : HelperPath;
+
+    /// <summary>
+    /// Looks for a missing helper again (the first-run screen's "Check again"), and logs when it is
+    /// there now; a helper that was found stays found. Returns <see cref="MissingHelperPath"/>. Reads
+    /// the disk, so it is called off the UI thread.
+    /// </summary>
+    public string? CheckHelper()
+    {
+        if (!HelperFound && File.Exists(HelperPath))
+        {
+            _helperFound = true;
+            _log.Info($"The askpass helper is there now ({HelperPath}).");
+        }
+
+        return MissingHelperPath;
+    }
 
     /// <summary>The pipe's name, <c>vc-&lt;16 hex&gt;</c>.</summary>
     public string PipeName { get; }
@@ -189,11 +224,11 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
     /// <remarks>
     /// Every prompt of the scope carries <paramref name="group"/> (<see cref="GitPrompt.Group"/>,
     /// docs/phase-6-design.md 4.4). <paramref name="bindings"/> are used (docs/phase-7a-design.md
-    /// 4.6, D274, D277) only when the helper was found, a credential source was given, the
-    /// inherited <c>GIT_CONFIG_COUNT</c> is valid, the mode is <see cref="PromptMode.Ask"/> or
-    /// <see cref="PromptMode.Deny"/> and git is not older than 2.31 (a version not yet known counts
-    /// as 2.31); otherwise the scope is today's, byte for byte. A deny scope is registered, and
-    /// gets the pipe, only when it uses bindings.
+    /// 4.6, D274) only when the helper was found, a credential source was given, the inherited
+    /// <c>GIT_CONFIG_COUNT</c> is valid and the mode is <see cref="PromptMode.Ask"/> or
+    /// <see cref="PromptMode.Deny"/>, on every git the app supports, all of which read
+    /// <c>GIT_CONFIG_COUNT</c> (D420); otherwise the scope is today's, byte for byte. A deny scope is
+    /// registered, and gets the pipe, only when it uses bindings.
     /// </remarks>
     public PromptScope Begin(string title, string repositoryName, PromptMode mode, string? operationId = null, PromptGroup? group = null, IReadOnlyList<CredentialBinding>? bindings = null)
     {
@@ -210,6 +245,12 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
         if (used.Count > 0 && _inheritsParameters)
         {
             _log.Debug($"{repositoryName}: {title}: the inherited command-line git configuration is left out of calls bound to the account.");
+        }
+
+        // ssh is never asked for its version: the line says once per session what an old OpenSSH does.
+        if (mode is PromptMode.Ask or PromptMode.Deny && Interlocked.Exchange(ref _askPassRequireLogged, 1) == 0)
+        {
+            _log.Info(AskPassRequireLineFor(OperatingSystem.IsWindows()));
         }
 
         var scope = new Scope(this, id, title, repositoryName, mode, EnvironmentFor(id, mode, used), group, used);
@@ -245,12 +286,11 @@ public sealed class AskPassBroker : IGitPromptBroker, IDisposable
         }
     }
 
-    /// <summary>The bindings a scope uses (4.6, D274, D277): none unless every condition holds; each URL once.</summary>
+    /// <summary>The bindings a scope uses (4.6, D274): none unless every condition holds; each URL once.</summary>
     private List<CredentialBinding> UsedBindings(PromptMode mode, IReadOnlyList<CredentialBinding>? bindings)
     {
         if (bindings is null || bindings.Count == 0 || !HelperFound || !_hasCredentials || _inheritedCount is null
-            || mode is not (PromptMode.Ask or PromptMode.Deny)
-            || _gitVersion() is { } version && version < BindingsVersion)
+            || mode is not (PromptMode.Ask or PromptMode.Deny))
         {
             return [];
         }

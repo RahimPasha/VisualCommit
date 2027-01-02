@@ -378,7 +378,7 @@ public class ActivityLogViewTests
         Assert.True(app.ActivityLogView.HasFocusWithin);
         app.PressKey(Key.Escape);
         Assert.False(app.ActivityLogView.IsEffectivelyVisible);
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
 
         // A page open (340 before 370): the first Esc closes only the log, and the page has the focus.
         var page = new FocusPage();
@@ -539,7 +539,7 @@ public class ActivityLogViewTests
 
     private const string OpeningRevParse = "git rev-parse --is-inside-work-tree --show-toplevel --absolute-git-dir --git-common-dir";
 
-    private const string CommonDirRevParse = "git rev-parse --git-common-dir";
+    private const string CommonDirRevParse = "git rev-parse --path-format=absolute --git-common-dir";
 
     /// <summary>The names of the log's top-level rows, top to bottom.</summary>
     private static List<string> TopLevelNames(ShellDriver app) =>

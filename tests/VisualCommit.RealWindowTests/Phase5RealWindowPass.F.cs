@@ -56,7 +56,7 @@ public partial class Phase5RealWindowPass
         // Esc: no search bar remains; the match stays selected and shown; the graph takes the focus.
         app.PressKey(VirtualKeyShort.ESCAPE);
         app.WaitFor(() => !app.IsSearchBarShown && app.ShownElements(ShellSearchBarId).Count == 0, "the search bar to close", StepTimeout);
-        app.WaitFor(app.GraphHasKeyboardFocus, "the graph to take the keyboard focus", StepTimeout);
+        app.WaitForGraphFocus("the graph to take the keyboard focus", StepTimeout);
         Assert.Equal(PartF.RowsTopClosed, app.GraphRowsBounds().Top, PartF.PositionTolerance);
         WaitForDetails(app, PartF.CompareWholeLinesDetails.Subject, PartF.CompareWholeLines);
 

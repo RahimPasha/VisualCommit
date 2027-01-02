@@ -38,7 +38,10 @@ public sealed class TabServices
         IGitConfiguration? gitSettings = null,
         ToolCatalogues? tools = null,
         TimeProvider? readClock = null,
-        IHostingSession? hosting = null)
+        IHostingSession? hosting = null,
+        IStartupTimeline? startup = null,
+        AppIdentity? identity = null,
+        TimeProvider? restoreClock = null)
     {
         ArgumentNullException.ThrowIfNull(repositories);
         ArgumentNullException.ThrowIfNull(folders);
@@ -72,9 +75,12 @@ public sealed class TabServices
         GitSettings = gitSettings;
         Tools = tools;
         ReadClock = readClock ?? Clock;
+        RestoreClock = restoreClock ?? Clock;
 
         // Phase 7a (docs/phase-7a-design.md 1.7): the session's hosting.
         Hosting = hosting ?? NullHostingSession.Instance;
+        Startup = startup ?? NullStartupTimeline.Instance;
+        Identity = identity ?? AppIdentity.FromAssembly(typeof(TabServices).Assembly);
         OpenRepositories = new OpenRepositories(this);
         BulkSlots = new BulkSlots();
         WorkspaceCommands = new WorkspaceCommands(this);
@@ -189,11 +195,24 @@ public sealed class TabServices
     public TimeProvider ReadClock { get; }
 
     /// <summary>
+    /// The clock of the 5 s the other restored tabs wait for the active one at the most:
+    /// <see cref="Clock"/> unless the harness gives one, so that a test moves it or holds it still
+    /// while every other time of the session runs on.
+    /// </summary>
+    public TimeProvider RestoreClock { get; }
+
+    /// <summary>
     /// The session's hosting (docs/phase-7a-design.md 1.5, 1.7): the GitHub account, recognition
     /// and the bindings of git's credentials. <see cref="NullHostingSession"/> unless the session
     /// gives one: GitHub off.
     /// </summary>
     public IHostingSession Hosting { get; }
+
+    /// <summary>The app's start-up timeline, which a repository tells of its first graph rows; <see cref="NullStartupTimeline"/> unless the session gives one.</summary>
+    public IStartupTimeline Startup { get; }
+
+    /// <summary>Who and what the app is (its name, creator, version and copyright); the app assembly's own unless the session gives another.</summary>
+    public AppIdentity Identity { get; }
 
     /// <summary>
     /// Signs in to a provider (docs/phase-7a-design.md 1.7, docs/phase-7b-design.md 1.7): set by
@@ -241,8 +260,11 @@ public enum SettingsSection
     Tools,
     KeyboardShortcuts,
 
-    /// <summary>The GitHub account (D256, docs/phase-7a-design.md 1.7): the last section.</summary>
+    /// <summary>The GitHub account (D256, docs/phase-7a-design.md 1.7).</summary>
     Accounts,
+
+    /// <summary>Who made the app, its version, license and notices: the last section (D409).</summary>
+    About,
 }
 
 /// <summary>A repository in the welcome page's recent list.</summary>

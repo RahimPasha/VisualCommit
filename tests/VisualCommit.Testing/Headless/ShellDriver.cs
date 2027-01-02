@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.Views;
 using VisualCommit.Core;
@@ -150,6 +151,21 @@ public sealed partial class ShellDriver : IDisposable
     /// <paramref name="azureDevOps"/> or <paramref name="gitLab"/> (a fake on a port) says where they
     /// are; all three providers' handlers are the loopback tripwire.
     /// </para>
+    /// <para>
+    /// <paramref name="gitProbe"/> replaces the machine's search for git
+    /// (<see cref="Git.MachineGitSetupProbe"/> when null), <paramref name="askPassHelper"/> names
+    /// where the prompt broker looks for its helper (next to <c>VisualCommit.Git</c> when null), and
+    /// <paramref name="identity"/> is the app's identity, <see cref="TestIdentity.Pinned"/> when null,
+    /// so that no picture shows the commit the tests were built from. No start-up timeline.
+    /// <paramref name="restoreClock"/> is the clock of the 5 s the other restored tabs wait for the
+    /// active one at the most; without it the session's own clock.
+    /// </para>
+    /// <para>
+    /// <paramref name="speech"/> is the main window's backend for what takes no focus (D474 (2),
+    /// docs/phase-8a-design.md 15.1.6), put in by <see cref="AppSession.Start"/> before the window
+    /// shows, such as a <see cref="RecordingSpeech"/>; without it the headless window has none, as
+    /// <see cref="Speech"/> makes none on the headless platform's stub handle.
+    /// </para>
     /// </summary>
     /// <exception cref="ArgumentException">A fake and <paramref name="hosting"/> are both given, or a fake is in process (<see cref="FakeGitHub.InProcess"/>, <see cref="FakeAzureDevOps.InProcess"/>, <see cref="FakeGitLab.InProcess"/>: its handler goes in <paramref name="hosting"/>).</exception>
     public static ShellDriver Start(
@@ -164,7 +180,12 @@ public sealed partial class ShellDriver : IDisposable
         FakeTokenStore? tokens = null,
         HostingOptions? hosting = null,
         FakeAzureDevOps? azureDevOps = null,
-        FakeGitLab? gitLab = null)
+        FakeGitLab? gitLab = null,
+        IGitSetupProbe? gitProbe = null,
+        string? askPassHelper = null,
+        AppIdentity? identity = null,
+        TimeProvider? restoreClock = null,
+        ISpeechBackend? speech = null)
     {
         if (gitHub is not null && hosting is not null)
         {
@@ -206,7 +227,12 @@ public sealed partial class ShellDriver : IDisposable
             tools: tools ?? ToolCatalogues.Fixed,
             readClock: readClock,
             hosting: options,
-            tokens: store);
+            tokens: store,
+            gitProbe: gitProbe,
+            askPassHelper: askPassHelper,
+            identity: identity ?? TestIdentity.Pinned,
+            restoreClock: restoreClock,
+            speech: speech);
         if (width is not null)
         {
             session.MainWindow.Width = width.Value;
@@ -237,7 +263,8 @@ public sealed partial class ShellDriver : IDisposable
     /// <summary>
     /// Starts the app as <see cref="Start"/> does, after writing a session file that has these
     /// tabs open: the way a test starts the app with repositories open (D46). Each entry is the
-    /// working tree of the repository in that tab, or null for an empty tab.
+    /// working tree of the repository in that tab, or null for an empty tab. The other parameters
+    /// are <see cref="Start"/>'s, <paramref name="speech"/> among them.
     /// </summary>
     public static ShellDriver StartWithTabs(
         string dataDirectory,
@@ -253,7 +280,12 @@ public sealed partial class ShellDriver : IDisposable
         FakeTokenStore? tokens = null,
         HostingOptions? hosting = null,
         FakeAzureDevOps? azureDevOps = null,
-        FakeGitLab? gitLab = null)
+        FakeGitLab? gitLab = null,
+        IGitSetupProbe? gitProbe = null,
+        string? askPassHelper = null,
+        AppIdentity? identity = null,
+        TimeProvider? restoreClock = null,
+        ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(tabs);
         if (gitHub is not null && hosting is not null)
@@ -269,7 +301,7 @@ public sealed partial class ShellDriver : IDisposable
         WriteSession(
             dataDirectory,
             new SessionState { Tabs = tabs.Select(path => new TabState(path)).ToList(), ActiveTab = activeTab });
-        return Start(dataDirectory, width, height, promptHandler, systemDark, readClock, tools, gitHub, tokens, hosting, azureDevOps, gitLab);
+        return Start(dataDirectory, width, height, promptHandler, systemDark, readClock, tools, gitHub, tokens, hosting, azureDevOps, gitLab, gitProbe, askPassHelper, identity, restoreClock, speech);
     }
 
     /// <summary>

@@ -12,6 +12,10 @@ it are not built yet, and "As built" says which are. The reasons behind the main
 - **Git engine: the real `git` executable.** A process runner starts git, streams its output and
   parses the machine-readable formats (`log` with a custom format, `status --porcelain=v2`,
   `blame --porcelain`, unified diffs). Hunk and line staging build a patch and apply it to the index.
+  Since phase 8a the app needs Git 2.34.1 or newer (`GitVersion.Minimum`, D420) and carries none
+  (D405): it looks for git at the start and on "Check again", first the program chosen in Settings,
+  then the PATH and the usual install folders, and while none can be used a first-run screen says
+  why and how to get one (D423).
 - **Operation queue per repo (D81).** Every write to a repository runs through its queue
   (`OperationQueue`, Core): one at a time, first in first out, on the UI thread's context, with
   the watcher paused and a refresh afterwards. Network operations show progress and can be
@@ -71,26 +75,39 @@ it are not built yet, and "As built" says which are. The reasons behind the main
   services with the owner's tokens for a sandbox on each.
 - **CI.** GitHub Actions builds and tests on Windows, macOS and Linux on every push that changes
   more than docs, with a time limit on each job and on its test step; since phase 7a it also tests
-  the real keychain stores against throw-away entries (D259, D270).
-- **Packaging.** Velopack for installers and auto-update on all three platforms.
+  the real keychain stores against throw-away entries (D259, D270), and since phase 8a a job of its
+  own runs the tests on git 2.34.1, the oldest the app supports, in an Ubuntu 22.04 container
+  (D406, D420). Since phase 8a a second workflow, `guide.yml`, builds the user guide's site with
+  its pictures, checks its links and publishes it to GitHub Pages from `master` alone (D408, D439).
+- **Packaging.** Not decided: the installers and the updater are phase 8b's first question to the
+  owner (plan.md's "Phase 8b"); the research of 2026-11-18 recommends Velopack, a recommendation
+  only ([phase-8b-questions.md](phase-8b-questions.md)). Decided so far: the installers, the updates
+  and the beta on GitHub Releases, each release approved by the owner (D400); the update check asked
+  at the first start (D401); Windows' beta unsigned (D402); macOS signed with the owner's Developer
+  ID and notarised (D403).
 
 ## Solution layout
 
 `VisualCommit.slnx`, `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props`
 and `global.json` sit at the repo root. App projects are under `src/`, test projects under
-`tests/`. A project is created in the phase that first needs it. Package versions are pinned
-centrally in `Directory.Packages.props`.
+`tests/`, and since phase 8a the icon's builder under `tools/`. A project is created in the phase
+that first needs it. Package versions are pinned centrally in `Directory.Packages.props`. Since
+phase 8a `assets/brand/` holds the icon's three SVG masters and, under `generated/`, the files the
+builder makes for the packages (see "The app's icon"), and `LICENSE`, `THIRD-PARTY-NOTICES.md` and
+`notices/` (the vendors' own notice files) at the root are build inputs: the app embeds them (D431,
+D433; see "The settings screen").
 
 | Project | Contents | State |
 |---|---|---|
-| `src/VisualCommit.Core` | Domain models and interfaces (git calls, repositories, commits, refs, the working-tree status with its conflicts and the operation in progress, rebases, lists of picks, the backups' retention, the lane layout, settings, session state, logging, data-folder paths, how dates are shown); diffs: parsing them, building patches for chosen lines, comparing the words of paired lines; ref-name rules (`RefNameRules`); the interactive rebase's todo (`Git/RebaseTodo`); `Conflicts/`: a conflicted file's blocks (`ConflictText`); `Operations/`: the operation queue, its contracts and the operation log, failure classification and output cleaning, the prompt contracts, the lock-file scan; phase 5's `Undo/` (the undo history, its scopes, effects, sequences and checks), `Graph/GraphFilter` (what the graph hides or solos), the result records of file history, blame, reflog, backups, compare and search, the record and backup clocks (`AppClocks`, `Git/BackupClock`) and the worktree key; phase 6's `Workspaces/` (the workspaces, `IWorkspaceStore`, `WorkspacePaths`, `WorkspaceEdits`, the folder scan `RepositoryScanner`), `Git/FetchRefspecs` (the remotes' fetch lines and their mapping), the contracts and records of git's own settings (`IGitConfiguration`, `GitConfigLocations`, `PullConfiguration`, `PullModes`, `GitBoolean`), `Operations/PromptGroup` (a bulk run's prompts), `ToolCatalogues` (what the machine has installed) and `DurableFile` (how the app's own files are written); phase 7a's `Hosting/AccountKey` (an account's provider, host and login), the account's bindings for git and the credential git gets (`Operations/CredentialBinding`), git's URL rewrites (`Git/UrlRewrites`) and the remotes' configured URLs (`Git/RemoteUrl`), and the status bar's offer (`OperationOffer`); phase 7b's `Hosting/HostingProviders` (each provider's name, possessive and id, the order of the Accounts section's blocks and which provider's form a token has, D378), `Hosting/PullRequestRefs` (each provider's request refs and the push guard's rule for them), the coverage of an account's token for git (`GitCoverage` in `Operations/CredentialBinding`, D359, D369) and git's conditional includes as a clone's binding judges them (`Git/GitConfigIncludes`, D391); no UI, no process calls | Built |
-| `src/VisualCommit.Git` | Git runner (since phase 7b on Windows a below-normal call's git joins a job that holds it at below normal, and the runner adds to that job each descendant it finds, `WindowsJob`, D386), git locator, call log; reading a repository and writing to it (`GitRepository`: status, diffs, stage, unstage, patches, snapshots, discard, commit; phase 3's branches, history, in-progress state, backups, remotes and the network, stash, tags, ignore; phase 4's rebases, lists of picks and reverts, Continue and Skip, conflicts and the merge tool, the backups' clean-up; phase 5's file history, blame, reflog, backups list, compare, search, the filtered graph, C12's checkout and stash members, and the undo history's reads and steps; phase 6's `OpenedAtTopAsync`, the refs read's fetch lines, the reads of Keep ignored files, the pull's settings and the repository's own configuration writes; phase 7a's remotes' URLs in the refs read, the read of git's URL rewrites and a pull request's fetch into `FETCH_HEAD`, since phase 7b also a GitLab merge request's `refs/merge-requests/<n>/head`), cloning, the repository watcher (since phase 7a with a test switch that holds its events, D262), the progress parser, the blame parser; since phase 6 `GitConfiguration` (git's own settings as the settings screen reads and writes them, and the merge-tool lookup; since phase 7b also the `url.` rules of a conditional include's file, `ReadIncludedAsync`, D391) and `GitMergeTools`; `Prompts/`: the askpass broker (since phase 7a also answering git's credential requests for the URLs bound to the hosting account, since phase 7b to each provider's account, and on dev.azure.com taking a prompt for the account only when its URL names the binding's organization), its locator and the prompt classifier | Built |
+| `src/VisualCommit.Core` | Domain models and interfaces (git calls, repositories, commits, refs, the working-tree status with its conflicts and the operation in progress, rebases, lists of picks, the backups' retention, the lane layout, settings, session state, logging, data-folder paths, how dates are shown); diffs: parsing them, building patches for chosen lines, comparing the words of paired lines; ref-name rules (`RefNameRules`); the interactive rebase's todo (`Git/RebaseTodo`); `Conflicts/`: a conflicted file's blocks (`ConflictText`); `Operations/`: the operation queue, its contracts and the operation log, failure classification and output cleaning, the prompt contracts, the lock-file scan; phase 5's `Undo/` (the undo history, its scopes, effects, sequences and checks), `Graph/GraphFilter` (what the graph hides or solos), the result records of file history, blame, reflog, backups, compare and search, the record and backup clocks (`AppClocks`, `Git/BackupClock`) and the worktree key; phase 6's `Workspaces/` (the workspaces, `IWorkspaceStore`, `WorkspacePaths`, `WorkspaceEdits`, the folder scan `RepositoryScanner`), `Git/FetchRefspecs` (the remotes' fetch lines and their mapping), the contracts and records of git's own settings (`IGitConfiguration`, `GitConfigLocations`, `PullConfiguration`, `PullModes`, `GitBoolean`), `Operations/PromptGroup` (a bulk run's prompts), `ToolCatalogues` (what the machine has installed) and `DurableFile` (how the app's own files are written); phase 7a's `Hosting/AccountKey` (an account's provider, host and login), the account's bindings for git and the credential git gets (`Operations/CredentialBinding`), git's URL rewrites (`Git/UrlRewrites`) and the remotes' configured URLs (`Git/RemoteUrl`), and the status bar's offer (`OperationOffer`); phase 7b's `Hosting/HostingProviders` (each provider's name, possessive and id, the order of the Accounts section's blocks and which provider's form a token has, D378), `Hosting/PullRequestRefs` (each provider's request refs and the push guard's rule for them), the coverage of an account's token for git (`GitCoverage` in `Operations/CredentialBinding`, D359, D369) and git's conditional includes as a clone's binding judges them (`Git/GitConfigIncludes`, D391); phase 8a's `Git/GitSetup.cs` (what a search for git is told, `GitLookup`; the probe's contract, `IGitSetupProbe`; the first-run screen's guidance and states) and `ProgramSearch` (a program's search in a `PATH` value, fully qualified folders only, D130: the launcher's and winget's); no UI, no process calls | Built |
+| `src/VisualCommit.Git` | Git runner (since phase 7b on Windows a below-normal call's git joins a job that holds it at below normal, and the runner adds to that job each descendant it finds, `WindowsJob`, D386), git locator (since phase 8a the search in a `GitLookup`'s order, and the machine's probe `MachineGitSetupProbe` with `OsRelease`), call log; reading a repository and writing to it (`GitRepository`: status, diffs, stage, unstage, patches, snapshots, discard, commit; phase 3's branches, history, in-progress state, backups, remotes and the network, stash, tags, ignore; phase 4's rebases, lists of picks and reverts, Continue and Skip, conflicts and the merge tool, the backups' clean-up; phase 5's file history, blame, reflog, backups list, compare, search, the filtered graph, C12's checkout and stash members, and the undo history's reads and steps; phase 6's `OpenedAtTopAsync`, the refs read's fetch lines, the reads of Keep ignored files, the pull's settings and the repository's own configuration writes; phase 7a's remotes' URLs in the refs read, the read of git's URL rewrites and a pull request's fetch into `FETCH_HEAD`, since phase 7b also a GitLab merge request's `refs/merge-requests/<n>/head`), cloning, the repository watcher (since phase 7a with a test switch that holds its events, D262), the progress parser, the blame parser; since phase 6 `GitConfiguration` (git's own settings as the settings screen reads and writes them, and the merge-tool lookup; since phase 7b also the `url.` rules of a conditional include's file, `ReadIncludedAsync`, D391) and `GitMergeTools`; `Prompts/`: the askpass broker (since phase 7a also answering git's credential requests for the URLs bound to the hosting account, since phase 7b to each provider's account, and on dev.azure.com taking a prompt for the account only when its URL names the binding's organization), its locator and the prompt classifier | Built |
 | `src/VisualCommit.AskPass` | The askpass helper `visualcommit-askpass` (D82): a small framework-dependent console program with no project references, run by git and ssh; its pipe protocol (`AskPassProtocol`) is shared with the broker. Since phase 7a also git's credential helper for the URLs bound to a hosting account (`CredentialMode`, run as `--vc-credential <action>`, D255), whose request line, reading of git's input and answer text `AskPassProtocol` holds too. `VisualCommit.Git` references it, so its app host lands next to the app and in every test project's output | Built |
-| `src/VisualCommit.App` | Avalonia views, view models, theme, custom controls (the commit graph, the diff text, the conflict panes and result, the blame's text and gutter, the context menu's item, the masked text box), the code font; settings and session stores, log file, folder dialog, file launcher, clipboard, prompt dialogs; the operations of every repository (`RepositoryOperations`), menus, dialogs, toolbar, status bar, conflict banner, auto-fetch; the interactive rebase's list, the conflict resolver, the message dialog; phase 5's undo and redo, the activity log, the graph area's pages (file history, blame, reflog and backups), the search bar, the comparison, hide and solo, C12's automatic stash and refusals; phase 6's workspaces (the welcome page's section, the dashboard tab, summary mode and the registry `OpenRepositories`), the bulk fetch and pull, the command palette and the keys (`ViewModels/Commands`, `Views/KeyRouter`), the settings screen (`ViewModels/Settings`), Open in editor, the workspace store, the System theme, the tab strip's overflow; phase 7a's Accounts section of the settings screen and its sign-in dialog, "Clone from GitHub" and its repository browser, the pull requests' section, their badges in the graph, their checkout and the create form (`ViewModels/Hosting`, `RepositoryOperations.PullRequests.cs` and `.CreatePullRequest.cs`), the authors' avatars in the graph and the details panel, and the status bar's offer; phase 7b's Accounts section with a block per provider (`ViewModels/Settings/AccountBlockViewModel`), the sign-in dialog per provider (Azure DevOps' with its Organization box), the repository browser per provider with a switch between the signed-in ones and the palette's three clone commands, the requests' section, badges, checkout and create form in each provider's words (GitLab's merge requests and its Draft title), and the texts that name the provider (`ViewModels/Hosting/HostingTexts.Provider.cs`, D351, D362). Its assembly and executable are named `VisualCommit` (`VisualCommit.exe`); its namespace is `VisualCommit.App` | Built |
+| `src/VisualCommit.App` | Avalonia views, view models, theme, custom controls (the commit graph, the diff text, the conflict panes and result, the blame's text and gutter, the context menu's item, the masked text box), the code font; settings and session stores, log file, folder dialog, file launcher, clipboard, prompt dialogs; the operations of every repository (`RepositoryOperations`), menus, dialogs, toolbar, status bar, conflict banner, auto-fetch; the interactive rebase's list, the conflict resolver, the message dialog; phase 5's undo and redo, the activity log, the graph area's pages (file history, blame, reflog and backups), the search bar, the comparison, hide and solo, C12's automatic stash and refusals; phase 6's workspaces (the welcome page's section, the dashboard tab, summary mode and the registry `OpenRepositories`), the bulk fetch and pull, the command palette and the keys (`ViewModels/Commands`, `Views/KeyRouter`), the settings screen (`ViewModels/Settings`), Open in editor, the workspace store, the System theme, the tab strip's overflow; phase 7a's Accounts section of the settings screen and its sign-in dialog, "Clone from GitHub" and its repository browser, the pull requests' section, their badges in the graph, their checkout and the create form (`ViewModels/Hosting`, `RepositoryOperations.PullRequests.cs` and `.CreatePullRequest.cs`), the authors' avatars in the graph and the details panel, and the status bar's offer; phase 7b's Accounts section with a block per provider (`ViewModels/Settings/AccountBlockViewModel`), the sign-in dialog per provider (Azure DevOps' with its Organization box), the repository browser per provider with a switch between the signed-in ones and the palette's three clone commands, the requests' section, badges, checkout and create form in each provider's words (GitLab's merge requests and its Draft title), and the texts that name the provider (`ViewModels/Hosting/HostingTexts.Provider.cs`, D351, D362); phase 8a's About section of the settings screen and the text dialog that shows the licence and the notices (`ViewModels/Settings/AboutSettingsViewModel`, `ViewModels/Dialogs/TextDocumentDialogViewModel`, `Controls/DocumentTextView`), the app's identity, icon and embedded texts (`Services/AppIdentity`, `AppIcon`, `EmbeddedTexts`; the icon's files in `Assets/Icon/`; `LICENSE`, `THIRD-PARTY-NOTICES.md` and `notices/` as embedded resources), the macOS application menu's item, the single-instance guard and its notice (`Services/SingleInstanceGuard`, `Services/AppLaunch`, `Views/InstanceNoticeWindow`), the first-run screen and the status bar's button to it (`ViewModels/GitSetup`, `MainWindowViewModel.Git.cs`, `Views/Shell/GitSetupView`), the settings screen's Git program row (`ViewModels/Settings/GitProgramViewModel`), the restore order of the start's tabs (`ViewModels/RestoreOrder`) and the screen reader's route: the graph's two row cursors, where the keyboard focus rests on the graph's row (`Controls/GraphRowCursor`, `Controls/CommitGraphControl.RowFocus.cs`), and the announcements of what takes no focus (`Accessibility/`: `Speech`, `SpeechTurn`, `RuledSpeechBackend`, and the Windows sender in `Accessibility/Win32/`), with the repair of a focused control's route to the window in UI Automation (`Accessibility/AutomationRoute`, D485). Its assembly and executable are named `VisualCommit` (`VisualCommit.exe`); its namespace is `VisualCommit.App` | Built |
 | `src/VisualCommit.Hosting` | The hosting services, since phase 7a: the provider model (`IHostingProvider`, `HostingOptions` with each provider's endpoints and handler, the records of `HostingRecords.cs`, `HostingRules`); since phase 7b `Http/`: the HTTP core every provider's REST client is built on (`HostingHttpClient`, driven by a `HostingHttpProfile` per provider: kept answers, redirects, paging, failures); `GitHub/`: `GitHubProvider`, its REST client `GitHubClient` (on that core since phase 7b), recognition `GitHubUrls` and GitHub's JSON shapes; since phase 7b `AzureDevOps/` (`AzureDevOpsProvider`, its client `AzureDevOpsClient`, recognition `AzureDevOpsUrls`, `AzureDevOpsEndpoints`, the API's versions and area id in `AzureDevOpsApi`, and its JSON shapes) and `GitLab/` (`GitLabProvider`, `GitLabClient`, `GitLabUrls`, `GitLabEndpoints` and its JSON shapes); the session (`IHostingSession`, `HostingSession`, `JsonAccountStore` for `accounts.json`; since phase 7b a slot per provider, D348), each repository's hosting (`RepositoryHosting`), the avatars' images (`AvatarCache`, GitHub's alone, D349) and e-mail maps (`AuthorMapStore`); `Tokens/`: the keychain stores and `TokenVault`. References Core only, and `Tmds.DBus.Protocol` for Linux's Secret Service; no UI and no git process. The App references it | Built: GitHub (phase 7a); Azure DevOps Services and gitlab.com (phase 7b, D347) |
-| `tests/VisualCommit.Testing` | Shared test helpers: temporary-repo builder, scenario repos, the 100k-commit repo, the credential test server, fakes (file launcher, clipboard, prompt handler, ssh), a clock tests move by hand (`ManualTimeProvider`), the hang watchdog, helpers that drive the app in headless mode, the window layout both harnesses share; since phase 6 the workspace "Web" of ten repositories (`TempWorkspace`, built by `LeanRepositories`), the fetch hold (`FetchHold`), the system's theme as a fake (`FakeSystemTheme`), the contrast and ink readers (`Contrast`, `TextInk`); since phase 7a (it references `VisualCommit.Hosting`) the fake of GitHub (`Hosting/`: `FakeGitHub`, its in-process handler, `LoopbackOnlyHandler`, `TokenTripwire`), `AuthRemoteServer`'s host mode, the scenario "hosting" (`Scenarios.Phase7a.cs`), the fake keychain (`FakeTokenStore`), the git-call budgets (`GitCallBudget`) and `RecordingCredentialSource`; since phase 7b the fakes of Azure DevOps and GitLab (`FakeAzureDevOps`, `FakeGitLab`) on a core taken out of `FakeGitHub` (`FakeHostingService*.cs`, D363), `AuthRemoteServer`'s host mode by URL path, the scenario "hosting7b" (`Scenarios.Phase7b*.cs`), the harness's seams for the new providers (`ShellDriver.Phase7b.cs`), 7a's GitHub-named session calls for 7a's tests (`HostingSessionGitHubForms`) and the measure of what the tests' git does with a URL's user after a 401 (`GitUrlUser`, D389). Not a test project | Built |
-| `tests/VisualCommit.Git.Tests` | Tests of Core and Git against real git and temporary repos, the askpass helper and the test server included; since phase 6 the workspace model and the folder scan, the fetch lines against git, git's own settings, Keep ignored files' reads; since phase 7a the scenario "hosting" (`Phase7aScenarioTests`), `AuthRemoteServer`'s host mode, the watcher's lag, a pull request's fetch, and the credential helper, its bindings, the URL rewrites and the prompt channel (see "Prompts and credentials"); since phase 7b the new providers' coverages through real git's credential matching, offline (`CoverageGitMatchTests`, `AzureDevOpsCoverageVectorsTests`), and in `CredentialBindingSelectTests`, the broker's organization check (`AskPassBrokerBindingTests`), the request refs (`PullRequestRefsTests`), the read of a conditional include's file (`GitConfigIncludeReadTests`), `AuthRemoteServer`'s paths and git's priority on Windows (`GitRunnerPriorityTests`, D386) | Built |
-| `tests/VisualCommit.App.Tests` | Settings, session, log, data-folder and view-model tests, the operations against real git through scenarios (since phase 5 the undo history's recording, steps and restores, and C12), and headless UI tests of behaviour (menus, dialogs, drag, selection, toolbar, status bar, banner, and since phase 5 the activity log, the pages, the search bar, the comparison, the window's keys; since phase 6 the workspaces, the dashboard, summary mode, the bulk runs, the palette, the keys, the settings screen, the editor and the theme); since phase 7a `GitCallBudgetTests`, the watcher lag's log line (`GitRepositoryProviderTests`), the credential tests of the operations, the dashboard and the push guard, and a pull request's fetch whose `FETCH_HEAD` another fetch rewrote (`PullRequestFetchHeadTests`); 7a's view-model, menu and view tests are in `VisualCommit.VisualTests.Phase7a` and `VisualCommit.Hosting.Tests` instead, so that App.Tests, which ends last in the default run, gained only 7a's operation, credential and budget tests (design 0.6); phase 7b likewise added only the push guard's rules for the new providers' request refs (`PushGuardProvidersTests`), new cases of the prompt group, the refused token's text and the budgets, a case of D390's count of the watcher's refreshes (`RepositoryWatcherQuietTests`), and the tests of two fixes, the window's close during Fetch all (`MainWindowCloseTests`) and the palette's growth measure (`PaletteGrowthWorksTests`, `GrowthMeasuresTests`; 7b design 0.6, 16.3) | Built |
+| `tests/VisualCommit.Testing` | Shared test helpers: temporary-repo builder, scenario repos, the 100k-commit repo, the credential test server, fakes (file launcher, clipboard, prompt handler, ssh), a clock tests move by hand (`ManualTimeProvider`), the hang watchdog, helpers that drive the app in headless mode, the window layout both harnesses share; since phase 6 the workspace "Web" of ten repositories (`TempWorkspace`, built by `LeanRepositories`), the fetch hold (`FetchHold`), the system's theme as a fake (`FakeSystemTheme`), the contrast and ink readers (`Contrast`, `TextInk`); since phase 7a (it references `VisualCommit.Hosting`) the fake of GitHub (`Hosting/`: `FakeGitHub`, its in-process handler, `LoopbackOnlyHandler`, `TokenTripwire`), `AuthRemoteServer`'s host mode, the scenario "hosting" (`Scenarios.Phase7a.cs`), the fake keychain (`FakeTokenStore`), the git-call budgets (`GitCallBudget`) and `RecordingCredentialSource`; since phase 7b the fakes of Azure DevOps and GitLab (`FakeAzureDevOps`, `FakeGitLab`) on a core taken out of `FakeGitHub` (`FakeHostingService*.cs`, D363), `AuthRemoteServer`'s host mode by URL path, the scenario "hosting7b" (`Scenarios.Phase7b*.cs`), the harness's seams for the new providers (`ShellDriver.Phase7b.cs`), 7a's GitHub-named session calls for 7a's tests (`HostingSessionGitHubForms`) and the measure of what the tests' git does with a URL's user after a 401 (`GitUrlUser`, D389); since phase 8a the stand-in's names (`GitStandIn`), git's words by version (`GitWords`, D420), the pinned identity (`TestIdentity`), the icon's files as the tests read them (`IconFile`), a link's keyboard frame (`LinkFrame`), the search for git as a fake (`FakeGitSetupProbe`), a git that holds a chosen call (`HeldGitRunner`), the sweep of names (`AutomationSweep`), the harness's reads of the first-run screen, the keyboard and the automation peers (`ShellDriver.Phase8a.FirstRun.cs`, `.Keyboard.cs`, `.Uia.cs`), the reads of the graph's focus in D474's shape and the recorders of what a client is told, its focus events and the announcements (`ShellDriver.Phase8a.RowFocus.cs`, `.Speech.cs`, `FocusEventRecorder`, `RecordingSpeech`), and the record of a blank git folder's and a kept template's folders, with the proof of the shared 100,000-commit copies, so that the tests do not depend on what a cleaner of the temp folder leaves (`BlankGitFolder`, `TempRepo.RecordFolders`, `LargeHistory.IsUsableAsync`, D468; see "Tests"). Not a test project | Built |
+| `tests/VisualCommit.Git.Tests` | Tests of Core and Git against real git and temporary repos, the askpass helper and the test server included; since phase 6 the workspace model and the folder scan, the fetch lines against git, git's own settings, Keep ignored files' reads; since phase 7a the scenario "hosting" (`Phase7aScenarioTests`), `AuthRemoteServer`'s host mode, the watcher's lag, a pull request's fetch, and the credential helper, its bindings, the URL rewrites and the prompt channel (see "Prompts and credentials"); since phase 7b the new providers' coverages through real git's credential matching, offline (`CoverageGitMatchTests`, `AzureDevOpsCoverageVectorsTests`), and in `CredentialBindingSelectTests`, the broker's organization check (`AskPassBrokerBindingTests`), the request refs (`PullRequestRefsTests`), the read of a conditional include's file (`GitConfigIncludeReadTests`), `AuthRemoteServer`'s paths and git's priority on Windows (`GitRunnerPriorityTests`, D386); since phase 8a the search for git and its states (`GitLocatorTests`, `GitSetupStatesTests`, `OsReleaseTests`), the stand-in for git (`GitStandInTests`), the broker's helper found again (`AskPassBrokerHelperTests`), the merge tools' lookup forgotten (`GitConfigurationForgetTests`), git's words on every git the app supports (`GitWordsTests`, D420) and the test support's independence of a cleaner of the temp folder (`TempFolderCleanerTests`, 25 tests, D468) | Built |
+| `tests/VisualCommit.GitStandIn` | Phase 8a (design 1.14): the stand-in for git, `visualcommit-git-stand-in` (`.exe` on Windows), a framework-dependent console program with no references, which answers as an old or a broken git would: with `VISUALCOMMIT_GIT_STAND_IN_FAILURE` set it writes that text to standard error and exits 128 whatever it is asked; else `--version` prints `VISUALCOMMIT_GIT_STAND_IN_VERSION`'s line (by default `git version 2.29.0`) and exits 0, and any other call exits 1. Its namespace is `VisualCommit.GitStandInProgram`, so that it hides no test's `GitStandIn`. `VisualCommit.Git.Tests` and the real-window pass reference it, so its app host lands in their output. In the solution; never named `git`, never shipped (see "Git's detection and the first-run screen") | Built |
+| `tests/VisualCommit.App.Tests` | Settings, session, log, data-folder and view-model tests, the operations against real git through scenarios (since phase 5 the undo history's recording, steps and restores, and C12), and headless UI tests of behaviour (menus, dialogs, drag, selection, toolbar, status bar, banner, and since phase 5 the activity log, the pages, the search bar, the comparison, the window's keys; since phase 6 the workspaces, the dashboard, summary mode, the bulk runs, the palette, the keys, the settings screen, the editor and the theme); since phase 7a `GitCallBudgetTests`, the watcher lag's log line (`GitRepositoryProviderTests`), the credential tests of the operations, the dashboard and the push guard, and a pull request's fetch whose `FETCH_HEAD` another fetch rewrote (`PullRequestFetchHeadTests`); 7a's view-model, menu and view tests are in `VisualCommit.VisualTests.Phase7a` and `VisualCommit.Hosting.Tests` instead, so that App.Tests, which ends last in the default run, gained only 7a's operation, credential and budget tests (design 0.6); phase 7b likewise added only the push guard's rules for the new providers' request refs (`PushGuardProvidersTests`), new cases of the prompt group, the refused token's text and the budgets, a case of D390's count of the watcher's refreshes (`RepositoryWatcherQuietTests`), and the tests of two fixes, the window's close during Fetch all (`MainWindowCloseTests`) and the palette's growth measure (`PaletteGrowthWorksTests`, `GrowthMeasuresTests`; 7b design 0.6, 16.3); since phase 8a `ThemeTokensTests` as one table of text on background in both themes, with D469's pinned exceptions and their guard (`ThemeTokensTests.DimmedTexts.cs`), three `PanelViewTests` of the placeholder and of the accent on a row, `IconFilesTests`, `WindowIconTests`, `ThirdPartyNoticesTests`, `AboutSettingsViewModelTests`, `TextDocumentDialogViewModelTests`, `DocumentTextViewTests`, `LinkFocusFrameTests`, the single-instance guard, its notice and the window's answer (`SingleInstanceGuardTests`, `InstanceNoticeViewModelTests`, `MainWindowBringForwardTests`), the search for git and the first-run screen (`GitAccessTests`, `CheckGitAgainTests`, `GitSetupTextsTests`, `GitSetupViewModelTests`, `GitProgramViewModelTests`, `AccountsNetrcNoteTests`) and the restore order (`RestoreOrderTests`, `RestoreOrderShellTests`, `RepositoryFirstPageTests`), and the screen reader's route: the row's focus (`GraphRowFocusTests`, `GraphRowFocusShellTests`, `GraphFocusDescriptionTests`), the announcement seam and its Windows backend (`SpeechSeamTests`, `SpeechTurnTests`, `RuledSpeechBackendTests`, `SpeechProviderTests`), the route of a focus event to the window after a panel was hidden and shown again (`ResolverFocusReturnTests`, `AutomationRouteTests`, over a model of a client, `ClientModel`), what the status bar and the palette announce (`StatusSpeechViewModelTests`, `StatusBarSpeechTests`, `PaletteSpeechTests`) and the pin of Avalonia's version (`AvaloniaPinTests`) | Built |
 | `tests/VisualCommit.Hosting.Tests` | Phase 7a: the hosting's tests (the options, the token stores, GitHub's client and provider, the avatar cache, the hosting session, the fake of GitHub and the fake keychain) and the six classes with real git that D334 moved there (five start the app through `ShellDriver`; `RepositoryHostingWiringTests` builds a tab's `TabServices` by hand with a `HostingSession`), on a headless UI thread of its own beside the 7a walk-through's; every fake there on port 0 or in process (D265). Since phase 7b also the shared HTTP core (`HostingHttpClientTests`), Azure DevOps' and GitLab's clients, providers, recognition and JSON, their fakes and the fakes' core (`FakeAzureDevOpsTests`, `FakeGitLabTests`, each with its `…GitTests`, `FakeHostingServiceTests`), the session and a repository's hosting for three providers (`HostingSessionProvidersTests`, `RepositoryHostingProvidersTests` and its wiring), the clone from an account, the request and create operations per provider, the sign-in entries, and a network operation started right after a sign-in (`SignInBindingsWindowTests`, D388). Part of the default test run and CI; CI's keychain steps run its real-store classes | Built |
 | `tests/VisualCommit.VisualTests` | Scripted walk-throughs of phases 0 to 2 in headless mode with screenshots, for the visual test gate. Part of the default test run and CI | Built |
 | `tests/VisualCommit.VisualTests.Phase3` | Phase 3's scripted walk-through, a project of its own so that it runs beside phases 0 to 2's with a headless UI thread of its own. Part of the default test run and CI | Built |
@@ -101,18 +118,29 @@ centrally in `Directory.Packages.props`.
 | `tests/VisualCommit.VisualTests.Phase6Look` | Phase 6's part L, the look (every main screen in both themes, the light colours, the long folder, the tab strip), 9 test methods: a project of its own beside `Phase6`, whose base class, support and common expectations it compiles; both save their pictures in phase 6's one folder, and its test server has a port of its own (the report's ruling 1, D230). Part of the default test run and CI | Built |
 | `tests/VisualCommit.VisualTests.Phase7a` | Phase 7a's scripted walk-through of parts A (accounts and sign-in), B (browse and clone), P (pull requests), G (the graph's badge and avatars) and N (a new pull request), 27 test methods, against the fake of GitHub on port 47395 (D265), and 7a's expectation, view-model, menu and headless view tests, linking App.Tests' `RecordingActions.cs` and `RecordingLog.cs` (design 0.6, 2.8). Part of the default test run and CI | Built |
 | `tests/VisualCommit.VisualTests.Phase7b` | Phase 7b's scripted walk-through of parts A (accounts and sign-in), B (browse and clone), P (requests in the left panel and the graph) and N (a new pull or merge request), 29 test methods, against the fakes of Azure DevOps, GitLab and a GitHub of its own on ports 47397 to 47399 (D363), and 7b's expectation, view-model, menu, text and headless view tests, linking App.Tests' `RecordingActions.cs` and `RecordingLog.cs` and phase 7a's `GraphTestHost.cs`; the real-window pass compiles its `Phase7bExpectations*.cs` (design 0.3, 2.7). Part of the default test run and CI | Built |
-| `tests/VisualCommit.RealWindowTests` | The real-window pass (FlaUI), since phase 7a with a part for 7a that serves the fake of GitHub on 47395 in the test process, and since phase 7b a part for 7b (`Phase7bRealWindowPass`, five launches) that serves the fakes of Azure DevOps, GitLab and GitHub on 47397 to 47399 in the test process. Windows-only and opt-in. It is **not in the solution file**; that is what keeps it out of `dotnet build`, `dotnet test` and CI test runs (D25); CI's Windows job builds it (D337) | Built |
+| `tests/VisualCommit.VisualTests.Phase8a` | Phase 8a's scripted walk-through (D416), against the pinned identity (`TestIdentity.Pinned`), of parts L (the contrast round), I (one instance per data folder), F (first run), K (the keyboard), B (the icon), A (About and the notices), U (screen readers) and G (the guide's links), and 8a's expectation, support and headless view tests, linking App.Tests' `RecordingActions.cs` and `RecordingLog.cs`; the real-window pass compiles its `Phase8aExpectations*.cs`. Part of the default test run and CI | Built |
+| `tests/VisualCommit.RealWindowTests` | The real-window pass (FlaUI), since phase 7a with a part for 7a that serves the fake of GitHub on 47395 in the test process, and since phase 7b a part for 7b (`Phase7bRealWindowPass`, five launches) that serves the fakes of Azure DevOps, GitLab and GitHub on 47397 to 47399 in the test process; since phase 8a a part for 8a (`Phase8aRealWindowPass`, 13 launches, D442), the cold listener (`Phase8aColdListener`, eleven launches that hear the app as a screen reader that reads nothing below what UI Automation hands it, D477, D490) with the classes that hold its rules and the graph-focus rule with no window (`ColdListenerRuleTests`, `GraphFocusShapeTests`), and the opt-in performance series (`Phase8aPerformance`, D436, D437), and a reference to the stand-in for git, whose app host lands in its output (see "Tests"). Windows-only and opt-in. It is **not in the solution file**; that is what keeps it out of `dotnet build`, `dotnet test` and CI test runs (D25); CI's Windows job builds it (D337) | Built |
 | `tests/VisualCommit.LiveHostingTests` | The opt-in command against the real services with the owner's tokens for a sandbox on each: GitHub since phase 7a (D250), Azure DevOps Services and gitlab.com since phase 7b (D346, D352; "The live command"). Windows-only; **not in the solution file**, run only by its own command; CI's Windows job builds it and never runs it (D337) | Built |
+| `tests/VisualCommit.GuideShots` | Since phase 8a, the user guide's pictures (D439, D440): 42 shots, each in the dark and the light theme at a render scaling of 2, made headless through `ShellDriver` from demo data under the root that `VISUALCOMMIT_GUIDE_ROOT` names, with `LeakGuard` refusing a shot that shows the machine, and their own tests (`GuideCatalogueTests`, `LeakGuardTests`, `GuideSettingsTests`); the pictures are never committed (see "The user guide and the app's links"). **Not in the solution file**, so the default run leaves it out: the guide's workflow runs it, and CI's Windows job only builds it | Built |
+| `tools/VisualCommit.IconBuilder` | Since phase 8a, the icon's builder (D428, D447): a console tool on Svg.Skia 4.9.1 and SkiaSharp 3.119.4 that renders the three SVG masters in `assets/brand/` into the app's `.ico` and PNGs, Linux's PNGs, macOS's `.iconset` and `.icns`, and a manifest of the masters' hashes (see "The app's icon"). It references no project, is never shipped and is run by hand; the solution holds it (its folder `/tools/`), so every CI job builds it, and no test and no CI step runs it | Built |
 
 All projects target `net10.0`, except `VisualCommit.RealWindowTests` and, since phase 7a,
 `VisualCommit.LiveHostingTests` (`net10.0-windows`).
 `Directory.Build.props` turns on nullable reference types, implicit usings and warnings as errors
-for every project.
+for every project. It also stamps every assembly with `Product` (`VisualCommit`), `Version`,
+`Authors` and `Copyright`, since phase 8a `Rahim Khajei` and `Copyright (c) 2026 Rahim Khajei`,
+`LICENSE`'s copyright line (D397); About shows the app assembly's product, informational version
+and copyright (D431; see "The settings screen").
+Since phase 8a the app's project (`VisualCommit.App.csproj`) also sets `AllowUnsafeBlocks`: the
+screen reader's Windows sender needs it for its source-generated COM and `LibraryImport` stubs and
+for its window procedure's function pointer, and runtime marshalling stays on (see "Screen readers:
+the graph's row and the announcements").
 
 `Directory.Build.targets` trims the platform-specific assets that packages bring under
-`runtimes/` to the app and every test project, above all the native libraries of SkiaSharp and
-HarfBuzzSharp, which Avalonia.Skia brings, for 21 platforms (D239); the part for Windows applies to
-every package's (Avalonia's ANGLE, Avalonia.Native's and Onigwrap's too).
+`runtimes/` in every project of the repository (the app, every test project and, since phase 8a,
+the icon's builder, which references SkiaSharp itself), above all the native libraries of SkiaSharp
+and HarfBuzzSharp, which Avalonia.Skia brings, for 21 platforms (D239); the part for Windows applies
+to every package's (Avalonia's ANGLE, Avalonia.Native's and Onigwrap's too).
 Its target `VisualCommitTrimNativeAssets` runs after `ResolvePackageAssets`, before anything is
 copied or written into the `.deps.json`, so the output folder and its `.deps.json` agree. On every
 platform it removes the packages' native `.pdb` files (from `RuntimeTargetsCopyLocalItems` and, for
@@ -121,13 +149,13 @@ a build with a `RuntimeIdentifier`, `NativeCopyLocalItems`); on Windows, in a bu
 the laptop), `runtimes/win` and `runtimes/any`. Two switches, false by default and set with
 `-p:<name>=true` or as environment variables, undo one part each: `VisualCommitNativeSymbols`
 copies the `.pdb` files again, and `VisualCommitAllRuntimes` every platform's libraries, which a
-portable `dotnet publish` needs (phase 8). A test project's `bin/Debug` is about 49 MB with it,
+portable `dotnet publish` needs (phase 8b). A test project's `bin/Debug` is about 49 MB with it,
 about 589 without (2026-10-28), and its `runtimes/` holds only `win-x64/native`
 (`libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, `av_libglesv2.dll`, `libonigwrap.dll`); the
 real-window project keeps `runtimes/win` for FlaUI's `System.Management.dll`. On macOS and Linux
 only the `.pdb` part applies, so their builds, CI's included, keep every platform's libraries.
 
-## As built (after phase 7b)
+## As built (after phase 8a)
 
 Phase 0 built the foundation: an empty shell, the git runner, settings, the log and both test
 harnesses. Phase 1 added repositories in tabs: open, init and clone on a welcome page, the commit
@@ -199,19 +227,91 @@ GitHub's in 7a's words. Author avatars stay GitHub's. The tests stand in for bot
 of their own (`FakeAzureDevOps`, `FakeGitLab`) on a core taken out of `FakeGitHub`, and the opt-in
 command tries both services too, with the owner's tokens for a sandbox on each, behind a guard that
 keeps its requests to that sandbox.
+Phase 8a readied the app for its release. It raised the text boxes' placeholders, the dark theme's
+danger colour and the dark accent on hovered and selected rows, so that every text reaches 4.5:1 on
+what it is drawn on, in both themes, but three looks dimmed on purpose that the owner kept as
+recorded exceptions (D469). It gave the app its own icon, in its windows and its executable, made by
+a tool in the repository from three SVG masters, with the files macOS and Linux will need. It added
+About, the settings screen's last section, also opened from the palette and the macOS application
+menu, with the app's creator, version, copyright line, licence and third-party notices, which the
+app carries inside itself and shows in a dialog of its own. The oldest git it supports is 2.34.1,
+which a CI job of its own tests on Ubuntu 22.04. That git's fetch can move a branch checked out in
+another worktree, so on every git the app reads the worktrees before it fast-forwards a branch not
+checked out here; a mirror's fetch refspec on 2.34 can still move such a branch, plan.md's risk
+49 (D406, D420). One instance runs per data folder: a second start on it brings the first
+forward or, when the first does not answer, shows a notice with "Try again" and "Close" (D421,
+D422). The app carries no git (D405): it looks for the program chosen in Settings, then on the PATH
+and in the usual install folders, and while git is missing, gone, too old or not working, or the
+askpass helper is missing, a first-run screen stands in the welcome page's place with each
+platform's guidance, an install or update with winget on Windows, a choice of the program and
+"Check again" without a restart (D423, D449, D453); the settings screen gained the Git program row,
+and its Accounts section a note on a netrc file below Git 2.46 (D424). A start that restores the
+active repository's tab beside other tabs opens it first and alone, and the others after its first
+page (D457, D458): the one change that the performance series led to, an opt-in measure of the
+start with one and with ten restored 100,000-commit tabs, the memory, the reload after an outside
+commit and after a fetch, and Pull's settings reads, each held to a bound (D436). The keyboard
+reaches what only the pointer reached before: Tab goes through a diff's hunk buttons, a stage row's
+buttons and a list's rows in their order, the arrows pick a blame run and move the panel splitters,
+Enter in a dialog's list confirms the chosen row, the palette lists "Cancel {title}" while an
+operation can be cancelled, and the keyboard focus is not left on nothing after an action by the
+keys (D417, D425 to D427, D454, D462, D466). For screen readers every interactive control has a name
+without its key (D411, D435). In the commit graph the keyboard focus rests on a row, which UI
+Automation sees as the one item of the graph's list: the selected row, or with nothing selected the
+row the first Down selects, so that each move of the selection by the keys is a move of the focus,
+which a screen reader speaks without having read the window (D474, D478 to D481); before each focus
+event the app mends the focused control's route to the window in UI Automation, which Avalonia
+12.1.3 leaves broken below a panel hidden and shown again (D485). On Windows 10 1709 and later what
+never takes the focus is announced by UI Automation notifications from a hidden window of the app's
+own, while the window is in front: the start and the result of an operation the user started, not
+its progress, a selected row that moves while the focus is elsewhere, the command palette's
+highlighted entry, the first-run screen's message when no focus tells it and its error line, and the
+single-instance notice's status, each said once; texts held for the front are released also when a
+window started behind another is brought forward (measured for a click on its title bar; D487);
+elsewhere, as on macOS and Linux, those texts but the palette's are polite live regions (D463, D475,
+D476, D482, D483). At a start the first-run screen's first button takes the keyboard focus once the
+window is in front (D492), without the keyboard's frame, and the screen is a group named by its
+message, so that a screen reader says the message with the focus: the one start that gives a focus,
+in place of saying that message again until UI Automation's calls showed it delivered, which
+Narrator was never heard to speak (D490). A
+user guide of 33 pages, built by mdBook into a site on GitHub Pages with pictures made from demo
+data at each build, opens from F1, the palette, About and the first-run screen (D408, D439). The
+tests never use the machine's git for a git that is missing, too old or failing: they point the app
+at a stand-in for git or give it a fake of the machine's search; only a configuration line that git
+cannot read is shown with the machine's git, written into the session's own global git file (part
+F's F6b, the real-window pass's launch 10). The real-window pass gained a part of 13 launches, among
+them the built app's guard with a second process, and the cold listener, eleven launches that hear
+the app as a screen reader that reads nothing below what UI Automation hands it (D477, D490); the
+pass's waits take a look that fails in UI Automation as "not yet" (D473), and the test support no
+longer depends on what a cleaner of the temp folder leaves (D468).
 
 ### Start-up and composition
 
 ```
 Program.Main                        src/VisualCommit.App/Program.cs
+  ├─ AppPaths.Resolve, FileAppLog   the data folder, and the log of unhandled exceptions
+  ├─ SingleInstanceGuard.TryTake    phase 8a: instance.lock and instance.json (D421); a start on a
+  │                                 held folder asks the holder to come forward (ResolveHeld) and,
+  │                                 handed over, ends with 0 before Avalonia starts
+  ├─ AppLaunch.Current              phase 8a: the start's timeline (StartupTimeline.FromProcess,
+  │                                 D436), the guard and the mode, Normal or NotAnswered
   └─ App (Avalonia Application)     App.axaml(.cs): loads theme resources, Fluent theme, control,
-       │                            menu and dialog styles; tooltips on the overlay layer (D105)
+       │                            menu and dialog styles; tooltips on the overlay layer (D105);
+       │                            since phase 8a the macOS application menu's item (D431) and,
+       │                            once per process, the mend of a focused control's route in
+       │                            UI Automation at every focus (AutomationRoute, D485)
+       ├─ InstanceNoticeWindow      phase 8a, mode NotAnswered: the notice alone, no session
+       │                            (Speech.Configure: a log made at its first line)
        └─ AppSession.Start          AppSession.cs: the composition root
             ├─ KeyTexts.Current     phase 6: every key text in the platform's words, Ctrl or Cmd
             │                       by the platform's command modifier (ShortcutKeys, D214)
             ├─ FileAppLog           one log for the session
             ├─ JsonSettingsStore    loads settings.json (preferences); since phase 6 the log says
             │                       when VISUALCOMMIT_AUTO_FETCH_MINUTES overrides the interval
+            ├─ Speech.Configure     phase 8a: the log of the windows' announcement backends and
+            │                       VISUALCOMMIT_SPEECH, read through readEnvironment (D475)
+            ├─ AutomationRoute.Configure
+            │                       phase 8a: the log of the route's repair, for its failures
+            │                       at a focus change (D485)
             ├─ ThemeService         applies the saved theme before the window exists; since phase 6
             │                       over ISystemTheme, and logs "Theme: …" (D223)
             ├─ JsonSessionStore     loads session.json (tabs, recent list, window, panels; D46;
@@ -223,7 +323,9 @@ Program.Main                        src/VisualCommit.App/Program.cs
             ├─ OperationLog, GitCallLog
             │                       the record of every operation and of every git call; the call
             │                       log keeps an operation's calls as long as its record (D173)
-            ├─ GitAccess            the pending search for git (D45)
+            ├─ GitAccess            the pending search for git (D45); since phase 8a over an
+            │                       IGitSetupProbe (MachineGitSetupProbe unless given), told the
+            │                       chosen program and the stand-in at each search (D423)
             ├─ DialogHostViewModel  the window's dialog stack (D69, D104)
             ├─ PromptDialogPresenter, PromptDialogs
             │                       git's and ssh's prompts as dialogs ("Prompts and credentials")
@@ -247,7 +349,9 @@ Program.Main                        src/VisualCommit.App/Program.cs
             │                       (one per worktree) and the GraphFilterStore; since phase 6 the
             │                       workspace store, WorkspaceItems, WorkspaceCommands, the
             │                       registry OpenRepositories, BulkSlots, GitSettings, Tools and
-            │                       ReadClock; since phase 7a Hosting, the hosting session
+            │                       ReadClock; since phase 7a Hosting, the hosting session;
+            │                       since phase 8a RestoreClock, Startup (the start-up timeline)
+            │                       and Identity, the app's identity (D431)
             ├─ MainWindowViewModel  the tabs, restored from the session (dashboards first); the
             │                       menu layer (MenuLayerViewModel), the ActivityLogViewModel (which
             │                       follows the active tab) and the AutoFetchScheduler, started;
@@ -258,13 +362,17 @@ Program.Main                        src/VisualCommit.App/Program.cs
 
 - `AppSession` is one running instance of the app on one data folder. New services are created
   and wired there, by hand; there is no dependency-injection container.
-- `App.OnFrameworkInitializationCompleted` starts a session only when there is a desktop lifetime,
-  and disposes it when the desktop exits. Headless tests have none: they call `AppSession.Start`
-  themselves with a temporary data folder and fakes
-  (`AppSession.Start(paths, application, folderPicker, launcher, clipboard, promptHandler,
-  recordClock, backupClock)`; all but the first two are optional: the first four replace the
-  folder dialog, the file launcher, the clipboard and the prompt dialogs, and the clocks default
-  to those the environment asks for, `AppClocks.RecordClockFromEnvironment` and
+- `App.OnFrameworkInitializationCompleted` acts only when there is a desktop lifetime. Since phase
+  8a, in the mode `NotAnswered` it shows the single-instance notice and starts no session (see the
+  guard below); otherwise `StartSession` starts a session with the launch's timeline
+  (`AppLaunch.Current.Timeline`), disposes it when the desktop exits, keeps its shell (`App.Shell`)
+  and, with a guard, sets the guard's `ComeForward` when the main window opens (the window's
+  `BringForward`, run on the UI thread) and again when it has closed (answering `Closing`). Headless
+  tests have no desktop lifetime: they call `AppSession.Start` themselves with a temporary data
+  folder and fakes (`AppSession.Start(paths, application, folderPicker, launcher, clipboard,
+  promptHandler, recordClock, backupClock)`; all but the first two are optional: the first four
+  replace the folder dialog, the file launcher, the clipboard and the prompt dialogs, and the clocks
+  default to those the environment asks for, `AppClocks.RecordClockFromEnvironment` and
   `BackupClockFromEnvironment`: the system's, unless `VISUALCOMMIT_RECORD_CLOCK=frozen` and
   `VISUALCOMMIT_BACKUP_CLOCK=fixed`, which the real-window pass sets).
 - Phase 5 (D173): `AppSession.Start` makes one `OperationLog` and hands it to the `GitCallLog`
@@ -288,8 +396,9 @@ Program.Main                        src/VisualCommit.App/Program.cs
 - Phase 7a (design 1.7, 7.11): `AppSession.Start` also takes `hosting` (`HostingOptions`) and
   `tokens` (`ITokenStore`); null reads each from the process's environment
   (`HostingOptions.FromEnvironment` and `TokenStores.FromEnvironment` over
-  `Environment.GetEnvironmentVariable`), never through `readEnvironment`, which stays auto-fetch's
-  reader. Every test process starts with `VISUALCOMMIT_GITHUB_URL=none`, since phase 7b also
+  `Environment.GetEnvironmentVariable`), never through `readEnvironment`, which stayed auto-fetch's
+  reader alone until phase 8a read `VISUALCOMMIT_SPEECH` through it too (below). Every test process
+  starts with `VISUALCOMMIT_GITHUB_URL=none`, since phase 7b also
   `VISUALCOMMIT_AZURE_DEVOPS_URL=none` and `VISUALCOMMIT_GITLAB_URL=none`, and
   `VISUALCOMMIT_KEYCHAIN=memory` (see "Tests"). The session makes one `HostingSession` over them,
   with `Dispatcher.UIThread.Post` as its post delegate and `TimeProvider.System` as its clock,
@@ -307,14 +416,106 @@ Program.Main                        src/VisualCommit.App/Program.cs
   provider, `{Name}: {host}.` or `{Name}: off.`, in D353's order (GitHub, GitLab, Azure DevOps). In
   the tests' environment all three are off unless a check gives a fake (see "Hosting: the provider
   and GitHub's API" and "Hosting: the session and the account").
-- `AppSession.Initialization` is `MainWindowViewModel.InitializeAsync`: it looks for git, then
-  opens the repositories of the tabs restored from the session and loads their whole history.
-  Since phase 6 it also awaits the first read of a restored dashboard that is the active tab, beside
-  those openings, and starts the lookup of the merge tools git knows once the first restored tab's
-  load ends, or at once without one (D202). Tests await it before they look at the window.
+- Phase 8a, About (D431; `docs/phase-8a-design.md` 1.6, 8.3): `AppSession.Start` also takes
+  `identity`, an `AppIdentity` (null: the app assembly's, `AppIdentity.FromAssembly`), which
+  `TabServices.Identity` hands to the settings screen's About. `ShellDriver` gives every headless
+  start `TestIdentity.Pinned` (`0.1.0 (1a2b3c4)`) unless a test gives another, so that no scripted
+  picture changes with the commit; the real window shows the built commit. `App.axaml` declares the
+  application's `NativeMenu` with one item, "About VisualCommit", so that it exists before
+  Avalonia's menu exporter reads the application's menu: on macOS Avalonia's own "About Avalonia"
+  then goes, and the standard items (Services, Hide, Hide Others, Show All, Quit) stay.
+  `App.Initialize` sets the item's command, `App.AboutCommand`, which opens the settings screen on
+  About through the window's `OpenSettingsCommand` while `App.Shell` is set (the desktop session's
+  shell, set as it starts) and no dialog is open, the settings screen among them, and otherwise does
+  nothing, as Mod+, does. Nothing of the menu is drawn on Windows or Linux. `AboutEntryTests` holds
+  the item and its command headless; no Mac has run the app (D447).
+- Phase 8a, git's search and the start (`docs/phase-8a-design.md` 1.2, 1.9, 1.10; D423, D436):
+  `AppSession.Start` also takes `gitProbe`, an `IGitSetupProbe` (null: `MachineGitSetupProbe`, the
+  machine's search), `askPassHelper`, where the prompt broker looks for its helper (null: next to
+  `VisualCommit.Git`, `AskPassLocator.ExpectedPath`), `startup`, an `IStartupTimeline` (null:
+  `NullStartupTimeline`), and `restoreClock` (see the restore order below). It reads
+  `VISUALCOMMIT_GIT_STAND_IN` from the process's environment once and makes the session's one
+  `GitAccess` over the probe, with a lookup that gives
+  `new GitLookup(settings.Current.GitExecutable, standIn)` as each search starts, so that a choice
+  saved meanwhile reaches the next search; git's settings, the repositories' provider and the
+  window ask that access. The timeline is told when the main window opens and when the first search
+  ends, only if it found a usable git; `TabServices.Startup` holds it for the window. `ShellDriver`
+  gives a probe and a helper's path only when a test names one (else the machine's search and the
+  built helper) and never a timeline; the desktop app gives the process's timeline and nothing else
+  (see "Git's detection and the first-run screen").
+- Phase 8a, the screen reader's announcements (D474 (2), D475; `docs/phase-8a-design.md` 15.1.3):
+  `AppSession.Start` calls `Speech.Configure(log, readEnvironment(Speech.Variable))` once the
+  settings are loaded, before the auto-fetch line: the session's log is the one the windows'
+  announcement backends made after it write to, and `VISUALCOMMIT_SPEECH=off` makes none (see
+  "Screen readers: the graph's row and the announcements"). It also takes `speech`, an
+  `ISpeechBackend` (null: the backend `Speech` makes where Windows gives one), which it puts in as
+  the main window's backend before the window shows (`Speech.UseBackend`), so that a test hears what
+  the window says from its start; `ShellDriver.Start` and `StartWithTabs` pass theirs on.
+  `App.ShowNotice`, which starts no session, calls `Speech.Configure` for the notice's window
+  itself, with the process's variable and a log made at its first line (`LogMadeAtFirstWrite`, in
+  `App.axaml.cs`): a `FileAppLog` deletes the log folder's old files when it is made, which a notice
+  that writes no line must not do. `Configure` is process-wide, and a later call holds for the
+  backends made after it: when the notice's Try again starts the session in its process, the
+  session's call replaces the notice's, and the notice's backend keeps the log it was made with.
+  Beside it `AppSession.Start` calls `AutomationRoute.Configure(log)`, process-wide too: the log to
+  which the repair of a focused control's route writes a failure, which `App`'s static constructor
+  registers once per process (`AutomationRoute.MendAtEveryFocus`, D485; see "Screen readers: the
+  graph's row and the announcements"). Before that call, as in a process that shows only the
+  single-instance notice, a failure is caught and logged nowhere, and it spends the process's one
+  Warning (phase 8a's design 13.1, ruling 122).
+- `AppSession.Initialization` is `MainWindowViewModel.InitializeAsync`: it looks for git, then opens
+  the repositories of the tabs restored from the session and loads their whole history. Since phase
+  6 it also awaits the first read of a restored dashboard that is the active tab, beside those
+  openings, and starts the lookup of the merge tools git knows once the first restored tab's load
+  ends, or at once without one (D202). Since phase 8a (D457 (5), D458; `docs/phase-8a-design.md` 14)
+  a start whose active tab is a restored repository's beside other restored tabs opens them through
+  a `RestoreOrder` (`ViewModels/RestoreOrder.cs`): the active tab first and alone, the others at the
+  earliest of its graph's first page (`RepositoryViewModel.FirstPage`, which completes once, never
+  faulted, also when the first load ends without a page or the view model is disposed), its
+  opening's end without one, its close, or 5 s on `TabServices.RestoreClock` (the session's clock
+  unless the harness gives one, as `ReadClock` is). They then open in tab order, at most
+  `OpensAtOnce` (4) before their own first pages: a slot is freed by its tab's first page, its
+  opening's end or its close, never by a clock. A waiting tab the user shows opens at once, beside
+  the four; a waiting tab that is closed never opens; the window's close stops the order. Every
+  other start (one restored tab, or an active dashboard or empty tab) opens its restored tabs at
+  once, by the code of before. `InitializeAsync` still completes when every restored tab has loaded,
+  failed or been dropped (closed while it waited, or left waiting at the stop), and the lookup
+  starts at the first load that ends (at the stop if the order opened none; a waiting tab's drop
+  starts nothing). The 5 s and the release line's milliseconds count from the moment the active tab
+  is asked to open, where its own Q1 clock starts (D50). The window holds the order only while that
+  start runs and tells it of every tab shown or closed and of its own close; the start's token,
+  which `AppSession.Dispose` cancels first, stops it too, and a start whose token is cancelled
+  already makes none. The order keeps no closed tab; its state is under a lock and it calls the
+  opening outside it. It logs `Restore order: …` lines: at Info when it starts and when it releases
+  the others, with the reason and the milliseconds since the first opening began, at Debug for a tab
+  shown, dropped or left waiting at the close. `AppSession.Start` and `ShellDriver`'s `Start` and
+  `StartWithTabs` take the optional `restoreClock` (null: the session's clock). "Check again"
+  (`OpenWhatWaitedForGitAsync`) still reopens the tabs whose restore failed all at once, outside the
+  order (ruling 90; plan.md's Backlog at the close). Tests await it before they look at the window.
+  `RestoreOrderTests` (a window over fakes on the headless dispatcher, the provider holding each
+  opening until the test answers it, the clock a `ManualTimeProvider`), `RepositoryFirstPageTests`,
+  `RestoreOrderShellTests` (through `ShellDriver.StartWithTabs` on real repositories) and the
+  merge-tool lookup's cases of `SettingsEntryTests` (App) hold the order.
 - Services that need git hold the `GitAccess` and ask it for the runner when they need it
   (`GetRunnerAsync`), which waits for the search and throws `GitUnavailableException` when git
-  was not found. Nothing assumes git is there.
+  was not found. Nothing assumes git is there. Since phase 8a git is looked for again on "Check
+  again", after a choice on the first-run screen (Choose, "Use the Git it found", "Use the Git on
+  the PATH") and, once the settings screen has closed, when its Save changed the chosen program
+  while git does not work; a choice saved there while git works applies at the next start (D423).
+  Since phase 8a's review before the gate (status step 19; "phase 8a's review" on this page) a call
+  while a search runs joins it only when the lookup gives what that search was told; otherwise (a
+  git chosen meanwhile) it starts a search of its own, which asks the probe once the running one has
+  ended, however it ended. `Known`, what the last search that ended found (null after a failed or
+  cancelled one), is written before that search hands on its outcome and never after, so a search
+  that waited for it keeps its own result known whichever thread each ends on (`GitAccessTests`). A
+  git program the user chooses (the first-run screen's Choose, the settings screen's Git program
+  row's Browse) is probed through `GitAccess.ProbeAsync` (`GitSetupViewModel.CheckChosenAsync`);
+  since that review for at most 10 s (`GitSetupViewModel.ChosenProbeLimit`;
+  `GitSetupServices.ProbeLimit` and `GitProgramViewModel`'s `probeLimit` are the tests' seams),
+  after which the program it runs is stopped and the file refused ("This file did not report its
+  version within 10 seconds, so VisualCommit stopped it.", `GitSetupTexts.ChooseNoAnswer`), and
+  never longer than the window (`GitSetupServices.Lifetime`) or the settings screen (its lifetime
+  token) lasts.
 - `AppSession.Dispose` confirms the close (`MainWindowViewModel.ConfirmClose`: the window does
   not wait for running operations) and closes the window (which saves its placement), then
   `MainWindowViewModel.CloseAll`, which since phase 6 first cancels every open dialog, the top one
@@ -329,14 +530,383 @@ Program.Main                        src/VisualCommit.App/Program.cs
   client are disposed; a begun sign-out goes on), then the prompt broker, git's settings (which stops
   the merge-tool lookup) and the theme service before the platform's theme it owns, and closes the
   log (`FileAppLog.Close`), so that a git call that ends later writes nothing (D132).
+- Since phase 8a `Program.Main` takes the data folder's single-instance guard before Avalonia
+  starts (`Services/SingleInstanceGuard`, D421, D448; `docs/phase-8a-design.md` 4.3): `TryTake`
+  opens `instance.lock` alone and holds it for the process's life, and the holder serves a random
+  endpoint of its own (a named pipe on Windows, a socket under the temp folder elsewhere, for the
+  current user alone) named in `instance.json`. Since phase 8a's review (D464) a start that finds
+  the lock held asks through `ResolveHeld`, which the notice's "Try again" also uses after its own
+  `TryTakeNow`: `AskToComeForward`, whose Activated or Starting hands over
+  (`HeldResolution.HandedOver`: the start exits 0), whose Closing is waited for (`WaitToTake`),
+  and whose NotAnswered has the lock tried for 250 ms more (`TakeAfterNoAnswer`), so that a holder
+  that ended while it was asked leaves the folder to the asker. `Taken` starts the session,
+  `NotAnswered` shows the notice instead (exit code 2 once it closes). `WaitToTake` tries the lock
+  every 250 ms for at most `WaitWhileClosing` (30 s) and, while `instance.json` names an endpoint
+  other than the one asked last, asks that new holder once per look: its Activated or Starting hands
+  over, its NotAnswered goes to `TakeAfterNoAnswer`, and its Closing is waited for within what is
+  left of the 30 s, which the log names. On macOS and Linux a lock file the guard creates is the
+  user's alone (0600), and so is the data folder when the guard creates it (0700), which keeps other
+  users out of everything below it; a missing folder above it gets the system's default mode, as
+  `mkdir -p` gives it, and a file or folder that exists keeps its mode. A stale socket named by
+  `instance.json` is deleted only when no server answers on it (`RemoveStaleSocket`), so a start on
+  a copy of a running instance's data folder leaves that instance its endpoint.
+  `TryTake` never throws: a lock that another process holds (the open tried every 50 ms for 250 ms
+  while the file exists, since a virus scanner may hold it for a moment) gives `Held`, and any other
+  failure to open it (no access, a path under a file) gives `Unavailable`, with which the app starts
+  unguarded after a Warning. Taken, the guard starts its server and writes `instance.json` through
+  `DurableFile.Replace` (`{"v":1,"pid":…,"endpoint":"…","started":"…"}`), tried again every 20 ms
+  for up to a second while a second start holds the file open; a server or a file it cannot make
+  leaves it taken, with a Warning, so that a second start gets the notice and not a second session.
+  The endpoint is `VisualCommit-<16 hexadecimal digits>`, on macOS and Linux a socket of that name
+  in the temp folder, or in `/tmp` when that path is over 100 bytes; it holds nothing of the data
+  folder's path. A held start asks with one line,
+  `{"v":1,"request":"come-forward","pid":…,"args":[]}`, an attempt every 100 ms until
+  `SingleInstanceOptions.Connect` (5 s) has passed, reading `instance.json` again before each; on
+  Windows it first lets the holder take the foreground (`AllowSetForegroundWindow`). The holder
+  answers one line, `{"v":1,"answer":"…"}` with `activated`, `starting` or `closing`; each side
+  waits at most `Reply` (3 s) for the other's line, of at most 4 KB. The server takes one client at
+  a time, admits the current user alone (`ServerPipeOptions`, `PipeOptions.CurrentUserOnly`, D448)
+  and answers nothing to a malformed line, another version or another request. Its answer is
+  `ComeForward`'s, run on a pool thread within `Reply`: while it is null (no window yet) the answer
+  is `starting`; `App` sets it when the main window opens (`MainWindow.BringForward`: a minimised
+  window comes back maximised or normal, as it was, and is activated) and, once the window has
+  closed, to `closing`. In `Program.Main` every wait comes before any UI thread exists: at most
+  about 8.5 s before a held start gives up, the 250 ms before the ask and after it included, and up
+  to 30 s more for a holder that answered `closing`. `Dispose`, after the lifetime, stops the
+  server, deletes `instance.json` and only then lets the lock go, so that the file it deletes is its
+  own; the lock file stays, since two processes could otherwise lock two files of one name, and a
+  `Held` or `Unavailable` guard touches no file. On macOS and Linux `TryTake` logs a Warning when
+  `DOTNET_SYSTEM_IO_DISABLEFILELOCKING` (`1` or `true`) or the switch `System.IO.DisableFileLocking`
+  turns .NET's file locks off, since the guard then stops no second VisualCommit
+  (`LockingOffWarning`). The headless harness never runs `Program.Main` (`ShellDriver` calls
+  `AppSession.Start`), so no headless test meets the guard: `SingleInstanceGuardTests`,
+  `InstanceNoticeViewModelTests` and `MainWindowBringForwardTests` (App.Tests) drive the guard, the
+  notice's model and the window's answer, and part I shows the notice through `InstanceNoticeHost`
+  (`VisualCommit.VisualTests.Phase8a`), with a fake try in place of the guard. The guard in the
+  built app, its exit codes and the notice under a real desktop lifetime run only in the real-window
+  pass, whose phase 8a launches 4 to 6 start the built app on a data folder of their own
+  (`Phase8aRealWindowPass.I.cs`).
+- The single-instance notice (`Views/InstanceNoticeWindow`, `ViewModels/InstanceNoticeViewModel`,
+  `InstanceNoticeTexts`; D421, D422, D448). In the mode `NotAnswered` `App` shows it as the
+  desktop's main window, with `ShutdownMode.OnExplicitShutdown` and `AppLaunch.Current.ExitCode` 2:
+  no session, no settings store, and nothing written but `Speech`'s lines in the log (above). Its
+  theme is set on the window alone, from `settings.json` read without writing
+  (`InstanceNoticeViewModel.ReadTheme`: Dark when the file is missing or cannot be read, which is
+  left where it is; System by the platform's colours now). The window, titled "VisualCommit", is 480
+  wide, as high as its content, not resizable and centred on the screen: the heading "VisualCommit
+  is already running" (`InstanceNoticeHeading`), the data folder on one line trimmed at its start,
+  with the whole path as its tooltip and automation name (`InstanceNoticeFolder`, D448), the body
+  ("Another VisualCommit uses the same data folder but did not answer. Switch to its window, or
+  close it and start VisualCommit again."), the platform's sentence on ending the other VisualCommit
+  (in Task Manager, Activity Monitor or the system monitor, "then choose Try again."), then "Close"
+  and "Try again" (primary, Enter, focused at the opening). "Try again" reads "Trying…", disabled,
+  while it runs `InstanceNoticeViewModel.RetryOn(guard)` on a pool thread: `TryTakeNow`, then
+  `ResolveHeld` as `Program.Main` makes it. A folder found free starts the session in this process,
+  shows the main window, puts `ShutdownMode` back to `OnLastWindowClose` and sets the exit code to 0
+  (D422); a hand-over sets 0 and ends the app; no answer shows "It still did not answer."
+  (`InstanceNoticeStatus`) and gives "Try again" its focus back. "Close", Esc, the title bar's close
+  and Alt+F4 end it at once, also during a try, whose later result then changes nothing, with exit
+  code 2. Where the window announces, a new status that is not empty is told to a screen reader
+  after "Try again" has the focus back, through a `SpeechTurn` over `InstanceNoticeStatus`
+  (`VisualCommit.InstanceNotice`, MostRecent; D476), and a status already there when the window
+  follows the notice is no news; the end of every unanswered try asks for the status again, changed
+  or not, in the same slot, so that a try asks once (D489): the focus given back to "Try again" goes
+  onto the element a reader is already on, which Narrator does not speak (see "Screen readers: the
+  graph's row and the announcements"). The rest of what a screen reader hears of it is in
+  "Conventions".
 - `Program.Main` logs unhandled exceptions to the same log file.
+
+### Git's detection and the first-run screen (R4, D405, D420, D423, D424, D449, D453, D490, D492)
+
+Phase 8a. `Core/Git/GitSetup.cs` (`GitLookup`, `IGitSetupProbe`, `GitGuidance`, `LinuxDistribution`,
+`GitSetupState`, `GitSetupStates`), `Core/ProgramSearch.cs`, `Git/GitLocator.cs`,
+`Git/GitSetupProbe.cs` (`MachineGitSetupProbe`) and `Git/OsRelease.cs`; `Services/GitAccess.cs`,
+`ViewModels/GitSetup/` (`GitSetupViewModel`, `GitSetupTexts`),
+`ViewModels/MainWindowViewModel.Git.cs`, `ViewModels/Settings/GitProgramViewModel.cs`,
+`Views/Shell/GitSetupView` and, for the start focus, `Views/MainWindow.Keys.cs`,
+`Views/WindowFront.cs` and `Views/StartFrontWait.cs` in the App. The
+app carries no git (D405). How the session's searches start, join and probe a chosen file is
+under "Start-up and composition".
+
+- **The floor** (D420): `GitVersion.Minimum` is 2.34.1. A git below it is `TooOld`, and every text
+  that says so reads `Minimum`: the status bar's "Git {v} is too old (needs 2.34.1 or newer)",
+  `GitAccess.GetRunnerAsync`'s "Git {v} is too old; VisualCommit needs 2.34.1 or newer." and the
+  log's Warning "Git {v} at {path} is older than the minimum, 2.34.1." What 2.34.1 does otherwise is
+  under "Git versions" in "Git layer".
+- **The search** (`GitLocator.DetectAsync(GitLookup, …)`, on the thread pool; D423, D449). First the
+  git chosen in Settings (`AppSettings.GitExecutable`), run whatever it answers and with no
+  fallback: a value that is not a full path, on Windows one that is not an `.exe`, or one with no
+  file there gives `NotFound` with `ChosenMissing`, a Warning that says why, and in `PathCandidate`
+  what the next steps (the stand-in, else the machine's search) would find, which is not run. Else
+  the stand-in that `VISUALCOMMIT_GIT_STAND_IN` names (below). Else the PATH's fully qualified
+  folders, a relative entry skipped since it would name the app's current folder, then the usual
+  install folders: on Windows `Git\cmd\git.exe` under `ProgramW6432`, Program Files, Program Files
+  (x86) and `%LOCALAPPDATA%\Programs`; elsewhere `/usr/bin/git`, `/usr/local/bin/git`,
+  `/opt/homebrew/bin/git` and `/opt/local/bin/git`, which the short PATH of an app started from the
+  Finder or a desktop launcher can miss. On macOS `/usr/bin/git`, the Command Line Tools' shim, is
+  run only while `/usr/bin/xcode-select -p` exits 0 within 5 s, asked at most once per search
+  (`CommandLineToolsMissing` otherwise; a chosen `/usr/bin/git` is then `NotFound` too). The program
+  found is asked `git --version`: one that cannot start, fails or prints no version is `Broken`,
+  with git's own words (`ErrorText`: its standard error, else its output, at most 4,000 characters,
+  or why it could not start) and its `ExitCode`, and `fatal: bad config line <n> in file <f>` fills
+  `ConfigFault`; one below `Minimum` is `TooOld`; any other is `Available`, logged "Using Git
+  {version} at {path}." and at Debug where it came from. On Windows a git whose version has no
+  `.windows.` is used, with a Warning. `GitDetection.Source` says where the program came from
+  (`Path`, `InstallFolder`, `Setting`, `StandIn`).
+- **The states** (`GitSetupStates.Of(git, missingHelperPath)`): `Searching` (no search has ended),
+  `Found`, `Missing`, `ChosenMissing`, `TooOld`, `NotWorking` (a `Broken` git, or a search that
+  threw, shown without a path and with its message as git's words) and `HelperMissing` (git works,
+  and the askpass helper is not where the broker looked; see "Prompts and credentials").
+- **The screen** (`GitSetupViewModel`, one per window; `GitSetupView`, its id `GitSetup`). Every tab
+  without a repository that is not opening and not a dashboard shows it in the welcome page's place
+  (see "Repository tabs") while the state is one of the last five, `HelperMissing` until "Continue
+  without it" for the session. The graph area makes its view only once a state has first shown it
+  (`HasShown`), so a session that finds git makes none. The guidance's facts
+  (`IGitSetupProbe.ReadGuidance`: on Windows `winget.exe` in the PATH's fully qualified folders,
+  `ProgramSearch.FindOnPath`; on Linux the distribution from `/etc/os-release`, else
+  `/usr/lib/os-release`, `OsRelease`) are read once per session, off the UI thread, the first time a
+  state shows the screen, and the screen shows only once they are read; a read that fails gives the
+  running platform's, without winget or a distribution. `GitSetupTexts.For(state, git, guidance,
+  missingHelperPath)` gives the content: the title (`GitSetupTitle`: "VisualCommit needs Git", "The
+  chosen Git is gone", "Git {v} is too old", "Git is not working", "Part of VisualCommit is
+  missing"), the body (`GitSetupBody`), the path (`GitSetupPath`, a `PathTextBlock` with
+  `IsOnePath`, D472), git's own words under "Git said:" (`GitSetupGitSaid`), the guidance
+  (`GitSetupGuidance`), a command to type with Copy
+  (`GitSetupCommand`, `GitSetupCopyButton`: `brew install git` on macOS, and `sudo xcode-select
+  --switch /Library/Developer/CommandLineTools` for Command Line Tools that look damaged; on Linux
+  `sudo apt install git`, `sudo dnf install git`, `sudo pacman -S git` or `sudo zypper install git`,
+  by os-release's `ID` and then each `ID_LIKE` token, and none for a distribution the list does not
+  know or for a git that is too old), the buttons (`GitSetupButtons`) and the links
+  (`GitSetupLinks`: "Other ways to install Git", `GitSetupMoreLink`, git-scm.com's page for macOS or
+  Linux, not for a git that does not work or a gone choice with another git found;
+  `GitSetupGuideLink`, "How VisualCommit finds Git", or "What the helper does", the user guide's
+  page of the state). A configuration line git cannot read is named with its file ("Git cannot read
+  line {n} of {file}. Correct that line, or rename the file, then press Check again."), and "Show
+  the file" (`GitSetupShowFileButton`) shows it in the file manager. The error line
+  (`GitSetupError`) holds Choose's "Checking…" and its refusal, or a start that failed. The screen's
+  focus returns and the descriptions a screen reader hears with the focus are in "Conventions"; its
+  name, its start focus and what it announces are below.
+- **The offers** (D405, D449, D453). The buttons, in their order: winget (Windows, with `winget.exe`
+  found), "Download Git for Windows" (Windows, git-scm.com's page; not for a gone choice with
+  another git found), "Install the Command Line Tools" (macOS, the tools missing or damaged), "Show
+  the file", "Choose git.exe…" ("Choose the git program…" on macOS and Linux), "Use the Git it
+  found" or "Use the Git on the PATH", and "Check again"; while the helper is missing, "Check again"
+  and "Continue without it" alone. winget is offered for a git that is missing (a gone choice only
+  when no other git was found) and for one that is too old and was found on the machine, not chosen
+  in Settings, never for one that does not work: "Install with winget…" or "Update with winget…"
+  asks first ("Install Git with winget?" or "Update Git with winget?", showing git-scm.com's line
+  `winget install --id Git.Git -e --source winget`, with "Install" or "Update"), then starts
+  `cmd.exe /S /K ""<winget's full path>" install --id Git.Git -e --source winget"` in winget's
+  folder, in a console window of its own (`GitSetupViewModel.WingetLaunch`), not waited for. On
+  macOS "Install the Command Line Tools" starts `/usr/bin/xcode-select --install` with no question
+  of the app's own, since macOS asks. Both go through `IFileLauncher.StartAsync`, which starts a
+  `LaunchCommand` off the UI thread from the program `FileLauncher.ResolveStart` names (`cmd.exe`
+  from the system folder, any other bare name through `ProgramSearch.FindOnPath`, a full path as it
+  is); the start is logged ("Started in a terminal: …"), and a failure shows "{winget or
+  xcode-select} could not be started: {message}" in the error line.
+- **Choose and "Use the Git…"**. "Choose git.exe…" opens the file dialog ("Choose git.exe", "Choose
+  the git program"); on Windows a file that is not an `.exe` is refused unrun, and any other is
+  probed (`GitSetupViewModel.CheckChosenAsync` over `GitAccess.ProbeAsync`, for at most 10 s; see
+  "Start-up and composition"). A git found and new enough is saved as `gitExecutable` and looked for
+  again once a running search has ended (`GitSetupViewModel.CheckAgainAfterRunningAsync`); anything
+  else leaves the settings as they were, with its refusal in the error line ("Git {v} at this path
+  is too old: VisualCommit needs {min} or newer.", "This Git did not report its version. Git said:
+  …", "This file could not be started: …"). "Use the Git it found" (a gone choice, another git
+  found) and "Use the Git on the PATH" (a chosen git too old or not working) remove the setting and
+  search again the same way.
+- **Check again** (`MainWindowViewModel.CheckGitAgainCommand`, one search at a time; the screen's
+  `GitSetupCheckAgainButton` reads "Checking…" while it runs). The status bar reads "Looking for
+  Git...", the search runs, then come `Git`, the status bar's text and tooltip, the helper looked
+  for again off the UI thread while git works and the helper was missing
+  (`IGitPromptBroker.CheckHelper`), and the screen. When git is found it drops the merge tools'
+  lookup (`IGitConfiguration.ForgetToolLookup`), reopens every tab whose restore failed
+  (`RepoTabViewModel.ReopenAsync`, outside the restore order), drops each other empty tab's error
+  that the missing git gave (`WelcomeViewModel.ClearGitError`), reads the active dashboard, and
+  looks the merge tools up again once the reopenings have ended. In `HelperMissing` it looks for the
+  helper alone. `InitializeAsync` shows the start's search through the same steps. A choice saved in
+  Settings while git works applies at the next start; one saved while git does not work is looked
+  for once the screen has closed (D423; see "The settings screen").
+- **The status bar**. `GitStatus` reads "Looking for Git...", "Git {v}", "Git {v} (helper missing)",
+  "Git {v} is too old (needs {min} or newer)", "Git not found", "Chosen Git not found" or "Git is
+  not working"; its tooltip and help text (`GitStatusToolTip`) are the git's path and where it came
+  from ("{path}, found on the PATH", "…, found in Git for Windows' install folder" on Windows and
+  "…, found in a usual install folder" elsewhere, "…, chosen in Settings", "…, from
+  VISUALCOMMIT_GIT_STAND_IN (a test switch)"), none without a path. `GitSetupButton`, left of it in
+  the screen's states (`InScreenState`), reads "Set up Git…", or "Details…" while the helper is
+  missing, which undoes "Continue without it", and shows the first tab that shows the screen, else a
+  new tab.
+- **Its name and the start focus** (D490, amending D450, and D492, amending D490's S2;
+  `docs/phase-8a-design.md` 15.13.2's S1 to S4, 15.14.2, 13.1's rulings 131 and 136). The view's
+  root (`GitSetup`), which takes no focus, is a Group to UI
+  Automation (`AutomationProperties.ControlTypeOverride="Group"`, the type's word "group", where a
+  `UserControl` is Custom), named by the screen's message as it shows
+  (`GitSetupViewModel.ScreenName`, raised with `Content`): the title; then
+  `GitSetupTexts.ScreenNameBodyJoiner`, ". ", and the body, when the state has one; then
+  `ScreenNamePathJoiner`, " ", and the path, when the screen shows one, which the bodies that end in
+  a colon go on with. With git missing on Windows it reads "VisualCommit needs Git. VisualCommit
+  works through the Git installed on this computer, and it found none: not on the PATH, nor in Git
+  for Windows' usual install folders." It has no help text: D450 gave it the title as its name and
+  the body as its help text, and in the owner's third listen Narrator said a container's name and
+  type with the focus, not its help text. It is there for a screen reader to say as the context of a
+  focus on one of the screen's buttons: between a button and the screen UI Automation's control view
+  holds only the screen's own scroll viewer, an unnamed Pane with no id, which a reader passes over
+  as layout (`GitSetupControlViewTests`). The buttons keep their descriptions (D463 (3); see
+  "Conventions"). As a showing first lies in its window, shown (`GitSetupView.AskShowingWhenShown`,
+  called at the view's attachment and at each layout pass while a showing is untold), the view posts
+  at `Loaded` its window's `MainWindow.OfferStartFocus` with its target (`StartTarget`: the graph
+  area's focus target, the screen's first button shown, when it lies inside the view). The window
+  keeps two flags (`MainWindow.Keys.cs`): an element other than the window has had the keyboard
+  focus since it opened (set by its `GotFocus` handler, `OnGotFocusInWindow`, so by a Tab, an F6, a
+  click, a dialog, the palette, a menu or the start focus itself), and its one look has run (ruling
+  131). An offer made while the window waits for its front, or between that wait's end and the look
+  (below), is checked first and joins that look, whatever has had the focus meanwhile. Else, with
+  either flag set, the offer goes on at once and writes nothing. Else the look comes through
+  `FocusReturn.WhenActive` and, for a window with a Win32 handle, only once the window is in front
+  (below), and runs once in the window's life: a look that gives no focus ends the rule as one that
+  gives it does, and another offer that waited beside it for the window's activation joins its wait
+  or only goes on. The look (`GiveStartFocus`) reads the conditions again (nothing has had the
+  focus; the focused element is nothing or the window; no dialog is open, `Dialogs.IsOpen`, which
+  the palette sets too; the latest joined offer's target shown and enabled, `LatestTarget`) and
+  gives that target the focus with `NavigationMethod.Unspecified`: no keyboard frame shows (S3), as
+  Windows shows no focus cue before a key is used, so no picture changes, and the first Tab goes to
+  the second button, framed. One Info line says it, "Start focus: {the button's AutomationId}.", or
+  one Debug line why none was given, "Start focus: none ({reason}).", the reason "an element has had
+  the focus" (written only when the flag was set between the offer and the look), "the focus is on
+  an element" or "a dialog is open" (which no path reaches with the flag unset, kept as a defence),
+  or "no button to take it"; neither holds a word of the screen. Then every joined offer goes on, in
+  the order offered. So the focus is given at the start, once the window is in front, or, when the
+  screen first showed while a repository tab was active, at the first switch to an empty tab made
+  with nothing focused; a showing that begins while the window waits for its front is told by that
+  look's focus, and no showing that begins after the window's look gets it, since each follows an
+  act of the user's and D462's rules place the focus then. At a start in front the look runs at
+  `Loaded`, before pending input, so a key pressed in the instant the screen shows acts on the first
+  button (design 15.13.8, limit 3); at a start behind, a key pressed at the front before the wait's
+  next read (within one period, below), or before the look at the window's activation when that read
+  came first, acts first: Tab or F6 moves the focus, the look gives none, and the showing is
+  announced (G1; limit 3 as D492 amends it). Every other start still begins with the focus on
+  nothing (see "Conventions").
+- **The start focus waits for the front** (D492, amending D490's S2; `docs/phase-8a-design.md`
+  15.14.2 and 15.14.3, 13.1's ruling 136; `Views/WindowFront.cs`, `Views/StartFrontWait.cs`,
+  `MainWindow.Keys.cs`). Avalonia holds a window that started behind another active (design 15.9.1),
+  and D490 gave the start focus there at once, which the owner's fourth listen heard spoken while
+  another program's window had the keyboard (13.1's ruling 134). So on Windows the look first reads
+  the window's front. The window is in front when the root of Windows' foreground window is the
+  window (`UiaInterop.IsForegroundRoot`, `GetAncestor(GetForegroundWindow(), GA_ROOT)`, false while
+  no window is in the foreground), the one test of "in front" that the speech layer's raiser calls
+  too (`UiaSpeechRaiser.IsInFront`). The window's reader of it (`IWindowFront`) comes from
+  `WindowFront.Of(window)`: on Windows, for a window whose platform handle is not zero and is
+  described as `HWND`, a reader that makes that test anew at each read; elsewhere none. Inside
+  `FocusReturn.WhenActive`'s callback the window reads its front (`LookWhenInFront`). In front, it
+  writes "Start focus front: the window is in front." at Debug, and the look runs at once. Not in
+  front, it gives no focus, raises no focus event, runs no offer's continuation, so that no decision
+  of a showing is posted (G1), and says nothing; it writes "Start focus front: the window is not in
+  front; the start focus waits for its front." at Info and begins a wait (`StartFrontWait`): a
+  `DispatcherTimer` at `Background` that reads the front every 25 ms (`FastPeriod`) until the wait
+  is two minutes old (`FastFor`) and every 100 ms (`SlowPeriod`) after, until a read finds the
+  window in front, a read throws, or the window closes. It has no other end, and it reads nothing of
+  the speech layer, so it is the same with a backend, without one and after a backend was dropped.
+  Every offer made while it is on joins it. A read that finds the window in front ends it with
+  "Start focus front: the window is in front after {n} ms." at Info, n its age in whole
+  milliseconds. A read that throws, at the look or at a tick, counts as a read in front, with "Start
+  focus front: the foreground could not be read ({type}); the start focus looks as if the window
+  were in front." at Warning, the exception's type's name in it and the exception attached. The
+  window's close ends it with "Start focus front: the window closed before it came to the front." at
+  Debug, and no look and no decision follow. Ended with the window active, the wait runs the
+  window's one look over every offer that joined it, in its tick, at `Background`. Ended while
+  Avalonia still holds the window inactive (its activation not yet handled), it keeps the offers for
+  the look at the activation (`_lookOffers`, through `FocusReturn.WhenActive`), which a new offer
+  joins; that look (`LookAfterTheWait`) reads the front once more, since a window can be activated
+  inside its own thread while another program has the front (design 15.9.1): behind again, the
+  window waits again with every kept offer and writes the wait's line again; else the look runs. A
+  window that closes before that activation gets no look, no decision and no line of its close. The
+  look gives the focus to the latest joined offer's target that gives an element shown and enabled
+  (`LatestTarget`); within one window every offer names the same element, since the screen's view is
+  made once, when the screen first shows, and is then only hidden and shown again (every tab is
+  given the window's one `GitSetupViewModel`; ruling 136 (3)), so `LatestTarget` guards a case the
+  app does not reach. A window with no Win32 handle (the headless platform, whose handle is the
+  stub's, macOS, Linux) reads no front and writes no front line: its look runs on Avalonia's
+  `IsActive` alone, through `FocusReturn.WhenActive`, as D490 had it. D490's two lines do not
+  change; every front line begins "Start focus front:", which no reader of D490's lines takes for a
+  look's line, and none holds a word of the screen, so a log tells a start behind from one in front
+  and says how long the window waited. The seam for tests: `MainWindow.StartFront` (null in the app;
+  a test sets a `FakeWindowFront` before the screen shows, and the headless window then takes the
+  path of a window with a Win32 handle), `StartFrontClock` (the wait's clock, a `TimeProvider`;
+  tests set a `ManualTimeProvider`) and `StartFrontPeriod` (the wait's period while it is on, else
+  null).
+- **What it announces** (D476, D489, D490, D492; `Views/Shell/GitSetupView.axaml.cs`). Where the
+  window announces (see "Screen readers: the graph's row and the announcements"), the view asks its
+  `SpeechTurn` for these, each held for the window's front (`WaitsForFront`) and said once. A
+  showing (begun at the start, after a search that ends on one of the screen's states while git had
+  worked, after "Details…" undoes "Continue without it", and at the first switch to an empty tab of
+  a showing that began while a repository tab was active) is told by one channel (G1 as D490 amends
+  it, and its first sentence as D492 amends it): the start focus's offer above runs at `Loaded`, as
+  the turn's other focus moves do (D462's `FocusAfterSwitch` among them; at a start behind another
+  window its look waits for the front), and its continuation then posts the showing's decision
+  (`DecideShowing`) at `Background`, after them all; the continuation never runs while the look
+  waits for the front, so at a start behind the decision is posted only after the look at the front.
+  The decision waits through `FocusReturn.WhenActive` for an active window,
+  since a deactivation takes the focus from the window and its activation gives it back (ruling
+  131 (1)); in a window that is no `MainWindow` the decision is posted at once. The decision does
+  nothing when the showing has ended or a later one has begun; otherwise the showing counts as its
+  title asked, and with the keyboard focus inside the view (`IsKeyboardFocusWithin`), whose name
+  says the message, nothing is asked, while otherwise its title and then, when it has one, its body
+  are (`VisualCommit.GitSetup`, All each, so that neither takes the other's place), as they are
+  then. While the screen shows, a title other than the last one asked for (MostRecent; while the
+  turn still holds the showing's body, the showing again with the new state's title and body), which
+  a search that ends on the same state does not ask; after such a search, when it began while the
+  view showed and the screen still shows, the title again (MostRecent; D489, design 15.12): the
+  focus given back to the button that started it goes onto the element a reader is already on, which
+  Narrator does not speak, and a press must have an audible answer; neither is asked while a
+  showing's decision is pending, which reads the title as it is then; and each new text of the error
+  line that is not empty, on an activity of its own (`VisualCommit.GitSetupError`, MostRecent), so
+  that "Checking…" gives way to the refusal and never takes the title's place, a line emptied taking
+  back what it asked in the turn. A switch of tabs neither begins nor ends a showing: the screen is
+  the window's. What is held waits until the window is in front and has given the focus back, or has
+  come to the front by its caption's message (D487). When the screen hides, a pending decision ends
+  with its showing, and the view withdraws its texts, the showing's and the error line's, held or
+  queued, in one call (`Speech.Withdraw(this, GitSetup, GitSetupError)`), so that a text of a screen
+  that has gone is never said or held, and what waited behind them is raised once both are gone
+  (phase 8a's design 13.1, ruling 124, A). The title and the error line carry `Speech.LiveText`:
+  polite live regions only where the window has no backend. Until D490 a showing's title and body
+  were asked at every showing and said again until UI Automation's calls showed them delivered (see
+  "Screen readers: the graph's row and the announcements").
+- **The settings** (D423, D424): the Git program row of the settings screen's Git section and the
+  netrc note of its Accounts section are under "The settings screen"; `gitExecutable` is under
+  "Settings, session, log and data folder".
+- **The stand-in and its switch** (design 1.14). `VISUALCOMMIT_GIT_STAND_IN`, a test switch that
+  `AppSession.Start` reads once, names the machine's only git when it is a full path to a file (on
+  Windows an `.exe`; `GitSource.StandIn`); `none`, or any other value, means the machine has none,
+  which `GitLocator` logs at Info at each search. A git chosen in Settings still comes first.
+  `GitAccess` logs a Warning once, at the first search told of the switch
+  ("VISUALCOMMIT_GIT_STAND_IN is set (a test switch): …"). Nothing in the app sets it. The stand-in
+  program is `tests/VisualCommit.GitStandIn` (see "Solution layout"), its names `GitStandIn`
+  (Testing). `GitIsolation` removes the switch and the stand-in's two variables from every test
+  process and from the app the real-window pass starts, which sets them last for its launches that
+  use the stand-in (`RealApp.StandInEnvironment`); a headless test gives `ShellDriver` a
+  `FakeGitSetupProbe` instead and never sets them (see "Tests").
+- **Tests**: `GitLocatorTests` (one case per rule of the search, over a `GitSearchContext`),
+  `GitSetupStatesTests`, `GitStandInTests`, `OsReleaseTests`, `AskPassBrokerHelperTests`,
+  `GitConfigurationForgetTests` and `GitVersionTests` (Git); `GitAccessTests`, `CheckGitAgainTests`,
+  `GitSetupTextsTests`, `GitSetupViewModelTests` (`ScreenName` among them),
+  `GitProgramViewModelTests`, `AccountsNetrcNoteTests`, `FileLauncherTests` (`ResolveStart`),
+  `JsonSettingsStoreTests` (`gitExecutable`) and `MainWindowViewModelTests` (App);
+  `GitSetupShellTests`, `GitSetupStartFocusTests`, `GitSetupControlViewTests`,
+  `GitSetupSpeechTests`, `FirstRunFocusTests`, `FirstRunSearchTests` and part F's checks F1 to F14
+  (`VisualCommit.VisualTests.Phase8a`); the real-window pass's phase 8a launches 7 to 9, with the
+  stand-in, launch 7 reading the start focus before its first capture and noting the app's front
+  lines (D492), and 10, with the machine's
+  git and a configuration line it cannot read; and the cold listener's three first-run facts
+  (`Cold_first_run`, `Cold_first_run_behind`, `Cold_first_run_registering`), which hold the start
+  focus as a screen reader meets it (see "Tests"). No test of the first run starts `cmd.exe`,
+  winget, `xcode-select`, a terminal or a browser: the headless launchers record what they are
+  asked, and the real-window pass presses no install.
 
 ### Repository tabs (D45)
 
 | Type | Role |
 |---|---|
-| `MainWindowViewModel` | `Tabs` (never empty) and `ActiveTab`; `NewTab`, `ActivateTab`, `CloseTab`; saves the tabs and the active one to the session whenever they change; the theme switch and the git status as in phase 0; `Dialogs`, the window's dialog layer; `Menu`, the menu layer; `AutoFetch`; `NamesRepositoryInDialogs` (more than one tab has a repository: dialogs name their repository, "In &lt;repo&gt;"); since phase 5 `ActivityLog` (the panel's view model; its being open is the window's, see "Activity log"); `TryClose` and `ConfirmClose` (closing the window while operations run, see "Operation queue"). A tab closed while an operation the user started runs in it is kept until its queue is idle. Since phase 6, in partial files: `.Workspaces.cs` (`IWorkspaceHost.ShowWorkspace`, a row's open, a deleted workspace's tab, what the close waits for), `.Session.cs` (the restore with the dashboards first, `ActiveTabIndex`), `.Commands.cs` (`Commands`, the palette, the repositories a key or the palette opens), `.Settings.cs` (`OpenSettingsCommand`, the merge-tool lookup) and `.Theme.cs` (`Theme`, `UseTheme`); `NamesRepositoryInDialogs` is true while a dashboard tab is open or more than one tab has a repository (design 3.8); `OnWindowActivated` (the window's `Activated`) reads the active dashboard's stale rows. Since phase 7a `.Hosting.cs` (the window's sign-in entry, since phase 7b `SignInAsync(provider)` for any provider, see "The settings screen") and, in `.Commands.cs`, the palette's clone from an account (since phase 7b `CloneFromAccountAsync(provider)`, see "Clone from an account") |
-| `RepoTabViewModel` | One tab: `Title` ("New tab" or the repository's folder name), `CanClose`, the `Welcome` page, the open `Repository` or null. `LeftPanel`, `Details`, `Changes` (the stage panel), `ShowsWorkingChanges`, `BranchText`, `Toolbar` and `OperationStatus` are the repository's, or empty ones (an empty toolbar has every command disabled; an empty status says "Ready"). Since phase 4 `ShowsRightPanel` (false while the conflict resolver is open), `ShowsDetailsPanel`, `ShowsStagePanel` and `GraphColumnSpan` (2 while the resolver is open, else 1) say what the right-hand columns show (D140). A tab restored from the session shows its folder's name at once (`ShowPending`) and opens it once git is found; one that fails keeps its folder in the session (`FailedPath`) until the user opens something else in it. Since phase 6 a tab can be a workspace's dashboard (`ShowDashboard(workspace)`, once): `Dashboard`, `IsDashboard`, `ShowsDashboard`, `ShowsLeftPanel` (false on a dashboard), `GraphColumn` (0 on a dashboard, else 1), `SavedWorkspaceId` and `TabAutomationId` (`DashboardTab` or `RepoTab`); on a dashboard `Title` and `BranchText` are the workspace's name and follow a rename, `GraphColumnSpan` is 3, `ShowsRightPanel` is false, `Toolbar` is the dashboard's (`ToolbarViewModel.ForDashboard`) and `OperationStatus`, typed `IStatusBarOperation`, its `DashboardBulkViewModel`. `CloseToolTip` and `CloseKeyText` give the close button Mod+W on the active tab only. `ShowAsync` waits while a closed tab's or a released summary's queue still runs on the worktree (`WaitingText`, "Waiting for {title} to finish…"), then adopts the worktree's summary-mode view model when a dashboard holds one (see "Summary mode, the registry and adoption") and registers what it shows |
+| `MainWindowViewModel` | `Tabs` (never empty) and `ActiveTab`; `NewTab`, `ActivateTab`, `CloseTab`; saves the tabs and the active one to the session whenever they change; the theme switch and the git status as in phase 0; `Dialogs`, the window's dialog layer; `Menu`, the menu layer; `AutoFetch`; `NamesRepositoryInDialogs` (more than one tab has a repository: dialogs name their repository, "In &lt;repo&gt;"); since phase 5 `ActivityLog` (the panel's view model; its being open is the window's, see "Activity log"); `TryClose` and `ConfirmClose` (closing the window while operations run, see "Operation queue"). A tab closed while an operation the user started runs in it is kept until its queue is idle. Since phase 6, in partial files: `.Workspaces.cs` (`IWorkspaceHost.ShowWorkspace`, a row's open, a deleted workspace's tab, what the close waits for), `.Session.cs` (the restore with the dashboards first, `ActiveTabIndex`), `.Commands.cs` (`Commands`, the palette, the repositories a key or the palette opens), `.Settings.cs` (`OpenSettingsCommand`, the merge-tool lookup) and `.Theme.cs` (`Theme`, `UseTheme`); `NamesRepositoryInDialogs` is true while a dashboard tab is open or more than one tab has a repository (design 3.8); `OnWindowActivated` (the window's `Activated`) reads the active dashboard's stale rows. Since phase 7a `.Hosting.cs` (the window's sign-in entry, since phase 7b `SignInAsync(provider)` for any provider, see "The settings screen") and, in `.Commands.cs`, the palette's clone from an account (since phase 7b `CloneFromAccountAsync(provider)`, see "Clone from an account"). Since phase 8a `.Git.cs`: `GitSetup` (the first-run screen, one per window, which `AddTab` gives every tab), `CheckGitAgainCommand`, `GitStatusToolTip` and `ShowGitSetupCommand` (see "Git's detection and the first-run screen"); and the start's `RestoreOrder` (see "Start-up and composition") |
+| `RepoTabViewModel` | One tab: `Title` ("New tab" or the repository's folder name), `CanClose`, the `Welcome` page, the open `Repository` or null. `LeftPanel`, `Details`, `Changes` (the stage panel), `ShowsWorkingChanges`, `BranchText`, `Toolbar` and `OperationStatus` are the repository's, or empty ones (an empty toolbar has every command disabled; an empty status says "Ready"). Since phase 4 `ShowsRightPanel` (false while the conflict resolver is open), `ShowsDetailsPanel`, `ShowsStagePanel` and `GraphColumnSpan` (2 while the resolver is open, else 1) say what the right-hand columns show (D140). A tab restored from the session shows its folder's name at once (`ShowPending`) and opens it once git is found; one that fails keeps its folder in the session (`FailedPath`) until the user opens something else in it. Since phase 6 a tab can be a workspace's dashboard (`ShowDashboard(workspace)`, once): `Dashboard`, `IsDashboard`, `ShowsDashboard`, `ShowsLeftPanel` (false on a dashboard), `GraphColumn` (0 on a dashboard, else 1), `SavedWorkspaceId` and `TabAutomationId` (`DashboardTab` or `RepoTab`); on a dashboard `Title` and `BranchText` are the workspace's name and follow a rename, `GraphColumnSpan` is 3, `ShowsRightPanel` is false, `Toolbar` is the dashboard's (`ToolbarViewModel.ForDashboard`) and `OperationStatus`, typed `IStatusBarOperation`, its `DashboardBulkViewModel`. `CloseToolTip` and `CloseKeyText` give the close button Mod+W on the active tab only. `ShowAsync` waits while a closed tab's or a released summary's queue still runs on the worktree (`WaitingText`, "Waiting for {title} to finish…"), then adopts the worktree's summary-mode view model when a dashboard holds one (see "Summary mode, the registry and adoption") and registers what it shows. Since phase 8a `GitSetup` (the window's first-run screen), `ShowsGitSetup` (no repository, not opening, not a dashboard, and the screen shown; `ShowsWelcome` is false then), `GitSetupForView` (the screen once it has first shown, else null, so that a session that finds git makes no view of it) and `ReopenAsync()`, by which "Check again" opens a tab whose restore failed (`FailedPath`) again, as the restore did, the welcome page's error from the missing git dropped first (`WelcomeViewModel.ClearGitError`, which an error shown with `fromMissingGit` alone answers) |
 | `WelcomeViewModel` | The welcome page (D42): Open and Init through `IFolderPicker`, the clone form with its progress (`CloneProgress` from git's stderr) and Cancel, the shared recent list. A clone opens a prompt scope ("Clone", `PromptMode.Ask`) and passes its variables to `CloneAsync`, so an ssh or HTTPS clone asks in the window. Since phase 6 its "Workspaces" section (see "Workspaces"), and `InitAtAsync`, which the palette's and the key's Init share. Since phase 7a the form's browse button while an account is signed in (since phase 7b of any provider: `ShowsBrowseButton`, `BrowseButtonText`, `BrowseCommand` over `BrowseAsync(provider)`), and a URL's binding to the signed-in accounts in the clone's prompt scope (see "Clone from an account") |
 | `RepositoryViewModel` | One open repository: its `Graph` (`CommitGraphData`), `SelectedIndex`, `Selection` (`GraphSelection`, by SHA, D88) and `MultiSelection`, `IsWorkingRowSelected` and `WorkingRowText`, `ScrollOffset` (kept per tab), `LeftPanel`, `Details`, `Status` (`WorkingTreeStatus`) with `HasWorkingChanges`, `Changes` (the stage panel), the open `Diff`, `Refs` as last read, `BranchText`, the watcher and the refreshes, the Q1 measurements; phase 3's `Queue`, `Operations` (`RepositoryOperations`), `OperationStatus`, `Toolbar`, `Banner` (`ConflictBannerViewModel`), `MenuContext` and the menus' entry points; phase 4's `InteractiveRebase` (the list, or null), `Resolver` and `IsResolverOpen`, `ShowsGraph`, `ShowsInteractiveRebase` and `ShowsDiff` (what the graph area shows), `MergeTool`, `BackupsToKeep` (see "The graph area: the list, the resolver and the pages"); phase 5's `UndoHistory` (its worktree's, from `TabServices.UndoHistories`), `Page` and `ShowsPage`, `Search` and `SearchMarks`, `Comparison`, `Filters`, `GraphFilter` and `IsReloadingGraph`, `ShowCommit`, `ShowInGraph`, `Reveal`. Split over `RepositoryViewModel.cs`, `.Menus.cs` (menus, double-clicks, the drop), `.Selection.cs` (multi-selection), `.InProgress.cs` (banner with Abort, Continue and Skip and their questions, working-row text, left-panel sync, the stopped commit's message, the questions about conflict markers), `.GraphArea.cs` (phase 4's hooks: the list, the resolver, leaving the graph area, the focus when they close, `merge.tool`, the clean-up at opening), and phase 5's `.Pages.cs` (the pages and their host, a commit shown from a page, the search bar's place and marks, the filter's reload, the restore bar's tie to the undo history), `.Find.cs` (the search's and the comparison's hosts) and `.Filters.cs` (hide and solo), and phase 6's `.Palette.cs` (the palette's items from the menus) and `.Settings.cs` (whether an editor is chosen, for the file menus). Since phase 6 it has a summary mode for a dashboard's rows (`ForSummary`, `IsSummary`, `Promote`, `FirstRead` and `HasFirstRead`; see "Summary mode, the registry and adoption"), and `IsWatcherQuiet`, which the harnesses wait for (see "Watching and refreshing"). Disposing it (`IsClosed` from then on) disposes its queue and cancels all its other work |
 | `RecentRepositories` | The recent list, newest first, at most 10, kept in the session |
@@ -349,9 +919,11 @@ The window's regions show the active tab: `MainWindow.axaml` binds the left regi
 to `ActiveTab.Details` (`RightPanelView`, while `ShowsDetailsPanel`) or, while the working-changes
 row is selected, `ActiveTab.Changes` (`WorkingChangesView`, while `ShowsStagePanel`); the status
 bar's branch to `ActiveTab.BranchText`. `CommitGraphView` shows `WelcomeView` for a tab without a
-repository, and for one with a repository one of: `RepositoryGraphView` (`ShowsGraph`), the
-interactive rebase's list `InteractiveRebaseView` (`ShowsInteractiveRebase`), `DiffView`
-(`ShowsDiff`, also over the list or a page), the conflict resolver `ConflictResolverView`
+repository (since phase 8a, while git cannot be used, the first-run screen in its place:
+`GitSetupSlot`, while `ShowsGitSetup`), and for one with a repository one of:
+`RepositoryGraphView` (`ShowsGraph`), the interactive rebase's list `InteractiveRebaseView`
+(`ShowsInteractiveRebase`), `DiffView` (`ShowsDiff`, also over the list or a page), the conflict
+resolver `ConflictResolverView`
 (`IsResolverOpen`) or, since phase 5, a page (`ShowsPage`: `PageSlot`, a `ContentControl` whose
 template is `DialogViewLocator`, which finds `FileHistoryView`, `BlameView` or `ReflogView` for
 `Repository.Page`), with the conflict banner above whichever shows, and nothing while a restored
@@ -437,8 +1009,14 @@ in summary mode.
 ### From a repository to the screen
 
 1. `RepoTabViewModel.OpenAsync(path)` starts a stopwatch for Q1 and asks the provider, which
-   waits for git and calls `GitRepository.OpenAsync`: one `git rev-parse` gives the working tree,
-   the git folder and the common git folder, or `NotARepositoryException`.
+   waits for git and calls `GitRepository.OpenAsync`: one `git rev-parse --is-inside-work-tree
+   --show-toplevel --absolute-git-dir --git-common-dir` gives the working tree, the git folder and
+   the common git folder, or `NotARepositoryException`. When git names the common folder relatively
+   (a main worktree's `.git`) and the folder opened is not the top level as git reports it (a
+   subfolder, or a path through a link or a short name), one more read in the top level, `git
+   rev-parse --path-format=absolute --git-common-dir`, gives it, taken as it is (D420;
+   `ResolveCommonDirectoryAsync`). The opening call keeps its words, which phase 5's A2 asserts;
+   `ActivityLogViewTests` holds the second call.
 2. `RepositoryViewModel.StartAsync` starts the watcher, then reads the refs
    (`ReadRefsAsync`: `for-each-ref`, `stash list`, `symbolic-ref`, `rev-parse HEAD` and, since
    phase 6 in place of `git remote`, `config --null --get-regexp ^remote\.`, which gives the remotes
@@ -480,7 +1058,7 @@ Contracts are in `src/VisualCommit.Core/Git`, implementations in `src/VisualComm
 | `GitResult` | Exit code, standard output, standard error, duration |
 | `GitCallRecord` | The record of a call: command, folder, outcome, exit code, start and duration by the system clock, the first 16 KiB of each output stream with credentials hidden (D103), and `OperationId`, the queue's operation the call belongs to, or null for a read outside one. Phase 5 (D173): `Sequence` (a number from `RecordSequence`, the process's one counter, which operations take theirs from too, taken when the call starts), `DisplayedStart` and `DisplayedDuration` (by the record clock), `StandardInput` (for `RecordsStandardInput`, cut and with credentials hidden as the output is) and `OnTemporaryIndex` (the call ran with `GIT_INDEX_FILE` set: a snapshot's index) |
 | `IGitCallLog` / `GitCallLog` | Keeps the session's call records in two stores (phase 5, D173): an operation's calls as long as its `OperationRecord` stays in the `OperationLog` (it listens to `Evicted`), within a budget of 64 MB for all of them that drops the oldest operation's calls first (`HasDroppedCalls`); the reads, calls outside an operation, in a ring of their own of the newest 2,000. So a burst of reads never takes an operation's commands away. Events `Added` and `Removed` |
-| `GitLocator`, `GitSearchContext`, `GitDetection`, `GitVersion` | Finding git and checking its version |
+| `GitLocator`, `GitSearchContext`, `GitDetection`, `GitVersion`; since phase 8a `GitSource`, `GitConfigFault`, `GitLookup`, `IGitSetupProbe` (Core), `MachineGitSetupProbe`, `OsRelease` | Finding git and checking its version. Since phase 8a in the order a `GitLookup` gives (the program chosen in Settings, the stand-in, the PATH's fully qualified folders, the usual install folders), against `GitVersion.Minimum`, 2.34.1 (D420); a detection says where the program came from (`Source`) and, for one that does not work, git's own words, its exit code and a line of git's configuration that git could not read. `MachineGitSetupProbe` is the session's `IGitSetupProbe` unless a harness gives one, and reads the first-run screen's facts (winget's path on Windows, `os-release` on Linux). See "Git's detection and the first-run screen" |
 | `IGitRepository` / `GitRepository` | One open repository. Reads: `ReadRefsAsync`, `ReadHeadAsync`, `LoadCommitsAsync`, `ReadCommitDetailsAsync`, `ReadStatusAsync`, `ReadDiffAsync`, `ReadFileAsync`, `ReadFileSizeAsync`. Writes: `StageAsync`, `UnstageAsync`, `ApplyPatchAsync`, `SaveSnapshotAsync`, `DiscardAsync`, `RestoreSnapshotAsync`, `CommitAsync`. `CreateWatcher`; static `OpenAsync`, `InitAsync`, `CloneAsync`. Since phase 5 `OpenedFolder`: the folder the repository was opened from (a subfolder, or a path through a link, which git's `--show-toplevel` resolves; the activity log counts reads made there as the worktree's), and `BackupClock`, which the provider sets. Phase 3's to phase 7a's members are listed in "Phase 3's repository members" to "Phase 7a's repository members" below. Split over `GitRepository.cs`, `.Refs.cs`, `.Commits.cs`, `.Clone.cs`, `.Changes.cs` (status, diffs, file versions), `.Writes.cs`, phase 3's `.Backups.cs`, `.Branches.cs`, `.History.cs`, `.InProgress.cs`, `.Remotes.cs`, `.Stash.cs`, `.Tags.cs` and `.Ignore.cs`, phase 4's `.Rebase.cs`, `.Sequence.cs` and `.Conflicts.cs`, phase 5's `.FileHistory.cs`, `.Reflog.cs`, `.Compare.cs`, `.Search.cs` and `.Undo.cs`, phase 6's `.KeepIgnored.cs`, `.PullConfig.cs` and `.Config.cs`, and phase 7a's `.Hosting.cs` and `.PullRequests.cs`. Since phase 6 a `.git` file whose folder is gone (an orphaned worktree) opens as `NotARepositoryException` both in git's words up to 2.55 ("not a git repository") and from 2.56 ("gitfile does not point to a valid repository") |
 | `WorkingTreeStatus` | The staged files (HEAD → index), the unstaged ones (index → working tree, untracked as added, conflicted as `FileChangeKind.Conflicted`) and which are untracked, each list in byte order of the paths; from `git status --porcelain=v2 -z --untracked-files=all --renames`. `InProgress` (`InProgressState`) is the operation in progress, read from git's files (see "Toolbar, status bar, conflict banner and auto-fetch"). Since phase 4 `Conflicts` (a `ConflictEntry` per `u` line), `Submodules` (the paths whose `sub` field starts with `S`), `HasUnstagedTrackedChanges` (a tracked file that is not conflicted and not a submodule has unstaged changes: git's rebase Continue refuses then), `FindConflict(path)` and `SameAs` (both lists, the conflicts and the state compared) |
 | `InProgressState`, `InProgressKind` | What is in progress: `Kind` (None, Merge, CherryPick, Revert, Rebase, ApplyMailbox), the commit and its subject, a rebase's branch and new base, `Remaining` (the commits a terminal's sequence or a rebase has left), `Empty` (a pick or revert that changes nothing), `AbortKeepsHead` (D110). Phase 4's init properties: `Sequenced` (a `sequencer/` folder: a list), `HasPickHead` (a list with no pick head is paused between commits), for a rebase `StopKind` (`RebaseStopKind`), `NextIsSquash` (the stopped commit is the target of a fixup or squash) and `Group` (the app's group the stop is in), and `Done` and `Total` (a rebase's commit commands done and in all; a list's commits made and in all) |
@@ -611,7 +1189,7 @@ progress.
 |---|---|
 | Reads (`GIT_OPTIONAL_LOCKS=0`) | `ReadHeadAsync` (HEAD's branch and commit only), `CountDetachedCommitsAsync` (`rev-list --count HEAD --not --branches --remotes --tags`), `IsAncestorAsync` (`merge-base --is-ancestor`), `CountCommitsAsync`, `ResolveAsync` (`rev-parse --verify --quiet`, unpeeled), `ReadWorktreesAsync` (`worktree list --porcelain`), `ReadRemotesAsync` (`git remote` and `git config --null --get-regexp` of every `remote.<name>.url` and `.pushurl`: URLs as configured, never `git remote -v`, which applies `insteadOf` rules, D129) |
 | Backups (`.Backups.cs`) | `SaveBackupRefsAsync`, `SnapshotForHardResetAsync`, `SnapshotIndexAsync`, `SnapshotTrackedChangesAsync` (see "Backup refs") |
-| Branches (`.Branches.cs`) | `CheckoutBranchAsync` (`switch --no-guess <b>`), `CheckoutTrackingBranchAsync` (`switch --create <b> --track refs/remotes/<r>/<b>`), `CheckoutDetachedAsync` (`switch --detach`), `CreateBranchAsync` (`branch <name> <start>`, or `switch --create` to check it out), `RenameBranchAsync` (`branch --move`), `DeleteBranchAsync` (`branch --delete --force`), `FastForwardBranchAsync` (`fetch --no-auto-maintenance --no-write-fetch-head . <target>:refs/heads/<b>`, which refuses a non-fast-forward and a branch checked out in any worktree, D94), `MergeAsync` (the message from `git fmt-merge-msg` for the short name, then `merge --no-edit --no-log -m <message> <full ref>`, with `--no-ff` or `--ff-only` for the other modes, D94). Since phase 6 the checkouts, `CreateBranchAsync` and `MergeAsync` take `keepIgnored` (and `CreateBranchAsync` `noTrack`): see "Phase 6's repository members" |
+| Branches (`.Branches.cs`) | `CheckoutBranchAsync` (`switch --no-guess <b>`), `CheckoutTrackingBranchAsync` (`switch --create <b> --track refs/remotes/<r>/<b>`), `CheckoutDetachedAsync` (`switch --detach`), `CreateBranchAsync` (`branch <name> <start>`, or `switch --create` to check it out), `RenameBranchAsync` (`branch --move`), `DeleteBranchAsync` (`branch --delete --force`), `FastForwardBranchAsync` (since phase 8a first `git worktree list --porcelain`, a read: when another worktree has the branch checked out it throws `BranchCheckedOutElsewhereException(branch, worktreePath)` and runs no fetch, on every git, since git guards another worktree's branch only from 2.35, D420; then `fetch --no-auto-maintenance --no-write-fetch-head . <target>:refs/heads/<b>`, which refuses a non-fast-forward and this worktree's own branch on every git and, from 2.35, a branch another worktree checked out after the read, D94; `RepositoryOperations` shows the app's refusal as "<branch> is checked out in another worktree (<path>)." with no git output, and nothing moves), `MergeAsync` (the message from `git fmt-merge-msg` for the short name, then `merge --no-edit --no-log -m <message> <full ref>`, with `--no-ff` or `--ff-only` for the other modes, D94). Since phase 6 the checkouts, `CreateBranchAsync` and `MergeAsync` take `keepIgnored` (and `CreateBranchAsync` `noTrack`): see "Phase 6's repository members" |
 | History (`.History.cs`, `.InProgress.cs`) | `ResetAsync` (`reset --soft <sha> --`, `reset --mixed --quiet <sha> --` or `reset --hard <sha> --`), `CherryPickAsync(commit)` (`cherry-pick <sha>`), `RevertAsync(commit, isMerge)` (`revert --no-edit [-m 1] <sha>`) for one commit; several go through phase 4's list overloads with git's sequencer (D136, below). `Empty` for a pick that changes nothing (`CHERRY_PICK_HEAD` left), while Git 2.36's empty revert leaves nothing and throws (D117). `AbortAsync(kind)` (`merge`, `cherry-pick`, `revert`, `rebase` or `am --abort`) |
 | Remotes and the network (`.Remotes.cs`) | `FetchAsync(remote)`: `fetch --progress <r>`; for null one such call per remote in `git remote`'s order, without remotes whose `skipFetchAll` is set, every call but the last with `--no-auto-maintenance` (all of them for auto-fetch), going on after a failure and throwing one `GitException` at the end with an `error: Could not fetch <r>` line per failed remote; a prompt the user cancelled stops it (D109). Never `--prune` or `--tags` (D99). `IntegratePullAsync(branch)`: pull's second step (below). `PushAsync(PushRequest)`: `push --progress [--set-upstream] [--force-with-lease=<remote ref> --force-if-includes] <r> refs/heads/<b>:<remote ref>` (D100). `SetUpstreamAsync`, `UnsetUpstreamAsync`. `DeleteRemoteBranchAsync` and `DeleteRemoteTagAsync`: `push --progress --force-with-lease=<ref>:<expected> <r> --delete <ref>` (D100). `AddRemoteAsync` (`remote add -- <name> <url>`), `RenameRemoteAsync`, `SetRemoteUrlAsync`, `RemoveRemoteAsync`, `PushTagAsync` (`push --progress <r> refs/tags/<t>:refs/tags/<t>`). A local upstream (remote `.`) is never pushed to |
 | Stash (`.Stash.cs`) | `StashAsync` (`stash push [--include-untracked] [--message <m>]`, without `GIT_LITERAL_PATHSPECS`, D108; returns the new stash commit, or null for "No local changes to save"), `ApplyStashAsync` (`stash apply`, `stash pop`, or `stash pop --index` followed by a plain pop when git refuses the index part and changed nothing, D91), `DropStashAsync`. A stash is passed by its commit and found again in `git stash list` as `stash@{n}`; one no longer listed fails with "This stash no longer exists." |
@@ -737,7 +1315,7 @@ an undo step run inside one operation of the queue and take its `NetworkOptions`
 | File history, blame, a tree (`.FileHistory.cs`, D175) | `ReadFileHistoryAsync(startSha, path, onRow)`: `git -c core.quotePath=true log --follow --root -M --name-status` with the graph's format and plain-log options, `<start> -- <path>`; not `-z`, with which a commit's entries share a line with the next header and each row came one commit late. Each row is handed over on its entry line, its paths C-unquoted (`GitQuotedPaths`). `--follow` lists no merge (git's own rule). `ReadBlameAsync(sha or null, path)`: `git -c i18n.logOutputEncoding=UTF-8 blame --porcelain --no-textconv [<sha>] -- <path>`, read as Latin-1 (D66) and parsed by `BlameParser`; the user's `blame.ignoreRevsFile` is honoured, and one naming a missing file throws `BlameIgnoreRevsFileMissingException`; a gitlink (mode 160000 in `ls-tree`, or in `ls-files --stage` for the working tree) returns a result with `IsSubmodule`. `ReadTreeFilesAsync(sha)`: `ls-tree -r -z --name-only <sha>` ("All files") |
 | Reflog and backups (`.Reflog.cs`, D180) | `ReadReflogAsync(fullRef, limit)`: two walks side by side, `log --walk-reflogs --ignore-missing -z -n <limit + 1> --format=%gD%x1f%H%x1f%P%x1f%gs%x1f%s <ref> --` and the same with `--date=raw --format=%gD%x1f%H` (the selector then names the entry's own time, which no placeholder gives), zipped by position; when they list different commits (the ref moved between them) both are read once more, and a second disagreement fails the read. Never `.git/logs`, which reftable lacks. `FindLostCommitsAsync(shas)`: one `rev-list --ignore-missing --stdin --not --branches --tags --remotes HEAD --` with the SHAs on standard input (the `--` because a file named `HEAD` makes `HEAD` ambiguous). `ReadBackupsAsync()`: one `for-each-ref` of `refs/visualcommit/backup/` with each ref's object, its type, what a tag object points at and the messages, grouped into backups by phase 4's name scheme |
 | Compare (`.Compare.cs`, D177) | `CompareAsync(from, to, threeDot, countCommits)`: both names to commits with one `rev-parse <from>^{commit} <to>^{commit} --`, kept from then on; for three-dot `merge-base --all` (the first base is the one `git diff A...B` uses; exit 1: no common history; more than one: a criss-cross); `diff-tree -r -z --name-status -M --no-ext-diff --no-color --no-commit-id <old> <to>` with two SHAs, never a range (`diff-tree A...B` prints nothing); for branches `rev-list --left-right --count <from>...<to> --` beside it |
-| Search (`.Search.cs`, D174) | `SearchAsync(mode, text, shas, onMatch, progress)`: `git log --no-walk=unsorted --stdin --encoding=UTF-8` with the plain-log options and the graph's rows' SHAs on standard input, the first 2,000, then 20,000 per call, one call after another, each match handed over as git prints it. Commits: `-F --regexp-ignore-case --grep=<text>` (the app matches authors and SHA prefixes in memory). Files: `--format=%x1e%H --first-parent --root --no-renames --name-only -- ":(glob,icase)**/*<t>*" ":(glob,icase)**/*<t>*/**"` without `GIT_LITERAL_PATHSPECS`; a commit matches when a path line follows its own line, since Git 2.55.0 (and Git for Windows 2.56.0.windows.2) ignore the path under `--no-walk`. Changes: `--first-parent --diff-merges=first-parent --root --find-renames --no-textconv -s --regexp-ignore-case -S<text>`, `--diff-merges` left out for good once git refuses it (older than 2.31). `fatal: bad object` ends the search quietly; an empty text runs nothing |
+| Search (`.Search.cs`, D174) | `SearchAsync(mode, text, shas, onMatch, progress)`: `git log --no-walk=unsorted --stdin --encoding=UTF-8` with the plain-log options and the graph's rows' SHAs on standard input, the first 2,000, then 20,000 per call, one call after another, each match handed over as git prints it. Commits: `-F --regexp-ignore-case --grep=<text>` (the app matches authors and SHA prefixes in memory). Files: `--format=%x1e%H --first-parent --root --no-renames --name-only -- ":(glob,icase)**/*<t>*" ":(glob,icase)**/*<t>*/**"` without `GIT_LITERAL_PATHSPECS`; a commit matches when a path line follows its own line, since Git 2.55.0 (and Git for Windows 2.56.0.windows.2) ignore the path under `--no-walk`. Changes: `--first-parent --diff-merges=first-parent --root --find-renames --no-textconv -s --regexp-ignore-case -S<text>`, on every git the app supports, all of which have `--diff-merges` (D420). `fatal: bad object` ends the search quietly; an empty text runs nothing |
 | Filtered graph (`.Commits.cs`, D178) | `LoadCommitsAsync(refs, filter, onPage)`: see "Solo and hide" |
 | C12 (`.Branches.cs`, `.Stash.cs`, D179) | `CheckoutDetachedAsync(commit, noOverwriteIgnore)`: `switch --detach --no-overwrite-ignore <sha>` (since phase 6 the one `CheckoutDetachedAsync(commit, keepIgnored)`, see "Phase 6's repository members"). `ReadStashPathsAsync(stash)`: three reads side by side, `diff-tree -r -z --no-renames --name-status <s>^1 <s>`, `diff-tree -r -z --no-renames --name-only <s>^1 <s>^2` and `rev-parse <s>^3` (then `ls-tree -r -z --name-only` of it), kept per full SHA for the repository's life (a commit never changes; a name such as `stash@{0}` is read each time), shared by C12's apply check, the undo recording and an undo step's pop. `FindIgnoredAsync(paths)`: `check-ignore`, a folder asked about by its files. `RestoreWorkingTreeFilesAsync(source, paths)`: `restore --source=<s> --worktree --pathspec-from-file=- --pathspec-file-nul`. `PutBackUnclearedStashAsync(stash)`: see "Protected changes". `StashAsync` with untracked files makes again the empty untracked folders that `stash push`'s clean removes (`ls-files -z --others --exclude-standard --directory` before it) |
 | Shared reads (`.InProgress.cs`) | `ReadInProgressStateAsync`: what is in progress, read from the git folder alone (no git call while nothing is, D89; it decides no empty stop); `ReadConflictedPathsAsync`: `ls-files --unmerged -z`. Used since phase 5's review wherever only these matter, in place of a whole status |
@@ -755,7 +1333,7 @@ configuration write.
 |---|---|
 | Opening (`GitRepository.cs`, D204) | `OpenedAtTopAsync()`: whether `OpenedFolder` is the working tree's top, true with no git call when `WorktreeKey.Comparer` finds it equal to `WorkingDirectory` (an 8.3 short name was expanded by the opening's `Path.GetFullPath`), otherwise one `rev-parse --show-prefix` in it: an empty line is the top spelled another way (a junction, a symbolic link such as macOS's `/var`), anything else a folder inside; the interface's default answers true. A workspace saves a folder only at its top |
 | The refs read (`.Refs.cs`, D222, design 10.2) | `ReadRefsAsync` reads the remotes and their fetch lines with one `config --null --get-regexp ^remote\.` in place of `git remote` (not `--local`: git fetches with global lines too), so a refs read stays at five processes: a key with a subsection names a remote, each once, sorted ordinally (the names `git remote` lists); the `.fetch` values go to `FetchRefspecs.Parse`, and every line the mapping leaves out but an empty value (an empty source, which git accepts; a key without a value or a line git refuses, after which git's own `for-each-ref` fails and the refs read with it) is logged at Warning once per repository object; exit 1 is no remote. `RepoRefs.Refspecs` holds them and `GitRef.RemoteName` follows them. `ReadFetchRefspecsAsync()` makes that one call alone, for the push guard inside its operation (the interface's default answers null: not read). The Remotes dialog's `ReadRemotesAsync` keeps `git remote` |
-| Pull's settings (`.PullConfig.cs`, D219, D231) | `ReadPullConfigurationAsync(branch)`: `pull.ff`, then `branch.<b>.rebase` or, unset, `pull.rebase`, booleans read as git reads them; a value Pull does not understand fills `Problem` instead of throwing. `ReadPullFastForwardSettingAsync()`: `pull.ff` alone, as `git pull --rebase` reads it (`config --get pull.ff`, and `config --type=bool --get pull.ff` for an uncommon value). `IntegratePullAsync(…, pullOptions)`: with `AsConfigured` the configuration given decides instead of a read of its own (its `Problem` throws `NotUnderstood()` either way); with `Rebase` only a `pull.ff` problem counts; Keep ignored files' check runs once the integration is chosen, before anything is written (see "The ignored-files guard") |
+| Pull's settings (`.PullConfig.cs`, D219, D231) | `ReadPullConfigurationAsync(branch)`: `pull.ff`, then `branch.<b>.rebase` or, unset, `pull.rebase`, booleans read as git reads them; when `config --type=bool --get <key>` fails, as it does on another scope's value that is no boolean (a global `pull.ff = only`), and the value in effect can be a boolean, `config --type=bool --fixed-value --get <key> <value>` converts the entries of that value alone (since phase 8a's review, D465; `--fixed-value`: git 2.30 and later, under D420's floor); a value Pull does not understand fills `Problem` instead of throwing. `ReadPullFastForwardSettingAsync()`: `pull.ff` alone, as `git pull --rebase` reads it (`config --get pull.ff`, `config --type=bool --get pull.ff` for an uncommon value, and the same read with `--fixed-value` and the value when that one fails and the value can be a boolean). `IntegratePullAsync(…, pullOptions)`: with `AsConfigured` the configuration given decides instead of a read of its own (its `Problem` throws `NotUnderstood()` either way); with `Rebase` only a `pull.ff` problem counts; Keep ignored files' check runs once the integration is chosen, before anything is written (see "The ignored-files guard") |
 | The repository's settings (`.Config.cs`, design 8.3) | `WriteConfigAsync(writes)`: per write `config --local --replace-all <key> <value>`, or `--unset-all <key>` for a null value (exit 5, an absent key, counting as done), in the working tree, in order; the first failure (a held `.git/config.lock`: exit 255) stops them and throws |
 | Keep ignored files (`.KeepIgnored.cs`, `.Branches.cs`, D193, D196, D221) | The five reads `FindIgnoredInTheWayOfMergeAsync(into, source)`, `FindIgnoredInTheWayOfCommitsAsync(commits, revert, mergeParent)`, `FindIgnoredInTheWayOfRebaseAsync(tip, onto)`, `FindIgnoredInTheWayOfRebaseAsync(plan)` and `FindIgnoredInTheWayOfStashAsync(stash)`, and the required `keepIgnored` of `CheckoutBranchAsync`, `CheckoutTrackingBranchAsync`, `CheckoutDetachedAsync` (one overload in place of phase 5's two), `CreateBranchAsync` and `MergeAsync`, which put `--no-overwrite-ignore` just before the positional arguments; `CreateBranchAsync` also takes a required `noTrack` (`git branch --no-track` or `switch --create <b> --no-track`, D201). See "The ignored-files guard" |
 
@@ -779,11 +1357,12 @@ the new hosts are those of "Prompts and credentials".
 
 **Git versions** that the code handles. The development machine runs Git 2.56.0.windows.4 since
 2026-10-28 (D248); it ran 2.36.0.windows.1 before, on which phases 3 to 6 derived their facts. CI
-runs Git 2.56.0.windows.4 (Windows, since 2026-11-02; 2.56.0.windows.2 from 2026-10-15), 2.56.0
-(macOS, and `ubuntu-latest` since 2026-10-29; 2.55.0 before) and 2.43.0 (the two containers), so
-since then no CI job runs 2.55;
-Git 2.55 is still on the development machine, inside Visual
-Studio (phase 5's research used it; a trimmed one, plan risk 28). Phase 4 found Git 2.55's
+ran Git 2.56.0.windows.2 on Windows from 2026-10-15 and 2.56.0.windows.4 from 2026-11-02, 2.56.0 on
+macOS and, from 2026-10-29, on `ubuntu-latest` (2.55.0 before), and 2.43.0 in the two containers; in
+phase 8a's runs Windows ran 2.56.1.windows.1 (all but two jobs), macOS and `ubuntu-latest` 2.56.1 in
+the runs whose job logs were kept, the containers still 2.43.0, and the floor's job, new in phase
+8a, 2.34.1 (see "CI"), so no CI job runs 2.55; Git 2.55 is still on the development machine, inside
+Visual Studio (phase 5's research used it; a trimmed one, plan risk 28). Phase 4 found Git 2.55's
 differences: at a conflict stop `rebase-merge/message` ends with a `# Conflicts:` block, left out
 of the message the stage panel fills; `done` and `git-rebase-todo` write each subject as a comment
 (`pick <sha> # Subject`), and the app reads only the command and the SHA; an autostash that
@@ -821,6 +1400,18 @@ helper, whose token goes with the third request (CI's 2.43, phase 7b's design 8.
 ASCII, where 2.43's refused fullwidth letters (the same As built); and git up to 2.56.0 without its
 commit 76524c2604bc, over a libcurl that strips the user from its effective URL (curl 8.23.0),
 asks for the credential after the first 401 with no user (D389, plan risk 43).
+
+Phase 8a set the floor at 2.34.1 (D420): 2.34.1 reverts 2.34.0's fault in `.gitignore`'s directory
+patterns, which the ignored-files guards rely on. It found, on 2.34.1 against later gits:
+`git fetch . a:refs/heads/b` refuses a branch checked out in another worktree only from 2.35, so
+`FastForwardBranchAsync` reads the worktrees first, on every git (above); below 2.36 a stash is
+named after the part of its branch's name after the last `/`, which the app shows as git wrote it;
+`merge.conflictStyle=zdiff3` exits 128 below 2.35; and a branch made with tracking reads "Branch
+'l' set up to track remote branch 'rb' from 'r'." below 2.35 and "branch 'l' set up to track
+'r/rb'." from it. The tests take each through `GitWords` (see "Tests"). On 2.34 a fetch refspec into
+`refs/heads/*` (a mirror's `+refs/*:refs/*`) can still move a branch checked out in another
+worktree, as in a terminal: plan risk 49, not fixed (D420). Every git the app supports has
+`--diff-merges` (2.31) and `config --fixed-value` (2.30), which the app uses with no fallback.
 
 ### Lane layout (D48, D54, D55)
 
@@ -892,8 +1483,136 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   tab keeps its own. `ScrollOffset` is clamped when read, not coerced, because a coerced value
   would be written back through the binding into the other tab's view model when the view
   switches tabs.
-- UI Automation sees the graph as one element (`GraphRows`, "Commit graph"); rows are not
-  exposed yet (D49).
+- Since phase 8a's review (D465) a reload that swaps the graph (`SwapGraph`: an outside commit, a
+  fetch, a filter's hide or solo) keeps the commit at the top of a scrolled view at the top: the
+  view model moves `ScrollOffset` by as many rows as came or went above it, its part of a row kept.
+  That commit is the row the control draws at the top, at the offset rounded to a whole pixel, as
+  `FirstVisibleRow` takes it (`RepositoryViewModel.TopRowAnchor`). At the top (an offset that
+  rounds to 0), while the working-changes row is the top row, or when that commit is no longer in
+  the graph, the offset stays.
+- **UI Automation** (since phase 8a; D435, which amends D49, and D474 (1) with D478 to D481, which
+  make the row's route its keyboard focus; `CommitGraphControl.Automation.cs`,
+  `Controls/GraphRowCursor.cs`). UI Automation sees the graph (`GraphRows`, "Commit graph") as a
+  list whose one child, a list item (`GraphSelectedRow`), is the exposed row: the working-changes
+  row while it is selected, else the selected commit (the focus row while several are selected),
+  else, while the graph has rows and none is selected, its entry row, the row the first Down selects
+  (the working-changes row while it is shown, else the first commit), not selected (D481); with no
+  row at all the list has no child. The row is named by its subject, author, date and labels
+  (`GraphRowSpeech`); its help text is its short commit id, then the count while several commits are
+  selected and a search's mark while one marks the row, and the entry row's never counts the
+  selection. The other rows are not exposed: there is no peer per row, and none at all without an
+  automation client. The graph's peer (`CommitGraphAutomationPeer`) is a List with the Selection
+  pattern, which may select several rows and needs none. Its one child is the peer of the graph's
+  active row cursor (below), listed without the base's walk of the visual children, which would list
+  both cursors, and its selection is that peer while the exposed row is selected and empty for the
+  entry row; it renews its children when rows come or go and when the active cursor changes, before
+  the focus event that goes with the change, and raises its selection's change once in a row update
+  in which what it selects changed. The row's peer (`GraphRowCursorAutomationPeer`) is a ListItem
+  with the id `GraphSelectedRow`, the class `CommitGraphRow`, the Selection item pattern and no
+  children, its parent always the graph's peer; the id is the peer's alone, and the cursor carries
+  none of its own. The active cursor's peer reads the exposed row's name when a client reads it; its
+  help text is the row's hint, never the graph's tooltip; it is selected while the row is; its
+  bounds are the row's drawn bounds clipped to the graph (empty, and off screen, when none of it
+  shows); bringing it into view scrolls the row there; Select selects the row alone as a click does
+  (the entry row as the first Down does), AddToSelection does so for the entry row alone, and
+  RemoveFromSelection does nothing; its context menu is the graph's keyboard menu, as Shift+F10
+  opens it, the empty area's with nothing selected. The peer of the other cursor, a stale element a
+  client kept, answers with the words it was keyed with but no hint, no bounds and not selected, and
+  acts on nothing. The row's live setting is `Speech.LiveSettingFor(graph)`: Off where the window
+  announces, else Polite (see "Screen readers: the graph's row and the announcements").
+  `GraphRowSpeech`, pure, holds every word as a public constant: a commit reads `{subject},
+  {author}, {date}` ("No message" for a blank subject, the date as the Date column shows it), then
+  each label in drawing order, those under "+N" too ("current branch main", "branch feature/ff",
+  "remote branch origin/main", "tag v1.1", "HEAD, detached", a stash's own text), a label with an
+  open request followed by the request's words as its tooltip has them (" (pull request #12: Add the
+  login form)"); a stash's row reads `Stash: {subject}, {date}` and its labels; the working-changes
+  row its text with " · " read as ", ". The hint is `Commit {short SHA}`, then `, {n} commits
+  selected` and `, matches the search`, empty on the working-changes row and never the graph's
+  tooltip. A cursor keeps the words and the hint of the row it was keyed to, made at each keying.
+  None of this takes part in drawing or layout: the peers read the control's state when they are
+  asked, and the control only asks whether its peer exists (`ControlAutomationPeer.FromElement`).
+- **The row's keyboard focus** (since phase 8a; D474 (1), D478, D479, D481, D485;
+  `CommitGraphControl.RowFocus.cs`, `Controls/GraphRowCursor.cs`). The graph has two
+  `GraphRowCursor` children, made in its constructor and arranged over its whole rectangle:
+  focusable, not hit-test visible (clicks, hover, the tooltip, drags and drops stay the graph's),
+  drawing nothing and handling no key (keys bubble to the graph), each giving the graph as the
+  target of its focus frame (`GetTemplateFocusTarget`), so that the frame is drawn round the graph
+  as before. While the graph has a row the keyboard focus in the graph rests on the active cursor,
+  keyed to the exposed row; the graph itself holds the focus only while it has no row. A focus given
+  to the graph while it exposes a row is redirected to the active cursor in the graph's
+  `OnGettingFocus` (`TrySetNewFocusedElement`, or `TryCancel` when that cursor has the focus
+  already), and a cursor asked for while the graph has no row is redirected to the graph. `Focus()`
+  on the graph then answers false, so no caller may take its answer for "the focus did not move"
+  (F6's test is under "Keyboard shortcuts"). A cursor that takes the focus is keyed afresh to the
+  exposed row (the row's key, with whether it is selected, the data context's generation, the row's
+  words and its hint), becomes the active one and the tab stop, and the graph's peer renews its
+  children, all before Avalonia raises the change that the window's peer turns into the focus event.
+  A change that may change the exposed row, its words or its hint (the selection, the
+  working-changes row, the data and a page's arrival, the dates, the search, the requests), the
+  graph's own focus and a new data context each post the row update, one for the dispatcher's turn,
+  at `DispatcherPriority.Default`, whether or not an automation client exists: Default is the lowest
+  priority that Avalonia runs without waiting for the platform's pending input, so that each key
+  press that lands on another row is one focus change before the next key is handled, and the update
+  still runs after the turn's layout and render. The update sets the tab stops and the graph's
+  children; then, with the focus in the graph, it moves the focus to the other cursor, keyed to the
+  new row first, for another row, a selection made or gone, or another tab, as a list box moves the
+  focus from item to item, with the keyboard's frame when the cursor before showed it; an entry row
+  that changes while nothing is selected (the working-changes row comes or goes, a new first commit)
+  re-keys the focused cursor in place, with no focus event; rows that come after none move the focus
+  from the graph onto the active cursor, and no rows after some onto the graph. With the focus
+  elsewhere it re-keys the active cursor (the next bullet says what a selected row's change then
+  tells). Last it raises the graph's selection change and, for the same row with a new hint (a
+  search's mark, a count), a help text change on the active cursor's peer when a client made it. One
+  graph control serves every tab, so a new data context, another tab's view model, adds one to a
+  generation that each cursor carries, and a switch moves the focus also when the new tab's row has
+  the old one's key. A click from outside the graph gives the row the focus in one change (D479):
+  the pointer focus that Avalonia gives the graph in the tunnel of a press is cancelled when it
+  comes from outside, and the graph's press selects first and then gives itself the focus
+  (`FocusForPress`), which the redirect hands to the cursor keyed to the row the press exposes; but
+  a click or right-click whose selection hides the right panel that holds the focus (a commit row
+  from the stage panel's summary, the working-changes row from a commit's details) first leaves the
+  focus on nothing, an event on no element before the row's. A right-click selects, then focuses,
+  and with the focus in the graph runs the update at once, so that the focus event onto the
+  right-clicked row comes before the menu's. The graph is a Tab group of one stop
+  (`KeyboardNavigationMode.Once`), as a list box is: while a row is exposed the active cursor is the
+  only stop and the group's active element, and the graph is none, since a group that stayed a stop
+  would catch Shift+Tab from its cursor and the redirect would send it back; with no row the graph
+  is the stop. To the window's rule for presses by the keys the graph and its cursors are one
+  element (`FocusReturn.OwnerOf`): the graph moving its focus from cursor to cursor is neither a
+  loss nor the user's move, and a press of the mouse reaches the graph, never a cursor. Each move
+  onto the row is a focus event of the window's peer, and Windows' bridge in Avalonia 12.1.3 makes
+  the focused peer's node at that event, so that a screen reader hears the row without having read
+  the graph (see "Screen readers: the graph's row and the announcements"). The event reaches a
+  client only by the row's route up to the window, which Avalonia 12.1.3 breaks when the graph's
+  panel was hidden behind the resolver, the interactive list, a diff or a page while its parent's
+  children were read: the app mends it before each focus event, and the graph's peer mends its own
+  route before it answers its parent (`GetParentCore`), for a client's read of the row with no focus
+  change (`AutomationRoute`, D485). Public Avalonia API alone, the same on every platform.
+- **A row changed with the focus elsewhere** (D480). Only a selected row that comes or changes while
+  the focus is outside the graph (a ref clicked in the left panel, the search's Enter) is told: an
+  entry row that comes, changes or goes, and a selection that goes away, re-key the active cursor in
+  silence. Where the window announces (see "Screen readers: the graph's row and the announcements"),
+  the graph announces `GraphRowSpeech`'s words of the new row (`VisualCommit.GraphRow`, MostRecent),
+  but only while an element of the window outside the graph has the focus, read past a menu as the
+  window's menus give it back (`MenuLayer.FocusOutsideMenus`): not while the focus is on nothing or
+  on the window, whose next placement speaks the row by its focus event, nor while it is in a menu
+  opened from the graph, whose return does; and only while the graph is shown (not behind a page or
+  a diff, whose own list speaks its row), and never at a switch of tabs.
+  Without that backend the active cursor's peer, when a client made it, raises its Name change, its
+  old value the words the cursor was keyed with (the entry row's when nothing was selected, null
+  when the graph had no row): a polite live region, D435's rule.
+- `GraphRowSpeechTests` (the words), `CommitGraphControlAutomationTests` and `GraphRowFocusTests` (a
+  bare graph in a headless window, with no git) and `GraphRowFocusShellTests` (the whole app on real
+  git), all App, and part U (`VisualCommit.VisualTests.Phase8a`) hold it, the focus events read as a
+  client is told of them (`FocusEventRecorder`) and the announcements through a `RecordingSpeech`;
+  `ResolverFocusReturnTests` and `AutomationRouteTests` (App) hold the row's route after the
+  resolver, the interactive list, a diff, a page or Find closed. In the real window the cold
+  listener hears the row as a screen reader that reads nothing below what it is handed:
+  `Cold_rows` and `Cold_tab_switch` one focus event onto `GraphSelectedRow` per move, from the two
+  cursors by turns, `Cold_row_elsewhere` and `Cold_ref_click` one notification for a row moved with
+  the focus in the search box or the left panel, and none of them a live region's event; launch 13
+  (`Check_U_graph_row_and_names`) holds the row's focus events on a stopped merge and at the
+  resolver's close (see "Tests"). What Narrator says is the gate's walk-through by hand (D460).
 - `RowsDrawn` and `FrameDrawn` (the time `Render` took) feed the Q1 measurements.
 - **The working-changes row (D60).** With `ShowsWorkingRow` (bound to the view model's
   `HasWorkingChanges`) the control draws one more row above the first commit and counts rows as
@@ -904,9 +1623,12 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   HEAD's commit, "Working changes" in the secondary colour, and a dashed line (dashes and gaps of
   3) from the ring to HEAD's node, drawn before the rows' own lines and nodes so that they lie
   over it. When the row comes or goes while the graph is scrolled away from the top, the view
-  model moves `ScrollOffset` by a row so that the rows in view stay put. Its text is the styled
-  property `WorkingRowText`, bound to the view model's: "Working changes · 2 conflicts" while
-  files conflict (section 5 of the design; "· 1 conflict" for one).
+  model moves `ScrollOffset` by a row so that the rows in view stay put (`ApplyStatus`); since phase
+  8a's review the top is taken at the offset as the control draws it, rounded to a whole pixel, as
+  the reload's anchor takes it, so an offset under half a pixel stays and the row shows at the top
+  (D465; `WorkingChangesTests`). Its text is the styled property `WorkingRowText`, bound to the view
+  model's: "Working changes · 2 conflicts" while files conflict (section 5 of the design;
+  "· 1 conflict" for one).
 - **Dashed stash lines (phase 5, D161).** A line with `IsDashed` is drawn with dashes and gaps of
   3, as the working-changes row's line. Every dashed line takes its pattern from one origin, the
   bottom of a ring in the first drawn row (`DashOrigin`), so the pattern depends only on the
@@ -998,7 +1720,9 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   Since phase 6 a remote's row holds the remote branches its fetch lines fill (`GitRef.RemoteName`
   from the mapping, D222): `refs/remotes/mirror/main` that `origin` fetches is listed under
   `origin`, and no `mirror` remote row, whose Fetch or Remove would fail, is made.
-  A panel that was never updated is phase 0's five closed sections.
+  A panel that was never updated is phase 0's five closed sections. Since phase 8a's review Tab goes
+  through the list's rows in their order, also after rows were inserted or the list scrolled
+  (`RowOrderStackPanel`, D466; see "Keyboard shortcuts").
 - The clicked ref keeps its selection background only while the graph's single selected commit
   is that ref's target (D98): `SyncSelection(sha)`, called from the repository's
   `OnGraphSelectionChanged` with the single selected SHA (null for none or several), clears it
@@ -1015,7 +1739,9 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   author, date, committer and commit date when they differ, the id, parents as links
   (`ParentActivated`; a stash lists only its base), the stash's name, and the changed files flat
   or as a tree (`AppSettings.FileList`, D44). The file rows are built by `ChangedFileList`,
-  which the stage panel shares. A click on a file raises `FileActivated`: the repository opens
+  which the stage panel shares; since phase 8a's review Tab goes through them in their order, as in
+  the comparison's and the stage panel's lists (`RowOrderStackPanel`; see "Keyboard shortcuts"). A
+  click on a file raises `FileActivated`: the repository opens
   that file's diff for the commit (against its first parent), and the row keeps the selection
   background while the diff is open (`SelectedFilePath`).
 - With two or more commits selected (`CommitDetailsViewModel.IsMultiSelection`) the right panel
@@ -1047,7 +1773,10 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   press on one never arms a branch drag and a double-click on one never checks out. A click on a
   hidden branch whose commit is no row of the graph selects nothing (`NothingActivated`: no commit,
   no working row, a diff closed, the details placeholder) and its tooltip says "{b} is hidden in the
-  graph".
+  graph". Since phase 8a's review (D462) an eye or solo button that has the focus and hides itself
+  (its branch shown again, its solo ended) gives the focus to its branch's row once the layout has
+  followed, with the keyboard's frame when the button had it, while the focus is still lost, the
+  panel shows the same tab and the row still stands for that branch (`LeftPanelView`).
 - **Pull requests (phase 7a; since phase 7b of every provider).** With a hosted remote the "Pull
   requests" section, titled by the listed repository's provider ("Merge requests" on GitLab), lists
   the open requests or says why it does not (on Azure DevOps with the account in another
@@ -1071,20 +1800,114 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
 
 - `ViewModels/Panels/WorkingChangesViewModel` is the stage panel (`Views/Shell/WorkingChangesView`):
   the unstaged and staged lists (two `ChangedFileList`s, flat or tree as D44 and D70 say), their
-  titles, the summary and description with the counter of what is left of 72, the amend box
-  (which fills empty boxes with HEAD's message), the commit button's label and state, git's
-  message after a failed write (`ErrorText`, shown as `CommitError`), and the restore bar. It
-  only shows what `Update(status)` gives it; every action goes to its `IWorkingChangesHost`.
-  Since phase 6 a status read keeps every row that shows what it showed (`ChangedFileList.Show`
-  with `keepFolders`, `ChangedFileRow.ShowsSameAs`, as the left panel does), so a read that changed
-  nothing touches no row: a click on a row that a read reaches between its press and its release
-  still counts. macOS's watcher delivers the index's change after a write's own refresh, and the
-  read it started used to replace every row, which lost a click of phase 2's check 10 on CI
-  (`StageListRefreshTests`). Since phase 6 the commit button's tooltip is "{its text} ({key})"
-  (`CommitToolTip`; its reason `CommitDisabledReason`, which the palette's commit entry reads),
-  Mod+Enter in the message boxes commits (see "Keyboard shortcuts"), and a ticked Amend keeps the
-  HEAD it was ticked on, against which the commit's operation checks HEAD first (D235, see
-  "Operations").
+  titles, the summary and description with the counter of what is left of 72, the amend box (which
+  fills empty boxes with HEAD's message), the commit button's label and state, git's message after a
+  failed write (`ErrorText`, shown as `CommitError`), and the restore bar. It only shows what
+  `Update(status)` gives it; every action goes to its `IWorkingChangesHost`. Since phase 6 a status
+  read keeps every row that shows what it showed (`ChangedFileList.Show` with `keepFolders`,
+  `ChangedFileRow.ShowsSameAs`, as the left panel does), so a read that changed nothing touches no
+  row: a click on a row that a read reaches between its press and its release still counts. macOS's
+  watcher delivers the index's change after a write's own refresh, and the read it started used to
+  replace every row, which lost a click of phase 2's check 10 on CI (`StageListRefreshTests`). Since
+  phase 8a a rebuild that changes rows on both sides of such a row keeps it too, as long as the list
+  keeps its length or, since phase 8a's review, the rows changed on one side of it only change
+  themselves: `RowCollection.ReplaceAll` (`ViewModels/Panels/RowCollection.cs`), which the left
+  panel's `Rebuild` and the two stage lists use, keeps the rows at the list's start and end that
+  show what their rebuilt rows show, and since phase 8a's review those that can show it by changing
+  themselves (D462), and tells the view only of the part between them. When that part keeps its
+  length, it is compared row with row and the view is told only of the rows that show something new
+  and cannot show it themselves (the list is reset when more than 64 rows are told of; a row that
+  changes itself counts for nothing), where it used to remove and insert every row from the first
+  changed one to the last. The graph that a hide's reload swaps in marks the hidden branch's two
+  rows in the left panel, the local and the remote one, and a click on a row between them whose
+  release came after the swap was lost; forced, that timing gives exactly the failure CI's Windows
+  job showed once (`AccessibleNameSweepTests.State_05_the_ops_tab`; `HideAndSoloTests`), though
+  nothing more proves that this is what happened on CI's runner. How a row is told of follows from
+  what Avalonia's virtualizing panel (12.1.3) does with each notification, which `RowCollection`'s
+  comment gives with its measurements: a replace of the top row in view leaves a slot of no height,
+  so the offset and the extent end short by the heights of the consecutive replaced rows from it
+  down, and a list scrolled by less than that goes to its top and makes every control again; a
+  remove at or above the first row the panel has made, or an insert above it, has it estimate the
+  top row from the mean height of its rows, which is exact only where all rows have one height. So
+  the stage lists, 24 px a row, use `ReplaceAll(rows, showSame)`, which removes each such row and
+  inserts its rebuilt row at its index and left a scrolled list where it was in every case tried
+  (`StageListScrollTests`); since phase 8a's review every file list, the details' and the
+  comparison's too, uses that form when a folder of its tree opens or closes
+  (`ChangedFileList.ToggleFolder`): the folder's row, a `ChangedFileRow`, now an `IUpdatableRow`,
+  shows its opening itself and keeps its control, and with it a focus that Enter or Space gave it,
+  and the rows under it come or go in one Add or one Remove.
+  The left panel, whose 30 px headers sit among 26 px rows, uses `ReplaceAll(rows, showSame,
+  sameItem)` with the rows' keys. A ref row (a remote, a folder, a branch, a tag or a stash) whose
+  key, kind, name, tooltip and level stay, and a section header whose key, title and clickability
+  stay, change themselves (`IUpdatableRow`: the filter's marks, the commit, HEAD, the counts, the
+  selection, the pull request's number and its tooltip; a header's count; and since phase 8a's
+  review a remote's, a folder's or a section's opening, `RefListRow.IsOpen`), so a hide, a solo, its
+  end and a refresh that changes only those tell the view nothing of the list, and a section, remote
+  or folder opened or closed keeps its row and its control. In a rebuild that keeps the list's
+  length the other rows go by runs of consecutive rows: a run of rows that keep their key but cannot
+  change themselves (a pull request row that shows something new or whose request changed, its
+  `ShowsSameAs` comparing the whole record since phase 8a; a message row of that section whose text
+  changes; a ref row whose name, tooltip or level changes under its key, such as a stash with a new
+  message) is replaced row by row, and a run that holds another item, the rows that a rename, its
+  undo or a fetch shifts by one, is removed and inserted, as the whole changed part was
+  before phase 8a. Runs are never joined, so a row between two of them keeps its object
+  (`RowCollectionTests`, `LeftPanelScrollTests`, `LeftPanelViewModelTests`). Where the heights
+  differ, a run removed and inserted at or above the top row in view of a left panel scrolled deep
+  can still give rows in view new controls and lose a press on one, or draw them elsewhere, as
+  before phase 8a (a rename of `b01`, far above the view at the bottom of 60 branches: the offset
+  1226 for 1356, five rows in view with new controls; a fetch that drops the top remote branch in
+  view: the rows 87 px lower). Two limits are known and stated in that comment. Rows replaced from
+  the top row in view down cost their summed height in the offset, or send a list scrolled by less
+  to its top, its controls made again and the click under a press lost; and a press on a replaced
+  row itself is lost. And a row left in place between the first and the last row that shows
+  something new stays in the panel's mean, so deep in a long list the offset and the extent can end
+  further off than before phase 8a (two renames at the bottom of 60 branches: 1248 for 1356, where
+  it was 1295), with no row moved in the window and no click lost that the code before kept in the
+  cases on record, though kept rows in view may get new controls there, as before. A rebuild that
+  changes the list's length tells the view only of the part between the rows kept at its start and
+  end too. Since phase 8a's review one that only inserts rows or only removes them (a section,
+  remote or folder opened or closed, a branch created or deleted, whose section's header shows its
+  new count itself) tells the view of them in one Add or one Remove, however many, and never resets
+  the list; one that both removes and inserts rows removes and inserts its changed part row by row,
+  or resets the list when more than 64 rows are removed and inserted together, and a press on a row
+  inside that part is lost (`RowCollectionTests`, `LeftPanelViewModelTests`, `GraphReviewFixTests`).
+  One limit stays as it was before the review: an insert above the first row the panel has made
+  sends Avalonia to its estimate, so with 60 branches scrolled by 400 px a branch created that sorts
+  first, far above the view, is told of alone and the offset stays 400, but the rows in view are
+  drawn 22 px lower, 4 px above their true places, each with a new control, and a press on one of
+  them loses its click; the row under the pointer moves a row down in any case (measured, not
+  asserted, in `LeftPanelScrollTests`, which asserts the one Add, the rows kept and the offset).
+  Since phase 6 the commit button's tooltip is "{its text} ({key})" (`CommitToolTip`; its reason
+  `CommitDisabledReason`, which the palette's commit entry reads), Mod+Enter in the message boxes
+  commits (see "Keyboard shortcuts"), and a ticked Amend keeps the HEAD it was ticked on, against
+  which the commit's operation checks HEAD first (D235, see "Operations"). Since phase 8a (its
+  design 6.3.7) the message boxes stay editable while a commit runs, so that the summary keeps its
+  focus on a Mod+Enter commit: the commit takes the message and Amend as they were when it started,
+  and once it has succeeded it empties the boxes only when both still hold that message, so that
+  text typed meanwhile stays, and unticks Amend. Amend cannot be changed while the commit runs
+  (`CanToggleAmend`: `CanAmend` and not `IsCommitting`). A failed commit keeps the boxes (check K7).
+- **The keyboard's focus after an action** (phase 8a; D462). `WorkingChangesView` gives the focus a
+  place when an action took it away. A row's Stage, Unstage or Discard pressed while it showed the
+  keyboard's frame gives it, once the run has ended and the lists show its result, to the row now at
+  its place in that list (its index), else to that list's last row, else to the other list's first
+  row, else to the summary, and to the graph when the panel itself has gone, with the frame, as Tab
+  gives it; a Discard cancelled in its question gives it back to its row. Since phase 8a's review
+  the same holds for Stage, Unstage or Discard chosen from a row's menu opened by the keys
+  (Shift+F10 or the Menu key on one of the row's buttons): once the row has left its list, a focus
+  that went with it goes where it goes after the row's own buttons, with the frame when the button
+  had it as the menu opened. That memory is dropped when the focus moves to another element of the
+  window's regions, when the panel shows another tab's lists and when another row's menu is opened
+  so. Amend, disabled while a commit runs, gets the focus back once the commit has ended whenever it
+  had the focus as the commit started, with the frame only when it had it: the user's path there is
+  the palette's Commit, after whose close D104 gives Amend the focus back without the frame. Each
+  acts only while the focus is still lost, so a focus the user moved meanwhile stays, and a click on
+  a row's button without the frame, or a row's menu opened with the pointer, arms nothing (a click
+  on a button still framed from an earlier key counts as a press by the keys, ruling 102). Stage
+  all, Discard all and Restore pressed by the keys get the focus back after a cancelled question
+  (see "Dialogs"), and after a switch of tabs the window places it (see "Keyboard shortcuts"). A
+  focus that a press by the keys took away and these returns leave lost is put somewhere by the
+  window's rule (see "Conventions"): a row's Stage whose run ends after a switch of tabs leaves the
+  other tab's lists alone, and the graph of the tab now shown takes the focus, with the frame.
 - `RepositoryViewModel` is that host, and the diff view's (`IDiffHost`). Every write runs through
   `WriteAsync`, which queues it as a local operation of the repository's queue (titles "Stage",
   "Unstage", "Discard", "Restore", "Commit", "Apply lines"; `ErrorDisplay.StagePanel`,
@@ -1124,7 +1947,13 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   through `IConflictMarkerQuestions` (D148).
 - Phase 3 added the files' context menus (see "Context menus"): stage, discard, ignore, open,
   show in folder, copy path, and phase 4 "Resolve conflict" and "Open in merge tool" for a
-  conflicted file; the hover buttons of D70 stay.
+  conflicted file; D70's row buttons stay. They show on a hovered row, on a selected row and, since
+  phase 8a, on a row that holds the keyboard focus (`:focus-within`, D425); on a focused row that is
+  neither hovered nor selected they are drawn at opacity 0, each at 1 while it shows the keyboard's
+  frame, so that nothing new is drawn and UI Automation sees one more row's buttons, not every
+  row's. F6 gives the focus to the row's own button; Tab from it reaches Stage and Discard (Unstage
+  on a staged row), then the next row, and Shift+Tab into a row lands on its own button (see "Tab
+  through a list's rows" in "Keyboard shortcuts"; check K4).
 - Discard and restore (D75): files with a conflict and nested repositories (untracked paths
   ending in `/`) are left out of a discard, with a word in the question or the panel's message.
   After a discard that succeeded, the view model keeps the snapshot and a SHA-256 of each of its
@@ -1208,6 +2037,23 @@ to a real parent from there and is solid. Lanes, colours and nodes are as before
   both implement; `CodeTextEditor` is the editor base both use (AvaloniaEdit's `TextEditor` with
   the search panel removed and scrolling through its scroll viewer), and `DiffPalette` the colours
   both look up. Phase 2's 66 pictures stayed byte-identical through the change.
+- **Tab in the diff** (since phase 8a, D426). Tab and Shift+Tab leave every read-only text view:
+  `AcceptsTab` is false in `DiffPane` (the diff's and the resolver's panes), in `BlameTextEditor`
+  and in `DocumentTextView`. The diff's text stays a Tab stop (`TabNavigation` `Continue` on each
+  pane's editor and text area): Tab goes from it through the buttons of the hunk bars in view, in
+  hunk order ("Stage hunk" and "Discard hunk", or "Unstage hunk" on a staged diff), then out of the
+  diff (side by side, from the old file's text to the new file's, whose bars hold the buttons), and
+  Shift+Tab from the text reaches the diff's toolbar. The bars' layer marks a focus that arrives in
+  it as handled, so that the text area does not take it back. A bar about to leave, scrolled away or
+  made again (`HunkHeaderLayer.BarRemoving`, raised by `Update` and by `Rebuild`, which a pane's
+  redraw calls), hands the focus of one of its buttons to the left pane's text first, without the
+  keyboard's frame, when the button shows the frame or the keys pressed it
+  (`DiffTextView.OnBarRemoving`); left alone, Avalonia would pick the next focus itself. A diff that
+  opens, or whose body comes later, gives its text the focus only while the user has not moved it
+  (`DiffTextView.FocusBody(stillWanted)`, `DiffView.StillWanted`): while the focus is on nothing, on
+  the window, on the element that had it as the open was posted, or inside the diff, so a read that
+  still runs while the user presses Mod+Shift+M leaves the focus in the summary
+  (`DiffTextViewTests`, `ConflictPanesTests`, `KeyboardPassTests`; checks K1 and K6).
 - `DiffHighlighter`/`DiffSyntax`: TextMateSharp's registry, grammars and the Dark+ and Light+
   themes are loaded once per process; each side of a diff is tokenized on its own, in order, and
   a token's style is the first matching rule's colour and font style (D64). Diffs of up to 1,000
@@ -2195,8 +3041,16 @@ The undo's Keep move and pop take the distinct ignored files of `FindIgnoredAtAs
   `VISUALCOMMIT_OPERATION_ID`, `prompt`, `sshPrompt` from `SSH_ASKPASS_PROMPT`), waits as long as
   the user takes for one line back (`answer`), prints the answer and a line feed and exits 0, or
   exits 1 for null, a closed pipe or a malformed line. `AskPassProtocol` holds both ends' format.
-  `AskPassLocator` expects the helper next to the `VisualCommit.Git` assembly; a missing helper is
-  logged at Error at start-up, and every prompt then fails as git or ssh fails without an answer.
+  `AskPassLocator` expects the helper next to the `VisualCommit.Git` assembly (`AppSession.Start`'s
+  `askPassHelper` names another, for a test); a missing helper is logged at Error when the broker
+  starts, every prompt then fails as git or ssh fails without an answer, and no account's binding
+  is used. Since phase 8a the first-run screen shows a state of its own for it (`HelperMissing`,
+  "Part of VisualCommit is missing", with the path looked at) until "Continue without it", and the
+  status bar reads "Git {v} (helper missing)". `CheckHelper()`, which the window calls off the UI
+  thread after a search that found git while the helper was missing and on "Check again" in that
+  state, looks again and logs Info "The askpass helper is there now ({path})."; `HelperFound` and
+  `MissingHelperPath` follow it, and a helper once found stays found (see "Git's detection and the
+  first-run screen").
 - **The helper's credential mode** (phase 7a, `CredentialMode.cs`, D255, D273, design 4.5): with
   `--vc-credential` as its first argument the helper is git's credential helper for the URLs bound
   to a hosting account, any of the three providers' since phase 7b (below); git runs it through `sh`
@@ -2230,8 +3084,16 @@ The undo's Keep move and pop take the distinct ignored files of `FindIgnoredAtAs
   `GIT_ASKPASS` and `SSH_ASKPASS` (the helper), `SSH_ASKPASS_REQUIRE=force`, the pipe, the token and
   the operation id; for `Deny`: the helper, `SSH_ASKPASS_REQUIRE=force`,
   `VISUALCOMMIT_ASKPASS_DENY=1`, `GCM_INTERACTIVE=never`; for `None`: nothing. Each mode removes the
-  other's variables. `GIT_TERMINAL_PROMPT=0` stays as the fallback. Disposing a scope refuses its
-  open prompt and closes its dialog; a helper that goes away (git stopped it) closes the dialog too.
+  other's variables. `GIT_TERMINAL_PROMPT=0` stays as the fallback. Since phase 8a (D424) ssh is
+  never asked for its version: the session's first `Ask` or `Deny` scope logs one Info line on what
+  an OpenSSH older than 8.4, which ignores `SSH_ASKPASS_REQUIRE`, does. Since phase 8a's review the
+  line has two forms (`AskPassRequireLineFor(OperatingSystem.IsWindows())`):
+  `AskPassRequireLineUnix` on macOS and Linux ("… ignores it and asks in the terminal VisualCommit
+  was started from, if there is one.") and `AskPassRequireLineWindows` on Windows ("… ignores it,
+  and on Windows no terminal shows its question: cancel the operation if it waits."), where the app
+  starts every git without a console window, so ssh never reaches a terminal
+  (`AskPassBrokerHelperTests`). Disposing a scope refuses its open prompt and closes its dialog; a
+  helper that goes away (git stopped it) closes the dialog too.
   The token and the answers are never logged; the log names a prompt by its kind. Since phase 7a
   `PromptDialogs.CreateBroker` also gives it the hosting session as its `IGitCredentialSource`, the
   session's git environment and a function that gives the detected git's version; a scope `Begin`
@@ -2435,10 +3297,10 @@ account"; where tokens are kept, in "Tokens and the keychains".
   is then read with `GitConfiguration.ReadIncludedAsync`, D391) and the URL its `url.` rules give is
   bound (D331); a failed read binds nothing and logs a Warning, and an include that could change the
   URL binds nothing with a Debug line. Local operations, reads and phase 2's writes carry none.
-- **The scope's variables** (`AskPassBroker.Begin`; D274, D277, D329, D340). A scope uses its
+- **The scope's variables** (`AskPassBroker.Begin`; D274, D277, D329, D340, D420). A scope uses its
   bindings only when the helper was found, a credential source was given, the inherited
-  `GIT_CONFIG_COUNT` is valid, the mode is `Ask` or `Deny` and the detected git is 2.31 or newer (a
-  version not yet known counts as 2.31: an older git ignores the pairs anyway); each URL once.
+  `GIT_CONFIG_COUNT` is valid and the mode is `Ask` or `Deny`; each URL once. Every git the app
+  supports reads `GIT_CONFIG_COUNT` (2.31 and later), so since phase 8a the broker asks no version.
   Otherwise the scope's variables are phase 3's, byte for byte. The inherited count is the
   session's git environment's `GIT_CONFIG_COUNT` when it names the variable, else the process's;
   empty or absent is 0, and any other value that is not a whole number turns every binding off with
@@ -2570,14 +3432,15 @@ account"; where tokens are kept, in "Tokens and the keychains".
   refused the token of {login}. Sign in to {Provider} in Settings, Accounts." Both are in
   `OperationTexts.Hosting.Credentials.cs`; GitHub's are 7a's word for word ("GitHub refused git's
   credentials for {login}. …"), and 7a's one-argument forms stay, for GitHub (D351, D362).
-- **Limits** (D275, D277; plan risks 35, 39 and 43). Git older than 2.31 ignores `GIT_CONFIG_COUNT`,
-  so no binding is used there and the token never reaches git; the Accounts section says that the
-  option needs Git 2.31 (see "The settings screen"). Answering git's prompts from the account there
-  (ruling 3's fallback) is not built, since after an answer that succeeds git sends it to every
-  helper of the list with `store`, which would put the token in Git Credential Manager or a plain
-  file. On 2.31 to 2.45 a netrc entry for a bound host answers a bound call's first 401 before the
-  app's helper, and git-lfs's own HTTP client reads neither the key nor `NETRC` and asks HOME's
-  netrc before any helper on every version (risk 35): design 4.1's "and from nothing else" holds for
+- **Limits** (D275, D277, D420; plan risks 35, 39 and 43). Every git the app supports reads
+  `GIT_CONFIG_COUNT`, so the token reaches git through the bindings alone. Answering git's prompts
+  from the account (ruling 3's fallback) is not built, since after an answer that succeeds git sends
+  it to every helper of the list with `store`, which would put the token in Git Credential Manager
+  or a plain file. On 2.34.1 to 2.45 a netrc entry for a bound host answers a bound call's first 401
+  before the app's helper (since phase 8a the Accounts section's netrc note says so while it can
+  happen, D424; see "The settings screen"), and git-lfs's own HTTP client reads neither the key nor
+  `NETRC` and asks HOME's netrc before any helper on every version (risk 35): design 4.1's "and from
+  nothing else" holds for
   git's own requests from 2.46 on (D340). When the session refuses the account through the API, or
   signs out, after an operation bound its calls and before git's credential request, the helper has
   nothing, git asks for a user name and the app shows git's "Sign in to {host}" dialog in a bound
@@ -2586,14 +3449,15 @@ account"; where tokens are kept, in "Tokens and the keychains".
   git's dialog in bound repositories until the switch is turned off (D275).
   The refusal of another user (D275) needs git to keep a URL's user in its credential request: git
   up to 2.56.0 without its commit 76524c2604bc, over a libcurl that strips the user from its
-  effective URL (curl 8.23.0, CI's macOS), asks after the first 401 with no user, and a binding
-  whose key git matches to another user's URL is then answered, the token given without a prompt
-  (plan risk 43, D389); `Select`'s drop (D278) is the guard there. The new hosts' rule drops in
-  git's credential view, so GitHub's raw comparison (below) is the exposed one: on such a git, from
-  2.46 on, a reserved character escaped in the binding and raw in the other URL, which D340's
-  proactive fill does not cover, gives that URL the token, and on 2.31 to 2.45 so do the trailing
-  `/`, the unreserved escape and a stale binding (phase 7b's design 16.3); the token reaches only the
-  bound key's host. `GitUrlUser` in the tests' library measures which kind of git a run has.
+  effective URL (curl 8.23.0, as on CI's macOS in phase 7b; in phase 8a's last runs macOS's git,
+  2.56.1, kept the user, see "CI"), asks after the first 401 with no user, and a binding whose key
+  git matches to another user's URL is then answered, the token given without a prompt (plan risk
+  43, D389); `Select`'s drop (D278) is the guard there. The new hosts' rule drops in git's
+  credential view, so GitHub's raw comparison (below) is the exposed one: on such a git, from 2.46
+  on, a reserved character escaped in the binding and raw in the other URL, which D340's proactive
+  fill does not cover, gives that URL the token, and on 2.34.1 to 2.45 so do the trailing `/`, the
+  unreserved escape and a stale binding (phase 7b's design 16.3); the token reaches only the bound
+  key's host. `GitUrlUser` in the tests' library measures which kind of git a run has.
   Accepted in phase 7b (phase 7b's design 16.3; D379, D381, D392): GitHub's rule stays
   7a's raw comparison, which misses an unreserved escape, an unsafe character raw on one side and
   escaped on the other, a reserved character escaped in the binding and raw in the other URL, and a
@@ -2615,7 +3479,7 @@ account"; where tokens are kept, in "Tokens and the keychains".
   prompt queued behind a credential answer), `AccountCredentialTests` (fetch, push and clone
   against `AuthRemoteServer` with the token: a revoked token, an unbound URL, a `Deny` scope, an
   inherited `GIT_CONFIG_COUNT` pair, an inherited `GIT_CONFIG_PARAMETERS` or `include.path` helper,
-  curl's trace, what git older than 2.31 sees, a netrc entry from 2.46 on, a stale `Authorization`
+  curl's trace, a netrc entry from 2.46 on, a stale `Authorization`
   header; the user's `store` helper's file never holds the token), `CredentialBindingSelectTests`,
   `UrlRewritesTests`, `UrlRewritesParityTests` (Git); `HostingSessionCredentialTests` (Hosting);
   `AutoFetchCredentialTests`, `DashboardCredentialTests`, `RefusedTokenDisplayTests`,
@@ -2785,7 +3649,10 @@ account"; where tokens are kept, in "Tokens and the keychains".
   and wrap; Home, End, Enter, Esc), light dismiss (a press outside closes it and is not
   passed on) and the focus's return; moving the pointer over an enabled item moves the highlight
   and the focus there. After a dialog that opened over a menu closes, the focus returns to the
-  element that had it before the menu.
+  element that had it before the menu. Since phase 8a's review a menu opened by the keys has the
+  window's rule follow that element (`FocusReturn.AfterKeyboardMenu`, see "Conventions"), so that
+  an action chosen from it that takes the element away (a branch deleted from its row's menu) leaves
+  the focus on the item now at its place.
 - **Position** (`MenuLayer.PlaceMenu`): opened by the pointer, the menu's top-left is 2 right of
   and 2 below it; past the right edge it opens to the left (its right edge 2 left of the pointer),
   past the bottom above it; then it is moved to stay 4 inside the window. Opened by the keyboard,
@@ -2829,7 +3696,20 @@ account"; where tokens are kept, in "Tokens and the keychains".
   over `Open` with a `Panel` as its items panel, so every open dialog is drawn, each over a
   backdrop of its own; the one below takes no input. `MainWindow` keeps the element that had the
   focus when each dialog opened and gives it back when the dialog above closes; when the last one
-  closes, its view is hidden before it leaves the window. Since phase 6 `CancelAll()` (the session's
+  closes, its view is hidden before it leaves the window. A command that disables its own button
+  while its question is open leaves that return a disabled button: since phase 8a's review (D462)
+  such a button pressed by the keys (Enter or Space with the keyboard's frame) gets the focus back,
+  with the frame, once its run has ended with the focus lost and the button still shown and enabled
+  for the data it was pressed for, as a cancelled question leaves it
+  (`Views/FocusReturn.AfterKeyboardPress(button, instead)`, at the stage panel's Stage all, Discard
+  all and Restore and the diff's Discard file and Discard lines); a click without the frame arms
+  nothing. A cancelled Discard lines clears the chosen lines, so its button goes, and the diff's
+  text takes the focus in its place, without the frame (`instead`). The window's rule (see
+  "Conventions") follows every button pressed by the keys, these five included, Enter in a dialog
+  that runs its confirm (`FocusReturn.AfterKeyboardAction`, which `DialogView` calls just before)
+  and a menu opened by the keys, and looks only after these returns and D104's: it waits while a
+  dialog stands over the pressed element's place, so that no focus goes behind it, and leaves the
+  return of a dialog that the action closed to D104. Since phase 6 `CancelAll()` (the session's
   end, D234) cancels every open dialog, the top one first, past what `HandleEscape` would refuse,
   so that each dialog's own token stops its work and whoever awaits a dialog gets its cancelled
   answer.
@@ -2842,18 +3722,35 @@ account"; where tokens are kept, in "Tokens and the keychains".
   and `RepositoryGraphView` registers `SearchBarView` for `SearchViewModel`.
   `Views/Dialogs/DialogView` is every dialog's root: on opening the focus goes to the first text
   box (or the control the dialog names: the confirmation's Cancel; since phase 6, with
-  `FocusesTextBoxOnOpening` false, the settings screen's section list), Enter runs
-  `ConfirmButton` unless the focus is in a multi-line box or on a button (since phase 6 Mod+Enter
-  runs it from a multi-line box, D215), and its automation peer
-  makes the root a control element (a pane named by the title). `DialogRow` is a list row with
-  buttons of its own (the Remotes dialog's `RemoteRow`), a list item to UI Automation. Every
-  dialog's buttons are `CancelButton` and `ConfirmButton` (`VcPrimaryButton`, or `VcDangerButton`
-  for a destructive one). `Theme/Dialogs.axaml` holds the look: a card 400 wide at most (460, class
-  `wide`, for the Remotes and Pick dialogs, and since phase 7a "Clone from GitHub" and "Create pull
-  request"), the title, text, error, box, button row and code
-  classes, and a radio button with a second line; since phase 6 also the settings screen's large
-  card (class `settings`, at most 860 × 680) with its row classes, a warning under a box
-  (`dialogWarning`), and the palette's backdrop and card.
+  `FocusesTextBoxOnOpening` false, the settings screen's section list). Since phase 8a's review the
+  same choice, as the dialog shows now (`OpeningFocus`), is the window's rule's target in a dialog
+  whose pressed element its action hid or disabled, after the target its view names and the item
+  now at its place and before the dialog's first stop (see "Conventions"), and a box that the rule
+  focuses so gets the caret as on opening (`PlaceCaretAsOnOpening`: all its text selected when
+  renaming, else nothing selected and the caret at the end). Enter runs `ConfirmButton` unless
+  the focus is in a multi-line box or on a button (since phase 6 Mod+Enter runs it from a
+  multi-line box, D215), and its automation peer
+  makes the root a control element (a pane named by the title). Since phase 8a (D454) Enter also
+  confirms from a dialog's list, where Avalonia's list and radio buttons took it for themselves: in
+  the repository browser's list and a pick dialog's list (`DialogView.ConfirmsOnEnter`), a plain
+  Enter while a row is selected runs the confirm button when it is shown and enabled and its
+  command can run, and with no row selected the key stays the list's; on the checked option of a
+  choice dialog and the checked remote of the push dialog (`ConfirmsOnEnterOnChecked`) it does the
+  same, and on an unchecked one it only checks it. The Reset dialog's modes, "Add repositories", the
+  settings screen's radio groups and the Remotes dialog's rows keep their own Enter
+  (`KeyboardPassTests`). `DialogRow` is a list row with buttons of its own (the Remotes dialog's
+  `RemoteRow`), a list item to UI Automation. Every dialog's buttons are `CancelButton` and
+  `ConfirmButton` (`VcPrimaryButton`, or `VcDangerButton` for a destructive one).
+  `Theme/Dialogs.axaml` holds the look: a card 400 wide at most (460, class `wide`, for the Remotes
+  and Pick dialogs, and since phase 7a "Clone from GitHub" and "Create pull request"), the title,
+  text, error, box, button row and code classes, and a radio button with a second line
+  (`VcRadioButton`: its keyboard frame, `FocusFrame`, lies round the ring and the content outside
+  the button's bounds and takes no room, phase 3's gate; since phase 8a's review it is only drawn,
+  `IsHitTestVisible` false, so a hover or a click just outside the button is none on it,
+  `RadioFocusFrameTests`); since phase 6 also the settings screen's large card (class `settings`, at
+  most 860 × 680) with its row classes, a warning under a box (`dialogWarning`), and the palette's
+  backdrop and card; since phase 8a the text dialog's card (class `document`, at most 760 × 600 and
+  40 from the window's edges: 760 × 600 at (170, 50) at 1100×700, over the settings screen's).
 
 | Dialog (automation id) | View model / view | What it is |
 |---|---|---|
@@ -2875,6 +3772,7 @@ account"; where tokens are kept, in "Tokens and the keychains".
 | `SignInDialog` (phase 7a) | `SignInDialogViewModel` (`DialogViewModel<AccountStatus?>`) / `SignInDialogView` | "Add GitHub account": a personal access token, masked, checked with GitHub; since phase 7b one per provider, "Add GitLab account" (with a second link, to GitLab's legacy token form) and "Add Azure DevOps account" (with the organization's box above the token's); see "The settings screen" |
 | `CloneFromGitHubDialog` (phase 7a) | `CloneFromGitHubDialogViewModel` (`DialogViewModel<string?>`) / `CloneFromGitHubDialogView` | "Clone from GitHub": the account's repositories, a filter and "Choose"; since phase 7b also "Clone from GitLab" and "Clone from Azure DevOps", with a switch between the signed-in providers while two or three are; see "Clone from an account" |
 | `CreatePullRequestDialog` (phase 7a) | `CreatePullRequestDialogViewModel` (`DialogViewModel<bool>`) / `CreatePullRequestDialogView` | "Create pull request": From, Into, the title, the description, Draft and the error line; since phase 7b also GitLab's "Create merge request", with the title GitLab is sent under Draft and the quick-actions note; see "Pull requests" |
+| `TextDocumentDialog` (phase 8a) | `TextDocumentDialogViewModel` (`DialogViewModel<bool>`) / `TextDocumentDialogView` | The licence ("MIT License") or the third-party notices ("Third-party notices"), read-only, stacked over the settings screen (D432): the title (`DialogTitle`); with more than one text, 12 below it, the switch `TextDocumentSwitch`, flat buttons 28 high and 4 apart, each named by its text (`TextDocumentPartMain` and one `TextDocumentPart<name>` per vendor file), the shown one `selected`; the text in a `DocumentTextView` (`TextDocumentText`), 8 below the switch or 12 below the title, shown from its top at opening and after each switch; "Copy all" (`TextDocumentCopyButton`), which puts the shown text whole on the clipboard and leaves the dialog open (a failure a Warning in the log), and "Close" (`ConfirmButton`, primary: true; Esc false). It writes nothing to disk and starts no other program; see "The settings screen" |
 
 Each title has an automation id of its own (`ConfirmTitle`, `NameDialogTitle`, `ResetTitle`,
 `PickTitle`, `ChoiceTitle`, `PushTitle`, `RemotesTitle`, `ErrorTitle`, `FinishingTitle`,
@@ -2900,7 +3798,8 @@ account"'s is `DialogTitle`, as the prompt dialogs'. Phase 7b's questions are th
 sign-outs, "Sign out of GitLab?" and "Sign out of Azure DevOps?" (button "Sign out", primary, as
 GitHub's); its dialogs keep 7a's titles' ids on every provider ("Add GitLab account" and "Add Azure
 DevOps account" `DialogTitle`, the browser `CloneFromGitHubTitle`, the form
-`CreatePullRequestDialogTitle`, D362).
+`CreatePullRequestDialogTitle`, D362). Phase 8a's text dialog asks nothing, and its title's id is
+`DialogTitle`.
 
 ### Drag a branch onto a branch (D87, D120)
 
@@ -3099,7 +3998,25 @@ pages (below). All belong to the `RepositoryViewModel`, like the diff, so a tab 
     runs alternate between `VcPanelBackgroundBrush` and the window's background, the picked run's
     lines `VcSelectionBrush`; a line's run is found by a binary search over the runs. A click on a
     run, in the gutter or on its text, shows its commit (`ShowCommit`), a double-click shows it in
-    the graph. "Loading…" until git ends; "{name} is a binary file: it has no lines to blame", "{name}
+    the graph. Since phase 8a the text's caret, which is not drawn, picks runs too: after an arrow,
+    Page Up, Page Down, Home or End, with any modifier, the run of the caret's line is picked as a
+    click picks it. Since phase 8a's review a run picked in the gutter or by a right-click takes the
+    caret to the first of its lines in view, the line drawn at the view's top counting also when
+    part of it lies above (`PutCaretOn`, `FirstLineInView`), as a click on the text takes it to the
+    line clicked, so that the arrows go on from the run the user picked and one Up from a run whose
+    first line shows picks the run above. The caret stands at the view's left edge (`AtLeftEdge`):
+    at column 1 while the text is not scrolled across, else at the first caret position at or right
+    of the edge, whose x Up and Down keep (on a line that ends left of the edge, at the line's end,
+    the x kept half a space right of the edge). Nothing scrolls at the pick, and the next Up or Down
+    moves the caret one line from a line in view, also from an empty line and when the pick clears a
+    selection: it scrolls the text up or down only when it goes to a line not wholly in view (as Up
+    from the view's top line does), and across only when it goes to a line that itself ends left of
+    the edge, as AvaloniaEdit brings every moved caret into view. A right-click on the text inside a
+    selection leaves the selection and the caret as they were, since the run's menu has no copy of
+    its own (`BlameViewTests`, `KeyboardPassTests`). Tab leaves the text (D426), and the Menu key or
+    Shift+F10 opens, at the text's top, the menu of the picked run, or of the caret's run while none
+    is picked, so that it works as soon as the page opens.
+    "Loading…" until git ends; "{name} is a binary file: it has no lines to blame", "{name}
     is a submodule: it has no lines to blame", "{name} is empty", git's failure, or the sentence for
     a `blame.ignoreRevsFile` that names a missing file.
   - **Reflog and backups** (`ReflogView`, `Reflog`; design 5, D180): one reflog at a time (HEAD's
@@ -3190,6 +4107,34 @@ pages (below). All belong to the `RepositoryViewModel`, like the diff, so a tab 
   indeterminate without a percentage), `OperationCancelButton` ("Cancel", tooltip "Stop git", or
   "Stop git and the merge tool" while the merge tool runs, D160; while `CanCancel`),
   `OperationWaiting` ("1 waiting"). While ssh shows a notice its text replaces the operation text.
+  Since phase 8a's review (D463) a screen reader is told less than `OperationStatus` shows: the
+  control is `Controls/StatusText`, a `TextBlock` styled and named as one, whose peer raises its
+  Name change only when `SpokenText` changes (bound after `Text`; `IStatusBarOperation.SpokenText`),
+  not at git's stages and percentages, which change the text up to ten times a second; the text
+  shown and the automation name keep them. `OperationStatusViewModel.SpokenText` is the running text
+  without its progress, otherwise the text itself; a dashboard's is its run's (see "Bulk fetch and
+  pull"). Since D474 (2), D476 and D483 the status bar says its news itself where the window
+  announces (see "Screen readers: the graph's row and the announcements"), and the text is a polite
+  live region only where it does not (D435; `Speech.LiveText` on it). The news is
+  `IStatusBarOperation.AnnouncementRequested`, raised on the UI thread after a new spoken text that
+  is news: `OperationStatusViewModel` raises it for the running text of what the user started (its
+  start, and each step's text of an operation of several steps), for "Waiting for auto-fetch…", the
+  state of a user's operation that waits behind auto-fetch, and once for the "Ready" that takes its
+  place when a stage-panel operation ends that wait (D483), for ssh's notice, and for the result of
+  what the user started, or "Ready" when it has no message; never for git's progress, a background
+  operation's text ("Auto-fetch failed" among them), any other stage-panel operation's "Ready", or
+  the same text again. A result that came while ssh's notice covered it is news at the notice's end;
+  one already spoken is not. `StatusText.Operation`, bound to the active tab's `OperationStatus`,
+  follows that operation's event and asks for the text through its `SpeechTurn`
+  (`VisualCommit.OperationStatus`, MostRecent, not held for the front), so that it is said after the
+  turn's focus moves. News raised while its tab was not shown stays the operation's `UntoldNews`
+  until a status bar has passed it on (`MarkTold`), and is asked for at the switch to that tab; a
+  switch drops what the old tab asked in the turn, but ssh's notice, which is the window's: every
+  tab's view model raises it, and the status bar of the tab shown tells it once.
+  `DashboardBulkViewModel` raises the event for every new text of a run (its start, Cancel all's
+  text, its result) and for a new notice. Without the backend nothing is asked, and the Name changes
+  speak as before (`StatusBarTests`, `OperationStatusViewModelTests`, `StatusSpeechViewModelTests`,
+  `StatusBarSpeechTests`).
   Since phase 5 the status bar's `ActivityLogToggle` ("Activity log", a `VcFlatButton`) is real:
   enabled while the active tab has a repository, class `selected` while the panel shows, its
   tooltip and help text "Show every git command the app has run" or "Hide the activity log" (since
@@ -3328,8 +4273,10 @@ place in `CommitGraphView`: see "Repository tabs").
   area keeps 160 above the 5-high splitter (`ActivityLogViewModel.Fit`): when the window is too low
   for both, the panel gives way first, down to its 30-high header, and it takes its height back
   when the window grows. Letting go of the splitter saves the height in the session
-  (`SessionState.ActivityLogHeight`). It spans what the graph area spans, both columns while the
-  resolver is open.
+  (`SessionState.ActivityLogHeight`), and since phase 8a so does Up or Down on the focused splitter
+  (`ActivityLogSplitter`, "Resize the activity log"), fitted and saved at `Loaded` after the key as
+  a drag's end is (D427; `CommitGraphView`). It spans what the graph area spans, both columns while
+  the resolver is open.
 - **The rows.** A header 30 high (`ActivityLogHeader`): "Activity log", the repository's name, the
   check box "Show reads" (`ActivityLogShowReads`, unchecked) and the close button. Then a
   virtualised list (`ActivityLogList`) in the order the operations and calls started (their
@@ -3503,10 +4450,17 @@ names; the flows are in `ViewModels/Workspaces/`.
   fake the disk through `IWorkspaceFiles`.
 - **The same repository** (design 1.2): every match of a folder (the workspace code, the dashboard's
   rows and pending tabs, the palette) goes through `WorkspacePaths.Same`, `Path.GetFullPath` and
-  `WorktreeKey.Comparer` (ignoring case on Windows and macOS), so `C:\Users\RUNNER~1` and macOS's
-  `/var` match what git reports. A saved folder is a repository only at its top
-  (`IGitRepository.OpenedAtTopAsync`, D204), and `WorkspaceMembership.Contains` also asks the open
-  rows' working directories, which covers a folder saved through a junction or a link.
+  `WorktreeKey.Comparer` (ignoring case on Windows and macOS), so `C:\Users\RUNNER~1` matches what
+  git reports. It compares texts: a folder reached through a junction or a link (macOS's `/var`, a
+  link to `/private/var`) is another spelling, which only git sees through. A saved folder is a
+  repository only at its top (`IGitRepository.OpenedAtTopAsync`, D204), and
+  `WorkspaceMembership.Contains` also asks the open rows' working directories, which covers a
+  folder saved through a junction or a link. Nothing covers it where the welcome page's Open, or
+  "Open repository…" from the palette or by its key, looks for the tab that shows the chosen folder
+  (`MainWindowViewModel.ActivateTabShowing`, against each tab's working tree as git reports it, or
+  the folder it is opening): a folder chosen through a link's spelling is not taken for the folder
+  a tab shows, and opens again in another tab (ruling 104; older than phase 8a, plan.md's Backlog
+  at the close).
 - **The edits** (`WorkspaceEdits`, pure): `Create`, `Rename`, `Delete`, `Append` (in the order given,
   each path not held yet), `Remove`, `Move` (by one, nothing at either end) and `Replace` (Locate…);
   each returns the same object when it changes nothing, so the store neither saves nor raises
@@ -3706,7 +4660,13 @@ texts, Cancel, error dialog, dedupe keys and undo recording.
   "Cancelling: waiting for {r} repositories…" after Cancel all, and at the end its counts, failures
   first ("Pulled 6 repositories; 1 failed; 2 skipped"), in the danger tone when a row failed, the
   warning tone when one stopped; the status bar shows the same and "{w} waiting" for rows in line.
-  The run logs its start and its result.
+  The run logs its start and its result. Since phase 8a's review a screen reader is told less
+  (`BulkRun.SpokenText`, which `DashboardBulkViewModel.SpokenText` gives the status bar unless ssh's
+  notice shows; D463): the running text without its count of rows done ("Fetching 6 repositories…"),
+  Cancel all's text as it was at the click, and the result (`DashboardBulkViewModelTests`). Where
+  the window announces, each new one of these texts, and a new ssh notice, is news that the status
+  bar says (`DashboardBulkViewModel.AnnouncementRequested`, D476; see "Toolbar, status bar, conflict
+  banner and auto-fetch").
 - **The toolbar on a dashboard** (D208, design 4.10): Fetch and Pull, their keys and their palette
   entries run Fetch all and Pull all, enabled while rows are being read, disabled while a run runs,
   for an empty workspace and when no row could, each with the first reason that holds.
@@ -3752,9 +4712,21 @@ Phase 6. `ViewModels/Commands/CommandPaletteViewModel.cs`, `PaletteEntry.cs`, `P
   GitHub…" after Clone while GitHub is not off, and since phase 7b "Clone from GitLab…" and "Clone
   from Azure DevOps…" after it, each while its provider is not off; see "Clone from an account"),
   New workspace…, Show or hide the activity log, Open settings…, Show keyboard shortcuts…, "Choose
-  an editor…" while none is chosen, and the two themes and System not chosen now). Each state comes
-  from `AppCommands`, which the keys share, and a state taken from a menu builder from that builder
-  on the same `MenuContext` snapshot, so a key, its entry and its menu item are enabled together.
+  an editor…" while none is chosen, the two themes and System not chosen now, and since phase 8a
+  "About VisualCommit…", on every kind of tab, enabled, keyless and with no detail, which opens the
+  settings screen on About, and last "Open the user guide", with F1, D417, D431; see "The user guide
+  and the app's links"). Each state comes from `AppCommands`, which the keys share, and a state
+  taken from a menu builder from that builder on the same `MenuContext` snapshot, so a key, its
+  entry and its menu item are enabled together.
+  Since phase 8a (D417, D452) a repository tab lists "Cancel {title}" first while its running
+  operation can be cancelled (`AppCommands.CancelEntry`, the text `DashboardTexts.CancelTitle`, as a
+  dashboard row's menu words it): no key, no `AppCommand` value, not in the destructive style, the
+  repository's name as its detail while dialogs name it. Run, it presses the status bar's Cancel
+  only while the operation it was listed for is still the one running (`RunningTitle` still equals
+  its title) and can still be cancelled, so that a late Enter never cancels the operation that
+  waited behind it; otherwise it does nothing and logs `Cancel {title}: that operation is no longer
+  running.` at Info (`CancelNoLongerRunning`). A dashboard lists none: its rows' menus have their
+  own "Cancel {title}".
 - **The items** (`AppCommands.PaletteItems`, once the user types; an empty box would list some 1,500
   "Copy SHA" lines): on a repository tab the items of its menus, built by the `RepositoryMenus`
   builders on one snapshot (`RepositoryViewModel.PaletteItems`: every local branch, the checked-out
@@ -3788,14 +4760,31 @@ Phase 6. `ViewModels/Commands/CommandPaletteViewModel.cs`, `PaletteEntry.cs`, `P
 - **Running an entry** (design 5.9): once the palette has closed and the focus is back, the entry's
   key goes first in the session's runs, `{repo}: Command palette ran: {label} ({detail})` is logged at
   Debug (the opening logs `Command palette opened`), and the entry runs. A repository opened from the
-  palette or a key goes to the tab that shows that worktree, else to the active tab when it is empty,
-  else to a new tab at the end (`OpenRepositoryAtAsync`); a workspace's saved folder opens only as the
-  top of its repository. "Open workspace {name}" is `ShowWorkspace(id, ActiveTab)`.
+  palette or a key goes to the tab that shows that worktree (by `WorkspacePaths.Same`, so not
+  through a link's spelling; see "Workspaces"), else to the active tab when it is empty, else to a
+  new tab at the end (`OpenRepositoryAtAsync`); a workspace's saved folder opens only as the top of
+  its repository. "Open workspace {name}" is `ShowWorkspace(id, ActiveTab)`.
+- **What a screen reader is told** (since D474 (2); D476, D482; `CommandPaletteView.axaml.cs`).
+  Where the window announces (see "Screen readers: the graph's row and the announcements"), the view
+  asks its `SpeechTurn` for the highlighted entry's words on the activity `VisualCommit.Palette`:
+  `CommandPaletteView.SpokenWords`, the label, then its key where it has one, then a disabled
+  entry's reason (`PaletteEntry.ToolTip`) where it has one, joined by ", "
+  (`GraphRowSpeech.Separator`), with no word for "disabled": the row's own name, accelerator key and
+  help text. It asks as the palette opens, at the box's first focus (MostRecent, so that it follows
+  the box's own focus speech); after Down, Up, PageDown or PageUp that moved the highlight or left
+  highlighted an entry other than the last one asked for, at once (ImportantMostRecent); and once
+  the typing has paused for `TypingPause` (300 ms, the search box's delay for commits; MostRecent),
+  the highlighted entry when it is not the last one asked for, or "No matches"
+  (`CommandPaletteViewModel.NoMatchesText`) once until an entry is highlighted again. The pointer's
+  highlight and the items built again ask for nothing, and the pause says nothing once the palette
+  has closed. Without the backend nothing is asked, and the palette has no live region.
 - Tests: `PaletteMatcherTests`, `CommandPaletteViewModelTests`, `PaletteEntriesTests`,
   `CommandPaletteViewTests`, `PaletteGrowthTests` (App); check K10; since phase 7a
   `PaletteCloneFromGitHubTests` (Hosting.Tests), `RepositoryMenusHostingTests` (Phase7a) and checks
   B7, B8 and P11; since phase 7b `CloneFromAccountTests` (Hosting.Tests),
-  `RepositoryMenusProvidersTests` (Phase7b) and phase 7b's check B8.
+  `RepositoryMenusProvidersTests` (Phase7b) and phase 7b's check B8; since phase 8a "Cancel {title}"
+  in `StatusBarTests` (App) and check K3, "Open the user guide" in `OpenUserGuideCommandTests` (App)
+  and check G1, and what the palette announces in `PaletteSpeechTests` (App).
 
 ### Keyboard shortcuts (D163, D192, D199, D213 to D215)
 
@@ -3819,14 +4808,19 @@ by it (`Views/KeyRouter.cs`); every key text comes from one formatter; no screen
   Mod+F search, F3 (Mod+G) and Shift+F3 (Mod+Shift+G) the next and previous match, Mod+Shift+R the
   reflog, Mod+Shift+A and Mod+Shift+X stage and unstage all, Mod+Shift+M the commit message, Mod+Enter
   commit, Mod+Shift+H and Mod+Shift+B the open diff's file history and blame, Mod+Shift+E the filter,
-  F6 and Shift+F6 the regions. `Route(shortcut, platform)` gives a key's command on the tunnelling
-  pass (with its argument, the place for Mod+1 to Mod+8), `Shown` the key a text shows (Refresh F5 but
-  Cmd+R on macOS, Redo Ctrl+Y but Cmd+Shift+Z, the matches F3 but Cmd+G), `All`, `ShownFirst`, and
-  `Groups(platform)` the settings screen's list. The commands left without a key (D199, D213) are
-  reached through the palette; since phase 7a "Clone from GitHub…" (`AppCommand.CloneFromGitHub`,
-  after `FollowSystemTheme`) is one of them (D299), and since phase 7b "Clone from GitLab…" and
-  "Clone from Azure DevOps…" (`CloneFromGitLab`, `CloneFromAzureDevOps`, right after it, so that
-  only the keys-only values moved) are too (D354). The keys left free are D213's.
+  F6 and Shift+F6 the regions, and since phase 8a F1 the user guide's start page (`OpenUserGuide`,
+  D417), one meaning on every tab, the first-run screen's included, and nothing while a dialog or a
+  menu is open (Shift+F1 and Ctrl+F1 route nowhere). `Route(shortcut, platform)` gives a key's
+  command on the tunnelling pass (with its argument, the place for Mod+1 to Mod+8), `Shown` the key
+  a text shows (Refresh F5 but Cmd+R on macOS, Redo Ctrl+Y but Cmd+Shift+Z, the matches F3 but
+  Cmd+G), `All`, `ShownFirst`, and `Groups(platform)` the settings screen's list. The commands left
+  without a key (D199, D213) are reached through the palette; since phase 7a "Clone from GitHub…"
+  (`AppCommand.CloneFromGitHub`, after `FollowSystemTheme`) is one of them (D299), and since phase
+  7b "Clone from GitLab…" and "Clone from Azure DevOps…" (`CloneFromGitLab`, `CloneFromAzureDevOps`,
+  right after it, so that only the keys-only values moved) are too (D354), and since phase 8a
+  "About VisualCommit…" (`AppCommand.About`, right after `CloneFromAzureDevOps`, so that again only
+  the keys-only values moved, with `OpenUserGuide`, F1's, after it; D417). The keys left free are
+  D213's.
 - **One formatter** (D214): `ShortcutText.Format(shortcut, platform)` writes every key text in words,
   also on macOS, joined by `+` (`Ctrl+Shift+P`, `Cmd+Shift+P`, `Option+Up`, `Ctrl+,`, `Esc`; on macOS
   Backspace as `Delete` and Delete as `Forward Delete`), and `FormatAll` joins several (`Ctrl+1 to
@@ -3860,19 +4854,76 @@ by it (`Views/KeyRouter.cs`); every key text comes from one formatter; no screen
   `MainWindowViewModel.Commands.Run(command, argument)` runs it when it applies and is enabled, and
   the key is handled either way: a disabled command's key is consumed, Mod+F included (D163's rule).
   On the bubbling pass phase 5's undo and redo keep their rules (see "Toolbar, status bar, conflict
-  banner and auto-fetch"). The router logs nothing. The Esc chain (`EscapeOrder`) and Shift+F10 (D106)
-  stay as they were. What moves the focus goes through `IWindowKeyActions`, which `MainWindow`
-  implements: `FocusCommitMessage`, `FocusFilter`, `MoveFocusToRegion`.
+  banner and auto-fetch"). Since phase 8a's review the router calls
+  `FocusReturn.AfterKeyboardShortcut` with the focused element just before it hands a key to
+  `Commands.Run`, and on the bubbling pass just before an enabled Undo or Redo runs: an element that
+  shows the keyboard's frame is then followed by the window's rule as a press by the keys on it (see
+  "Conventions"), so that a key that takes it away (Stage all on a row, Close tab on the tab's own
+  button, an Undo that removes the row) leaves the focus somewhere; a focus without the frame arms
+  nothing, and a key repeated on one element keeps one follower. The router logs nothing. The Esc
+  chain (`EscapeOrder`) and Shift+F10 (D106) stay as they were. What moves the focus goes through
+  `IWindowKeyActions`, which `MainWindow` implements: `FocusCommitMessage`, `FocusFilter`,
+  `MoveFocusToRegion`.
 - **Tabs** (design 6.5): Ctrl+Tab and Ctrl+Shift+Tab go round the tabs in the strip's order
   (dashboards first), wrapping; Mod+W closes the active tab only, so only that tab's close button
   shows the key (`RepoTabViewModel.CloseKeyText`); Mod+Shift+D goes to the next dashboard, or with
-  none opens the palette at "workspace".
+  none opens the palette at "workspace". Since phase 8a's review (D462) the window gives back a
+  focus that a switch of tabs took away (`MainWindow.Keys.cs`): the panels are the tabs' shared
+  views, so a switch takes the rows, or a whole panel, away from under a focused element. As
+  `ActiveTab` begins to change the window notes where the focus lies, outside a menu: its region,
+  that region's root (the panel) and whether it shows the keyboard's frame. Once the new tab shows,
+  `FocusAfterSwitch`, posted twice at `Loaded` so that it runs after what the new tab's views ask
+  for themselves (a dashboard's list, an open diff's text), and only while the window is active
+  (`FocusReturn.WhenActive`: else once the window is active again and Avalonia has given back the
+  focus it remembered), gives a focus that is then on nothing, on the window or on an element no
+  longer shown or enabled, to the same panel's target as F6 would give it without its memory of the
+  other tab's element (`KeyRegionNavigator.MarkedTargetIn`, a static method, which the window's rule
+  for presses by the keys uses too) when the new tab has a repository and shows that panel, else to
+  the graph area's target (a welcome page's Open, the first-run screen's), with the frame when the
+  element that lost it had one. Nothing is done while a dialog is open, a tab still opening has no
+  target and leaves the focus where it is, and a focus the user or a view placed meanwhile stays. A
+  focus that a press by the keys took away before the switch is on nothing as the switch begins, so
+  the window notes no region and leaves it; the press's own look, a round after `FocusAfterSwitch`,
+  gives it to the graph area's target of the tab now shown, with the frame when the pressed element
+  had it (Open choosing a folder that another tab shows, a Stage pressed by the keys whose run ends
+  after a switch; see "Conventions"). The window's placement acts on every change of the active
+  tab, by the keys, the palette or a dashboard's opening; a click on a tab focuses its button first,
+  which lies in no region, so a click changes nothing (`KeyboardPassTests`).
 - **F6 and Shift+F6** (design 6.6, `Views/KeyRegions.cs`): the focus goes round the regions shown,
   the left panel, the graph area, the right panel and the activity log, wrapping, each back to its
   last focused element while that is still visible, enabled and inside; else to the element marked
   `KeyRegion.IsMain` that the region shows (`RefList`, `GraphRows`, `DiffText`, a page's list, the
-  resolver's result, the dashboard's list, the stage lists, `ActivityLogList`, …). Each region's root
-  carries `KeyRegion.Role`.
+  resolver's result, the dashboard's list, the stage lists, `ActivityLogList`, …). Each region's
+  root carries `KeyRegion.Role`. Since phase 8a the graph hands a focus given to it to its row's
+  cursor while it has a row (see "Commit graph"), and Avalonia's `Focus()` answers false when a
+  handler has redirected the change, so a move counts when the target's `Focus()` answers true or
+  when the focus is now inside the region all the same (`KeyRegionNavigator.FocusMovedInto`, D474
+  (1)).
+- **Tab through a list's rows** (since phase 8a's review, D466; `Views/RowOrderStackPanel.cs`). The
+  lists whose rows hold Tab stops, the left panel's `RefList`, the commit details' `FileList`, the
+  comparison's `CompareFileList` and the stage panel's `UnstagedFileList` and `StagedFileList`,
+  share one items panel, `RowOrderStackPanel`, a `VirtualizingStackPanel` that answers Avalonia's
+  Tab navigation itself (`ICustomKeyboardNavigation`), so that Tab and Shift+Tab go through the rows
+  in the order of the list's items, as if every row's control were made and in its place. The panel
+  makes only the rows near its view and adds the control of a row it makes last, and Avalonia's own
+  Tab follows the controls: an opened folder's rows came last, the rows below the view were never
+  reached and Tab into a scrolled list landed in its middle. Inside a row Tab and Shift+Tab go from
+  stop to stop in the row's own order (its button, then the buttons it shows, such as a branch's eye
+  or a file's Stage); from a row's last stop Tab goes to the next row's first, that row made and
+  brought into view within the key press, and from a row's first stop Shift+Tab to the previous
+  row's last, in the stage lists to its first, the row's own button (`BackwardToRowStart`, D425); a
+  row without a stop (its button disabled) is passed over. Tab into the list from a stop before it
+  reaches its first row, Shift+Tab from a stop after it its last, the list scrolled there. Past
+  either end the list is left as Avalonia leaves it, except that when the first stop beside it in
+  its region lies in another such list, as the stage panel's two lists lie when no button shows
+  between them, that list is entered at its end. So Tab visits every row, those below the view
+  included, before it leaves such a list; F6, the arrows and Enter or Space are as they were, and
+  only the Tab key's handler (Avalonia's `KeyboardNavigationHandler`) asks the panel. A list whose
+  Tab navigation is not `Continue` is left to Avalonia, and the lists that are one stop keep
+  Avalonia's way (the activity log's and the interactive rebase's, `Once`, and the list boxes). The
+  panel replaces the stage lists' own walk of phase 8a, a tunnelling `KeyDown` of
+  `WorkingChangesView` (`55b8d3a`); that view keeps `RowOrderStackPanel.StopsOf` for the row it
+  gives the focus after an action (`KeyboardPassTests`).
 - **On a dashboard** (design 6.9): Fetch's and Pull's keys run Fetch all and Pull all, F5 and Mod+R
   refresh the rows, Mod+J shows the selected row's activity; the other repository keys are consumed;
   Enter, Delete (Cmd+Backspace on macOS), Alt+Up, Alt+Down and Shift+F10 are the list's.
@@ -3887,13 +4938,16 @@ by it (`Views/KeyRouter.cs`); every key text comes from one formatter; no screen
   The search box's own Enter and Shift+Enter in those two are written by `ShortcutText.Format` too,
   and the search bar's close button says "Close the search (Esc)" with Close's key
   (`SearchViewModel.CloseToolTipFor`, through `KeyTexts.WithKey`), as tooltip and help text, with no
-  `AcceleratorKey`.
+  `AcceleratorKey`. Since phase 8a a control's automation name holds no key: these buttons are
+  named by `AutomationNames` ("Previous conflict", "Next match", "Close the search", …), and their
+  keys stay in the tooltip, the help text and `AcceleratorKey` (D435; see "Conventions").
 - **Kept from phase 5**: D163's undo and redo on the bubbling pass, Mod+F (now one of the set, still
   selecting the search box's text when the bar is open), the Esc chain and its `EscapeOrder`.
 - Tests: `ShortcutTextTests`, `AppShortcutsTests`, `KeyRouterTests`, `TabKeysTests`,
   `RegionKeysTests`, `CommitKeyTests`, `MenuKeyColumnTests`, `RepositoryMenusKeyTests`,
   `ToolbarToolTipTests`, `ShellToolTipTests`, `WindowKeysTests` (App, with `KeysTestSupport`); checks
-  K11 to K13.
+  K11 to K13; since phase 8a `OpenUserGuideCommandTests` (App), `KeyboardPassTests`
+  (`VisualCommit.VisualTests.Phase8a`) and phase 8a's part K.
 
 ### The settings screen (D197, D200, D216)
 
@@ -3906,17 +4960,32 @@ sign-in entry (`MainWindowViewModel.Hosting.cs`) and their texts
 (`OperationTexts.Hosting.Accounts.cs`, `AccountTexts`). Since phase 7b
 `ViewModels/Settings/AccountBlockViewModel.cs`, one block per provider, and one sign-in dialog per
 provider (phase 7b's design 10); `AccountTexts`' forms that take a provider first (`…Of(p)`) return
-7a's constants for GitHub, word for word (D362).
+7a's constants for GitHub, word for word (D362). Since phase 8a
+`ViewModels/Settings/AboutSettingsViewModel.cs`, its texts (`OperationTexts.About.cs`,
+`AboutTexts`), the text dialog (`ViewModels/Dialogs/TextDocumentDialogViewModel.cs`,
+`Views/Dialogs/TextDocumentDialogView`, `Controls/DocumentTextView.cs`) and the embedded texts
+(`Services/EmbeddedTexts.cs`); the Git program row (`ViewModels/Settings/GitProgramViewModel.cs`)
+and the netrc note, whose texts are in `ViewModels/GitSetup/GitSetupTexts.cs`.
 
 - **A large dialog of the dialog layer** (`SettingsDialog`, `DialogViewModel<bool>`: true after a
   Save that closed it), so both harnesses capture and drive it and "This repository" stays fixed
   while it is open: the card at most 860 × 680 (class `settings`), the title `SettingsTitle`, the
   section list `SettingsNav` (`SettingsNavGeneral`, `SettingsNavGit`, `SettingsNavTools`,
-  `SettingsNavShortcuts`, since phase 7a `SettingsNavAccounts` last, which has no error dot; a
-  section with an error after Save gets `SettingsNavError`), the shown
+  `SettingsNavShortcuts`, since phase 7a `SettingsNavAccounts` and since phase 8a `SettingsNavAbout`
+  last, neither of which has an error dot; a section with an error after Save gets
+  `SettingsNavError`), the shown
   section in a `ScrollViewer` (`SettingsSection`), Cancel and Save, and `SettingsSaving` while a save
   waits. No combo box and no menu over it: radios, check boxes, text boxes, and the Pick dialog stacked
-  on top for a long list. The first focus is the shown section's button.
+  on top for a long list. The first focus is the shown section's button. Since phase 8a's review,
+  while the shown section is at its top (offset 0), the scroller (`SectionScroller`) and its
+  presenter clip to their bounds grown 4 px upward (`SectionTopReach`: a `Clip` geometry in place of
+  `ClipToBounds`; `SettingsDialogView.axaml.cs`), where nothing but the keyboard frame of the
+  section's first row is drawn (the 14 above the section are the card's), so that General's Theme
+  options show their whole frame, which reaches 4 above the button (`VcRadioButton`); scrolled, both
+  clip to their bounds as before, so that no row scrolled out of view shows above the section
+  (`SettingsDialogViewTests`, `RadioFocusFrameTests`). A framed control that Tab brings to the edge
+  of a scrolled section still has its frame cut there (`PullOther`'s bottom 6 px, in Git's
+  repository scope at the minimum window; ruling 101).
 - **Where it opens from** (D197, D216): the toolbar's `SettingsButton`, Mod+, (both on General), the
   palette's "Open settings…", "Show keyboard shortcuts…" and "Choose an editor…", and the editor
   failure's "Open settings…" (on Tools); every entry runs `OpenSettingsCommand(section)` through
@@ -3924,9 +4993,15 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   tab's repository (none on an empty or a dashboard tab, in summary mode or before its refs are read),
   git's settings, the tool catalogues and the key list; since phase 7a also the session's hosting,
   the window's sign-in entry and the detected git's version (`SettingsScreenServices.Hosting`,
-  `SignIn`, since phase 7b a `Func<HostingProvider, Task<bool>>`, `GitVersion`). The error dialog of
+  `SignIn`, since phase 7b a `Func<HostingProvider, Task<bool>>`, `GitVersion`, which since phase 8a
+  the netrc note alone reads); since phase 8a also what the last search for git found
+  (`Detection`), the probe of a chosen file (`ProbeGit`, `GitAccess.ProbeAsync`) and the netrc
+  question and its dismissal (`HomeHasNetrc`, `DismissNetrcNote`). The error dialog of
   git's credentials that a provider refused opens the screen on Accounts ("Open settings…", see
-  "Prompts and credentials").
+  "Prompts and credentials"). Since phase 8a the palette's "About VisualCommit…" and the macOS
+  application menu's "About VisualCommit" open it on About (see "The command palette" and
+  "Start-up and composition"), and the screen is also given the app's identity, the window's
+  launcher and its clipboard (`SettingsScreenServices.Identity`, `Launcher`, `Clipboard`).
 - **General**: the theme (Dark, Light, System), auto-fetch (`AutoFetchCheckBox` and
   `AutoFetchMinutesBox`, 1 to 60 minutes; 0 off; a file's value above 60 kept until edited), Keep
   ignored files (`KeepIgnoredCheckBox`), "Include untracked files when stashing"
@@ -3934,10 +5009,40 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   list; `RunnablePathExt`, `PATHEXT`'s other entries on Windows; `RunnableExtraBox`, the user's own,
   saved lower-cased in `ExtraRunnableExtensions`). **Git**: git's own settings (see "Git's own
   settings"), always opening on "All repositories (global)", "This repository" one click away, edits
-  in both kept while switching (D200). **Tools**: the editor of Open in editor (`EditorValue`,
+  in both kept while switching (D200); since phase 8a its global scope ends with the Git program row
+  (below). **Tools**: the editor of Open in editor (`EditorValue`,
   `EditorChooseButton`, Other's `EditorProgramBox`, `EditorBrowseButton` and `EditorArgumentsBox`;
   see "Open in editor and Open file"). **Keyboard shortcuts**: `AppShortcuts.Groups` read-only, a
-  `ShortcutGroup` heading per group and a `ShortcutRow` per action, the keys in the code font (D192).
+  `ShortcutGroup` heading per group and a `ShortcutRow` per action, the keys in the code font
+  (D192); since phase 8a its last group is "Help", with one row, "Open the user guide" and F1
+  (D417), which on macOS alone carries the note "On a Mac keyboard F1 needs Fn unless "Use F1, F2,
+  etc. keys as standard function keys" is on." (`AppShortcuts.HelpNoteOnMac`). The guide's
+  shortcuts page holds the same tables (see "The user guide and the app's links").
+- **The Git program row** (since phase 8a; D423; phase 8a's design 5.3). Last in the Git section's
+  global scope (`GitProgramRow`), in every state of the section, also while git cannot be used, and
+  never in "This repository". `GitProgramViewModel` (`GitProgram`, made with the screen from the
+  saved `gitExecutable`, the screen's `Detection` and `ProbeGit`) shows `GitProgramPath`, one line
+  trimmed at its start with its whole text as its tooltip: the pending choice, else the git in use,
+  else "None found"; `GitProgramNote`, where that git came from ("Found on the PATH.", "Found in Git
+  for Windows' install folder." on Windows and "Found in a usual install folder." elsewhere, "Chosen
+  here.", "Chosen here. There is no file at this path.", "Chosen here. VisualCommit runs Git only
+  from a full path to the program itself.", "From VISUALCOMMIT_GIT_STAND_IN, a test switch." or "No
+  Git was found on the PATH or in the usual install folders."), followed, while the choice differs
+  from the git in use, by "VisualCommit uses it from its next start." while git works and
+  "VisualCommit looks for Git again when you save." while it does not (a gone choice dropped while
+  another git was found reads that sentence alone), and, for a chosen git in use that works whose
+  choice is dropped, by "VisualCommit looks for Git again at its next start."; and
+  `GitProgramStatus`, "Checking…" while Browse probes a file, then its refusal (`dialogError`).
+  "Browse…" (`GitProgramBrowseButton`) checks a file as the first-run screen's Choose does, with its
+  10 s, ended with the screen's lifetime (`GitSetupViewModel.CheckChosenAsync`), and a git found and
+  new enough becomes the choice; beside it, while a path is chosen, `GitProgramUsePathButton` drops
+  the choice: "Use the Git it found" while the chosen git is gone and another was found, or while
+  the choice would give way to a git of a usual install folder, else "Use the Git on the PATH". Save
+  writes the choice as `gitExecutable` when it changed (`IsChanged`, `Choice`); Cancel and Esc drop
+  it. A choice saved while git works applies at the next start; one saved while git does not work is
+  looked for once the screen has closed, after a running search has ended
+  (`MainWindowViewModel.ShowSettingsAsync`; see "Git's detection and the first-run screen").
+  `GitProgramViewModelTests` (App), check F12.
 - **Accounts** (since phase 7a; D256, D277, D294, D296, D297; design 8.3; since phase 7b one block
   per provider, D348, D353, D362, phase 7b's design 10.3). `AccountsSettingsViewModel` (`Accounts`,
   made with the screen, disposed at its Cancel and at a Save that closes it) holds `Blocks`, one
@@ -3970,10 +5075,11 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   question, naming the login and saying that the token and the saved avatars go (D291); "Sign out of
   GitLab?", "Sign out of GitLab as {login}? VisualCommit removes its token from this computer and no
   longer lists merge requests."; "Sign out of Azure DevOps?", the same "for {organization}" and with
-  pull requests; each one's last sentence, on git's own helpers, left out with a detected git older
-  than 2.31; the button "Sign out", primary (D296). Then it shows `AccountsBusy` ("Signing out…")
-  while `IHostingSession.SignOutAsync(provider, CancellationToken.None)` runs: sign-in and sign-out
-  act at once, and the screen's Cancel cannot undo them (D256). While any block signs out, every
+  pull requests; each one ends with "Git over HTTPS asks your own credential helpers again." on
+  every git the app supports (D420); the button "Sign out", primary (D296). Then it shows
+  `AccountsBusy` ("Signing out…") while `IHostingSession.SignOutAsync(provider,
+  CancellationToken.None)` runs: sign-in and sign-out act at once, and the screen's Cancel cannot
+  undo them (D256). While any block signs out, every
   block's buttons are disabled (`Joins`). A sign-out outlives its screen: the blocks keep the running
   sign-outs per session and provider (a `ConditionalWeakTable`), so a block made while one runs, in a
   screen reopened meanwhile, shows "Signing out…", every block's buttons disabled, until it ends, then
@@ -3983,14 +5089,28 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   the block's "Sign in…". "Git", with an account: `AccountUseForGit` ("Use for git over HTTPS") and
   `AccountUseForGitNote` (`AccountUseForGitNoteOf`: GitHub's 7a's; GitLab's naming GitLab; Azure
   DevOps' "Clone, fetch, pull and push to {organization}'s repositories on Azure DevOps over HTTPS use
-  this account's token …", D350), which with a detected git older than 2.31 reads, for every
-  provider, "This needs Git 2.31 or newer. …" (D277; the switch stays enabled, kept for a newer git).
+  this account's token …", D350), the same on every git the app supports (D420).
   Each switch is a setting: it starts as its account's, resets when `AccountChanged` brings another
   account of its provider and, while not toggled, follows its account's own value; Save applies each
   changed one (`IsChanged`; `ApplySwitches`: `IHostingSession.SetUseForGit(provider, value)` per
   changed block, which the session writes off the UI thread); Cancel and Esc drop them. No scope or
   expiry is shown or warned of (D297). With two or three accounts signed in the section scrolls at
   1100×700 (D353).
+- **The netrc note** (since phase 8a; D424; phase 8a's design 5.3). Under the blocks,
+  `AccountsNetrcNote` (classes `settingsNote notice warning`) with "Dismiss"
+  (`AccountsNetrcDismiss`) under it shows while an account of any provider is signed in with "Use
+  for git over HTTPS" saved on, the git found is older than 2.46.0 (`GitSetupTexts.NetrcSafeFrom`)
+  and the home folder git is given (`GitConfigLocations.Home` over git's settings' environment)
+  holds a `.netrc` or `_netrc` file: "Your home folder has a .netrc or _netrc file. With Git {v}, an
+  entry in that file for a host can answer git's requests to it before your signed-in account. Git
+  2.46 or later stops this for git's own requests; git-lfs reads the file with every version of
+  Git." Whether either file exists is one of the screen's reads when it opens, off the UI thread
+  (`AccountsSettingsViewModel.ReadNetrcAsync` over `SettingsScreenServices.HomeHasNetrc`, which the
+  window gives from `MainWindowViewModel.HomeHasNetrc`); the file's content is never read, and a
+  read that fails shows no note, with a Warning. "Dismiss" hides it for the session: the window
+  keeps that (`DismissNetrcNote`) and asks no more; nothing is written. `AccountsSettingsViewModel`
+  keeps the detected git's version for this note alone, and no block reads it (see "Limits" in
+  "Prompts and credentials"). `AccountsNetrcNoteTests` (App), check F14.
 - **"Add … account"** (`SignInDialog`; D253, D288, D295, D297, D298; design 8.4; since phase 7b one
   per provider, D345, D360, D378, D385, D387, phase 7b's design 10.4).
   `SignInDialogViewModel(hosting, provider, launcher, log, organization)` is a
@@ -4003,17 +5123,23 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   request and code permissions of a fine-grained token, or a legacy token's api scope, D385; on Azure
   DevOps the organization and a token made for it with the scope Code (Read & write)); the link
   `SignInTokenLink` (`TokenLinkOf`: "Create a token on GitHub", "Create a fine-grained token on
-  GitLab", "Create a token on Azure DevOps"; a `Button` with its own theme `SignInLinkButton` in
+  GitLab", "Create a token on Azure DevOps"; a `Button` with the theme `VcLinkButton` (7a's
+  `SignInLinkButton`, which phase 8a moved to `Theme/Controls.axaml` for About's links too) in
   `VcAccentBrush`, underlined on pointer-over and while focused, reached by Tab, with the provider's
-  tooltip), which opens the provider's `IHostingProvider.TokenPage(organization)` through
-  `IFileLauncher.OpenUrlAsync`: GitHub's page for a new fine-grained token
+  tooltip; since phase 8a, focused by the keys, it shows a frame in Fluent's focus colours
+  (`FocusFrame`, 2 px with a 1-px line inside), only drawn and taking no room, since phase 8a's
+  review 4 px outside the link on every side, so that its inner line keeps at least a device pixel
+  of the background outside the link's line box at every display scaling from 100 % to 200 %,
+  `LinkFocusFrameTests`), which opens the provider's `IHostingProvider.TokenPage(organization)`
+  through `IFileLauncher.OpenUrlAsync`: GitHub's page for a new fine-grained token
   (`settings/personal-access-tokens/new?name=VisualCommit&contents=write&pull_requests=write` on the
   web base, D295), GitLab's `-/user_settings/personal_access_tokens/granular/new`, Azure DevOps'
   `{organization}/_usersSettings/tokens` on its web base, enabled only while the organization box
   gives an organization (`CanOpenTokenPage`; disabled, the theme's `:disabled` gives
   `VcTextDisabledBrush` and the arrow cursor, and no underline); on GitLab, 4 below it,
-  `SignInLegacyTokenLink` ("Or create a legacy token, filled in"), which opens
-  `GitLabProvider.LegacyTokenPage`
+  `SignInLegacyTokenLink` ("Or create a legacy token, filled in"; its frame's top reaches the token
+  link's line box, one device row from that link's descenders, touching them at 150 %, ruling 101),
+  which opens `GitLabProvider.LegacyTokenPage`
   (`-/user_settings/personal_access_tokens?name=VisualCommit&scopes=api`, D385); on Azure DevOps the
   label "Organization" and `SignInOrganization` (`dialogBox`, no margin), above the token's, the
   first focus while it is empty (prefilled by the window's sign-in entry, D360); the label "Token"
@@ -4070,9 +5196,69 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   signed out, and the palette's "Clone from {name}…" while that provider is signed out. No other
   palette command signs in, and none opens Accounts (D299): each "Clone from …" opens the sign-in
   dialog only as its own first step.
+- **About** (since phase 8a; D398, D409, D431, D432; phase 8a's design 8.3).
+  `AboutSettingsViewModel` (`About`) is made with the screen and saves nothing. The view
+  (`SettingsAbout`, inside a `Panel` that carries `ShowsAbout`) holds rows 18 apart: the app's mark
+  (`AboutIcon`, `AppIcon.Image96Uri` decoded once and drawn at 48 × 48 with high-quality
+  interpolation, raw to UI Automation), 16 left of its name (`AboutName`, 20, SemiBold) over
+  "Created by Rahim Khajei" (`AboutCreator`, `secondary`); then, with the screen's 132-px label
+  column, Version (`AboutVersion`, named by its text), Copyright (`AboutCopyright`), License ("MIT
+  License", `AboutLicense`, with "Show license…", `AboutShowLicenseButton`, 10 below), Notices
+  (`AboutNoticesNote`, "VisualCommit is built on open-source components, each under its own
+  license.", with "Show third-party notices…", `AboutShowNoticesButton`, 10 below), Source code
+  (`AboutRepositoryLink`, `github.com/RahimPasha/VisualCommit`, which opens `AppLinks.Repository`)
+  and User guide (`AboutGuideLink`, "Open the user guide", which opens
+  `AppLinks.Guide(GuidePage.Start)`). The two links are `VcLinkButton`s (see "Shell and views"),
+  underlined while hovered or focused, each with a tooltip ("Opens … in your browser."); they open
+  through `IFileLauncher.OpenUrlAsync`, are disabled without a launcher, and a failure to open one
+  is a Warning in the log. No text of the section holds an e-mail address (D409). The identity is
+  the session's `AppIdentity` (`Services/AppIdentity.cs`; see "Start-up and composition"), which
+  `AppIdentity.FromAssembly` makes from the assembly's product, `AppIdentity.CreatorName`, its
+  informational version and its copyright. `AppVersionInfo.Parse`
+  reads the informational version: `0.1.0+<7 to 40 hexadecimal digits>` gives the commit, shown by
+  its first seven characters (`0.1.0 (3dc0887)`); any other part after `+` is dropped, and none
+  gives `0.0.0`. "Show license…" and "Show third-party notices…" read their texts off the UI thread,
+  wait for a Save that runs (see "Its work ends with it" below) and then show the text dialog
+  (see "Dialogs") without waiting for it to close: the licence as one text, "MIT License"; the
+  notices as "Components and licenses" (`THIRD-PARTY-NOTICES.md`, `TextDocumentPartMain`) followed
+  by each vendor file in the order of its resource's name, its switch button named by its
+  component ("Avalonia", ".NET Community Toolkit", "Onigwrap", "SkiaSharp and HarfBuzzSharp"; a
+  file it does not know keeps its own name) and its id `AboutSettingsViewModel.PartId(file)`
+  (`TextDocumentPart` and the file's name before its first `-`, without dots). A text that cannot be
+  read is an Error in the log ("The text {name} could not be read.") and shows no dialog, and none
+  shows once the screen has closed; a second press while the texts are read opens nothing more.
+  The four commands allow concurrent runs, so that their buttons keep the keyboard focus (see
+  "Conventions").
+- **The texts About shows** (D431, D433, D434; `Services/EmbeddedTexts.cs`). The app's project
+  embeds `LICENSE` as `VisualCommit.License.txt`, `THIRD-PARTY-NOTICES.md` as
+  `VisualCommit.ThirdPartyNotices.md` and each file of `notices/` as `VisualCommit.Notices.<file
+  name>`, word for word, in `VisualCommit.dll`, so nothing lies beside the executable and the
+  installers ship the same texts. `EmbeddedTexts.Read(name)` gives a text with `\n` line ends and a
+  byte-order mark dropped, and throws `FileNotFoundException` for a name the assembly lacks;
+  `VendorNotices()` gives the vendor files' resource names in ordinal order, and `FileNameOf` each
+  one's file name. `notices/` holds the vendors' own files byte for byte (`.gitattributes`:
+  `notices/** -text`): Avalonia's `NOTICE.md`, CommunityToolkit.Mvvm's `ThirdPartyNotices.txt`,
+  Onigwrap's `THIRD-PARTY-NOTICES.TXT` and SkiaSharp's `THIRD-PARTY-NOTICES.txt`, which
+  HarfBuzzSharp ships too (their sources and SHA-256 are in phase 8a's design 1.17).
+  `THIRD-PARTY-NOTICES.md` lists, under `## Components`, each component the build output ships on
+  the three systems, with a `Packages:` line (its NuGet packages with their versions; none for a
+  component that is no package), `Files:`, `Source:`, its copyright lines word for word in a fenced
+  block, and `License:`; then `## License texts`, each licence text once (BSD-3-Clause once per
+  holder), and `## Keeping this file true`. It spells "License" as the app's labels do (D434).
+  `ThirdPartyNoticesTests` (App.Tests, eight facts) hold it to the build: every package of the app's
+  `VisualCommit.deps.json` that ships a runtime, native or resources file is named once with its
+  version, and every such file is on its entry; every package named ships at that version (the
+  macOS and Linux native packages of SkiaSharp and HarfBuzzSharp, which a Windows build trims, D239,
+  at their managed packages' versions); every grammar and theme of TextMateSharp.Grammars is
+  listed; every licence named has its text under "License texts" or in `notices/`; the embedded
+  texts equal the repository's files; `AppIdentity.FromAssembly`'s copyright is `LICENSE`'s third
+  line; and the only e-mail addresses in the file are those its copyright lines carry, each inside
+  a fenced block. Because the app embeds these files, CI's trigger counts them as code (D433; see
+  "CI").
 - **Save** (design 7.8), in order: validate every section (an error marks its section, shows it and
   focuses its first wrong field; the editor's disk checks run off the UI thread); the app's settings
-  in one `ISettingsStore.Update`; since phase 7a Accounts' switch when changed, since phase 7b each
+  in one `ISettingsStore.Update` (since phase 8a with `gitExecutable` when the Git program row
+  changed); since phase 7a Accounts' switch when changed, since phase 7b each
   block's changed switch alone (`AccountsSettingsViewModel.ApplySwitches`:
   `IHostingSession.SetUseForGit(provider, value)`); the theme through `UseTheme`; the global git
   writes, one at a time through the app-level writer; this repository's writes as one operation of
@@ -4087,22 +5273,36 @@ provider (phase 7b's design 10); `AccountTexts`' forms that take a provider firs
   at once (D256). `ISettingsStore` has no change event: readers read `Current` when they need it.
 - **Its work ends with it** (D234): Cancel, Esc and the session's end (`DialogHostViewModel.CancelAll`)
   cancel one lifetime token, which stops the reads, the editor search and the global writes before
-  their next key; while the global writes run, `GlobalWrites` lets the window's close wait for them
-  ("Saving the settings — all repositories"), and `StopStarting` keeps this repository's writes from
-  starting.
+  their next key. Since phase 8a's review a Save that closes the screen cancels it too, once its own
+  writes and its read back have ended, which stops a probe of the Git program row's Browse that
+  still runs. About's "Show license…" and "Show third-party notices…" read their texts off the UI
+  thread and then wait for a Save that runs (`AboutSettingsViewModel`'s `saving`, the screen's
+  `ConfirmCommand.ExecutionTask`): after a Save that closes the screen they show no text dialog
+  alone over the window, and after one that keeps it open (a refused field, a key still decided by
+  another file, a failed write) the text dialog shows over it once Save has ended, after its own
+  error dialog when it has one; a second press while the first waits opens nothing more
+  (`SettingsDialogViewModelTests`). While the global writes run, `GlobalWrites` lets the window's
+  close wait for them ("Saving the settings — all repositories"), and `StopStarting` keeps this
+  repository's writes from starting.
 - **When each change takes effect** (design 7.9): the theme at Save; auto-fetch within its next 30-s
   tick; Keep ignored files, the stash's check box and Open file's extensions at the next such
   operation; the editor at the next file menu; the identity at the next commit, also in a terminal;
   the pull mode at the next pull; the merge tool at once in an open resolver; since phase 7a a
   sign-in or a sign-out at once, and "Use for git over HTTPS" from Save (see
-  "Hosting: the session and the account").
+  "Hosting: the session and the account"); since phase 8a the Git program at the next start while
+  git works, and while it does not once the screen has closed (D423).
 - Tests: `SettingsDialogViewModelTests`, `SettingsDialogViewTests`, `PickDialogViewModelTests`,
   `SettingsEntryTests`, `GitSettingsViewModelTests`, `RepositoryOperationsSettingsTests`,
   `GitSettingsChangedTests`, `JsonSettingsStoreTests`, `AppSessionTests` (App); checks S14 and S16
   to S21. Since phase 7a `AccountsSettingsViewModelTests`, `SignInDialogViewModelTests` (Phase7a),
   `SignInEntryTests` (Hosting.Tests, D334) and checks A1 to A11; since phase 7b
   `AccountsProvidersViewModelTests`, `SignInDialogProvidersTests` (Phase7b),
-  `SignInEntryProvidersTests` (Hosting.Tests) and phase 7b's checks A1 to A14.
+  `SignInEntryProvidersTests` (Hosting.Tests) and phase 7b's checks A1 to A14; since phase 8a
+  `AboutSettingsViewModelTests`, `TextDocumentDialogViewModelTests`, `DocumentTextViewTests`,
+  `ThirdPartyNoticesTests` and three cases of `SettingsDialogViewModelTests` (a Show and a Save that
+  overlap) (App), `AboutSectionTests` and `AboutEntryTests` (Phase8a), and phase 8a's checks A1 to
+  A6; for the Git program row and the netrc note `GitProgramViewModelTests` and
+  `AccountsNetrcNoteTests` (App) and phase 8a's checks F12 and F14.
 
 ### Git's own settings (D190, D200, D202, D217 to D219)
 
@@ -4195,6 +5395,94 @@ this computer), `EditorCommands.cs` (how one starts), `FileLauncher.OpenInEditor
   thread pool (`TabServices.FileExists`, D59), and it stops when the tab closed meanwhile.
 - Tests: `KnownEditorsTests`, `EditorCatalogTests`, `EditorCommandsTests`, `FileMenuEditorTests`,
   `FileLauncherTests`, `RepositoryOperationsFilesTests` (App); check S17.
+
+### The user guide and the app's links (D408, D417, D434, D439 to D441, D451, D471)
+
+Phase 8a. The guide's source is `docs/guide/`: `book.toml`, `guide.css` and, under `src/`,
+`SUMMARY.md` and 33 pages. mdBook 0.5.4, pinned by its version and its archive's hash, builds it
+into a site in the guide's own workflow, and GitHub Pages serves the site from `master` alone at
+`https://rahimpasha.github.io/VisualCommit/` (D408, D439). mdBook is no part of the repository.
+
+- **The app's links** (`Services/AppLinks.cs`): `GuideBase`, that address; `Repository`,
+  `https://github.com/RahimPasha/VisualCommit`; and `Guide(page)`, the base and a `GuidePage`'s
+  path, with no query string: `Start`, the start page; `FirstRun`, `first-run.html`; `GitMissing`,
+  `GitChosenMissing`, `GitTooOld`, `GitNotWorking` and `HelperMissing`, the anchors `#git-missing`,
+  `#git-chosen-missing`, `#git-too-old`, `#git-not-working` and `#helper-missing` of
+  `troubleshooting/git.html`; and `Shortcuts`, `reference/shortcuts.html`. Every link opens through
+  `IFileLauncher.OpenUrlAsync`, in the user's browser. F1 and the palette's "Open the user guide"
+  open the start page on every tab (`AppCommands.OpenUserGuideAsync`; see "Keyboard shortcuts"):
+  with no launcher nothing opens and `Open the user guide: there is no launcher.` is logged at Info,
+  and a launcher that fails gives the Error line `Open the user guide failed.`. About's
+  `AboutGuideLink` opens the start page and `AboutRepositoryLink` the repository (see "The settings
+  screen"), and the first-run screen's `GitSetupGuideLink` its state's anchor (`GitSetupTexts`; see
+  "Git's detection and the first-run screen"). No control links to `FirstRun` or `Shortcuts` yet;
+  their pages are held as the others are.
+- **The pages** quote the app's words, so they spell the American way (D434). A picture is two raw
+  `<img>` elements, light first, each with its `alt` text, `srcset` "<file> 2x" (D440) and `width`,
+  half the picture's pixel width, so that it shows at the app's own size also where the browser
+  takes the `src` (D471; no test holds the widths). `guide.css` hides the other theme's image by
+  mdBook's theme class on `html`: `light` and `rust` show the light pictures, `coal`, `navy` and
+  `ayu` the dark ones; it also widens the content to 1,000 px. `book.toml` sets `site-url` to
+  `/VisualCommit/`, the light theme by default and navy as the dark one, makes no code block
+  runnable (the playground's `runnable` false), turns the print page off (`print.html` keeps a
+  picture's `srcset` as the page wrote it, which would then point outside the site) and keeps
+  mdBook's search. The site loads nothing from another host: no analytics and no outside font.
+- **The pictures** are made at every build by `tests/VisualCommit.GuideShots`, a project outside the
+  solution (D439; see "Solution layout"), and never committed. There are 42 shots
+  (`GuideShotCatalogue.Names`), each an `[AvaloniaTheory]` over the dark and the light theme, so 84
+  pictures, each from a fresh `ShellDriver.Start` on the demo data (`GuideScenario`) under the root
+  that `VISUALCOMMIT_GUIDE_ROOT` names, whose paths the pictures show: `Projects/weather-station`,
+  30 commits by three made-up authors at `example.com` with branches, tags, a stash, an `origin`
+  never fetched and changed files, `Projects/recipe-box` for the dashboard, and the data folder
+  `.config/VisualCommit`, empty at each start. The demo's GitHub owner is `demo--alex`, a name
+  GitHub cannot give out (D451), served by the fake of GitHub in process, and git reads as 2.43.0
+  at its usual path in every shot but the first-run ones (`GuideRun.ShownGitVersion`). The window's
+  render scaling is 2 (`GuideCamera.Scale`), and each picture is cut to its window, control or area
+  (`GuideFrame`), a dialog's card or a menu with 8 pixels round it (`GuideFrame.Card`). `LeakGuard`
+  fails a shot, saving nothing, when a visible text of a text block or a text box holds the user's
+  or the machine's name (three characters or more), the temp folder, the real home folder, the
+  repository's path, `VisualCommit.Tests`, `Test Author`, an e-mail address not at `example.com`, or
+  a `github.com/` address of an owner other than the demo's, the app's own repository aside; it
+  cannot read what a control draws itself (the graph, the diff), whose text is the demo's.
+  `GuideSettings` refuses a root that is not absolute, that lies inside the temp folder or the
+  repository or holds either, or that is neither empty nor marked by its `.visualcommit-guide`, and
+  deletes only its own folders there (`Projects`, `remotes`, `.config`, `.template`). The pictures
+  go to `artifacts/guide/pictures/`, or to the folder `VISUALCOMMIT_GUIDE_PICTURES` names, as the
+  workflow names `docs/guide/src/pictures/`, which git ignores.
+- **The workflow** (`.github/workflows/guide.yml`) runs on a push that touches `docs/guide/**`, the
+  workflow, the links' check, `src/**`, `tests/VisualCommit.Testing/**`,
+  `tests/VisualCommit.GuideShots/**`, `tests/Directory.Build.props`, `Directory.*.props`,
+  `Directory.Build.targets` or `global.json`, and by hand (`workflow_dispatch`); one run per ref, a
+  newer push cancelling an older run except on `master`. Its token is read-only (`contents: read`)
+  and its checkout keeps no credentials (D451). Its job `build`, on `ubuntu-latest` within 30
+  minutes, runs "App's links" (`AppLinksTests` and `GuideShortcutsPageTests`, the two App.Tests
+  classes that read the pages, since CI leaves `docs/**` out, D451), "Pictures" (GuideShots with the
+  root `/home/demo`) and "Book" (mdBook's Linux archive downloaded and checked against its SHA-256,
+  the book built into `docs/guide/book/`, then the links' check's self-test and the check of the
+  site). On `master` the site goes to GitHub Pages, by the job `deploy`, the only one with
+  `pages: write` and `id-token: write`, in the environment `github-pages`; on any other branch it is
+  the run's artifact `guide-site`, kept 14 days. Its runs are read as CI's (CLAUDE.md's Commands).
+- **The links' check** (`scripts/check-guide-links.py`, Python's standard library alone, run with
+  `python3 -I`; D441, D451) reads every `.html` and `.css` file of the built site: every relative
+  address must resolve to a file of the site and every `#fragment` to an `id` in its target, and
+  nothing that loads may name another host or a protocol-relative address (a script, an image or
+  its `srcset`, a frame, a media source, a style sheet, a `url(…)` or `@import` in a style or a
+  `.css` file, among others); a link a user follows to another site passes. Findings print as
+  `<file>: <url>: <reason>`; the exit code is 0 for a clean site, 1 with findings and 2 for a wrong
+  call, and `--self-test` checks the script's own rules.
+- **Tests.** `AppLinksTests` (App): the repository is the build's `RepositoryUrl` and the guide its
+  owner's pages under its name, every page an https address under the guide with no query, and each
+  `GuidePage`'s page in `docs/guide/src`, linked from `SUMMARY.md`, with its anchor once as
+  `{ #id }` at a heading's end, outside code. `GuideShortcutsPageTests` (App): the tables between
+  `<!-- shortcuts:start -->` and `<!-- shortcuts:end -->` in `reference/shortcuts.md` are those made
+  from `AppShortcuts.Groups` for both platforms, so the guide and the settings screen's list cannot
+  drift. `OpenUserGuideCommandTests` (App); `GuideCatalogueTests` (every picture a page shows is in
+  the catalogue and shown in both themes, as two images with their `srcset`), `LeakGuardTests` and
+  `GuideSettingsTests` (GuideShots); part G (`VisualCommit.VisualTests.Phase8a`), whose fake
+  launcher records each address the palette, F1 and the links open. Every statement of the pages
+  was checked against the source before the guide's merge (phase 8a's design 11.10); beyond the
+  pages and anchors the app links to and the shortcuts page's tables nothing holds a page to the
+  app, so a change to the app's words, keys or behaviour needs its page's change too.
 
 ### Hosting: the provider and GitHub's API (D252, D257, D258, D284 to D286, D347, D357, D358, D378)
 
@@ -5451,12 +6739,12 @@ DevOps (fernhill-labs)`, whose space is safe inside `security -i`'s quotes, and 
   (`RealTokenStoreSteps`); since phase 7b they also read nothing, save, read, delete and read
   nothing for one `azure-devops` key on `dev.azure.com`, so that macOS' spaced label goes through
   `security -i` in CI (7b design 1.10); Windows' also saves 1,280 characters, and macOS's makes a
-  keychain file of its own and deletes it. A default run shows four skipped tests on Windows
-  (`WindowsCredentialStoreTests.Off_Windows_every_call_finds_no_keychain` among them, whose calls
-  would reach the Credential Manager there) and three on macOS and Linux. Only CI's three keychain
-  steps run the real classes, also after a failed Test step (see "CI"); on their first run the
-  Windows runner kept credentials (no error 1312), so D333's fallback of taking the class off that
-  job was not needed.
+  keychain file of its own and deletes it. The keychains' classes make four of a default run's
+  skipped tests on Windows (`WindowsCredentialStoreTests.Off_Windows_every_call_finds_no_keychain`
+  among them, whose calls would reach the Credential Manager there) and three on macOS and Linux.
+  Only CI's three keychain steps run the real classes, also after a failed Test step (see "CI"); on
+  their first run the Windows runner kept credentials (no error 1312), so D333's fallback of taking
+  the class off that job was not needed.
 
 ### Clone from an account (D261, D299 to D302, D331, D354)
 
@@ -5484,8 +6772,12 @@ names on every provider (D362).
   provider asked or, without one, the first signed-in provider, starts its load (`Start()`) before
   `DialogHost.ShowAsync`, and on an answer, unless a clone started meanwhile, clears `ErrorText` and
   sets `CloneUrl`, which fills the folder name unless the user typed one; the user then presses Clone
-  as for a typed URL. After "Choose" no control of the form has the keyboard focus (design 17 item 5;
-  left to phase 8's keyboard pass).
+  as for a typed URL. When the browser has closed, by "Choose" or by Cancel, the form's button that
+  opened it (`CloneFromGitHubButton`) takes the keyboard focus again, without the frame, unless the
+  focus is somewhere in the form by then: the browser's run disables that button, so the window
+  cannot give the focus back to it, and `WelcomeView` asks for it at the button's click
+  (`FocusReturn.AfterRun` on `BrowseCommand`; D462). The palette's way to the browser keeps the
+  focus where the window put it.
 - **The browser** (`CloneFromGitHubDialog`, D301; since phase 7b one dialog for the signed-in
   providers, phase 7b's design 11.4), a sibling of `PickDialogViewModel`, which stays as it was.
   `CloneFromGitHubDialogViewModel : DialogViewModel<string?>` takes the signed-in providers, the one
@@ -5983,7 +7275,102 @@ scheduled tasks ran, measured 2,456 ms, over the limit, and the pass run again a
 rest 1,400 ms, its 459 frames after the load at a 95th percentile of 1.3 ms and a longest of
 21.2 ms (plan risk 10). At phase 7b's gate the pass, started straight after the default run without
 a rest, measured 1,827 ms, its 459 frames at a 95th percentile of 1 ms and a longest of 10 ms. Phase
-7b changed neither the lines nor how the pass reads them.
+7b changed neither the lines nor how the pass reads them, and neither did phase 8a: Q1 is M1 of its
+performance measures, still taken by phase 1's pass against its bounds of 2,000 ms to the first
+rows, 8 ms at the 95th percentile and 33 ms for the longest frame (D436), and the other measures
+have lines and a class of their own (next section). At phase 8a's gate the pass that stood for the
+counted round of 2026-11-27 (on `750eb33`, begun about an hour after the pass before it ended)
+measured 1,626 ms, its 468 frames after the load at a 95th percentile of 0.9 ms and a longest of 4.8
+ms. The two passes before it, on code that is the same for Q1, did not stand: the first counted
+round's (on `e4b323c`, 2026-11-26, after a rest of 14 minutes; ruling 115) measured 1,912 ms, and
+the one on `0f9099a`, nine minutes after the default run, 1,938 ms (ruling 116). In the last round
+the first pass (on `68e13d1a`, 2026-12-31) failed on Q1 alone, at 3,023 ms, with the laptop on its
+dock, where its processor does not go above its base speed; off the dock the check alone read 1,400
+ms in `750eb33`'s build and 1,098 ms in the round's. The pass that stands (on `d89af2ee`,
+2027-01-01, off the dock) measured 1,862 ms, about 26 minutes into the pass, its 468 frames at a
+95th percentile of 0.9 ms and a longest of 8.4 ms (rulings 141, 143 and 144; plan risk 10).
+
+### Start-up, memory and reload measures (D436 to D438, D457, D458, D461, D467)
+
+Phase 8a. `Services/StartupTimeline.cs` and the reload's and the heap's lines in
+`RepositoryViewModel`; the opt-in series `Phase8aPerformance` and `PerformanceSeries` in
+`tests/VisualCommit.RealWindowTests`; the commands are CLAUDE.md's.
+
+- **The start-up timeline** (`IStartupTimeline`, `StartupTimeline`, `NullStartupTimeline`). The
+  process's one is made in `Program.Main` once the single-instance guard is resolved
+  (`StartupTimeline.FromProcess`) and reaches the session and the tabs as "Start-up and
+  composition" says (`AppLaunch.Current.Timeline`, `AppSession.Start`'s `startup`,
+  `TabServices.Startup`); the headless harness and every test that builds `TabServices` by hand use
+  `NullStartupTimeline`. It counts from the process's start time as the system reports it, so the
+  guard's wait is inside its times. It is told of the main window's `Opened`, of the end of the
+  first search for git when that found a usable git, of the restored tabs that open a repository
+  (counted before they open, dashboards not counted; `MainWindowViewModel.InitializeAsync`) and of
+  a repository's first rows drawn (`RepositoryViewModel.OnRowsDrawn`), and writes each line at Info
+  once per process, whatever the thread (each line's flag is set with `Interlocked`), N the whole
+  milliseconds since the process started, rounded down, 0 for a clock that reads earlier:
+  `Start-up: window opened after {N} ms since the process started.`, `Start-up: Git found after
+  {N} ms since the process started.` and, only after a restore of one tab or more,
+  `Start-up: first graph rows of {name} after {N} ms since the process started ({k} restored
+  tabs).` (`1 restored tab` for one); a user's own open has Q1's line alone (D438). When the start
+  time cannot be read, one Warning, `Start-up: the process's start time could not be read, so no
+  start-up times are logged.`, and the null timeline.
+- **The reload and the heap** (D438). A refresh whose refs' fingerprint changed writes, after the
+  swap, `{name}: graph reloaded after a change of the refs, {n} commits in {N} ms.` at Info, timed
+  from before the refs' read to the swap; a refresh with no change and a swap for a filter alone
+  write none. Every load, the first and each reload, writes after its `loaded` line
+  `{name}: managed heap {N} MB after loading {n} commits.` at Info, N from
+  `GC.GetGCMemoryInfo().HeapSizeBytes`, the size the last collection left (none is forced), in MB of
+  1,048,576 bytes, rounded half away from zero. Neither line starts a process or adds a git call.
+- **Pull's git calls** are held to a budget: `RepositoryOperationsPullTests` holds a fast-forward
+  and a merge Pull on `Scenarios.RemoteSyncAsync` to 23 calls each (`GitCallBudget.AssertAtMost`,
+  measured on git 2.56.0.windows.4; D280's rule), and every run appends its count, budget and git's
+  version to `artifacts/visual/pull-budget.txt`, which CI uploads with each job's pictures.
+- **The series** (`Phase8aPerformance`) has five facts, run in the order M2, M3, M4 with M5, M6,
+  M7 (`Phase8aPerformanceOrder`). Each is skipped unless `VISUALCOMMIT_PERF_RUNS` holds a whole
+  number from 1 to 20, the runs per measure, and any other value fails it; the gate's real-window
+  pass runs without the variable and shows the five as skipped, and `PerformanceSeriesTests` never
+  sets it. Its fixture (`Phase8aPerformanceRun`) does no work before a skip: the first fact that
+  needs them makes the clones of the 100,000-commit repository (`git clone --local --no-hardlinks`
+  with `gc.auto=0` and `maintenance.auto=false`), and every run asserts before and after that no
+  measured repository holds a commit-graph (D47, D437). Every launch has a data folder of its own
+  and `RealApp.Launch`'s environment without the watcher's lag; each wait has its own limit (one
+  load 120 s, ten loads 300 s, a reload 60 s).
+
+| Measure | Value of a counted run | Bound | Trigger |
+|---|---|---|---|
+| M1 | Q1, in phase 1's pass | 2,000 ms; 8 ms; 33 ms | none |
+| M2 | the start with one restored 100,000-commit tab: the first-rows line's N, after an uncounted warm-up launch | 9,500 ms | none |
+| M3 | the start with ten such tabs, `LargeHistory` active and nine clones: the active tab's first-rows line, after a warm-up launch; the working set after the ten loads noted | 8,900 ms | median above 1.25 times M2's |
+| M4 | in M5's launches (`RealApp.Memory()`): the working set 2 s after the `loaded` line, and the peak working set 2 s after the reload line | 370 MB; 440 MB | peak above twice the working set after the load |
+| M5 | an empty commit made outside the app: from git's return to the reload line (`RealApp.LogTime`); the line's N noted | 4,600 ms | the line's median above 2,000 ms |
+| M6 | a commit made in the bare remote of the measured clone, then a click on Fetch: from the click to the reload line; the line's N and the Fetch's span noted | 8,800 ms | as M5 |
+| M7 | 20 calls of `ReadPullConfigurationAsync("main")` on `Scenarios.RemoteSyncAsync()`, no window: their median | 630 ms | median at 250 ms or more |
+
+- **The bounds** are the slowest counted run of a series times 1.25, rounded up, times to 100 ms
+  (M7's to 10 ms) and memory to 10 MB (D436, D437), and every counted run must stay at or under its
+  bound. M4's to M7's come from the three series of 2026-11-22 (D457 (3)), M2's and M3's from the
+  restore order's alternated series of 2026-11-23 (D458 (3)); no kept run of that series taken
+  again on 2026-11-24 passed one, so they stay (D461 (4), D467). The class writes each trigger's
+  line, and a trigger that fires is settled by a ruling or a row of plan.md's Backlog: M5's, M6's
+  and M7's fired and went to the Backlog, and M3's brought the restore order (D457 (4), (5); see
+  "Start-up and composition"), proven by M2 and M3 with the two builds run alternately (D458,
+  D461, D467).
+- **How a series is taken** (D457 (2), D458 (4), D461 (2)): on the owner's laptop in the Release
+  build, the real-window project built on the very commit at least ten minutes before and nothing
+  committed in between, no agent at work, and Windows' Task Scheduler read for what is due before a
+  run and for what ran after it, a run that met a task taken again. A series' numbers are the
+  laptop's of that hour (D467: on 2026-11-24 M2 read 2,953 to 5,535 ms on the two builds and M3 with
+  the restore order 3,173 to 3,998 ms). Each run of the class writes
+  `artifacts/perf/phase-8a/series-<yyyyMMdd-HHmmss>-<commit>.txt`, `-changes` added when the tree is
+  not clean, the commit and the tree read by a git cut off from the machine with
+  `GIT_OPTIONAL_LOCKS=0`, never through `RealWindowRun`, which empties the gate's captures (D437):
+  a head line (the date, the commit, git's version, the runs), each run's line with its noted
+  values, and per measure `M2: median {m} ms, range {a} to {b} ms, {n} runs; bound {B} ms, held`
+  (or `not held`), its trigger's line and, for a measure that failed, why.
+- Tests: `StartupTimelineTests` (App); the reload's and the heap's lines in
+  `RepositoryViewModelTests` and `RepositoryViewModelFilterTests` (App); `PerformanceSeriesTests`
+  (the real-window project: the median, the range, the bounds' rounding, the variable's values and
+  the summary line).
 
 ### Settings, session, log and data folder
 
@@ -5992,10 +7379,16 @@ a rest, measured 1,827 ms, its 459 frames at a 95th percentile of 1 ms and a lon
   (`MergeToolsFile`, the kept list of merge tools, D202), and since phase 7a `accounts.json`
   (`AccountsFile`, the hosting accounts' records, since phase 7b one per provider, never a token,
   D287, D357) and `avatars/` (`AvatarsDirectory`: GitHub's avatars' images and `index.json`, and
-  the e-mail maps in `authors/`; D286, D291, D349). Phase 7b added no path. `AppPaths.Resolve()`
-  uses `VISUALCOMMIT_DATA_DIR` when it is set, otherwise the per-user folder
-  (`%APPDATA%\VisualCommit`, `~/Library/Application Support/VisualCommit`,
-  `~/.config/VisualCommit`).
+  the e-mail maps in `authors/`; D286, D291, D349). Phase 7b added no path. Phase 8a added
+  `instance.lock` (`InstanceLockFile`: the instance that owns the folder holds it alone for its
+  process's life, and it is never deleted, so that two processes can never lock two files of one
+  name) and `instance.json` (`InstanceFile`: that instance's process id, endpoint and start, which
+  it deletes as it ends; D421, see "Start-up and composition"). `AppPaths.Resolve()` uses
+  `VISUALCOMMIT_DATA_DIR` when it is set, otherwise the per-user folder (`%APPDATA%\VisualCommit`,
+  `~/Library/Application Support/VisualCommit`, and on Linux `$XDG_CONFIG_HOME/VisualCommit`,
+  usually `~/.config/VisualCommit`): .NET's `SpecialFolder.ApplicationData`, which follows
+  `XDG_CONFIG_HOME` on Linux alone. `AppPathsTests` holds each platform's folder (ruling 68), the
+  macOS one in CI's macOS job.
 - `AppSettings` (Core) is an immutable record of preferences: `Theme`, `FileList` (D44),
   `DiffMode` (D61), `AutoFetchMinutes` (default 5, 0 turns auto-fetch off; no screen sets it
   before phase 6, D85), `StashIncludeUntracked` (default true: the stash dialog's check box
@@ -6010,7 +7403,10 @@ a rest, measured 1,827 ms, its 459 frames at a 95th percentile of 1 ms and a lon
   D107), not 0 or false. `ISettingsStore.Update(settings => settings with { ... })` changes and
   saves it. Phase 7a added no setting, and neither did phase 7b: "Use for git over HTTPS", which the
   settings screen's Accounts section saves for each provider, is each account's, in its record in
-  `accounts.json` (D255, D287, D350).
+  `accounts.json` (D255, D287, D350). Phase 8a added `GitExecutable` (`gitExecutable`): the git
+  program chosen on the first-run screen or in the settings screen's Git program row, a full path,
+  written only while it is set (`JsonIgnoreCondition.WhenWritingNull`), so that a file without it
+  reads as none (D423; see "Git's detection and the first-run screen").
 - `SessionState` (Core) is what changes as the app is used (D46): `Tabs` and `ActiveTab`,
   `Recent`, `Window` (`WindowPlacement`: position, client size, maximised) and the panels'
   preferred widths. `JsonSessionStore` (App) keeps it like the settings: written through a
@@ -6058,18 +7454,24 @@ region is a `UserControl` in `Views/Shell`.
 | Repo tabs | `RepoTabsView` | 36 high | `RepoTabs` | Real: one tab per repository (`RepoTab` buttons named by title, `CloseTabButton`), and "+" (`AddRepoButton`, since phase 6 named "Open a new tab") for a new tab. Since phase 6 a dashboard's tab first (`DashboardTab`, `TabIcon` `IconWorkspace`, `ItemStatus` `Workspace`), and the tabs laid out by `RepoTabStripPanel` (D228): they keep 120 to 220 while they and "+" fit, then the widest shrink first down to 80, then they scroll with the active tab whole in view and "+" at the right end (a wheel notch 80, no arrow buttons) |
 | Toolbar | `ToolbarView` | 52 high | `Toolbar` | `FetchButton`, `PullButton`, `PushButton`, `BranchButton`, `StashButton`, `PopButton` are real (see "Toolbar, status bar, conflict banner and auto-fetch"); since phase 5 `UndoButton`, `RedoButton` and `SearchButton` too, with their tooltips as automation help text; since phase 6 `SettingsButton` at the start of the right group, every button's tooltip as help text and its key as `AcceleratorKey`. `ThemeSwitch` works |
 | Left panel | `LeftPanelView` | 260 wide by default; 180 to 520; hidden on a dashboard tab | `LeftPanel` | Real: `FilterBox` and the list `RefList` (`Section`, `RefItem`), with menus, double-clicks and branch drags, and since phase 5 the marks of hidden and soloed branches (`RefHiddenToggle`, `RefSoloToggle`); since phase 7a, with a hosted remote (since phase 7b of any provider, the section titled "Merge requests" on GitLab), the "Pull requests" section's rows (`PullRequestItem` with `PullRequestNumber`, `PullRequestTitle`, `PullRequestDraft`, `PullRequestAuthor`; `PullRequestMessage`) and a branch row's `RefPullRequest`, see "Pull requests"; without one "Pull requests" stays phase 1's closed, empty header |
-| Commit graph | `CommitGraphView` | The rest; at least 320; while the resolver is open, the right panel's column too; on a dashboard tab all three columns | `CommitGraph` | Real: `WelcomeView` (`OpenRepoButton`, `CloneRepoButton`, `InitRepoButton`, the clone form, since phase 7a with `CloneFromGitHubButton` while signed in, since phase 6 the Workspaces section `WorkspacesHeading`, `NewWorkspaceButton`, `WorkspaceList`, `WorkspaceItem`, `NoWorkspacesText`, `WorkspacesNotice`), since phase 6 `DashboardView` (`Dashboard` and its parts, see "The dashboard tab") and `TabWaitingText`, `RepositoryGraphView` (`GraphRows`, `GraphScrollBar`, and since phase 5 the search bar `SearchBar` with `SearchModeButton`, `SearchBox`, `SearchCount`, `SearchProgress`, `SearchPrevious`, `SearchNext`, `SearchClose`, and `GraphReloading`), or in its place `InteractiveRebaseView` (`InteractiveRebaseView`, `RebaseRow`, …), `DiffView` (`DiffView`, `DiffText`, see "Diff view"), `ConflictResolverView` (`ConflictResolver`, `ConflictOurs`, `ConflictTheirs`, `ConflictResult`, …, see "The graph area") or a page of phase 5 (`FileHistory`, `Blame`, `Reflog` and their parts); above any of them, while one shows, `ConflictBanner` (`BannerText`, `BannerContinueButton`, `BannerSkipButton`, `BannerAbortButton`); under them, while the window has it open, the activity log (`ActivityLogSplitter`, `ActivityLog` with `ActivityLogHeader`, `ActivityLogShowReads`, `ActivityLogClose`, `ActivityLogList`, `ActivityLogOperation`, `ActivityLogCall`, `ActivityLogOutput`) |
+| Commit graph | `CommitGraphView` | The rest; at least 320; while the resolver is open, the right panel's column too; on a dashboard tab all three columns | `CommitGraph` | Real: `WelcomeView` (`OpenRepoButton`, `CloneRepoButton`, `InitRepoButton`, the clone form, since phase 7a with `CloneFromGitHubButton` while signed in, since phase 6 the Workspaces section `WorkspacesHeading`, `NewWorkspaceButton`, `WorkspaceList`, `WorkspaceItem`, `NoWorkspacesText`, `WorkspacesNotice`), since phase 8a in its place while git cannot be used the first-run screen (`GitSetupSlot` with `GitSetup` and its parts, `GitSetupTitle` to `GitSetupGuideLink`; see "Git's detection and the first-run screen"), since phase 6 `DashboardView` (`Dashboard` and its parts, see "The dashboard tab") and `TabWaitingText`, `RepositoryGraphView` (`GraphRows`, `GraphScrollBar`, and since phase 5 the search bar `SearchBar` with `SearchModeButton`, `SearchBox`, `SearchCount`, `SearchProgress`, `SearchPrevious`, `SearchNext`, `SearchClose`, and `GraphReloading`), or in its place `InteractiveRebaseView` (`InteractiveRebaseView`, `RebaseRow`, …), `DiffView` (`DiffView`, `DiffText`, see "Diff view"), `ConflictResolverView` (`ConflictResolver`, `ConflictOurs`, `ConflictTheirs`, `ConflictResult`, …, see "The graph area") or a page of phase 5 (`FileHistory`, `Blame`, `Reflog` and their parts); above any of them, while one shows, `ConflictBanner` (`BannerText`, `BannerContinueButton`, `BannerSkipButton`, `BannerAbortButton`); under them, while the window has it open, the activity log (`ActivityLogSplitter`, `ActivityLog` with `ActivityLogHeader`, `ActivityLogShowReads`, `ActivityLogClose`, `ActivityLogList`, `ActivityLogOperation`, `ActivityLogCall`, `ActivityLogOutput`) |
 | Right panel | `RightPanelView` or `WorkingChangesView` | 400 wide by default; 280 to 720; hidden while the resolver is open and on a dashboard tab | `RightPanel` or `StagePanel` | Real: commit details (`DetailsSubject`, `ParentLink`, `FlatFilesButton`, `TreeFilesButton`, `ChangedFilesTitle`, `FileList` with `ChangedFile` rows, and since phase 5 `AllFilesButton`; since phase 7a `DetailsAuthorAvatar` before `DetailsAuthor`), `CompareView` while two commits are selected or branches are compared (`Compare`, `CompareFrom`, `CompareTo`, `CompareSwap`, `CompareClose`, `CompareAllDifferences`, `CompareCounts`, `CompareFileList`), `MultiSelectionView` while three or more are selected, or the placeholder; while the working-changes row is selected, the stage panel (`UnstagedFileList` and `StagedFileList` with `StageFileRow` rows and their `RowStageButton`, `RowDiscardButton`, `RowUnstageButton`; `CommitSummary`, `CommitDescription`, `AmendCheckBox`, `CommitButton`, which reads "Continue …" during a list or a rebase, `RestoreBar`) |
-| Status bar | `StatusBarView` | 26 high | `StatusBar` | `CurrentBranch`, `GitStatus`, `OperationStatus`, `OperationProgress`, `OperationCancelButton` and `OperationWaiting` are real, and since phase 5 `ActivityLogToggle`; since phase 6 `StatusWorkspaceIcon` before the workspace's name on a dashboard tab; since phase 7a `OperationOfferButton` after `OperationStatus` while a result carries an offer (see "Toolbar, status bar, conflict banner and auto-fetch") |
+| Status bar | `StatusBarView` | 26 high | `StatusBar` | `CurrentBranch`, `GitStatus`, `OperationStatus`, `OperationProgress`, `OperationCancelButton` and `OperationWaiting` are real, and since phase 5 `ActivityLogToggle`; since phase 6 `StatusWorkspaceIcon` before the workspace's name on a dashboard tab; since phase 7a `OperationOfferButton` after `OperationStatus` while a result carries an offer (see "Toolbar, status bar, conflict banner and auto-fetch"); since phase 8a `GitSetupButton` left of `GitStatus` in the first-run screen's states, and `GitStatus`'s tooltip and help text, the git's path and where it came from (see "Git's detection and the first-run screen") |
 
 - The window opens at 1280×800, or at the size and place the session saved, and cannot be made
   smaller than 1000×560. `MainWindow.UseSession` restores and saves the placement (a window
   restored maximised keeps its normal size and position).
-- The panels are resized with two `GridSplitter`s (`LeftSplitter`, `RightSplitter`) that lie over
-  the panel edges. Letting go of an edge makes that panel's width its preferred width, saved in
-  the session. `PanelLayout.Fit` gives the drawn widths: when the window is too narrow for both
-  preferred widths and the graph's 320, both panels give way in proportion to their room above
-  their minimums, and take their preferred widths back when it grows.
+- The panels are resized with two `GridSplitter`s (`LeftSplitter`, `RightSplitter`; since phase 8a
+  named "Resize the left panel" and "Resize the right panel") that lie over the panel edges.
+  Letting go of an edge makes that panel's width its preferred width, saved in the session. Since
+  phase 8a (D427) a move by the keys does the same: a focused splitter moves by `GridSplitter`'s
+  own arrow keys, 10 a press, which raise no drag's end, so after an arrow key the splitter handled
+  `MainWindow` runs the drag's fitting and saving (`PanelDragged`) at `Loaded`, once the layout has
+  drawn the new widths. The splitters follow the panels in `MainWindow.axaml`, so Tab reaches them
+  after the right panel and before the status bar (check K8). `PanelLayout.Fit` gives the drawn
+  widths: when the window is too narrow for both preferred widths and the graph's 320, both panels
+  give way in proportion to their room above their minimums, and take their preferred widths back
+  when it grows.
 - The diff view replaces the graph while a file's diff is open (D63), and so do the interactive
   rebase's list, the conflict resolver (D140, D141) and since phase 5 the pages (D158); the
   activity log lies under all of them (D156); the menu layer, the drag layer and the dialog layer
@@ -6090,6 +7492,10 @@ region is a `UserControl` in `Views/Shell`.
   are "Add GitHub account", "Clone from GitHub" and "Create pull request", since phase 7b each
   provider's ("Add GitLab account", "Clone from Azure DevOps", "Create merge request" and the
   others).
+- Since phase 8a `InstanceNoticeWindow` is the app's one window besides the main one: 480 wide, as
+  high as its content, not resizable, centred on the screen, and shown only while another
+  VisualCommit holds the data folder and did not answer, with no main window and no session (see
+  "Start-up and composition").
 
 Custom controls, in `Controls/`:
 
@@ -6098,8 +7504,15 @@ Custom controls, in `Controls/`:
   `THIRD-PARTY-NOTICES.md` if it is not our own drawing).
 - `ToolbarButton` is a button with an icon above a label. Its control theme is in
   `Theme/Controls.axaml`; its label is also its name for screen readers and UI Automation.
-- `CommitGraphControl`: see "Commit graph". Since phase 7a `AvatarBitmaps` (a static class, not a
-  control) decodes an author's avatar on the thread pool for the graph and the details panel.
+- Since phase 8a's review `StatusText`, the status bar's operation text: a `TextBlock`, styled and
+  named as one, whose peer raises its Name change only when `SpokenText` changes, and which since
+  D474 (2) says its active operation's news through the window's announcement backend where there is
+  one (`Operation`); see "Toolbar, status bar, conflict banner and auto-fetch".
+- `CommitGraphControl`: see "Commit graph"; since phase 8a its two `GraphRowCursor` children,
+  invisible, are where the keyboard focus rests on its row (D474 (1)). Since phase 7a
+  `AvatarBitmaps` (a static class, not a control) decodes an author's avatar on the thread pool for
+  the graph and the details panel, and since phase 8a `GraphRowSpeech` (pure and static) holds the
+  words UI Automation reads for the graph's exposed row.
 - `ContextMenuItem`: see "Context menus". `SecretTextBox`: see "Prompts and credentials".
 - `Diff/CodeTextEditor`, `Diff/DiffPane` and `Diff/DiffTextView`: see "Diff view";
   `Conflicts/ConflictPanes` and `Conflicts/ConflictResultEditor` (with `ConflictTint`, the
@@ -6111,11 +7524,30 @@ Custom controls, in `Controls/`:
   (the confirmation's question, the error dialog's summary, the prompt dialogs' texts). Since phase
   6 `PathTextBlock` (D227, design 13.2) wraps a rooted path only after a directory separator: it puts
   U+FEFF (no break) between a path's characters and U+200B (a break) after each `\` or `/`, so the
-  welcome page's errors and the scan dialog no longer break at `C:` or inside a folder name; only
-  the drawn text changes, `Text` and the automation name stay as given. All three are styled as
-  plain text blocks.
+  welcome page's errors and the scan dialog no longer break at `C:` or inside a folder name; a path
+  ends at white space there, as a path inside running text must. Since phase 8a `IsOnePath`, off by
+  default, marks the whole text as one path (`MarkAsOnePath`, D472): a line breaks only after `\` or
+  `/`, also where the path holds a space or a hyphen, and the text's own line breaks get no mark
+  beside them; the first-run screen's `GitSetupPath`, which holds a path and nothing else, sets it,
+  and every other use keeps D227's rule (`PathTextBlockTests`, `GitSetupViewModelTests`). Only the
+  drawn text changes, `Text` and the automation name stay as given. All three are styled as plain
+  text blocks.
 - Phase 6's panels: `Views/Shell/RepoTabStripPanel` (the tab strip's layout, see "Shell and views")
   and `Views/Workspaces/DashboardRowPanel` (the dashboard's columns, from `DashboardColumns`).
+- Since phase 8a `DocumentTextView` (D432), a `CodeTextEditor` for a long text shown whole and
+  read-only, the text dialog's licence and notices: AvaloniaEdit lays out only the lines in view,
+  so some 200 KB open at once, where a text block would stall the window. It wraps, uses the code
+  font at 11.5 (`TextFontSize`), draws no caret, and takes the focus at the dialog's opening without
+  the keyboard's frame (`FocusText`). Up and Down scroll a line, PageUp and PageDown the view less a
+  line, and Home and End, also with the platform's command key, go to the start or the end, End
+  showing the true last line once the wrapped lines below are measured; the platform's copy key
+  copies a selection, and nothing without one, and its select-all selects the whole text, both run
+  by the view itself, since AvaloniaEdit picks those keys by the operating system. Every other key
+  that would move, extend or use the hidden caret, or type, is taken and does nothing. Enter, with
+  or without modifiers, is not the text's, so a plain Enter runs the dialog's Close: the view
+  removes the Enter bindings from its own text area's input handlers alone, so every other editor
+  keeps its keys. Tab and Shift+Tab leave the text (D426). Its peer is a Document whose value is
+  the text (`DocumentTextViewTests`).
 
 Control themes in `Theme/Controls.axaml`: `VcFlatButton` (since phase 5 with a class `selected`:
 primary text on `VcControlBackgroundBrush`, the status bar's Activity log while its panel shows),
@@ -6124,8 +7556,16 @@ primary text on `VcControlBackgroundBrush`, the status bar's Activity log while 
 file or folder row), `VcIconButton` (22 by 22: the stage rows' buttons, the panels' and pages'
 close buttons, the resolver's arrows, the search bar's; since phase 5's gate a disabled one draws
 in `VcTextDisabledBrush`, as every other button theme does, and the resolver's own rule for its
-arrows, D160's `Button.arrow:disabled`, went), `VcPrimaryButton` (the commit button),
-`VcDangerButton` (since phase 6 its text `VcDangerTextBrush`), `VcCheckBox` (20 high), and the text classes `heading`, `secondary` and `error`.
+arrows, D160's `Button.arrow:disabled`, went; its automation name is its tooltip, through a setter
+that a local `AutomationProperties.Name` beats, see "Conventions"), `VcPrimaryButton` (the commit
+button), `VcDangerButton` (since phase 6 its text `VcDangerTextBrush`), `VcCheckBox` (20 high), and
+the text classes `heading`, `secondary` and `error`.
+Since phase 8a the file also holds `VcLinkButton`, the sign-in dialog's `SignInLinkButton` moved
+there and renamed: a link, accent text on no background with the hand cursor, reached by Tab, which
+a view underlines while it is hovered or focused; disabled, it draws in `VcTextDisabledBrush` with
+the arrow cursor. Its keyboard frame (`FocusFrame`, in Fluent's focus colours) lies 4 px outside the
+button on every side, is only drawn and is never hit (`LinkFocusFrameTests`; see "The settings
+screen", "Add … account"). The sign-in dialogs' token links and About's two links use it.
 The same file holds since phase 5 the `ToolTip` style that takes no input (D182). Phase 3's menus
 and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axaml`, included in
 `App.axaml`.
@@ -6145,7 +7585,9 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
   save it (from System, the opposite of what shows, its tooltip then adding "(stops following the
   system)"). `UseTheme(AppTheme)` is the one way to change the theme: the switch, the palette's three
   entries and the settings screen's Save (D223). `ThemeVariant.Default` is unused; Linux without a
-  portal reads as Light.
+  portal reads as Light. High contrast has no palette of its own (D411): with System chosen the app
+  shows the variant that Avalonia maps the system's contrast scheme to, Light or Dark
+  (`PlatformSystemTheme`), and the real-window pass needs high contrast off (D224).
 - All colours are tokens in `Theme/Tokens.axaml`, one set per theme. Views use them only as
   `{DynamicResource ...}`, never as fixed colours, so switching recolours everything at once. The
   graph control looks them up for its theme variant and redraws when the variant changes, as do
@@ -6153,8 +7595,51 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
   conflict views. Phase 6 brought the light status colours to 4.5:1 against every background they
   are drawn on (`VisualCommit.Testing/Contrast.cs`, `ThemeTokensTests`), gave the danger button's
   text a token of its own and drew tooltips in the app's colours through Fluent's `ToolTip…` keys.
+- Since phase 8a's contrast round (D410, D418, amending D198) every text reaches 4.5:1 (WCAG 2) on
+  every background it is drawn on, in both themes, but the three that D469 keeps under it (below).
+  The round gave the placeholder a token of its own a step below the secondary text, raised the
+  dark danger colour along its own hue with a dark label on the danger button, and gave the accent
+  on a hovered or selected row a token of its own (the table below); lane 3 and the accent itself
+  kept their colours. `ThemeTokensTests` (App.Tests) holds one table of which text token lies on
+  which background, with no list of gaps: the primary, secondary, success, warning and danger texts
+  on the window, panel, chrome, control, hover, selection and row-hover backgrounds;
+  `VcAccentBrush` on the same but a hovered or selected row, where `VcAccentOnRowBrush` lies; the
+  placeholder and the typed text on a text box at rest, under the pointer and focused, where the
+  placeholder lies between the disabled and the secondary text, so that the Summary box's counter
+  does not read as a placeholder; the warning on the conflict banner and on a conflict's marker
+  lines; and the text on the accent, on the danger button and in a tooltip on their own
+  backgrounds. It pins the round's lowest figures and phase 6's light ones to two places, and holds
+  a label's text to 4.5:1 on every lane in both themes and each light lane to 3:1 as a line on the
+  window. Accent text on a hovered or selected background takes `VcAccentOnRowBrush`, never
+  `VcAccentBrush`; `PanelViewTests` reads the placeholder and the row's accent in the drawn views.
+- **Texts dimmed on purpose** (D469, amending D418). Three looks older than phase 8a stay under
+  4.5:1 in both themes as recorded exceptions; each lies on a row the user still acts on, in a state
+  the user sets and can undo. (a) A branch's name in the left panel while the graph hides it, and in
+  solo mode the name of every branch left out (`TextBlock.refName.dimmed`, `VcTextDisabledBrush`;
+  see "Left panel and commit details"): lowest under the pointer, 2.16:1 dark and 1.84:1 light. (b)
+  A dropped row's SHA and subject in the interactive rebase's list (`TextBlock.dropped`, the same
+  colour, struck through): lowest selected, 2.23:1 and 1.85:1. (c) A graph row that a search dims,
+  drawn at 35 % (`CommitGraphControl.SearchDimmedOpacity`; see "Commit graph"): its author, date and
+  SHA lowest selected, 1.83:1 and 1.56:1, and its labels, whose fill fades with the text, down to
+  1.26:1 and 1.18:1 at rest (a branch's name on its lane). D469 gives every figure.
+  `ThemeTokensTests.DimmedTexts.cs` pins each to two places and under 4.5:1, so a changed token or
+  opacity, a new state of the row or a fix that reaches 4.5:1 fails its fact, whose pin then comes
+  out with a change to the decision. The pins of (a) and (b) are computed from their view's styles
+  and control themes, every colour setter of which the fact lists; those of (c) from three tables
+  of tokens (`DimmedRowTexts`, `DimmedRowLabels`, `DimmedRowBackgrounds`), to which a render of the
+  graph, with a stand-in colour for each token, holds the control. A guard scans every XAML and C#
+  file under `src/VisualCommit.App` and fails, with file and line, on a reference to
+  `VcTextDisabledBrush` or to its colours written out, on a place where a class whose style gives
+  that colour is applied (`disabled`, `dimmed`, `dropped`) and on a use of the search's dimming that
+  its table (`DimmedTextUses`) does not list with its reason: a definition, a disabled state (a
+  disabled palette entry, whose reason shows in its detail's place, among them), a mark that is no
+  text, a class's name that applies no dimming there, or one of the three exceptions; a listed use
+  that is gone fails too. A row while it is dragged is outside the exceptions and not pinned.
 - The Fluent theme is the base for standard controls, with its accent set to ours. Its text-box
-  colours are replaced by `TextControl...` keys in `Tokens.axaml`.
+  colours are replaced by `TextControl...` keys in `Tokens.axaml`, and since phase 8a its
+  placeholder's opacity, 0.5 in Fluent's own resources, by `TextControlPlaceholderOpacity` (1), so
+  that the placeholder is drawn in its token as it is (D418). A disabled text box keeps Fluent's
+  `TextControlBackgroundDisabled`, which the app does not set (ruling 29).
 - The typeface is Inter, shipped with Avalonia, on every platform (D28). Code in the diff view
   is JetBrains Mono NL (OFL), shipped with the app in `Assets/Fonts` and named by the resource
   `VcCodeFontFamily` (D64).
@@ -6173,6 +7658,11 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
   Phase 7a added `IconPullRequest` (Lucide's "git-pull-request", the graph's badge; in
   `THIRD-PARTY-NOTICES.md` among the icons derived from Feather) and no token: the Accounts section,
   the three dialogs, the section's rows, the badge, the avatars and the offer use existing brushes.
+  Phase 8a added no glyph to `Icons.axaml` (the app's own icon is no glyph; see "The app's icon").
+  Its tokens are `VcTextPlaceholderBrush` and `VcAccentOnRowBrush`, with the key
+  `TextControlPlaceholderOpacity`, and it gave the dark `VcDangerBrush` and `VcDangerTextBrush` new
+  values (D418). Its new views (the first-run screen, the single-instance notice, About and the text
+  dialog) take every colour from the tokens and set none of their own.
 
 | Token (brush key) | Dark | Light | Used for |
 |---|---|---|---|
@@ -6184,15 +7674,16 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
 | `VcBorderBrush` | `#323845` | `#D2D6DE` | Lines between regions, input borders, tag and stash label borders |
 | `VcTextPrimaryBrush` | `#E4E7EC` | `#1B1F27` | Main text, commit messages |
 | `VcTextSecondaryBrush` | `#9BA3B0` | `#5C6572` | Headings, hints, counts, author, date and SHA |
-| `VcTextDisabledBrush` | `#5F6775` | `#A1A8B3` | Disabled buttons; since phase 5 a hidden branch's name in the left panel, and in solo mode the branches left out |
-| `VcAccentBrush` | `#7C8CFF` | `#4353D8` | The line on the active tab, focus borders, the branch HEAD is on in the left panel, renamed files, parent links; since phase 5 the solo button, the search's progress bar and the graph's reload bar |
+| `VcTextDisabledBrush` | `#5F6775` | `#A1A8B3` | Disabled buttons, links, menu items and palette entries; since phase 4 a dropped row's SHA and subject in the interactive list, and since phase 5 a hidden branch's name in the left panel and in solo mode the branches left out, both under 4.5:1 (D469's exceptions (b) and (a), "Theme" above) |
+| `VcAccentBrush` | `#7C8CFF` | `#4353D8` | The line on the active tab, focus borders, links (since phase 7a the sign-in dialog's, since phase 8a as `VcLinkButton` with About's, and the first-run screen's), the branch HEAD is on in the left panel, renamed files, parent links; since phase 5 the solo button, the search's progress bar and the graph's reload bar. Since phase 8a never text on a hovered or selected row, where `VcAccentOnRowBrush` takes its place (D418) |
 | `VcAccentTextBrush` | `#10121A` | `#FFFFFF` | Text on an accent background: the primary button's label, a check box's tick, the dot of a dialog's radio button |
 | `VcSuccessBrush` | `#3FB97F` | `#187248` | Added files (the light value darkened in phase 6, 11.10) |
 | `VcWarningBrush` | `#E0A23B` | `#895A17` | Modified files (the light value darkened in phase 6) |
-| `VcDangerBrush` | `#E5606B` | `#B7323D` | Errors, deleted files; the danger button (the light value darkened in phase 6) |
-| `VcDangerTextBrush` | `#FFFFFF` | `#FFFFFF` | Text on the danger button (`VcDangerButton`, phase 6, 11.11) |
+| `VcDangerBrush` | `#EA7D86` | `#B7323D` | Errors, deleted files, destructive menu items and palette entries; the danger button (the light value darkened in phase 6; the dark one raised along its own hue in phase 8a, D418, from lane 3's `#E5606B`, which lane 3 keeps, so that its text reaches 4.5:1 on a hovered row, a selected row and a control: 4.55, 4.70 and 5.18:1) |
+| `VcDangerTextBrush` | `#10121A` | `#FFFFFF` | Text on the danger button (`VcDangerButton`, phase 6, 11.11): since phase 8a dark on the dark danger (6.92:1, D410, D418), white on the light one (5.94:1) |
 | `VcSelectionBrush` | `#2A3150` | `#DDE1FA` | The selected graph row and left-panel item |
 | `VcRowHoverBrush` | `#1C1F27` | `#F3F4F7` | The graph row under the pointer |
+| `VcAccentOnRowBrush` | `#8B9AFF` | `#4353D8` | Phase 8a (D418): accent text on a hovered or selected row, set only by those states' styles: HEAD's branch name in the left panel; a renamed file's "R" in the commit details, the stage panel and the compare view while its row is hovered or selected, and in the file history while it is selected or pressed; the first-run screen's links under the pointer. In light it is the accent itself, which reaches 4.5:1 there (4.66:1 on a hovered row); in dark 4.78:1 hovered, 4.94:1 selected |
 | `VcLabelTextBrush` | `#10121A` | `#FFFFFF` | Text on a filled branch label |
 | `VcDiffAddedBrush` | `#1A2E24` | `#E6F6EC` | An added line of a diff, gutter included |
 | `VcDiffAddedWordBrush` | `#2B5A3F` | `#B4E5C6` | The changed words of an added line |
@@ -6212,6 +7703,431 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
 | `VcSearchMatchBrush` | `#F2C94C` | `#B98900` | The 3-px mark at the left edge of a search's matching row (phase 5) |
 | `VcLane0Brush` ... `VcLane7Brush` | `#7C8CFF` `#3FB97F` `#E0A23B` `#E5606B` `#4FB3D9` `#B07CE8` `#D97EB6` `#8FB84A` | `#4353D8` `#1C8655` `#A16A1B` `#C93A46` `#1D7EA6` `#8048C7` `#B54A8C` `#59811C` | Lane colours 0 to 7 (D48; light lanes 1, 2, 4 and 7 darkened in phase 6, D198) |
 | `ToolTipBackground`, `ToolTipForeground`, `ToolTipBorderBrush` (Fluent's keys) | `#1A1D24` `#E4E7EC` `#323845` | `#F5F6F8` `#1B1F27` `#D2D6DE` | Tooltips, in the panel's colours (phase 6, 11.12) |
+| `VcTextPlaceholderBrush`; Fluent's `TextControlPlaceholderForeground`, `…PointerOver` and `…Focused` | `#8F97A4` | `#68707D` | Phase 8a (D418): a text box's placeholder, a step below the secondary text, 4.75:1 dark and 5.00:1 light on the box; Fluent's three keys copy the token |
+| `TextControlPlaceholderOpacity` (`x:Double`, outside the theme dictionaries) | 1 | 1 | Phase 8a (D418): the opacity at which Fluent draws a text box's placeholder, 0.5 in Fluent's own resources; the app's key wins, so the placeholder is drawn in its token as it is |
+
+### The app's icon (D407, D428 to D430, D447)
+
+Phase 8a. The mark is the owner's choice (D407); the candidates' rounds, each with its contact
+sheet and a README of the owner's choice and changes, are kept under `docs/brand/icon/round-<n>/`
+(D447).
+
+- **The masters** (`assets/brand/`, D429). `icon.svg` (`viewBox="0 0 1024 1024"`) is drawn above
+  32 px, `icon-small.svg` (`0 0 16 16`, its straight edges on whole units) for 32 px and below, and
+  `icon-macos.svg` (on Apple's grid: an opaque squircle with a margin) for macOS's files. Each
+  master's first comment names it as the owner's chosen mark. A master holds only `svg`, `g`,
+  `defs`, `title`, `desc`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`,
+  `linearGradient` and `stop`, refers to nothing outside itself, and has no `width` or `height` but
+  its viewBox's size.
+- **The builder** (`tools/VisualCommit.IconBuilder`, D428), run as `dotnet run --project
+  tools/VisualCommit.IconBuilder` from any folder of the repository (the root is the nearest folder
+  above that holds `VisualCommit.slnx`, or `--root`). It checks every master by those rules
+  (`MasterRules`) before anything is drawn, renders each size with Svg.Skia 4.9.1 on SkiaSharp
+  3.119.4, and writes the files `IconOutputs` lists:
+  - in `src/VisualCommit.App/Assets/Icon/`, `VisualCommit.ico` (16, 20, 24, 30, 32, 36, 40, 48, 60,
+    64, 72, 80, 96 and 256; the 256 a PNG, the others 32-bit bitmaps), `VisualCommit-48.png` and
+    `VisualCommit-96.png`;
+  - Linux's PNGs in `assets/brand/generated/png/` (16, 24, 32, 48, 64, 128, 256 and 512), with
+    `icon.svg` itself as the scalable icon;
+  - `assets/brand/generated/VisualCommit.iconset/` (Apple's ten names, from `icon-macos.svg`) and
+    `VisualCommit.icns`, which holds the `.iconset`'s ten PNGs byte for byte under Apple's entry
+    types (`IcnsWriter`, D447);
+  - `assets/brand/generated/manifest.json`: the renderer, each master's SHA-256 (of its text, with
+    CRLF read as LF) and every file's sizes, with no time stamp (LF on every checkout,
+    `.gitattributes`).
+
+  It writes everything to a temporary folder first and then moves it into place, the manifest
+  last. It owns `assets/brand/generated/` and `src/VisualCommit.App/Assets/Icon/`, and deletes any
+  other file and every empty folder in them. A failure puts back every file it replaced or deleted
+  and deletes the new ones (`Placement`), so the committed files stay as they were. A run with no
+  master changed writes the same bytes. For each `.ico` size it prints the share of opaque pixels
+  at 3:1 on `#202020` and on `#F3F3F3`, which nothing asserts. The generated files are committed.
+  The solution holds the tool, so every CI job builds it, but no test, CI step or build runs it; it
+  references no project and is never shipped. The files under `generated/` are for phase 8b's
+  packages: Linux's PNGs and macOS's `.icns` (D429, D447).
+- **In the app.** The app's project embeds the three files of `Assets/Icon/` as Avalonia resources
+  and the `.ico` as the executable's icon (`ApplicationIcon`); no icon file lies beside the
+  executable. `MainWindow` and the single-instance notice's window carry
+  `Icon="/Assets/Icon/VisualCommit.ico"`, and About draws `VisualCommit-96.png` at 48 × 48 (see
+  "The settings screen"). `Services/AppIcon` holds the three resource addresses. The app shows no
+  new text for it, and the title stays "VisualCommit".
+- **Tests.** `IconFilesTests` (App.Tests, D430) checks the files by their format, their sizes and
+  the manifest, never by their pixels, which may differ between machines: the masters keep the
+  rules, with their first comment in the chosen form, and the small master's straight edges lie on
+  whole units (a `transform`, a `stroke` other than `none` or a `style` there is refused); the
+  manifest's hashes equal the masters', so a master changed without its files fails, with the
+  tool's command in the message; the `.ico` holds its 14 entries, ascending, each frame neither
+  blank nor a full square; the `.iconset`, Linux's folder and `Assets/Icon` hold exactly their files
+  at their sizes; the `.icns` holds its entries in order, each the `.iconset` file it names; and on
+  macOS alone (CI's macOS job) Apple's `iconutil` turns the `.iconset` into an `.icns` and reads the
+  committed `.icns` back, the one proof before phase 8b that macOS reads the file.
+  `WindowIconTests` (App.Tests) holds the two windows' icons and the three resources. `IconFile`
+  (Testing) reads the files for these tests and the real-window pass (see "Tests"), and phase 8a's
+  part B lays the `.ico`'s frames and the other files out in both themes.
+
+### Screen readers: the graph's row and the announcements (D474 to D490, D492)
+
+Phase 8a (`docs/phase-8a-design.md` 15). A screen reader hears the app through two channels, one for
+each kind of element, and never through both for one element (D474). What takes the keyboard focus
+is heard by its focus event: the window's automation peer raises one at every move of the focus, and
+Windows' bridge in Avalonia 12.1.3 makes the focused peer's node at that event, so that a reader
+hears it whatever it has read before, provided the focused peer's parents lead up to the window's
+peer, which the app mends before each focus event (the route, below; D485). The commit graph's row
+is heard so, through the graph's two row cursors (see "Commit graph"), and so is every control the
+keys reach, by its name and its help text (see "Conventions"), and since D490 the first-run screen
+at a start: its first button takes the keyboard focus once the window is in front (D492), and the
+screen around it is a group named by its message, for a reader to say as the focus's context (see
+"Git's detection and the first-run screen"). What never takes the focus is announced: the status
+bar's operation text, a selected row of the graph that moves while the focus is elsewhere, the
+command palette's highlighted entry, the
+first-run screen's title and body at a showing that no focus tells, a new title of it and its error
+line, and the single-instance notice's status. On Windows 10 1709 and later each is a UI Automation
+notification from a hidden window of the app's own, through the seam below, raised once while the
+window is in front. Where there is no such backend (macOS, Linux, an older Windows, the headless
+window unless a test puts a recorder in, `VISUALCOMMIT_SPEECH=off`) the status bar's text, the
+first-run screen's title and error line, the notice's status and the graph's row moved elsewhere are
+polite live regions, as D435 and D463 made them, and the palette tells nothing of its own. Before
+D474 the graph's row too was a polite live region alone, which Windows' bridge forwards only through
+a node a client has already been handed (D455), and on 2026-11-29 the owner's first walk-through
+with Narrator heard none of the graph's rows.
+
+**Why a start is told by the focus** (D490; `docs/phase-8a-design.md` 15.13.1, 13.1's ruling 130).
+From D476 the first-run screen's title and body were announced as the screen came to show, and D486
+and D488 made each reach a client: D486 said each again every 150 ms, for at most 10 s in front,
+until a raise of it was consulted by UI Automation, and D488 ended it only at a raise consulted with
+a delivery's calls, or when a contact with the sender followed a partial consult. The cold listener
+heard both texts at every start under those rules; Narrator spoke them at none, in the owner's
+second listen or in the third, where at 12:05 each was raised once, consulted with six calls and
+ended as delivered. The third listen's probe starts (2026-12-06) showed why no rule of that kind can
+work: Narrator spoke no notification raised before 4.3 s after the window came to the front in one
+start and before about 5.8 s in the other; nothing the app sees marks that moment (not the
+provider's calls, not the sender's contacts, not `WM_GETOBJECT` as far as it was noted, not a
+raise's duration); an empty notification, the one probe that could have asked silently, is spoken as
+"disabled,"; and UI Automation never advised the provider of a listener. The same research found
+that nothing had the keyboard focus at a start (UI Automation's focused element was the window, and
+"New tab, button" was Narrator reading the window's first element by itself), and that when the
+focus entered the screen Narrator said the container's name and type before the button, not its help
+text. So D490 retired D486 and D488, and the start takes the route by the focus that design
+15.8.10's 10.9 (b) had kept as the fallback for a reader that drops a consulted text: the start
+focus, the screen a group named by its message, and a showing told by one channel. What a reader
+says at such a start is design 15.13.5's expectation, unheard until the owner's fourth listen. At
+that listen (2026-12-06; design 15.14.1, 13.1's ruling 134) Narrator said at a start in front, by
+the focus and once, the window, the group's message and "group", and the first button, as expected;
+at a start behind another window it said the same at once, while another program's window had the
+keyboard, since D490 gave the focus there as soon as the screen showed. D492 gives it only once the
+window is in front (see "Git's detection and the first-run screen"). What a reader says at a start
+behind on D492's build, nothing of the app while the window is behind and at the front the window,
+the group's message and the first button, was design 15.14.5's expectation, unheard until the
+owner's fifth listen. At that listen (2026-12-30, on the Release build of `f8a8605`; 13.1's ruling
+138) it was heard so: nothing of the app while its window waited behind another, 17.9 s by the app's
+log, and the window, the group's message and the first button as it came to the front.
+
+- **The seam** (`Accessibility/Speech.cs`, `ISpeechBackend.cs`; D474 (2), D475, D487). `Speech`,
+  static and for the UI thread alone, is the one way a control says a text without a peer. It keeps
+  one backend for each top-level window, made by whichever of its members first resolves that
+  window: a window whose platform handle is missing or zero (not made yet, or the headless
+  platform's stub) is asked again at the next use and never kept as none; a non-zero handle is
+  handed to `WindowsSpeech.TryMake`, whose answer, a backend or none, is kept; and nothing is made
+  after a `Configure` that read `off`. When a backend is made or put in, `Speech` attaches handlers
+  to the window's `Activated` and `Closed` and to the backend's `FrontGained`; a window that closes
+  disposes its backend once and never has one again. `IsAnnouncing(element)` says whether the
+  element's window has a working backend; `Announce(source, request)` passes a request to the
+  window's backend and answers its `SpeechOutcome`: `Empty` for an empty or white text and
+  `NoBackend` without a window or a backend, before any backend is asked; else the backend's
+  `Raised`, `NotInFront`, `Held`, `Refused` or `Failed`; and `Withdraw(source, params activityIds)`
+  has the backend withdraw those activities' texts in one call (below). No member asks whether a
+  client listens (below). A backend that has latched (`ISpeechBackend.IsBroken`, never false again)
+  is dropped as soon as `Speech` finds it so: when it comes into its window, after every call into
+  it (`Announce`, `Withdraw`, `CameToFront`), and before `IsAnnouncing` and `LiveSettingFor` answer.
+  It leaves its window at once, a kept none from then on, the window's live elements are Polite
+  again, its handlers are detached, and it is disposed once in a job posted at `Background`, never
+  inside a call of its own; the backend writes its own Warning. `Activated` does not call the
+  backend, since Avalonia raises it inside the window procedure's `WM_ACTIVATE`, before it gives the
+  remembered focus back: `Speech` posts the backend's `CameToFront` after two rounds at `Loaded` and
+  then a job at `Background`, and the backend's `FrontGained` (D487; "The front's signal", below)
+  posts the same job by the same path; a window has one such job pending at most, and it is dropped
+  when the window has closed or its backend has been dropped or replaced by then. Every raise is
+  made inside a call of `Speech`'s. `UseBackend(window, backend)` puts a backend in for a test, in
+  place of the window's, which it disposes.
+- **A request** (`SpeechRequest.cs`). `SpeechRequest(Text, ActivityId, Processing, WaitsForFront)`
+  holds the element's own words, as it shows them or as its peer names them, nothing worded anew;
+  its activity, UI Automation's `activityId`, one per element that speaks (`SpeechActivities`:
+  `VisualCommit.OperationStatus`, `VisualCommit.GraphRow`, `VisualCommit.Palette`,
+  `VisualCommit.GitSetup`, `VisualCommit.GitSetupError`, `VisualCommit.InstanceNotice`); its
+  processing, a `SpeechProcessing`, whose values are UI Automation's `NotificationProcessing`'s, so
+  that the Windows raiser's cast is the mapping (`ImportantMostRecent`, said at once, in place of
+  what is being said of its activity; `All`, said in its turn, every one; `MostRecent`, said in its
+  turn, a newer one of its activity taking its place while it is unsaid); and whether it waits,
+  held, for its window to come to the front instead of being dropped, as the first-run screen's
+  alone do. Each is raised once (D490).
+- **One element's turn** (`SpeechTurn.cs`). An element asks through a `SpeechTurn` of its own, by
+  named slots: the newest request of each slot is said once after the dispatcher's turn, by a job at
+  `Background`, in the order the slots were first asked in that turn. `Background` lies below
+  `Input`, so the job follows the turn's focus moves (`Loaded`), its layout and the graph's row
+  update (`Default`), and waits while input is pending. While the source's window has no working
+  backend (`Speech.IsAnnouncing` false) nothing is kept or posted, and the request counts as passed
+  on at once (its `said` callback runs): a text no backend can say is no news to keep. At the job a
+  source that is in no window, or is not effectively visible, says nothing, and its `said` is not
+  called. A job that a nested message loop runs during a raise of the job before waits, and is
+  posted again after that job's last slot, so that one turn's texts are never said around another's.
+  `Drop` takes back what a slot asked in the turn, and `Holds` says whether a slot still holds a
+  request.
+- **The live setting** (D475). An element whose text the app announces is no live region where its
+  window has a working backend, so that a client that reached it is not told twice, and a polite
+  live region everywhere else: `Speech.LiveSettingFor(element)` answers Off or Polite at each read.
+  The peer of the graph's row cursors reads it for the graph (see "Commit graph");
+  `OperationStatus`, `GitSetupTitle`, `GitSetupError` and `InstanceNoticeStatus` set the attached
+  `Speech.LiveText` in their XAML, which keeps their `AutomationProperties.LiveSetting` equal to the
+  rule: set when the element is attached to a window's visual tree and again whenever that window's
+  backend is made, replaced or dropped, from the window's list of its live elements, kept as weak
+  references, with no walk of the visual tree. `LiveText` set back to false makes an element whose
+  setting `Speech` had set Polite, so that an element no longer followed is never left Off. These
+  are all the live settings in the app.
+- **The Windows backend's rules** (`RuledSpeechBackend.cs`, over an `ISpeechRaiser`; D475, D487,
+  D490; `docs/phase-8a-design.md` 15.3.4, 15.8.2 as 15.13.2 leaves it). Platform-neutral, so that
+  `RuledSpeechBackendTests` holds them with a fake raiser. One ordered list holds the requests the
+  backend has not raised yet: held for the front, or left behind a walk that a withdrawal made
+  during a raise stopped. `Announce` applies the rules in order: after `Dispose`, `NoBackend`, and
+  once latched, the latch's outcome; an empty or white text, `Empty`; a request made while a raise
+  is under way (a dispatcher job run in a nested message loop during it) is queued, `Held`, and
+  taken by the outer call after its own raises; a request not of processing `All` removes its
+  activity's entries, whether it is then held, said or dropped; not in front, the list goes back to
+  the hold (below) and the request is held when it waits for the front (the list's newest eight
+  kept, `HeldLimit`), else dropped (`NotInFront`); in front, the request goes to the list's end and
+  the list is walked from its start, each entry raised in order and the backend's state read again
+  after each raise, so that a `Dispose`, a latch or a withdrawal made during a raise stops the walk.
+  It answers `Raised` when the request's own raise ended it, `Held` when it is held or was left
+  behind a stopped walk, and the latch's outcome, or `NoBackend`, when its call latched the backend
+  or met the window's close. Every raise whose HRESULT is not negative ends its entry with one Debug
+  line: a text is said once and never again.
+- **A raise consulted** (`ISpeechRaiser.cs`). With each raise the raiser reports the letters of UI
+  Automation's calls of the sender's provider on the raising thread during it (below), and a raise
+  is consulted when its HRESULT is not negative and its calls hold `GetHostRawElementProvider`, H
+  (`RaiseResult.Consulted`). The raise's line says which, with the letters, by which a listen's log
+  is read; no rule reads it. Consulted is necessary for a client to hear a raise, not sufficient: at
+  the third listen's start the screen's title and body were each consulted with six calls, and
+  Narrator spoke neither, while every raise known to be spoken had nine calls, and nine did not mean
+  spoken (phase 8a's design 13.1, ruling 130).
+- **The hold and the front** (D475, D487). Every read of the front (`IsInFront`) that finds the
+  window not in front puts the list back in the hold: an entry that waits for the front stays, and
+  every other is dropped with the "not raised" line. `CameToFront`, which `Speech` posts after an
+  activation or the front's signal, does nothing with an empty list; with one it reads the front
+  and, in front, walks the list, raising what is held in order, with one Debug line of how many it
+  raised. A `CameToFront` that comes during a raise is done by the outer call after its own raises
+  and its queue.
+- **Withdrawn** (phase 8a's design 13.1, ruling 124, A). `Withdraw(activityIds)` removes every entry
+  and queued request of each activity, in the order given, with a Debug line each; a null list, or a
+  null id in it, is passed over. A withdrawal made between calls, not during a raise, that removed
+  something and leaves a list that is not empty then reads the front and, in front, walks the list
+  as an `Announce` walks it, so that what waited behind the withdrawn texts is raised once, since no
+  other call may come to raise it; not in front the list goes back to the hold, as at every read. A
+  withdrawal made during a raise walks nothing: the walk under way reads the list again after its
+  raise and stops. The first-run screen withdraws its two activities in one call when it hides (see
+  "Git's detection and the first-run screen"), so that this walk can never say the screen's own
+  waiting error line.
+- **A latch, a close and the front's signal** (D475, D487). A raise whose HRESULT is negative
+  latches the backend (`Refused`), and so does an exception from a raise or from the raiser's
+  `IsInFront` (`Failed`), with one Warning, after which nothing is raised and the list and the queue
+  are dropped; a raise that fails after a `Dispose` made during it (a nested job that closed the
+  window) answers `NoBackend` with a Debug line and latches nothing, and a raise during which the
+  backend was disposed and that answered still writes its line. Nothing the backend does throws, and
+  a `Dispose` during a raise disposes the raiser once that raise has returned. The backend follows
+  the raiser's `FrontGained` from its making to its `Dispose` and passes it on as its own while it
+  is neither disposed nor latched, reading and raising nothing there; a handler that throws is
+  caught, warned once and not called again.
+- **No rule reads whether a client listens.** UI Automation's `UiaClientsAreListening`, which D475's
+  and D484's rules read, answered true in every launch of the spike of 2026-11-30, also with no
+  client at all: one answer for the whole system, true on every Windows since 7, so a gate on it
+  never shuts. The app does not call it (D484's gate was removed on 2026-11-30, and D490 brings none
+  back). What a reader started later could find stale is bounded otherwise: a text held for the
+  front is one of its window's newest eight, and the first-run screen's are withdrawn when it hides.
+- **The Windows sender** (`Accessibility/Win32/`; D475). `WindowsSpeech.TryMake` gives a backend
+  only on Windows 10 1709 and later (`OperatingSystem.IsWindowsVersionAtLeast(10, 0, 16299)`) and
+  only to a `Window` whose platform handle is a non-zero `HWND`, so that a popup's root, never the
+  foreground window's root, gets none and its live elements stay polite; it logs the backend at Info
+  and never throws: a failure is logged and gives no backend. The backend is a `RuledSpeechBackend`
+  over a `UiaSpeechRaiser`, which answers `IsInFront` with whether the root of the foreground window
+  (`GetAncestor(GetForegroundWindow(), GA_ROOT)`, in `UiaInterop.IsForegroundRoot`, the one test of
+  "in front", which the start focus's reader of its window's front calls too, D492) is its window
+  and raises `UiaRaiseNotificationEvent(provider, NotificationKind_Other, processing, text,
+  activityId)`. The raiser makes the sender when it is made, with the backend, as the cold start's
+  spike measured it (phase 8a's design 15.8.3, 3.7): a `SpeechWindow`, a hidden, disabled child
+  window of the top-level window, of no size, of the class `VisualCommitSpeech`, registered once per
+  process, whose window procedure is a static `UnmanagedCallersOnly` method given as a function
+  pointer, so that no delegate can be collected; one that cannot be made then is made at the first
+  raise, and one that still cannot gives that raise Windows' error, which latches the backend. The
+  window answers `WM_GETOBJECT` for UI Automation's root object with its `SpeechProvider`, counting
+  each answer, and writes the Debug line of each of its first eight answers only after the answer is
+  made, in a catch of the line's own, so that a log that fails never loses an answer (phase 8a's
+  design 13.1, ruling 124, C); at `WM_DESTROY` it tells UI Automation to forget its providers
+  (`UiaReturnRawElementProvider(hwnd, 0, 0, null)`) and disconnects its provider
+  (`UiaDisconnectProvider`); it is destroyed when the backend is disposed, and by Windows with its
+  parent. `SpeechProvider` is the app's own server-side `IRawElementProviderSimple`, a
+  `[GeneratedComClass]` without COM threading: AutomationId `VisualCommitSpeech`, control type Text,
+  no pattern, every other property left to the host provider of its window
+  (`UiaHostProviderFromHwnd`, asked at each call). `UiaInterop` holds UI Automation's enums, the
+  provider's interface for the COM source generator (`[GeneratedComInterface]`) and the
+  `LibraryImport`s of `UIAutomationCore.dll`, `user32.dll` and `kernel32.dll`: source-generated COM
+  and `LibraryImport` alone, with no built-in COM interop and nothing of Avalonia's private API,
+  runtime marshalling left on; the generated stubs and the window procedure's function pointer are
+  why the app's project sets `AllowUnsafeBlocks` (see "Solution layout"). On macOS, Linux and in the
+  headless tests no backend is made and none of these functions is called.
+- **A raise's calls** (phase 8a's design 13.1, ruling 124, B; `SpeechProvider.cs`). `Raise` counts
+  the provider's calls on the raising thread from the raise's begin to its end, in a counting frame
+  of the provider's (`SpeechProvider.BeginCounting`), and answers a `RaiseResult`: the HRESULT and
+  the calls' letters in order (O `GetProviderOptions`, P `GetPatternProvider`, V `GetPropertyValue`,
+  H `GetHostRawElementProvider`; the first 16, then "+{more}"). UI Automation calls the provider on
+  its own threads too, so the frames are each thread's own (`[ThreadStatic]`) and nest: a call is
+  noted by the calling thread's top frame alone, counted when that frame is this provider's, and not
+  noted otherwise: under the barrier of the speech window's procedure
+  (`SpeechProvider.InWindowProcedure()`, which the window holds around its answer to `WM_GETOBJECT`
+  and its clean-up at `WM_DESTROY`), under another provider's frame, or with none. A raise begun
+  inside the procedure pushes its frame above the barrier and counts its letters as any raise does.
+  The letters and the speech window's count of its answers are kept for the log, which the reading
+  of a listen needs (six calls against nine; design 15.13.2); the sender's contacts, which the
+  retired rules read (the window's answers added to the provider's calls under no frame of its own),
+  went with D490.
+- **The front's signal** (D487; `UiaSpeechRaiser.cs`). The raiser hooks the top-level window's
+  procedure through Avalonia's `Win32Properties.AddWndProcHookCallback` when it is made, and raises
+  `FrontGained` at each `WM_NCACTIVATE` whose wParam is not zero; the backend passes it on, and
+  `Speech` posts the window's one `CameToFront` job for it, which reads the foreground itself, so
+  that a signal too many costs one read. Avalonia's `Activated` alone is not enough: a window that
+  starts behind another gets `WM_ACTIVATE` 1 and `Activated` at its start, with `WM_NCACTIVATE` 0,
+  and when it is then clicked to the front it gets `WM_NCACTIVATE` 1 and nothing else, no
+  `WM_ACTIVATE`, no `Activated` and no `EVENT_SYSTEM_FOREGROUND` (measured on 2026-12-01 in six
+  launches of a spike build, D487), so that the texts held for the front stayed unsaid until some
+  later activation. The hook costs one comparison for any other message, never marks a message
+  handled, answers zero, and lets nothing it does leave for Avalonia's window procedure (a failure
+  is logged once per raiser); a hook that cannot be added, or a window whose platform is not
+  Avalonia's Win32 one, leaves `Activated` alone to tell the front, with one Warning. `Dispose`
+  removes the hook when the backend is dropped with the window open; at the window's close Avalonia
+  has already cleared the window's platform, so the removal does nothing there and the hook stays
+  until the handle goes, raising nothing once the raiser is disposed. Avalonia calls a window's
+  hooks as one combined delegate and gives the window the last hook's answer, so another hook that
+  handles `WM_NCACTIVATE` must not be added before this one. No headless test reaches the hook.
+  Since D490 a start whose focus is given asks no text, and the release stays for a text asked while
+  the window is behind (design 15.13.2).
+- **The log** (D475, D487, D490; `docs/phase-8a-design.md` 15.1.8, 15.8.2 as 15.13.2 leaves it).
+  Every line of `Speech`, its backend and the Windows sender starts `speech: ` and holds no
+  announced word: the activity, the text's length, the processing, the HRESULT and the calls'
+  letters. `Configure` with the variable set writes an Info line, and so does a window that gets a
+  backend ("notifications for the window 0x… (MainWindow)."). At Debug: the speech window made, with
+  its host provider's HRESULT, and destroyed, with the count of its answers to `WM_GETOBJECT`; each
+  of its first eight answers ("is asked for its provider (n)."); a request "held until the window is
+  in front, N characters." or "not raised, the window is not in front."; each raise, "raised, N
+  characters, {processing}, hr=0x…, consulted ({letters})." or "not consulted ({letters})." ("no
+  call" for none); a text "withdrawn, N characters." (", N tries" before the full stop until D490);
+  "the window is in front; N held raised."; and a raise that met the window's close. At Warning: a
+  latch (a raise refused or failed, or a read of the front that threw), whose line ends "the
+  window's live regions speak from now on", and a failure of the sender's own parts (a backend not
+  made, the window's procedure, the front's hook added, removed or run, a handler of `FrontGained`
+  or its leaving, the raiser's disposal). The cold listener copies these lines into its run.txt
+  after the app's exit and reads them by their fixed words, the withdrawn line in both its forms
+  (see "Tests").
+- **The switch** (D475; `docs/phase-8a-design.md` 15.1.7). `Speech.Configure(log, value)`, called by
+  `AppSession.Start` with the value of `VISUALCOMMIT_SPEECH` read through its `readEnvironment`, and
+  by `App.ShowNotice` for the single-instance notice (see "Start-up and composition"), keeps the log
+  that the backends made after it write to; `off`, trimmed and in any case, makes no backend from
+  then on, so that the polite live regions speak on Windows as on macOS, and any other value, or
+  none, lets the next window have one. A later call replaces the earlier one's log and answer for
+  the backends made after it. `GitIsolation.MachineIndependence` removes the variable from every
+  test process and from the app the real-window pass starts (see "Tests").
+- **The route of a focus event** (`Accessibility/AutomationRoute.cs`; D485; phase 8a's design 13.1,
+  ruling 122). A focus event reaches a client on Windows only through the focused peer's route up to
+  the window: the bridge finds the event's fragment root by following the peer's parents to the
+  window's peer (`AutomationNode.GetRoot`, `AutomationPeer.GetAutomationRoot`), and an event whose
+  element has none reaches no client (inferred, since UI Automation's own code cannot be read).
+  Avalonia 12.1.3's `ControlAutomationPeer` takes a peer's parent away when its parent's children
+  are read again while the peer's control is hidden (`GetOrCreateChildrenCore` gives
+  `TrySetParent(null)` to each child no longer listed, and `GetChildrenCore` lists visible children
+  alone), and a peer looks for its parent once (`EnsureConnected`). The graph area's panels (the
+  graph, the interactive list, a diff, the resolver, a page; `CommitGraphView.axaml`) and the stage
+  and details panels (`MainWindow.axaml`, hidden while the resolver spans their column) hide and
+  show in ordinary use, and their parent's children are read again by a client's search or by
+  Avalonia's own first look for the parent of any new peer under it; after that, the peers already
+  made below a panel shown again end their route at it, below the window: at the resolver's close
+  the focus went to the working-changes row and launch 13's listener got no focus event for it
+  (2026-11-30). `AutomationRoute.Mend` walks a control's visual parents; for each control whose peer
+  exists, below a control whose peer exists, and whose peer has lost its parent, the peer above
+  reads its children again, which gives every visible child it lists its parent back. It has two
+  callers: a class handler of `GotFocus` for every control (`MendAtEveryFocus`, registered once in
+  `App`'s static constructor), which mends the route of the control that took the focus (the event's
+  source alone), and the graph's peer, which mends its own route in `GetParentCore`, for a client's
+  read of the row with no focus change. The handler runs before a client is told:
+  `KeyboardDevice.SetFocusedElement` raises `GotFocus` (`KeyboardDevice.cs:214`) before the
+  `FocusedElement` change (`:223`) that `WindowBaseAutomationPeer` turns into `FocusChanged` and the
+  bridge into UI Automation's focus event (`RootAutomationNode.OnRootFocusChanged`), and every focus
+  that is not null, the one given back at an activation among them, passes through it. With no
+  client it makes no peer, reading only whether each ancestor has one
+  (`ControlAutomationPeer.FromElement`); with a client it makes only the peers that a read of an
+  existing peer's children, or a peer's first look for its parent, makes, as the bridge's walk of
+  the same route does next. It places no focus and raises no event. The handler's mend is guarded,
+  because it runs inside `SetFocusedElement`, where a throw would cut the focus change short for
+  every user, with a screen reader or not: an exception is caught and logged to the log
+  `AppSession.Start` gives `AutomationRoute.Configure`, at Warning the first time in a process
+  ("automation: the route of {control} {name} to the window could not be mended (…); the focus
+  change goes on.") and at Debug after it. One repair serves every control because a mend in the
+  graph's peer alone reads `GraphAreaBody`'s children again and so takes the links of the hidden
+  panels beside the graph away in turn: a resolver opened a second time would be the silent one. Not
+  covered: events that are no focus events (property, structure and live-region changes) and hit
+  tests from peers below a panel shown again stay lost until a focus enters it or a client reads its
+  parent's children again. The defect is Avalonia's, and reporting it is the owner's. At an Avalonia
+  upgrade the handler and the graph's mend are turned off and the facts of the second showings
+  (`ResolverFocusReturnTests`' G1 and H, `AutomationRouteTests`' R1) are run, to see whether the
+  defect remains: with the repair they pass either way.
+- **Where each element asks.** The graph's row moved with the focus elsewhere: "Commit graph"; the
+  status bar: "Toolbar, status bar, conflict banner and auto-fetch", and a dashboard's run: "Bulk
+  fetch and pull"; the palette: "The command palette"; the first-run screen: "Git's detection and
+  the first-run screen"; the single-instance notice: "Start-up and composition".
+- **Tests.** Headless (App): `SpeechSeamTests` (25 facts) holds the seam with backends put in by
+  `UseBackend`: the drop of a broken backend at each place, the live setting and `LiveText`, the one
+  posted front job of an activation and of `FrontGained`, `Withdraw`, the close, `Configure` and
+  `AppSession.Start`'s `speech`; `SpeechTurnTests` (6) the turn; `RuledSpeechBackendTests` (29) the
+  rules over a fake raiser: the hold and its limit of eight, a raise under way queuing what comes
+  during it, each request raised once whether or not its raise is consulted, the withdrawal and its
+  walk, the latch, the front's signal passed on, with no announced word in any log line;
+  `SpeechProviderTests` (15) the provider, made with no window and queried through its COM object's
+  vtable on every CI job, and its counting frames; `ResolverFocusReturnTests` (14) and
+  `AutomationRouteTests` (5) the route: where the focus goes when the resolver or the interactive
+  list closes, a panel of the graph area or the stage panel shown again, the focus changes of an app
+  with no client making no peer (R4), and a peer that throws in the repair leaving the focus change
+  whole (R5). Every fact of the two but R4 runs a `ClientModel` (App.Tests), a model of a client's
+  search of the window through the bridge's navigation and of the bridge's walk up a focused peer's
+  parents, and holds that the focus event it is about, and every focus event the client followed,
+  reach the window's peer. Each element's classes are named in its section. A `RecordingSpeech` put
+  in as the window's backend records every request and every withdrawal (see "Tests"). No headless
+  window has a handle, so `TryMake`'s rules, the raiser, the speech window and the front's hook are
+  held by the real window alone: the cold listener (`Phase8aColdListener`, eleven launches that
+  listen as a screen reader that reads nothing below what UI Automation hands it, one channel per
+  step; its three first-run facts hold the start focus, at a start in front, at one kept behind,
+  which gives no focus behind and gives it at the click on the title bar, and at one met by a client
+  still registering) and launch 13 (the row's focus events, and the route at the resolver's close);
+  see "Tests". Since D490 no fact in the real window holds the release at the front (D487), which
+  its headless facts hold (design 15.13.8, limit 5). On the merged code (`933d800`) the lead ran
+  `Cold_first_run_registering`, `Cold_first_run_behind`, and `Cold_rows` then `Cold_first_run` in
+  one process, all passed (2026-12-01), and launch 13 alone passed at the route's merge (`594956e`,
+  2026-12-01); on 2026-12-03 the class passed whole on that code, 12 of 12, and phase 8a's part, 13
+  of 13. On D490's merged code with the lead's fix (`140d794`, 2026-12-06) `Cold_first_run`,
+  `Cold_first_run_behind`, `Cold_first_run_registering` and `Cold_notice_status` passed in one
+  command, 4 of 4 in 1 min 54 s, 158 s with the lock and the build, and phase 8a's part of the pass
+  passed, 13 of 13, its launch 7 finding the screen's first button, `GitSetupWingetButton`, UI
+  Automation's focused element before its first picture. On D492's merged code (`f8a8605`, whose
+  code is the merges', `3d318ee`, 2026-12-07) the same four facts passed in one command, 4 of 4 in
+  2 min 14 s, 276 s with the lock and the build, `Cold_first_run_behind` finding the wait's line
+  before its click, the front line 72 ms after the click's down and its one focus event onto
+  `GitSetupWingetButton` 134 ms after it; `Cold_rows` then `Cold_first_run` in one command passed, 2
+  of 2 in 1 min 58 s, 134 s with the lock; and phase 8a's part of the pass passed, 13 of 13 in 6 min
+  24 s, 393 s with the lock, its launch 7 finding the same button focused with the window in front
+  and no click. In the last round, on the same code, the eleven facts passed whole on
+  their own (on `68e13d1a`, 2026-12-31: 11 of 11 in 6 min 55 s, 571 s with the lock and the build),
+  then `Cold_rows` with `Cold_first_run` in one command three times, 2 of 2 each, and the eleven
+  again in both whole passes: the first (on `68e13d1a`, 2026-12-31), which failed on Q1 alone, and
+  the one that stands (on `d89af2ee`, 2027-01-01). In that one `Cold_first_run` and
+  `Cold_first_run_registering` found the window in front by itself, `Cold_first_run_behind`'s front
+  line came 63 ms after the click's down and its one focus event onto the button 85 ms after it,
+  `Cold_first_run_registering` heard no focus event, which its rule allows, and launch 13 heard
+  exactly one focus event onto the row for the click, for each of its three moves and at the
+  resolver's close.
 
 ### Conventions
 
@@ -6228,9 +8144,49 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
   `ConflictBanner`, `MultiSelectionView`, `DialogRow`, and since phase 4 `InteractiveRebaseView`,
   its rows `RebaseListRow`, the `ConflictResolver` and its card, `ConflictPanes`, and since phase 5
   every page's root, the activity log, the comparison and `BlameGutter`), as `CommitGraphControl`
-  has; the resolver's result and the blame's text are Documents with a read-only Value pattern. A
-  button whose tooltip says what it would do (phase 5's Undo, Redo, Search and Activity log) has
-  the same text as its `AutomationProperties.HelpText`.
+  has; the resolver's result, the blame's text and, since phase 8a, `DocumentTextView` (the
+  licence's and the notices' text) are Documents with a read-only Value pattern. Since phase 8a
+  three peers do more: `CommitGraphControl`'s is a List whose one child is `GraphRowCursor`'s, a
+  list item for the graph's exposed row (see "Commit graph"), and `StatusText`'s raises its Name
+  change for its spoken text alone (see "Toolbar, status bar, conflict banner and auto-fetch"). A
+  button whose tooltip says what it would do (phase 5's Undo, Redo, Search and Activity log) has the
+  same text as its `AutomationProperties.HelpText`.
+- Since phase 8a (D411, D435, D456) an accessible name says what the control does and holds no key:
+  the key is the control's `AcceleratorKey`, and the tooltip with its key is its help text. A
+  `VcIconButton` takes its tooltip as its name (a setter of its theme); where the tooltip holds a
+  key or names nothing, the view sets a name from `ViewModels/Commands/AutomationNames` as a local
+  value, which beats that setter: the resolver's four arrows and its close ("Previous conflict",
+  "Next conflict", "Previous file", "Next file", "Close the resolver"), the diff's "Close the diff",
+  the search bar's "Previous match", "Next match" and "Close the search", "Close the activity log",
+  "Close the comparison", "Swap From and To", the restore bar's "Dismiss the restore offer", the
+  status bar's `ActivityLogToggle` ("Activity log") and the three splitters ("Resize the left
+  panel", "Resize the right panel", "Resize the activity log"). A row's buttons are named by their
+  row, so that two rows' buttons differ: a stage row's `Stage {path}`, `Discard {path}` and
+  `Unstage {path}` over `ChangedFileRow.Key`, a branch row's eye and solo
+  `Show {full name} in the graph` and `Stop soloing {full name}` over `RefItemRow.ToolTip`
+  (compiled bindings with a `StringFormat` from `x:Static`). A left panel row's own button
+  (`RefItem`) keeps the row's text as its name (`main`, `alpha`), which every test and real-window
+  helper finds it by, and takes the ref's full name as its help text (D456 (3)). The first-run
+  screen's root (`GitSetup`) is a Group named by the screen's message, with no help text (D490,
+  amending D450; see "Git's detection and the first-run screen"), and the single-instance notice
+  by its heading, with its body and the sentence on ending the other VisualCommit as its help text
+  (D448). A control that later needs a name takes it from its area's texts class, and its tooltip
+  does not change for it. `AutomationSweep`
+  (`tests/VisualCommit.Testing/Headless`) holds the rule: it walks a window's peers depth first
+  from the window's own peer, as a client reads them, past every control not shown (one drawn at
+  opacity 0 is walked) and every scroll bar with what lies inside it (D456 (1)), and reports each
+  interactive control element whose name is `empty`, is a .NET `type name`, ends in a `key text`
+  ("Close (Esc)", "Previous match (Shift+Enter, Shift+F3)", a run such as "Ctrl+1 to Ctrl+8", D456
+  (4); not "Pull requests (3)"), or is a `duplicate`: the same id and name twice under one items
+  container, or in one dialog outside its lists, a dialog being its own container (D456 (2)).
+  `RefItem` under `RefList` is exempt from the duplicate rule: its rows are told apart by their
+  place and their help text. `AccessibleNameSweepTests`
+  (`VisualCommit.VisualTests.Phase8a`, 14 facts) sweeps the welcome page and the palette, every
+  settings section with the Git program row, the three sign-in dialogs, About and its two text
+  dialogs, every dialog kind and git's prompts, the ops tab with its menus, search, compare and the
+  pages, the rebase list, the resolver under its banner, the dashboard, the first-run states on
+  Windows, macOS and Linux, a missing helper, and the single-instance notice, each fact failing once
+  with every problem of its states; `AutomationSweepTests` (App) holds the rules themselves.
 - Every write to a repository is an operation of its queue. A new operation is a method of
   `RepositoryOperations` built on `RunAsync`, `ConfirmAndRunAsync` and `GuardAsync`, with its texts
   in `OperationTexts` (an `OperationText` per operation) and its git calls in `GitRepository`; it
@@ -6276,6 +8232,142 @@ and dialogs have files of their own, `Theme/Menus.axaml` and `Theme/Dialogs.axam
   only the Accounts section's blocks (`AccountsGitHub`, `AccountsGitLab`, `AccountsAzureDevOps`,
   whose inner ids end in the provider's name but GitHub's, which keep 7a's) and the repository
   browser's provider switch (`CloneFromGitHubProvider<provider>`) have ids per provider (D362).
+- Since phase 8a's review (D462) the app does not leave the keyboard focus on nothing after an
+  action by the keys. One rule for the window (`Views/FocusReturn.Presses.cs`, D462 (4)), which
+  `MainWindow` registers once (`FocusReturn.FollowKeyboardPresses`), follows a button clicked while
+  it is focused and shows the keyboard's frame (`:focus-visible`: Enter or Space after Tab or the
+  arrows, and also a click on a button that still shows the frame from an earlier key, ruling 102;
+  a click without the frame arms nothing), and in the same way Enter or Mod+Enter in a dialog that
+  runs its confirm button from a box, a row or an option (`AfterKeyboardAction`, which `DialogView`
+  calls), a menu opened by the keys, on the element that had the focus as it opened
+  (`AfterKeyboardMenu`, from `MenuLayer`), and a key of the router pressed while the focused
+  element shows the frame (`AfterKeyboardShortcut`, from `KeyRouter`; see "Keyboard shortcuts"); an
+  element in a menu is not followed. A press is followed to the end of its command's next run, or,
+  without such a run (a command that is no `IAsyncRelayCommand`, a menu, a key), to the element's
+  next loss of the focus. Two rounds at `Loaded` after that, so that every view's own return has
+  acted first, a focus that is on nothing, on the window or on an element no longer shown or
+  enabled goes to the first of these that can take it: the element itself, shown and enabled with
+  the data it was pressed for; the target its view names for it (`FocusReturn.Instead`: the clone
+  form's Clone for its Cancel of a running clone, the welcome page's Clone for the form's own
+  Cancel, and the diff's text, without the frame, for its Stage lines, Unstage lines and "Show
+  diff"); the first stop of the item now at its place in the list it lay in; in a dialog what the
+  dialog focuses as it opens (`DialogView.OpeningFocus`; see "Dialogs"), else its first stop;
+  elsewhere its region's target as F6 gives it without its memory
+  (`KeyRegionNavigator.MarkedTargetIn`); last, outside a dialog, the graph area's target (for an
+  element in no region, on the tab strip, the toolbar or the status bar, or in one no longer
+  shown). It comes with the frame when the element had it. An element that disabled itself with no
+  run to wait for (the create form's Cancel while its create stops) is waited for until it is
+  enabled again or leaves the window.
+  While a press's own run disables its element the focus is on nothing until the run ends, unless
+  the view names a target for that time (`Instead(…, whileRunning: true)`), as the clone form alone
+  does: Cancel takes it while a clone that Clone started runs (accepted, ruling 103). No look is
+  made while the window is inactive (`FocusReturn.WhenActive`: it comes once the window is active
+  again and Avalonia has given back the focus it remembered), nor while a dialog stands over the
+  element's place (any dialog for an element outside the dialogs, one above its own for an element
+  in one): the look comes once that dialog has closed, so no focus goes behind it, and a dialog the
+  action closed leaves the return to D104. After a switch of tabs away from an element in a region
+  the window's own placement comes first (see "Keyboard shortcuts"), and a focus still lost a round
+  later goes to the graph area's target of the tab now shown. A hold ends at a press of the mouse on
+  the element it watches, and when the focus moves after the press to another element that stands,
+  outside a menu and a dialog over the element's place (the user's Tab or click, or a view's own
+  placement), so a focus the user moved stays, also when the user's own later action loses it. A
+  text box given the focus back keeps the caret and selection it had at the press, and a dialog's
+  opening box gets them as on opening. The rule holds the element's data and the active tab only
+  weakly, and a press that ends leaves its table, so nothing of a closed tab is held; a newer press
+  of an element replaces the older, and a key repeated on one element keeps one follower. Not
+  followed, and recorded (ruling 103): a loss with no press before it (an operation's end hiding
+  the status bar's Cancel, a bulk run's end hiding Cancel all, a refresh replacing focused pull
+  request rows) and a command run from a palette opened over an unframed focus (`KeyboardPassTests`,
+  its seven `AfterPress` parts, 122 cases).
+- The returns made for single causes act before that rule, which looks only after them: a switch of
+  tabs (the window; see "Keyboard shortcuts"); a question cancelled after a button was pressed by
+  the keys (`FocusReturn.AfterKeyboardPress` at five buttons; see "Dialogs"); a stage row's buttons
+  and its menu opened by the keys, and Amend during a commit (the stage panel; see "Working changes
+  and writes"); an eye or solo button that hides itself (the left panel; see "Left panel and commit
+  details"); a button that its own command hides, pressed by the keys
+  (`FocusReturn.AfterKeyboardPressThatHides`), which gives a focus left lost, once the layout has
+  followed, to the target its view names, with the frame: the Git program row's "Use the Git on the
+  PATH" ("Use the Git it found") to the row's Browse, and the Accounts section's netrc note's
+  Dismiss to the Accounts section's button (`SettingsNavAccounts`); Esc in a diff, which, once the
+  diff has gone, gives a focus left lost to the graph area's target, with the frame when the diff's
+  element had it (`MainWindow.CloseDiff`); and a row that only changes itself keeps its control
+  (`IUpdatableRow`, `RowCollection`). The first-run screen's Choose and the Git program row's
+  Browse, disabled while their file dialog is open and their file is probed, take the focus back
+  themselves after any run of theirs that leaves it lost while they show, a Browse that passes
+  included (`FocusReturn.AfterRun`), with the frame when the keys pressed them. The first-run
+  screen's search, which Check again, "Use the Git on the PATH" ("Use the Git it found") and a
+  Choose that passes start, gives a focus it left on nothing or on the window to Check again, with
+  the frame when Check again or "Use the Git on the PATH" was pressed by the keys, or, the screen
+  gone, to the graph area's target, without the frame (ruling 102). D104's return after the last
+  dialog and the graph area's closers (a page's Close, the search's, the comparison's, the rebase
+  list's Cancel, the activity log's) give the focus without the frame (ruling 103). The returns
+  built on `FocusReturn.AfterRun` or `AfterKeyboardPressThatHides`, and the window's after a switch
+  of tabs, look only while the window is active, as the rule does (`FocusReturn.WhenActive`).
+- A start gives the keyboard focus to nothing, but in one case since D490: when the first-run screen
+  first shows in a main window in which nothing has had the focus, its first button takes it once
+  the window is in front (D492), without the frame, and only once in the window's life
+  (`MainWindow.OfferStartFocus`; see "Git's detection
+  and the first-run screen"). Every other start, a restored repository's or the welcome page's,
+  still begins with the focus on nothing: a screen reader reads the window's first element, and the
+  keyboard needs F6 to reach a region. A first focus for those starts would change the walk-through
+  by hand's step 1, part U's U4 and the cold listener's facts with git, and is noted for phase 8b
+  (`docs/phase-8a-design.md` 15.13.8, limit 6).
+- Since phase 8a a text that tells the outcome of what the user did, and never takes the focus, is
+  told to a screen reader (D435, D463, D474 (2), D476): the status bar's operation text, which tells
+  less than it shows (see "Toolbar, status bar, conflict banner and auto-fetch"), and since phase
+  8a's review the first-run screen's title and error line (`GitSetupTitle`, `GitSetupError`) and the
+  single-instance notice's status (`InstanceNoticeStatus`), and nothing else on those two. Such an
+  element carries `Speech.LiveText`, and its control or view asks for its words through a
+  `SpeechTurn`: where its window has the announcement backend (Windows 10 1709 and later) they go
+  out as a UI Automation notification and the element is no live region, and elsewhere it is a
+  polite live region (`AutomationProperties.LiveSetting`), whose Name changes speak (see "Screen
+  readers: the graph's row and the announcements"). Since D474 the command palette's highlighted
+  entry is announced so too, with no live region where there is no backend, and the commit graph's
+  row takes the keyboard focus (see "Commit graph"). A live region is heard on Windows only through
+  a node that a client was already handed (D455): a line that shows with its text in one step, as
+  the error line and the notice's status do, has none yet, and the first-run screen's title is heard
+  only by a client that has read the screen. So each button that gets the keyboard focus back after
+  such an outcome is described by it, on every platform and with the backend too, its
+  `AutomationProperties.HelpText` bound to the outcome's text: the notice's Try again
+  (`InstanceNoticeTryAgain`) to `InstanceNoticeViewModel.StatusLine`, empty until a try went
+  unanswered; the first-run screen's Choose (`GitSetupChooseButton`) to
+  `GitSetupViewModel.ErrorText`, its refusal or "Checking…" (the line also carries a failed start of
+  winget or of the Command Line Tools, which then describes Choose too; ruling 101), and its Check
+  again (`GitSetupCheckAgainButton`) to `Title`, the screen's title, that of the state its search
+  ended on; the Git program row's Browse (`GitProgramBrowseButton`) to
+  `GitProgramViewModel.BrowseHelpText`, which describes it by the row at all times: its status while
+  it has one (`StatusText`: its refusal or, while its file is probed, "Checking…"), else the row's
+  path and its note joined by a full stop and a space (such as
+  `C:\Program Files\Git\cmd\git.exe. Found on the PATH.`), raised with the status and with the
+  choice, so that the focus that comes back after a Browse that passes tells the chosen file and its
+  note, and a Tab onto Browse tells which git the row shows (`GitProgramViewModelTests`). Until D489
+  these descriptions were also meant to answer, with the backend, what no announcement said again: a
+  second unanswered try at the notice, whose status does not change, and a search that ends on the
+  state the first-run screen showed before (D476). The owner's second listen (2026-12-06) showed
+  that Narrator says nothing at a focus event onto the element it is on, so both are announced now
+  (D489), and the descriptions stay for a reader that asks for them; without the backend they are
+  still all a reader has there. The window's peer raises a focus change at every move of the focus,
+  and Windows' bridge in Avalonia 12.1.3 makes the focused peer's node at that event
+  (`RootAutomationNode`), once the app has mended the focused control's route to the window (D485;
+  see "Screen readers: the graph's row and the announcements"), so the description reaches a reader
+  with the focus, as a form's field is described by its error, also where no client had reached the
+  button before: UI Automation's HelpText on Windows, `accessibilityHelp` on macOS. What a reader
+  says is the gate's listen (D460). The tests take each peer as a client reaches it, walking down
+  from the window's peer, and each focus event as the bridge takes it, with the focused element's
+  automation id, name and help text (`ClientWalk`, whose `RecordFocus` gives a `FocusRecorder` of
+  `FocusEvent`s, in `VisualCommit.VisualTests.Phase8a`; `GitSetupShellTests`,
+  `InstanceNoticeLiveRegionTests`, `OutcomeAtFocusTests`, `FirstRunFocusTests`), and what each
+  element asks the window's backend through a `RecordingSpeech` (`StatusBarSpeechTests`,
+  `PaletteSpeechTests`, `GitSetupSpeechTests`, `InstanceNoticeSpeechTests`).
+- Since phase 8a a command whose button must keep the keyboard focus while it runs allows concurrent
+  runs (`AllowConcurrentExecutions`), so that its button stays enabled: a disabled button would lose
+  the focus. A second press runs it again. These are commands whose run waits on something outside
+  the app that can answer late (a launch, which the launcher starts off the UI thread; a copy to a
+  clipboard that another program holds): About's buttons and links, the first-run screen's winget,
+  and since phase 8a's review its other launches, its links, Show file and Copy, the error dialog's
+  Copy output and the text dialog's Copy all. About's Show buttons open nothing more while their
+  texts are read (`GitSetupViewModelTests`, `DialogTests`, `TextDocumentDialogViewModelTests`,
+  `FirstRunFocusTests`).
 
 ### Tests
 
@@ -6284,35 +8376,46 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
 | Helper | Where | What it is for |
 |---|---|---|
 | `TempDirectory` | `tests/VisualCommit.Testing` | A folder under the system temp folder, deleted on dispose |
-| `TempRepo` | same | Builds a real git repo for a test, cut off from the machine's git configuration, with a fixed author and a clock that advances one minute per commit, so the same steps give the same SHAs everywhere; `user.name` and `user.email` in the repo's own configuration give the app's commits an identity (D72). Helpers for text and byte files, commits, branches, tags (lightweight and annotated), merges, stashes, a bare remote next to the repo and pushes; `CopyAsync` makes an independent copy with its remotes pointed at the copy (http URLs left alone, linked worktrees joined to the copy) and a clock that carries on from the template's; anything else goes through `GitAsync`, `GitWithInputAsync` or `GitAllowingFailureAsync` (a step meant to stop). Phase 3 added `ConfigAsync`, `RefTargetAsync`, `BackupRefsAsync`, `StashListAsync`, `CloneSiblingAsync` and `OpenSibling` (siblings share the clock), `IsolatedEnvironment(home)`, `ClockTime` and `MoveClockTo` (forward only, for a step that must look newer in the reflog than an app operation, D111). Its git calls drop the machine's askpass, ssh and proxy variables too (D116), and since phase 4 run with `GIT_EDITOR=:` and `GIT_SEQUENCE_EDITOR=:`, so that a step such as `git rebase --continue` never starts the machine's editor (D151); `GitWithEnvironmentAsync(extra, args)` and its "allowing failure" twin add variables for one call (a sequence editor that writes a todo) and keep the clock's dates. Phase 5's speed-ups (`7e7d99d`), which every test project gets: a repository is a copy of a blank git folder that `git init` and the repository settings made once per test process and initial branch (a bare remote likewise), which saves six git processes per repository; a commit's SHA is read from git's summary line (`CommitArguments`, which adds `-c core.abbrev=no`, and `CommittedSha`), with no `rev-parse` after it; `maintenance.auto=false` in every repository and `receive.autogc=false` on bare remotes, so no commit, merge or push starts git's automatic maintenance. `ExactStateAsync()` is part P's "exact state" (HEAD, every ref, the index, the status with untracked and ignored files, every file's contents), which the scenario pins (`Phase5ScenarioTests`), both harnesses and the App and Git tests compare. Phase 6: the blank git folders leave out git's `hooks/*.sample` (a copy then has some 220 files fewer, D229), `AddBareRemoteAsync(name, relative: true)` gives the remote the URL `../<name>.git`, so a copy fetches from its own remote with nothing rewritten, and `Over(root, path, clock)` wraps a repository made by other means (the lean builder) with the class's isolation. Phase 7a: `CommitFileAsAsync(path, content, message, authorName, authorEmail)` commits as another author, the clock advancing as for `CommitFileAsync`; the isolation (`GitIsolation.MachineIndependence`) also removes `NETRC`, and the calls' `HOME` was always an empty folder of the class's (D340) |
-| `Scenarios` | same | The scenario repos: `LinearAsync` (phase 0), `GraphAsync` (phase 1: branches in folders, a merge, tags, a remote with ahead and behind, a stash), `ChangesAsync` (phase 2: staged, unstaged and untracked changes of every kind the diff view shows; its contents in `Scenarios.ChangesFiles`) `CrlfAsync` (phase 2: `core.autocrlf` in the repo's own configuration) and `ConflictAsync` (phase 2: a merge stopped with a conflict). Phase 3's, in `Scenarios.Phase3.cs`: `OperationsAsync` ("ops": branches, tags, a stash, a bare `origin`), `StoppedAsync(kind)` (an ops copy stopped in a merge, cherry-pick sequence, revert, rebase, or with stash conflicts, as a terminal would leave it; built each time), `RemoteSyncAsync` ("sync": published, unpushed and local branches) with `PushFromElsewhereAsync`, `CheckoutBlockedAsync` ("blocked"), `EdgeCasesAsync` ("edges": a detached HEAD, a linked worktree, a local upstream, a branch named like a remote branch, a tag named like a branch), `AuthRemoteAsync(server)` ("auth": a clone of what `AuthRemoteServer` serves). Phase 4's, in `Scenarios.Phase4.cs`: `RebaseAsync` ("rebase": `feature/topic` and `feature/other` to rebase onto `main` without a conflict, a bare `origin`), `InteractiveAsync` ("interactive": one line of eight commits on `main`, one a fixup candidate, one with a `#42 is the issue` body line), `ConflictsAsync` ("conflicts": `main` and `feature/theirs`, `feature/rebase`, `feature/picks`, `feature/kinds`, with notes.txt, other.txt, image.png and new.txt) and `ConflictsStoppedAsync(ConflictsStop.Merge | Rebase | CherryPicks | MergeKinds, mergeTool)` (stopped as a terminal would leave it, built each time, optionally with the fake merge tool of `ConfigureFakeMergeToolAsync`); their files in `RebaseFiles`, `InteractiveFiles` and `ConflictsFiles`, whose lines are short enough for a resolver pane at 1100×700. `GraphAsync`, `ChangesAsync`, phase 3's and phase 4's (except the stopped ones) are built once per test process as templates and copied for each test; `Phase3ScenarioTests` and `Phase4ScenarioTests` pin their refs, SHAs, graphs and stopped states. Phase 5's, in `Scenarios.Phase5.cs`, built once per process as templates and pinned by `Phase5ScenarioTests`: `HistoryAsync` ("history": three authors, `src/Parser.cs` renamed to `src/Reader.cs` with an edit, blame lines from four commits, a file deleted and added again, a merge, words only in commit bodies, a pickaxe string added and removed, `main` and `feature/compare` diverged), `FiltersAsync` ("filters": branches to hide and solo, their upstreams, `origin/HEAD`, two stashes), `ReflogAsync` ("reflog": lost commits, a gap in HEAD's reflog, a deleted branch, backups of every kind the list shows, dated against the fixed backup clock; built with 88 git calls), `ReflogManyBackupsAsync` (built each time) and `AddOldAndManyBackupsAsync` (old and more than 50 backups, for the clean-up's notes), `ProtectAsync` ("protect": a branch whose checkout the checks' own changes block, a file `main` ignores that the two oldest commits track); their files in `HistoryFiles`, `ReflogFiles`, `ProtectFiles`. `Scenarios.Phase5.Shell.cs`: a merge tool that waits until released (`ConfigureWaitingMergeToolAsync`). `Scenarios.MergeToolTimeout` (120 s, D185) bounds every wait for `git mergetool` to start. Phase 6's, in `Scenarios.Phase6.cs` (D229), built once per process and pinned by `Phase6ScenarioTests`: `WorkspaceAsync` (the workspace "Web" of ten repositories in mixed states, a `TempWorkspace`), `ServeWorkspaceAsync(copy, requireAuth, names)` (its remotes over `AuthRemoteServer`'s folder mode), `RenamingRefspecAsync` ("refspecs"), `IgnoredAsync` ("ignored") and `GitSettingsAsync` ("settings"). Phase 7a's, in `Scenarios.Phase7a.cs`, built once per process and pinned by `Phase7aScenarioTests`: `HostingAsync` ("hosting": `hello/`, `tool/` and the fake's six bare repositories in `github/`) and `ServeHostingAsync(hello, port, inProcess, ct, ownsCopy)` (the fake of GitHub on them, a `ServedHosting`); see "The fake of GitHub". Phase 7b's, in `Scenarios.Phase7b.cs` and its two halves `Scenarios.Phase7b.AzureDevOps.cs` and `.GitLab.cs`, built once per process and pinned by `Phase7bSupportTests` and, for the halves, `FakeAzureDevOpsGitTests` and `FakeGitLabGitTests`: `Hosting7bAsync` ("hosting7b": `mobile-app/`, `manifest/` and `web-app/` beside the three fakes' bare repositories in `azure-devops/`, `gitlab/` and `github/`) and `ServeHosting7bAsync(copy, azureDevOpsPort, gitLabPort, gitHubPort, ownsCopy, ct)` (the three fakes on them, a `ServedHosting7b`); see "The fakes of Azure DevOps and GitLab" |
+| `TempRepo` | same | Builds a real git repo for a test, cut off from the machine's git configuration, with a fixed author and a clock that advances one minute per commit, so the same steps give the same SHAs everywhere; `user.name` and `user.email` in the repo's own configuration give the app's commits an identity (D72). Helpers for text and byte files, commits, branches, tags (lightweight and annotated), merges, stashes, a bare remote next to the repo and pushes; `CopyAsync` makes an independent copy with its remotes pointed at the copy (http URLs left alone, linked worktrees joined to the copy) and a clock that carries on from the template's; anything else goes through `GitAsync`, `GitWithInputAsync` or `GitAllowingFailureAsync` (a step meant to stop). Phase 3 added `ConfigAsync`, `RefTargetAsync`, `BackupRefsAsync`, `StashListAsync`, `CloneSiblingAsync` and `OpenSibling` (siblings share the clock), `IsolatedEnvironment(home)`, `ClockTime` and `MoveClockTo` (forward only, for a step that must look newer in the reflog than an app operation, D111). Its git calls drop the machine's askpass, ssh and proxy variables too (D116), and since phase 4 run with `GIT_EDITOR=:` and `GIT_SEQUENCE_EDITOR=:`, so that a step such as `git rebase --continue` never starts the machine's editor (D151); `GitWithEnvironmentAsync(extra, args)` and its "allowing failure" twin add variables for one call (a sequence editor that writes a todo) and keep the clock's dates. Phase 5's speed-ups (`7e7d99d`), which every test project gets: a repository is a copy of a blank git folder that `git init` and the repository settings made once per test process and initial branch (a bare remote likewise), which saves six git processes per repository; a commit's SHA is read from git's summary line (`CommitArguments`, which adds `-c core.abbrev=no`, and `CommittedSha`), with no `rev-parse` after it; `maintenance.auto=false` in every repository and `receive.autogc=false` on bare remotes, so no commit, merge or push starts git's automatic maintenance. `ExactStateAsync()` is part P's "exact state" (HEAD, every ref, the index, the status with untracked and ignored files, every file's contents), which the scenario pins (`Phase5ScenarioTests`), both harnesses and the App and Git tests compare. Phase 6: the blank git folders leave out git's `hooks/*.sample` (a copy then has some 220 files fewer, D229), `AddBareRemoteAsync(name, relative: true)` gives the remote the URL `../<name>.git`, so a copy fetches from its own remote with nothing rewritten, and `Over(root, path, clock)` wraps a repository made by other means (the lean builder) with the class's isolation. Phase 7a: `CommitFileAsAsync(path, content, message, authorName, authorEmail)` commits as another author, the clock advancing as for `CommitFileAsync`; the isolation (`GitIsolation.MachineIndependence`) also removes `NETRC`, and the calls' `HOME` was always an empty folder of the class's (D340). Phase 8a (D468): a blank git folder is a `BlankGitFolder`, whose `Record` reads its folders from the disk right after it is made and refuses one without `refs` or `objects`, and every copy of a blank is made by its `CopyTo` (at all six places that copy one), which gives the copy every recorded folder after its files, whatever a cleaner of the temp folder that removes empty folders (Windows' Storage Sense) took from the blank since; `RecordFolders` records a kept template's folders (`KeptFolders`) through `TemplateFoldersIn`, which refuses a record in which a git folder (one with a `HEAD` and a `config`) has no `refs` or no `objects`, and `CopyAsync` makes them in every copy. `CopyDirectory(from, to)` walks strictly (`StrictWalk`: hidden folders and files included, and a folder it cannot open fails the copy); `CopyDirectory(from, to, folders)` with a record does not go into such a folder but makes it in the copy and goes on (`WalkPastUnopenable`, `IgnoreInaccessible`; a folder that a cleaner is deleting holds nothing by its rule), then makes each recorded folder; an empty record counts as none and copies strictly. `TempFolderCleanerTests` (`VisualCommit.Git.Tests`, 25 tests) strip blanks, repositories and a workspace of their own and copy them; copy a whole repository, its hidden `.git` and a hidden file among them, alike with a record and without; give a repository a folder that cannot be opened, which a copy with a record walks past and makes, and on which a copy without one and a copy of a repository never kept fail (on Windows the folder is marked for deletion through a held handle; on macOS and Linux it loses its permissions, which a root process ignores, so there the three facts are skipped when the process runs as root, `Assert.SkipWhen`, as in CI's three container jobs); and run `LargeHistory`'s proof and remake on a small history of their own, never on the process's blanks and templates or the shared folder. Phase 8a (D420): `StashAsync` records a stash as git 2.36 and later do, on every git: below 2.36, on a branch whose name holds a `/`, it writes the stash's commits again with the whole name in their messages (`RenameStashBranchAsync`: `cat-file`, `hash-object`, `stash drop` and `stash store`, every other byte git's own) before the clock moves, so that the scenarios' stash ids, which the reports pin, hold on every git; on 2.36 and later, on a branch without `/` and on a detached HEAD it adds no call. The app's own stashes are never rewritten: the tests take git's words for them (`GitWords`) |
+| `GitWords` | same | Phase 8a (D420; design 3.3.3): git's version and the words it changed between 2.34.1 and 2.36, in one place, each member naming the version that changed it and git's source: `VersionAsync()` (`git --version` of `TempRepo`'s git, read once), `HasZdiff3` and `FetchGuardsEveryWorktree` (from 2.35), `StashNamesTheWholeBranch` (from 2.36), `StashBranch`, `StashText` (a text in 2.36's words as the running git writes it) and `TrackingSetUp`. `GitWordsTests` |
+| `Scenarios` | same | The scenario repos: `LinearAsync` (phase 0), `GraphAsync` (phase 1: branches in folders, a merge, tags, a remote with ahead and behind, a stash), `ChangesAsync` (phase 2: staged, unstaged and untracked changes of every kind the diff view shows; its contents in `Scenarios.ChangesFiles`) `CrlfAsync` (phase 2: `core.autocrlf` in the repo's own configuration) and `ConflictAsync` (phase 2: a merge stopped with a conflict). Phase 3's, in `Scenarios.Phase3.cs`: `OperationsAsync` ("ops": branches, tags, a stash, a bare `origin`), `StoppedAsync(kind)` (an ops copy stopped in a merge, cherry-pick sequence, revert, rebase, or with stash conflicts, as a terminal would leave it; built each time), `RemoteSyncAsync` ("sync": published, unpushed and local branches) with `PushFromElsewhereAsync`, `CheckoutBlockedAsync` ("blocked"), `EdgeCasesAsync` ("edges": a detached HEAD, a linked worktree, a local upstream, a branch named like a remote branch, a tag named like a branch), `AuthRemoteAsync(server)` ("auth": a clone of what `AuthRemoteServer` serves). Phase 4's, in `Scenarios.Phase4.cs`: `RebaseAsync` ("rebase": `feature/topic` and `feature/other` to rebase onto `main` without a conflict, a bare `origin`), `InteractiveAsync` ("interactive": one line of eight commits on `main`, one a fixup candidate, one with a `#42 is the issue` body line), `ConflictsAsync` ("conflicts": `main` and `feature/theirs`, `feature/rebase`, `feature/picks`, `feature/kinds`, with notes.txt, other.txt, image.png and new.txt) and `ConflictsStoppedAsync(ConflictsStop.Merge | Rebase | CherryPicks | MergeKinds, mergeTool)` (stopped as a terminal would leave it, built each time, optionally with the fake merge tool of `ConfigureFakeMergeToolAsync`); their files in `RebaseFiles`, `InteractiveFiles` and `ConflictsFiles`, whose lines are short enough for a resolver pane at 1100×700. `GraphAsync`, `ChangesAsync`, phase 3's and phase 4's (except the stopped ones) are built once per test process as templates and copied for each test; `Phase3ScenarioTests` and `Phase4ScenarioTests` pin their refs, SHAs, graphs and stopped states. Phase 5's, in `Scenarios.Phase5.cs`, built once per process as templates and pinned by `Phase5ScenarioTests`: `HistoryAsync` ("history": three authors, `src/Parser.cs` renamed to `src/Reader.cs` with an edit, blame lines from four commits, a file deleted and added again, a merge, words only in commit bodies, a pickaxe string added and removed, `main` and `feature/compare` diverged), `FiltersAsync` ("filters": branches to hide and solo, their upstreams, `origin/HEAD`, two stashes), `ReflogAsync` ("reflog": lost commits, a gap in HEAD's reflog, a deleted branch, backups of every kind the list shows, dated against the fixed backup clock; built with 88 git calls), `ReflogManyBackupsAsync` (built each time) and `AddOldAndManyBackupsAsync` (old and more than 50 backups, for the clean-up's notes), `ProtectAsync` ("protect": a branch whose checkout the checks' own changes block, a file `main` ignores that the two oldest commits track); their files in `HistoryFiles`, `ReflogFiles`, `ProtectFiles`. `Scenarios.Phase5.Shell.cs`: a merge tool that waits until released (`ConfigureWaitingMergeToolAsync`). `Scenarios.MergeToolTimeout` (120 s, D185) bounds every wait for `git mergetool` to start. Phase 6's, in `Scenarios.Phase6.cs` (D229), built once per process and pinned by `Phase6ScenarioTests`: `WorkspaceAsync` (the workspace "Web" of ten repositories in mixed states, a `TempWorkspace`), `ServeWorkspaceAsync(copy, requireAuth, names)` (its remotes over `AuthRemoteServer`'s folder mode), `RenamingRefspecAsync` ("refspecs"), `IgnoredAsync` ("ignored") and `GitSettingsAsync` ("settings"). Phase 7a's, in `Scenarios.Phase7a.cs`, built once per process and pinned by `Phase7aScenarioTests`: `HostingAsync` ("hosting": `hello/`, `tool/` and the fake's six bare repositories in `github/`) and `ServeHostingAsync(hello, port, inProcess, ct, ownsCopy)` (the fake of GitHub on them, a `ServedHosting`); see "The fake of GitHub". Phase 7b's, in `Scenarios.Phase7b.cs` and its two halves `Scenarios.Phase7b.AzureDevOps.cs` and `.GitLab.cs`, built once per process and pinned by `Phase7bSupportTests` and, for the halves, `FakeAzureDevOpsGitTests` and `FakeGitLabGitTests`: `Hosting7bAsync` ("hosting7b": `mobile-app/`, `manifest/` and `web-app/` beside the three fakes' bare repositories in `azure-devops/`, `gitlab/` and `github/`) and `ServeHosting7bAsync(copy, azureDevOpsPort, gitLabPort, gitHubPort, ownsCopy, ct)` (the three fakes on them, a `ServedHosting7b`); see "The fakes of Azure DevOps and GitLab". Since phase 8a (D468) `KeepUntilExit` records a template's folders before it is first copied (`TempRepo.RecordFolders`, `TempWorkspace.RecordFolders`), so that every copy has them whatever a cleaner of the temp folder takes from the template while the process runs, and deletes the template at once when the record is refused; the templates `VisualCommit.Git.Tests` keeps by helpers of its own are not recorded (D468 (4)) |
 | `TestImages` | same | Small PNGs whose bytes depend only on their pixels (stored deflate blocks), for scenario repos |
 | `FakeRepositoryBase` | same | The start of a fake `IGitRepository` for view-model tests: a clean working tree, every write refused; phase 3's and phase 4's reads give empty results (no remotes, no worktrees, nothing detached, no merge tool, no operation message, a clean-up that removes nothing) and their writes throw `NotSupportedException`; phase 5's reads find nothing (no history, blame, reflog, backups, differences, matches, ignored files or stash paths), the undo history's read sees HEAD alone, so that no action leaves an entry, and an undo step and C12's writes throw; phase 6's reads find no ignored file in the way and no pull setting, `OpenedAtTopAsync` answers true, and the configuration write throws; phase 7a's read finds no URL rewrite and its fetch of a pull request's head into `FETCH_HEAD` throws |
-| `LargeHistory` | same | The 100k-commit repo (D51), built once per machine with `git fast-import` under `%TEMP%/VisualCommit.Tests/shared/` and shared read-only; what each row shows follows from its number. Since phase 4 `GetBareAsync()` gives a bare copy made once beside it (`large-history-v1.git`), which `AuthRemoteServer` serves in place for phase 1's clone checks (D150) |
-| `GitIsolation` | same | Cuts the test process off from the machine: no system or user git configuration, no search for a repository above the tests' own temp folder (`GIT_CEILING_DIRECTORIES`), none of the variables a surrounding process can hand git, and dates in UTC; since phase 3 also no askpass program or ssh command of the machine (`GIT_ASKPASS`, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, `GCM_INTERACTIVE`, `GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_SSH_VARIANT`), no proxy (`no_proxy` set to `127.0.0.1,localhost`) and auto-fetch off (`VISUALCOMMIT_AUTO_FETCH_MINUTES=0`) (D112, D116); since phase 4 no editor of the machine (`EDITOR`, `VISUAL`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, D151). `ApplyMachineIndependence` does the same for a process about to start (the real-window pass's app). The UI test assemblies call it through `HeadlessTestApp.IsolateFromTheMachine` in a module initializer, `VisualCommit.Git.Tests` directly. Phase 6 (D220, design 17.2): the test process's `GIT_CONFIG_GLOBAL` names a file in a folder nobody makes (`NoGlobalConfigFile`), so reads see no global configuration and a global write outside an app session fails with exit 255 in the test that made it, and its `XDG_CONFIG_HOME` is an empty folder of the tests' (`ProcessXdgConfigHome`, `%TEMP%/VisualCommit.Tests/isolation/xdg`), so the user's `~/.config/git/ignore` and `attributes` reach no call; `GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `EMAIL` and `MSYSTEM` are removed and `PATHEXT` is Windows' default; `SessionGitEnvironment(data)` gives an app session its own `GIT_CONFIG_GLOBAL` (`<data>/harness/global.gitconfig`) and `XDG_CONFIG_HOME`, which both harnesses pass; the tripwire `GlobalConfigurationWrittenOutsideASession` lists the traces a global write outside a session leaves in the isolation folder, which every test process shares (`%TEMP%/VisualCommit.Tests/isolation`: its `no-global` folder made, a `git` folder in its `xdg`, the old shared `gitconfig` not empty); `GitIsolationTripwireTests` (in `GitIsolationTests.cs`) and `Phase6TripwireTests` (in `Phase6SupportTests.cs`) assert that it lists nothing, each in a collection with parallelization off, which xunit runs after the parallel tests, so that every git call of their process has ended and what the projects beside them wrote until then is seen too; `ShellTests` and `Phase6SupportTests` also assert it at the end of a test of a session's git environment. Phase 7a (design 1.8, 19 item 4; ruling 24, D340): `MachineIndependence` also sets `VISUALCOMMIT_GITHUB_URL=none` and `VISUALCOMMIT_KEYCHAIN=memory` and removes `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `GH_HOST` and the live command's two variables (`HostingTokenVariables`), so every test process and the app the real-window pass starts begin with GitHub off and tokens in memory, a check's own variables overriding; it removes `NETRC` (`NetrcVariables`) and leaves `VISUALCOMMIT_WATCHER_LAG_MS` alone; `SessionGitEnvironment(data)` also gives `HOME = <data>/harness/home` (`SessionHomeFolder`), empty, so that the curl of a session's git calls never reads the machine's `.netrc` or `_netrc`, which answers a server's 401 before any credential helper. Phase 7b (design 1.8, ruling 27): `MachineIndependence` also sets `VISUALCOMMIT_AZURE_DEVOPS_URL=none` and `VISUALCOMMIT_GITLAB_URL=none`, and `HostingTokenVariables` also holds GitLab's tools' variables (`GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`, `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, `GITLAB_API_HOST`, `GL_TOKEN`, `CI_JOB_TOKEN`), Azure DevOps' and Git Credential Manager's for Azure Repos (`AZURE_DEVOPS_EXT_PAT`, `SYSTEM_ACCESSTOKEN`, `GCM_AZREPOS_SP_SECRET`, `GCM_AZREPOS_WIF_ASSERTION`) and the live command's four new variables, so every test process and the app the real-window pass starts begin with the three providers off and no tool's token; `GitIsolationTests` and `Phase7bSupportTests` pin the names, written out. Runners that use neither `TempRepo`'s environment nor a session's (App.Tests' `OperationsHarness`, static runners, `LargeHistory`, `AuthRemoteServer`'s own) still see the machine's `HOME` (plan.md's risk 37) |
-| `AuthRemoteServer` | same | The credential test server (D97): a `TcpListener` on 127.0.0.1 serving `git http-backend` through `GitRunner` as CGI for one bare repository (its own `remote.git`, or an existing one in place), asking for HTTP Basic auth (alice/s3cret) unless `RequireAuth` is false. Port 0 (the system picks) by default; `StartForVisualChecksAsync` uses 47391 (`VisualChecksPort`) so the pictures do not change, or since phase 4 47392 (`Phase1VisualChecksPort`) for phase 1's clone checks, which run in another process at the same time as phase 3's (D150), falling back to a free port (`PortWasTaken`). `Requests`, `Errors`; `HoldNextFetchPack(atPercent)` holds the next fetch's pack until `Release()`, so a check can show and cancel a running fetch: with 0 after its first progress line with a percentage, with a percentage right after the first whole progress line at or above it, the packet re-framed so that git's last line shows exactly that percentage (phase 1's clone is held at 45 %, so it cannot race). Since phase 6 (D229) `StartForFolderAsync(folder, port)` serves a folder of bare repositories, each at its own URL with its own hold at a chosen percentage (`UrlOf`), on `Phase6VisualChecksPort` 47393 for phase 6's walk-through and the real window, and on `Phase6LookVisualChecksPort` 47394 for `VisualCommit.VisualTests.Phase6Look`, which runs beside it; its own tests take a system port. Since phase 7a (D266) `StartForHostAsync(folder, options, port)` stands in for a git host, `Serve("owner/name")` registering each repository, with Basic auth by token (`LoginOfToken`), anonymous reads of public repositories, pushes by pushers only, a hook for the routes it claims and `GivenUserName` in `AuthRemoteRequest`; `Phase7aVisualChecksPort` is 47395 (D265). Since phase 7b (D363, design 2.2) a host also serves a repository at a path of any depth (`ServeAt(urlPath, folder, gitSuffix)`, looked up only when 7a's two levels find nothing, so their answers stay), `AuthRemoteHostOptions` takes `PushRefusal`, `LoginOfTokenIn` and `FetchRefusal`, and `Phase7bAzureDevOpsPort`, `Phase7bGitLabPort` and `Phase7bGitHubPort` are 47397, 47398 and 47399. See "The fake of GitHub" and "The fakes of Azure DevOps and GitLab" |
-| `FakeFileLauncher`, `FakeClipboard` | `tests/VisualCommit.Testing/Headless` | Record what the app asked to open, show or copy, and touch nothing on the machine; `ShellDriver.Start` injects them (`Launcher`, `Clipboard`). Since phase 7a the launcher records "Open in browser" as `FileLaunchKind.OpenUrl` with the address, and fails an address that is not `http` or `https` with the real launcher's `ArgumentException`, recording nothing |
+| `LargeHistory` | same | The 100k-commit repo (D51), built once per machine with `git fast-import` under `%TEMP%/VisualCommit.Tests/shared/` and shared read-only; what each row shows follows from its number. Since phase 4 `GetBareAsync()` gives a bare copy made once beside it (`large-history-v1.git`), which `AuthRemoteServer` serves in place for phase 1's clone checks (D150). Since phase 8a (D468) each test process proves each copy through git once, before it uses it, with `TempRepo.IsolatedEnvironment` (`IsUsableAsync`): `rev-parse --is-bare-repository` gives the copy's kind, one `cat-file --batch-check` finds `refs/heads/main` at the SHA the copy's marker holds and `refs/heads/feature` and `refs/tags/middle` as commits, and in the working copy `git --no-optional-locks status --porcelain --untracked-files=no` prints nothing; a marker counts only when it holds a SHA (`MarkedSha`). A copy that fails is deleted, its marker first (`DeleteCopy`), and made again under the lock already held, the bare one cloned into `large-history-v1.git.partial` beside its place and moved in whole before its marker is written, so that no half-made copy lies at the final path |
+| `GitIsolation` | same | Cuts the test process off from the machine: no system or user git configuration, no search for a repository above the tests' own temp folder (`GIT_CEILING_DIRECTORIES`), none of the variables a surrounding process can hand git, and dates in UTC; since phase 3 also no askpass program or ssh command of the machine (`GIT_ASKPASS`, `SSH_ASKPASS`, `SSH_ASKPASS_REQUIRE`, `GCM_INTERACTIVE`, `GIT_SSH`, `GIT_SSH_COMMAND`, `GIT_SSH_VARIANT`), no proxy (`no_proxy` set to `127.0.0.1,localhost`) and auto-fetch off (`VISUALCOMMIT_AUTO_FETCH_MINUTES=0`) (D112, D116); since phase 4 no editor of the machine (`EDITOR`, `VISUAL`, `GIT_EDITOR`, `GIT_SEQUENCE_EDITOR`, D151). `ApplyMachineIndependence` does the same for a process about to start (the real-window pass's app). The UI test assemblies call it through `HeadlessTestApp.IsolateFromTheMachine` in a module initializer, `VisualCommit.Git.Tests` directly. Phase 6 (D220, design 17.2): the test process's `GIT_CONFIG_GLOBAL` names a file in a folder nobody makes (`NoGlobalConfigFile`), so reads see no global configuration and a global write outside an app session fails with exit 255 in the test that made it, and its `XDG_CONFIG_HOME` is an empty folder of the tests' (`ProcessXdgConfigHome`, `%TEMP%/VisualCommit.Tests/isolation/xdg`), so the user's `~/.config/git/ignore` and `attributes` reach no call; `GIT_AUTHOR_*`, `GIT_COMMITTER_*`, `EMAIL` and `MSYSTEM` are removed and `PATHEXT` is Windows' default; `SessionGitEnvironment(data)` gives an app session its own `GIT_CONFIG_GLOBAL` (`<data>/harness/global.gitconfig`) and `XDG_CONFIG_HOME`, which both harnesses pass; the tripwire `GlobalConfigurationWrittenOutsideASession` lists the traces a global write outside a session leaves in the isolation folder, which every test process shares (`%TEMP%/VisualCommit.Tests/isolation`: its `no-global` folder made, a `git` folder in its `xdg`, the old shared `gitconfig` not empty); `GitIsolationTripwireTests` (in `GitIsolationTests.cs`) and `Phase6TripwireTests` (in `Phase6SupportTests.cs`) assert that it lists nothing, each in a collection with parallelization off, which xunit runs after the parallel tests, so that every git call of their process has ended and what the projects beside them wrote until then is seen too; `ShellTests` and `Phase6SupportTests` also assert it at the end of a test of a session's git environment. Phase 7a (design 1.8, 19 item 4; ruling 24, D340): `MachineIndependence` also sets `VISUALCOMMIT_GITHUB_URL=none` and `VISUALCOMMIT_KEYCHAIN=memory` and removes `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, `GH_HOST` and the live command's two variables (`HostingTokenVariables`), so every test process and the app the real-window pass starts begin with GitHub off and tokens in memory, a check's own variables overriding; it removes `NETRC` (`NetrcVariables`) and leaves `VISUALCOMMIT_WATCHER_LAG_MS` alone; `SessionGitEnvironment(data)` also gives `HOME = <data>/harness/home` (`SessionHomeFolder`), empty, so that the curl of a session's git calls never reads the machine's `.netrc` or `_netrc`, which answers a server's 401 before any credential helper. Phase 7b (design 1.8, ruling 27): `MachineIndependence` also sets `VISUALCOMMIT_AZURE_DEVOPS_URL=none` and `VISUALCOMMIT_GITLAB_URL=none`, and `HostingTokenVariables` also holds GitLab's tools' variables (`GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN`, `OAUTH_TOKEN`, `GITLAB_HOST`, `GITLAB_URI`, `GL_HOST`, `GITLAB_API_HOST`, `GL_TOKEN`, `CI_JOB_TOKEN`), Azure DevOps' and Git Credential Manager's for Azure Repos (`AZURE_DEVOPS_EXT_PAT`, `SYSTEM_ACCESSTOKEN`, `GCM_AZREPOS_SP_SECRET`, `GCM_AZREPOS_WIF_ASSERTION`) and the live command's four new variables, so every test process and the app the real-window pass starts begin with the three providers off and no tool's token; `GitIsolationTests` and `Phase7bSupportTests` pin the names, written out. Runners that use neither `TempRepo`'s environment nor a session's (App.Tests' `OperationsHarness` when it is given no session environment, App.Tests' static runners and Git.Tests' `RepositoryTestSupport.NewRunner`) still see the machine's `HOME` (plan.md's risk 37); `AuthRemoteServer` and `LargeHistory` give their calls `TempRepo.IsolatedEnvironment`, all but the server's check that git has `http-backend`, which sends no request. Phase 8a (design 1.14): `MachineIndependence` also removes `VISUALCOMMIT_GIT_STAND_IN`, `VISUALCOMMIT_GIT_STAND_IN_VERSION` and `VISUALCOMMIT_GIT_STAND_IN_FAILURE` (`GitStandInVariables`), so that no run takes a machine's value; the real-window pass sets them last for the launches that use the stand-in (`RealApp.StandInEnvironment`). `GitStandIn` (same folder) holds the stand-in's file name (`visualcommit-git-stand-in`, with `.exe` on Windows) and its two variables. Phase 8a, the screen reader's route (D475; design 15.1.7): `MachineIndependence` also removes `VISUALCOMMIT_SPEECH` (`Speech.Variable`), so that no machine's value reaches a run and the app the real-window pass starts has the announcement backend where Windows gives one; a check that wants the polite live regions on Windows sets it to `off` itself |
+| `AuthRemoteServer` | same | The credential test server (D97): a `TcpListener` on 127.0.0.1 serving `git http-backend` through `GitRunner` as CGI for one bare repository (its own `remote.git`, or an existing one in place), asking for HTTP Basic auth (alice/s3cret) unless `RequireAuth` is false. Port 0 (the system picks) by default; `StartForVisualChecksAsync` uses 47391 (`VisualChecksPort`) so the pictures do not change, or since phase 4 47392 (`Phase1VisualChecksPort`) for phase 1's clone checks, which run in another process at the same time as phase 3's (D150), falling back to a free port (`PortWasTaken`). `Requests`, `Errors`; `HoldNextFetchPack(atPercent)` holds the next fetch's pack until `Release()`, so a check can show and cancel a running fetch: with 0 after the packet in which its first whole progress line with a percentage ends, or after the first packet with a `%` when no such line ends (since phase 8a, D470; before, always after the first packet that held a `%`), with a percentage right after the first whole progress line at or above it, the packet re-framed so that git's last line shows exactly that percentage (phase 1's clone is held at 45 %, so it cannot race). Since phase 6 (D229) `StartForFolderAsync(folder, port)` serves a folder of bare repositories, each at its own URL with its own hold at a chosen percentage (`UrlOf`), on `Phase6VisualChecksPort` 47393 for phase 6's walk-through and the real window, and on `Phase6LookVisualChecksPort` 47394 for `VisualCommit.VisualTests.Phase6Look`, which runs beside it; its own tests take a system port. Since phase 7a (D266) `StartForHostAsync(folder, options, port)` stands in for a git host, `Serve("owner/name")` registering each repository, with Basic auth by token (`LoginOfToken`), anonymous reads of public repositories, pushes by pushers only, a hook for the routes it claims and `GivenUserName` in `AuthRemoteRequest`; `Phase7aVisualChecksPort` is 47395 (D265). Since phase 7b (D363, design 2.2) a host also serves a repository at a path of any depth (`ServeAt(urlPath, folder, gitSuffix)`, looked up only when 7a's two levels find nothing, so their answers stay), `AuthRemoteHostOptions` takes `PushRefusal`, `LoginOfTokenIn` and `FetchRefusal`, and `Phase7bAzureDevOpsPort`, `Phase7bGitLabPort` and `Phase7bGitHubPort` are 47397, 47398 and 47399. Since phase 8a (D470) a server keeps every hold asked of it (`Holds`: when a response took it, what it sent once it began, when it was let go) and describes them with its requests and its counts of errors and of open connections, read under one lock (`DescribeHoldsAndRequests()`; `DescribeServersOn(ports)` for a test that knows a server only by the port in a remote's URL), for the message of a wait that timed out: `ShellDriver.WaitForHeldFetchAsync` (the server holds the fetch, which phase 3's part D waits for first) and `WaitForProgressPercentAsync` (the status bar shows a percentage) add it, and so do the fetch and pull tests' helpers and `RemoteOperationTests`. See "The fake of GitHub" and "The fakes of Azure DevOps and GitLab" |
+| `FakeFileLauncher`, `FakeClipboard` | `tests/VisualCommit.Testing/Headless` | Record what the app asked to open, show or copy, and touch nothing on the machine; `ShellDriver.Start` injects them (`Launcher`, `Clipboard`). Since phase 7a the launcher records "Open in browser" as `FileLaunchKind.OpenUrl` with the address, and fails an address that is not `http` or `https` with the real launcher's `ArgumentException`, recording nothing. Since phase 8a (design 1.3) the launcher also records a program's start, such as winget's or `xcode-select`'s, and starts nothing (`StartAsync`, `FileLaunchKind.Start`; `Starts`, the `LaunchCommand`s the app built); `StartFailure` makes the next start throw once it is recorded, then clears. Since phase 8a's review each has a `Hold`, a task: while it is set, a request (a file shown, an address opened, a program started; a copy) is recorded at once and answered when the task ends, a start's failure after it, as the real launcher, which starts a program off the UI thread, and a clipboard that another program holds answer late |
 | `ScriptedPromptHandler` | `tests/VisualCommit.Testing` | Answers prompts from a queue of answers and records every prompt; a prompt without an answer is refused. Injected through `AppSession.Start` or `ShellDriver.Start` (`promptHandler`), or given to a broker |
 | `AskPassRunner` | same | Runs the real helper as OpenSSH runs `SSH_ASKPASS` (the prompt as its argument, `SSH_ASKPASS_PROMPT` when ssh sets it, an open scope's environment) for the prompt dialogs no ssh server can reach; since phase 7a `RunCredentialAsync` runs it as git runs a credential helper (`--vc-credential` and the action, the input written and closed), for the credential tests (see "Prompts and credentials") |
 | `FakeSsh` | same | A shell script set as a remote's `core.sshCommand` that runs `$SSH_ASKPASS` with recorded OpenSSH texts (passphrase, unknown host, PIN), writes the answers to a file and exits 1 (D115) |
 | `AppLogFile` | same | The app's log as checks read it, and the patterns of the lines they wait for or count, in both harnesses. Since phase 5 every test reads the log only through it (`ReadText` opens the file sharing it for writing): a plain `File.ReadAllText` is refused on Windows while the app writes an entry. Since phase 7a `PullRequestsListed(repo)` and `AvatarsShown(repo)` match the Debug lines `{repo}: listed {n} open pull requests of {owner/name}` and `{repo}: showing GitHub avatars for {n} authors` (groups `count` and `repository`), each written on the UI thread once the list or the avatars are applied (the second by the active tab's graph only); both harnesses take a picture of an opened GitHub repository while signed in only after both (D322). Since phase 7b (design 2.4) `PullRequestsListed`'s listed repository has any depth and may hold spaces (`northfield/platform/web-app`, `Fernhill-Labs/Mobile App/mobile-app`), 7a's lines matching as before; Azure DevOps and GitLab write no avatars line (D349), so a picture of such a repository while signed in waits for that line alone |
 | `WindowLayout` | same | The window's fixed layout in logical pixels, copied from the reports (tab strip, toolbar, panels, column headers, rows 26 high, the banner's minimum, the menu's heights and gaps) and the neutral point (760, 687) where both harnesses rest the pointer before a capture that is not about a hover. Both harnesses compute positions from it |
 | `HeadlessTestApp` | `tests/VisualCommit.Testing/Headless` | Builds the real `App` for headless mode with Skia rendering. Each UI test assembly names it in `AssemblyInfo.cs` |
-| `ShellDriver` | same | Starts an `AppSession` on a data folder (`Start`, or `StartWithTabs` with repositories open through the session file), shows its window at a size, and drives it with simulated input: click, right-click, double-click, drag, wheel, hover, typing and keys. `Folders` is the fake folder dialog; `WaitForAsync` waits for a condition while the UI thread keeps running; `Capture()` returns a `Screenshot`. Partial since phase 3: `ShellDriver.Phase3.cs` (clicks with modifiers, a drag in steps, `Menu()` as a `MenuSnapshot`, `ClickMenuItem`, `MenuItemBounds`, the open dialog, `TypeInto`, `WaitForIdleAsync` for the queue and its refresh), `.Pointer.cs` (the neutral point, resting the pointer until a tooltip opens), `.Log.cs` (the app's log lines, git's call records, step times), `.Checks.cs` (opening a repository, rows below the banner, left-panel and file rows, the error dialog as an `ErrorDialogSnapshot`, progress, closing the window); phase 4's `.Phase4.cs` (`Undo()` and `Redo()` by the first gesture of `HotkeyConfiguration.Undo` and `.Redo`, the banner's Continue and Skip, the result's caret held still: `ConflictResultEditor.CaretBlinks = false` in `Start`), `.Phase4.Rebase.cs` (the list as a snapshot, a row's point, a drag of a row in steps, a row's action through its menu) and `.Phase4.Conflicts.cs` (the resolver as a snapshot, a bar's button, the result's text, caret and modified state, typing into it, a click at a line and column). `WaitForIdleAsync` also waits for the stage panel's read of the stopped commit's message (`StagePanelSettled`: `IsFillingMessage` false), which fills its boxes after the status is shown. `FindByAutomationId` looks in the open menu first, then in the top dialog, then in the whole window. Phase 5: `Start` gives the session a frozen record clock and a fixed backup clock at 2026-01-02 09:00:00 UTC (`AppClocks.HarnessTime`); `DefaultWaitTimeout` is 60 s since phase 6's gate (D237: with nine test projects side by side a git call took 10 to 15 times as long as alone, and a pop of 24 calls ran past 30 s; it was 10 s before phase 5, 30 s from it); `DoubleClick` stops the window's input clock for its two presses (`HeadlessInputClock`), so that a busy first click cannot split a double-click into two clicks, and since phase 7a (CI's run on WP-P's merge) it first waits, running the dispatcher's jobs, until that clock (`HeadlessInputClock.Read`) stands more than the double-tap time of 500 ms past the last press in the window, by anyone, when that press lay within the double-tap size of 4 by 4 pixels around its spot: Avalonia's `MouseDevice` counts a press on from the last one there whatever control either went to, so a double-click right after a click at its spot came as that click's second and third press (`LeftPanelPullRequestsViewTests`' double-click on pull request #5, which had taken the clicked sign-in row's place); `DoubleClick(Visual)` reads the control's centre again after that wait, and `DoubleClick` throws an `InvalidOperationException` naming the counts and the press before when its presses are not counted 1 and 2; `Click` and `RightClick` do not wait, so two presses at one spot within 500 ms are a double-click there as for a user (phase 7a's design 17 item 9); `.Phase5.Shell.cs` (`PressSearch`, `PressGitUndo`, `PressGitRedo`, the activity log as a snapshot, `WaitForOperationRecordAsync`), `.Phase5.Find.cs` (the search bar and its marks read from the graph control's state, never from pixels, the comparison and `WaitForComparisonShownAsync`, the left panel's marks, the waits for a search and a filter's reload), `.Phase5.Graph.cs` (a lane's centre read as dashed or solid), `.Phase5.Pages.cs` (the pages as snapshots and their waits), `.Phase5.Protect.cs` (the status bar's text as laid out, the stash calls since a mark, the wait for a status read) and `.Phase5.Undo.cs` (the toolbar's Undo and Redo as both harnesses read them). Phase 4's `Undo()` and `Redo()` stay the text undo of a text box and the resolver. Phase 6 (design 17.2): `Start` gives the session `GitIsolation.SessionGitEnvironment` on its data folder (`GlobalGitConfigPath`, `SeedGlobalGitConfig` writes it before a start; a restart on the folder keeps it), `ToolCatalogues.Fixed` (or `tools`, such as `HeldMergeTools`), a `FakeSystemTheme` dark unless `systemDark` is false (`SystemTheme`), and an optional `readClock` (`ReadClock`); its parts `.Phase6.Workspaces.cs` (`WriteWorkspaces`, `StartWithTabs` with `TabState`s, `StartWithWorkspace`, the welcome page's section, the Add repositories dialog), `.Phase6.Dashboard.cs` (the dashboard as a `DashboardSnapshot`, `WaitForDashboardReadAsync` on the pass's line, `ActivateWindow`, a row's point, menu and open, `CallMark` and `CallsSince`), `.Phase6.Bulk.cs` (Fetch all, Pull all, Cancel all, a row's percentage, Details… and Cancel), `.Phase6.Palette.cs` (`PressPalette`, `TypeInPalette`, `PaletteSnapshot`, `RunPaletteEntryAsync`), `.Phase6.Keys.cs` (`PressShortcut` from the app's own `Shortcut`, the focused region, `AcceleratorKey` and help texts, a menu item's key), `.Phase6.Settings.cs` (the screen as a `SettingsSnapshot`, its sections, scopes, fields and Save), `.Phase6.Theme.cs` (`SetSystemThemeAsync`, a token's colour) and `.Phase6.TabStrip.cs` (`TabStrip()`); and in `.Phase3.cs` `WatchersQuiet` and `WaitForWatchersQuietAsync()`, every open tab's `RepositoryViewModel.IsWatcherQuiet`, which part S waits for before it marks and reads a step's git calls. Phase 7a (design 2.5, 1.9): `Start` and `StartWithTabs` take, last, `gitHub:` (a `FakeGitHub` on a port), `tokens:` (a `FakeTokenStore`, new per start unless given) and `hosting:` (options as given), refuse both together and an in-process fake as `gitHub:`, put every HTTP client but `hosting:`'s behind a `LoopbackOnlyHandler`, and pump the UI thread until `Session.HostingStarted` has completed (see "The fake of GitHub"); the session's git environment has its own empty `HOME`. `.Phase7a.cs`: `Tokens`, `GitHub`, `Hosting`, `RefusedRequests`, `SignInAsync(token)` (through the session, no dialog; anything but signed in throws with the failure's kind and message, never the token); `.Phase7a.Accounts.cs`: the Accounts section and the "Add GitHub account" dialog (`OpenAccountsAsync`, `OpenSignInDialogAsync`, `TypeToken`, `ConfirmSignInAsync`, `WaitForSignInCheckAsync`, `SignOutAsync`, `WaitForAccountAsync`); `.Budget.cs`: `QuietCallMarkAsync()` and `QuietCallsSinceAsync(mark, inFolder)` (S8, `GitCallBudget`); `.Pointer.cs`: `WaitForControlAtAsync(Point)`, a hit test polled until the window has drawn a control there, since `WaitUntilReadyAsync` renders no frame (the wheel test failed without it in a bare Ubuntu container). Phase 7b (design 1.9, 2.4): `Start` and `StartWithTabs` take, after `hosting:`, `azureDevOps:` and `gitLab:` (fakes on a port), refuse either beside `hosting:` and an in-process one, and put all three providers' handlers behind a `LoopbackOnlyHandler` (see "The fake of GitHub"); `.Phase7b.cs`: `AzureDevOps`, `GitLab` and `SignInAsync(provider, token, organization)` (through the session, no dialog; a failure's text names the provider and holds neither the token nor the organization); `.Phase7a.Accounts.cs` keeps 7a's GitHub forms and gains the provider forms `OpenSignInDialogAsync(provider)` (it waits for the keychain's answer and the focus in `SignInOrganization` while that box shows empty, else in `SignInToken`), `TypeOrganization`, `SignOutAsync(provider, confirm)`, `WaitForAccountAsync(provider, condition)`, `AccountsBlock(provider)` and `AccountIdOf(provider, id)` (7a's ids, followed by `GitLab` or `AzureDevOps`); `.Budget.cs` gains `WatcherRefreshes`, `QuietStepMarkAsync()` and `AssertNoStepCallsAsync(mark, what)` (D390, see `GitCallBudget`) |
-| `FakeFolderPicker` | same | Answers the app's folder dialogs with folders the test queued (D42) |
+| `ShellDriver` | same | Starts an `AppSession` on a data folder (`Start`, or `StartWithTabs` with repositories open through the session file), shows its window at a size, and drives it with simulated input: click, right-click, double-click, drag, wheel, hover, typing and keys. `Folders` is the fake folder dialog; `WaitForAsync` waits for a condition while the UI thread keeps running; `Capture()` returns a `Screenshot`. Partial since phase 3: `ShellDriver.Phase3.cs` (clicks with modifiers, a drag in steps, `Menu()` as a `MenuSnapshot`, `ClickMenuItem`, `MenuItemBounds`, the open dialog, `TypeInto`, `WaitForIdleAsync` for the queue and its refresh), `.Pointer.cs` (the neutral point, resting the pointer until a tooltip opens), `.Log.cs` (the app's log lines, git's call records, step times; since phase 8a's review `LogMark` also notes the dashboards' read clock with each mark, for `WaitForDashboardReadAsync`), `.Checks.cs` (opening a repository, rows below the banner, left-panel and file rows, the error dialog as an `ErrorDialogSnapshot`, progress, closing the window); phase 4's `.Phase4.cs` (`Undo()` and `Redo()` by the first gesture of `HotkeyConfiguration.Undo` and `.Redo`, the banner's Continue and Skip, the result's caret held still: `ConflictResultEditor.CaretBlinks = false` in `Start`), `.Phase4.Rebase.cs` (the list as a snapshot, a row's point, a drag of a row in steps, a row's action through its menu) and `.Phase4.Conflicts.cs` (the resolver as a snapshot, a bar's button, the result's text, caret and modified state, typing into it, a click at a line and column). `WaitForIdleAsync` also waits for the stage panel's read of the stopped commit's message (`StagePanelSettled`: `IsFillingMessage` false), which fills its boxes after the status is shown. `FindByAutomationId` looks in the open menu first, then in the top dialog, then in the whole window. Phase 5: `Start` gives the session a frozen record clock and a fixed backup clock at 2026-01-02 09:00:00 UTC (`AppClocks.HarnessTime`); `DefaultWaitTimeout` is 60 s since phase 6's gate (D237: with nine test projects side by side a git call took 10 to 15 times as long as alone, and a pop of 24 calls ran past 30 s; it was 10 s before phase 5, 30 s from it); `DoubleClick` stops the window's input clock for its two presses (`HeadlessInputClock`), so that a busy first click cannot split a double-click into two clicks, and since phase 7a (CI's run on WP-P's merge) it first waits, running the dispatcher's jobs, until that clock (`HeadlessInputClock.Read`) stands more than the double-tap time of 500 ms past the last press in the window, by anyone, when that press lay within the double-tap size of 4 by 4 pixels around its spot: Avalonia's `MouseDevice` counts a press on from the last one there whatever control either went to, so a double-click right after a click at its spot came as that click's second and third press (`LeftPanelPullRequestsViewTests`' double-click on pull request #5, which had taken the clicked sign-in row's place); `DoubleClick(Visual)` reads the control's centre again after that wait, and `DoubleClick` throws an `InvalidOperationException` naming the counts and the press before when its presses are not counted 1 and 2; `Click` and `RightClick` do not wait, so two presses at one spot within 500 ms are a double-click there as for a user (phase 7a's design 17 item 9); `.Phase5.Shell.cs` (`PressSearch`, `PressGitUndo`, `PressGitRedo`, the activity log as a snapshot, `WaitForOperationRecordAsync`), `.Phase5.Find.cs` (the search bar and its marks read from the graph control's state, never from pixels, the comparison and `WaitForComparisonShownAsync`, the left panel's marks, the waits for a search and a filter's reload), `.Phase5.Graph.cs` (a lane's centre read as dashed or solid), `.Phase5.Pages.cs` (the pages as snapshots and their waits), `.Phase5.Protect.cs` (the status bar's text as laid out, the stash calls since a mark, the wait for a status read) and `.Phase5.Undo.cs` (the toolbar's Undo and Redo as both harnesses read them). Phase 4's `Undo()` and `Redo()` stay the text undo of a text box and the resolver. Phase 6 (design 17.2): `Start` gives the session `GitIsolation.SessionGitEnvironment` on its data folder (`GlobalGitConfigPath`, `SeedGlobalGitConfig` writes it before a start; a restart on the folder keeps it), `ToolCatalogues.Fixed` (or `tools`, such as `HeldMergeTools`), a `FakeSystemTheme` dark unless `systemDark` is false (`SystemTheme`), and an optional `readClock` (`ReadClock`); its parts `.Phase6.Workspaces.cs` (`WriteWorkspaces`, `StartWithTabs` with `TabState`s, `StartWithWorkspace`, the welcome page's section, the Add repositories dialog), `.Phase6.Dashboard.cs` (the dashboard as a `DashboardSnapshot`, `WaitForDashboardReadAsync` on the pass's line or, since phase 8a's review, on the rows themselves (a pass whose reads all ran past their patience logs no line, so the wait also ends once no pass runs, no row reads and every row that follows no tab has read after the mark by the read clock, `DashboardRowViewModel.LastRead`), `ActivateWindow`, a row's point, menu and open, `CallMark` and `CallsSince`), `.Phase6.Bulk.cs` (Fetch all, Pull all, Cancel all, a row's percentage, Details… and Cancel), `.Phase6.Palette.cs` (`PressPalette`, `TypeInPalette`, `PaletteSnapshot`, `RunPaletteEntryAsync`), `.Phase6.Keys.cs` (`PressShortcut` from the app's own `Shortcut`, the focused region, `AcceleratorKey` and help texts, a menu item's key), `.Phase6.Settings.cs` (the screen as a `SettingsSnapshot`, its sections, scopes, fields and Save), `.Phase6.Theme.cs` (`SetSystemThemeAsync`, a token's colour) and `.Phase6.TabStrip.cs` (`TabStrip()`); and in `.Phase3.cs` `WatchersQuiet` and `WaitForWatchersQuietAsync()`, every open tab's `RepositoryViewModel.IsWatcherQuiet`, which part S waits for before it marks and reads a step's git calls. Phase 7a (design 2.5, 1.9): `Start` and `StartWithTabs` take, last, `gitHub:` (a `FakeGitHub` on a port), `tokens:` (a `FakeTokenStore`, new per start unless given) and `hosting:` (options as given), refuse both together and an in-process fake as `gitHub:`, put every HTTP client but `hosting:`'s behind a `LoopbackOnlyHandler`, and pump the UI thread until `Session.HostingStarted` has completed (see "The fake of GitHub"); the session's git environment has its own empty `HOME`. `.Phase7a.cs`: `Tokens`, `GitHub`, `Hosting`, `RefusedRequests`, `SignInAsync(token)` (through the session, no dialog; anything but signed in throws with the failure's kind and message, never the token); `.Phase7a.Accounts.cs`: the Accounts section and the "Add GitHub account" dialog (`OpenAccountsAsync`, `OpenSignInDialogAsync`, `TypeToken`, `ConfirmSignInAsync`, `WaitForSignInCheckAsync`, `SignOutAsync`, `WaitForAccountAsync`); `.Budget.cs`: `QuietCallMarkAsync()` and `QuietCallsSinceAsync(mark, inFolder)` (S8, `GitCallBudget`); `.Pointer.cs`: `WaitForControlAtAsync(Point)`, a hit test polled until the window has drawn a control there, since `WaitUntilReadyAsync` renders no frame (the wheel test failed without it in a bare Ubuntu container). Phase 7b (design 1.9, 2.4): `Start` and `StartWithTabs` take, after `hosting:`, `azureDevOps:` and `gitLab:` (fakes on a port), refuse either beside `hosting:` and an in-process one, and put all three providers' handlers behind a `LoopbackOnlyHandler` (see "The fake of GitHub"); `.Phase7b.cs`: `AzureDevOps`, `GitLab` and `SignInAsync(provider, token, organization)` (through the session, no dialog; a failure's text names the provider and holds neither the token nor the organization); `.Phase7a.Accounts.cs` keeps 7a's GitHub forms and gains the provider forms `OpenSignInDialogAsync(provider)` (it waits for the keychain's answer and the focus in `SignInOrganization` while that box shows empty, else in `SignInToken`), `TypeOrganization`, `SignOutAsync(provider, confirm)`, `WaitForAccountAsync(provider, condition)`, `AccountsBlock(provider)` and `AccountIdOf(provider, id)` (7a's ids, followed by `GitLab` or `AzureDevOps`); `.Budget.cs` gains `WatcherRefreshes`, `QuietStepMarkAsync()` and `AssertNoStepCallsAsync(mark, what)` (D390, see `GitCallBudget`). Phase 8a (design 1.15): `Start` and `StartWithTabs` take, last, `gitProbe` (an `IGitSetupProbe` such as `FakeGitSetupProbe`; null: the machine's search), `askPassHelper` (the helper's path; null: the built one), `identity` (null: `TestIdentity.Pinned`) and `restoreClock` (the restore order's clock; null: the session's), and since D474 `speech`, an `ISpeechBackend` that `AppSession.Start` puts in as the window's backend before it shows, such as a `RecordingSpeech` (null: none, as the headless window's stub handle gets none; the `TabState` form of `StartWithTabs` and `StartWithWorkspace` take none, and a test calls `RecordSpeech()` after such a start); `.Phase8a.FirstRun.cs` reads the first-run screen: `GitSetupView()`, `ShowsGitSetupView()`, `GitSetupPart(id)`, `GitSetupText(id)`, `GitSetupButtonIds()`, `GitSetupLinkIds()` and `WaitForGitSetupAsync`; `.Phase8a.Keyboard.cs` reads the keyboard's state for part K and the keyboard tests (`FocusVisible`, whether the focused element shows the keyboard's frame; `StageRows`, `StageRow`, `StageRowOf` and `RowButton`, a stage list's rows and a row's buttons; `FocusedRowPath`; `TabToAsync`, one Tab or Shift+Tab and a wait until the expected element has the focus, failing with what has it; `DescribeFocus` for a failure's message); `.Phase8a.Uia.cs` reads the peers as a client makes them, for part U (`WindowPeer()`, made once and kept, `GraphControl()`, `GraphPeer()`, `GraphRowPeer()`, the graph's one child, which fails unless the graph exposes exactly one row, since D474 (1) the active row cursor's peer, which a test reads again after each move, and `RecordNameChanges(peer)`, a `NameChangeRecorder` of a peer's name changes in order); `.Phase8a.RowFocus.cs` reads the focus in D474 (1)'s shape through the graph's public members: `GraphFocusNow()`, a `GraphFocus` (`Row`, the active row cursor while the graph exposes a row, selected or the entry row; `Graph`, the graph itself while it has no row; `WrongShape`, the graph or a cursor in any other way; `Elsewhere`), `GraphFocusOf(graph)` for a graph without a driver, `GraphHoldsFocus()`, `WaitForGraphFocusAsync(what)`, whose time-out says `DescribeGraphFocus()` (the shape, the exposed row and whether it is selected, the active cursor and the focused element), and `RecordFocusEvents()` and `RecordSpeech()`, which put a `FocusEventRecorder` on the window and a `RecordingSpeech` in as its backend; `.Phase8a.Speech.cs`'s `WaitForSpeechAsync(recorder, mark, match, what)` waits for a request heard after a mark, letting the UI thread run, and names the requests heard since the mark when it times out |
+| `FakeFolderPicker` | same | Answers the app's folder dialogs with folders the test queued (D42); since phase 6 the file dialog too, from a queue of its own (`AnswerFile`). Since phase 8a's review `FileHold`, a task: while it is set, the file dialog takes its answer from the queue when it is asked and gives it when the task ends, as the native dialog does while it is open; `FolderHold` holds the folder dialog in the same way, so that a button that opens it, pressed by the keys, loses the focus while its run waits, as with the native dialog (the welcome page's Open, Init and the clone form's Browse, the dashboard's Add repository; `KeyboardPassTests`) |
+| `FakeGitSetupProbe`, `FakeGitAnswer` | same | Phase 8a (design 1.15, 5.3): stands in for the machine's search for git and for the first-run screen's guidance facts, so that a test reaches each state of the screen without the machine's `PATH`, git or os-release. It records every lookup in order (`Lookups`), a chosen file's probe among them, answers a chosen path from `AnswerFor` every time and any other lookup from its queue, the last answer repeated, and `HoldNext` holds the next lookup until the test releases it (`ProbeHold`). `FakeGitAnswer` holds the answers: detections made up for the screen's states (`Missing`, `CommandLineToolsMissing`, `ChosenMissing`, `TooOld`, `NotWorking`, `ConfigFault`, `NotStarted`) and the machine's git reported at a made-up path (`RealAt`); since phase 8a's review `AvailableAt(path, source, version)`, a git found and new enough at a made-up path with no git run, for a chosen file's probe (Choose's and the settings row's Browse's), so that no time limit can catch it on a busy machine: the facts of the settings row's Browse in `OutcomeAtFocusTests` and `FirstRunFocusTests` use it and no longer depend on the probe's 10 s, while the other facts that choose a file answer it with `RealAt`, which runs the machine's git within that limit |
+| `HeldGitRunner` | same | Phase 8a (design 1.15, 6.4): a slow git for part K and the keyboard tests, an `IGitRunner` over the git the machine's search finds, handed to a session through its `Probe` (`ShellDriver.Start(gitProbe: held.Probe)`), so that a tab's git calls take it. `HoldNext(word)` holds the next call whose first argument is that word (`diff-files` for an unstaged file's diff, `commit`) until `Release`; `Started` completes with that call; every other call goes through at once |
+| `AutomationSweep`, `AutomationProblem` | same | Phase 8a (design 1.12, 9.3.8; D456): the sweep of names (see "Conventions"). `FindProblems(root, state)` lists every interactive control element of a window whose name breaks a rule (`empty`, `type name`, `key text`, `duplicate`), in the walk's order with the duplicates last; `AssertNamed` throws `AutomationSweepException` with every problem, one per line; `RuleBroken(name, acceleratorKey)` is a rule's check alone. `AccessibleNameSweepTests` (`VisualCommit.VisualTests.Phase8a`) and `AutomationSweepTests` (App) use it |
+| `FocusEventRecorder`, `RecordedFocus` | same | Phase 8a (D474 (1); design 15.1.6): a window's focus events as a client is told of them: the window's automation peer, made as a client's first read makes it, and each of its `FocusChanged` events, with the focused peer and its automation id, class, control type, name, help text and selection (`IsSelected`, null without the pattern) read at the event; a different `Peer` is a different element, as a different runtime id is to a client. `ShellDriver.RecordFocusEvents()` makes one; `Count` and `Since(mark)` read what came after a mark |
+| `RecordingSpeech` | same | Phase 8a (D474 (2), D487; design 15.1.6): an `ISpeechBackend` that records every request a window's controls make, in order, says nothing and applies none of the Windows backend's rules (`RuledSpeechBackendTests` holds those); `IsBroken` false unless a test sets it, `IsDisposed` once the window closed or the recorder was replaced or dropped; `Withdrawn` lists the activities withdrawn, each call's in the order given, and `WithdrawCalls` counts the calls (a screen's hide is one); it never raises `FrontGained` itself: a test raises it with `RaiseFrontGained()`, as a raiser's window procedure would, and `FrontGainedHandlers` counts `Speech`'s handler. Put in by `AppSession.Start`'s or `ShellDriver.Start`'s `speech`, `ShellDriver.RecordSpeech()` or `RecordingSpeech.On(window)`; `Since(mark)` and `Of(activity)` read it |
+| `FakeWindowFront` | same | Phase 8a (D492; design 15.14.3): stands in for a window's reading of its front (`IWindowFront`). A test sets it as the window's `MainWindow.StartFront` before the first-run screen shows, so that the headless window, which has no Win32 handle, takes the start focus's path of Windows, and moves the window behind or in front by `InFront` (false at first: behind); while `Failure` is set each read throws it, and `Reads` counts the reads, a thrown one among them; each read verifies the UI thread. `GitSetupStartFocusTests` uses it |
 | `Screenshot` | same | A captured frame: save as PNG, read pixel colours |
-| `LayoutAudit` | same | `FindClippedText` lists every visible text that is not shown in full; with `allowShortenedWithToolTip` it lets through text cut with "…" on purpose whose whole text is in a tooltip, and with `allowScrolledOutOfView` text cut only by a scrolling list's edge (since phase 5 also a list's partly shown row where a page around the list ends too). A wrapped line's trailing space is not counted |
+| `LayoutAudit` | same | `FindClippedText` lists every visible text that is not shown in full; with `allowShortenedWithToolTip` it lets through text cut with "…" on purpose whose whole text is in a tooltip, and with `allowScrolledOutOfView` text cut only by a scrolling list's edge (since phase 5 also a list's partly shown row where a page around the list ends too). A wrapped line's trailing space is not counted. Since phase 8a's review a parent's clip geometry (`Clip`, which may reach outside its bounds) counts as a clip as its bounds do when it clips to them, the two intersected when it has both, so that the audit still sees the clip of the settings screen's section, which clips by a geometry while at its top (`LayoutAuditTests`) |
 | `FreshApplication` | same | Runs part of a test with a new Avalonia application object: how a scripted check crosses a restart (D32). Its wait for its turn on the headless UI thread does not count against the test (D132) |
-| `VisualRun`, `VisibleTexts` | same | Where the walk-throughs save their pictures (`artifacts/visual/phase-N/scripted/`); the texts a region shows, as a person reads them. Shared by the walk-through projects. Since phase 5 a phase's folder is emptied once per run, not once per process (`RunKey`: the `dotnet` process that started the test process, named by its id and start; a `.run` file in the folder names the run whose pictures it holds, and the processes take turns at it), so phase 5's two projects fill one folder, and phase 6's two (`Phase6`, `Phase6Look`) theirs, emptied once by one `dotnet test`. Since phase 7a a phase is a string (`FolderFor(string)`, `Save(Screenshot, string, string)`; the `int` forms delegate, as `Screens` and `RealWindowRun` do in the real-window project), so 7a's pictures go to `artifacts/visual/phase-7a/` (design 2.7) and 7b's to `artifacts/visual/phase-7b/` |
-| `TempWorkspace`, `LeanRepositories` | `tests/VisualCommit.Testing` | Phase 6 (D229, design 17.1): the workspace "Web", ten repositories in the dashboard's order (`api` … `notes`, and `old-site`, listed and never made), eight with a bare remote under `remotes/<name>.git` reached by the relative URL `../remotes/<name>.git`, so a copy is files only and fetches from its own remotes. Built once per test process the lean way (`LeanRepositories`: `git fast-import` and configuration written as text in a copy of the blank git folder, 28 git processes for the ten instead of about 80), then copied for each test |
-| `FetchHold` | same | Phase 6: holds the fetches of chosen repositories from their file remotes until a test lets them go: a shell script set as the remote's `remote.origin.uploadpack` in each held repository's own configuration (never the session's global one), which waits for a file `release` before it hands over to `git upload-pack` |
+| `VisualRun`, `VisibleTexts` | same | Where the walk-throughs save their pictures (`artifacts/visual/phase-N/scripted/`); the texts a region shows, as a person reads them. Shared by the walk-through projects. Since phase 5 a phase's folder is emptied once per run, not once per process (`RunKey`: the `dotnet` process that started the test process, named by its id and start; a `.run` file in the folder names the run whose pictures it holds, and the processes take turns at it), so phase 5's two projects fill one folder, and phase 6's two (`Phase6`, `Phase6Look`) theirs, emptied once by one `dotnet test`. Since phase 7a a phase is a string (`FolderFor(string)`, `Save(Screenshot, string, string)`; the `int` forms delegate, as `Screens` and `RealWindowRun` do in the real-window project), so 7a's pictures go to `artifacts/visual/phase-7a/` (design 2.7), 7b's to `artifacts/visual/phase-7b/` and 8a's to `artifacts/visual/phase-8a/`. The user guide's pictures (`artifacts/guide/pictures/`, `VisualCommit.GuideShots`) and the performance series' files (`artifacts/perf/phase-8a/`) lie outside every phase's folder and every list of pictures, and never go through `VisualRun` or `RealWindowRun` (phase 8a's design 0.3, D437) |
+| `TempWorkspace`, `LeanRepositories` | `tests/VisualCommit.Testing` | Phase 6 (D229, design 17.1): the workspace "Web", ten repositories in the dashboard's order (`api` … `notes`, and `old-site`, listed and never made), eight with a bare remote under `remotes/<name>.git` reached by the relative URL `../remotes/<name>.git`, so a copy is files only and fetches from its own remotes. Built once per test process the lean way (`LeanRepositories`: `git fast-import` and configuration written as text in a copy of the blank git folder, 28 git processes for the ten instead of about 80), then copied for each test. Since phase 8a (D468) the template that `Scenarios` keeps records its folders (`RecordFolders`, `KeptFolders`, refused as `TempRepo`'s record is), and its copies (`CopyAsync`) go through `TempRepo.CopyDirectory(from, to, folders)`, which walks past a folder it cannot open and makes every recorded folder in the copy; `LeanRepositories` copies its blank git folders through `BlankGitFolder.CopyTo` |
+| `FetchHold` | same | Phase 6: holds the fetches of chosen repositories from their file remotes until a test lets them go: a shell script set as the remote's `remote.origin.uploadpack` in each held repository's own configuration (never the session's global one), which waits for a file `release` before it hands over to `git upload-pack`. A held fetch waits at most `Rounds` (120) rounds of `sleep 0.5`, then gives up and leaves a marker `gave-up-<remote folder>.<pid>`, on which `WaitForHeldAsync` and `Release` fail. Since phase 8a's review `Dispose` writes `release` and never fails, since a failing step's exception may be unwinding through it, and only notes a marker in the test's output; so that a check never passes on a hold that held nothing, it ends its body with `Release` or `Assert.Empty(hold.GaveUp())` (`FetchHoldTests`) |
 | `FakeSystemTheme`, `HeldMergeTools`, `DrawnLines` | `tests/VisualCommit.Testing/Headless` | Phase 6: the operating system's mode for a headless session (`Set` flips it); merge-tool catalogues that hold their list back until released, for the settings screen's loading state; the lines a text block draws, read from its layout, where it wrapped and where it cut (the long folder's checks), without `UrlTextBlock`'s and `PathTextBlock`'s marks |
-| `Contrast`, `TextInk` | `tests/VisualCommit.Testing` | Phase 6 (design 11.10 to 11.15): WCAG 2's contrast ratio of two colours (`ThemeTokensTests` holds every light text token to 4.5:1 on each background it lies on); the colour a small text is drawn in, read from a picture: per channel the extreme toward the foreground within the text's rectangle, which must lie within `Tolerance` (8) of the token's colour, since subpixel smoothing rarely draws a pixel of exactly that colour |
+| `Contrast`, `TextInk` | `tests/VisualCommit.Testing` | Phase 6 (design 11.10 to 11.15): WCAG 2's contrast ratio of two colours (`ThemeTokensTests` holds every light text token to 4.5:1 on each background it lies on, since phase 8a every text token of both themes, and pins D469's three exceptions under it; see "Theme"); the colour a small text is drawn in, read from a picture: per channel the extreme toward the foreground within the text's rectangle, which must lie within `Tolerance` (8) of the token's colour, since subpixel smoothing rarely draws a pixel of exactly that colour |
+| `LinkFrame` | same | Phase 8a: a link's keyboard frame read from two pictures of one window, the link not focused and then focused by the keys (`VcLinkButton`). `Problems` lists what is wrong: inside the text's box (its `TextBlock`'s bounds) a change other than the underline's (at most `UnderlineRowsAt` rows next to each other in the box's lower half, each pixel kept or moved toward the link's colour) or an underline that does not show, and outside it a frame that is not a closed ring of the frame's colour within `Reach` (8) of the box, or that leaves no line of the background between itself and the text's ink. Since phase 8a's review it reads pictures drawn at a display scaling above 1: `Problems` takes the scaling (`scale`, 1 or more, 1 by default) and the text's box in the pictures' device pixels, its bounds in the window times `scale`, and `UnderlineRowsAt(scale)` gives the rows the underline may take there, `UnderlineRows` (2) at 1 and 3 from 1.25 to 2 (`LinkFrameTests`). Phase 8a's checks A1 and G3 and `LinkFocusFrameTests` (App.Tests, which render every `VcLinkButton` of the app at 1 to 2 in steps of 0.25) read with it |
+| `IconFile` | same | Phase 8a (D429, D430, D447): the icon's files as the tests read them. It holds the tests' own copy of the builder's lists, written from the design and not read from the tool (`Masters`, `IcoSizes`, `PngSizes`, `AppImageSizes`, `IconSetNames`, `IcnsTypes`, `IcnsFiles`), the files' places in the repository (`IcoFile`, `PngFolder`, `IconSetFolder`, `IcnsFile`, `ManifestFile`, `RepositoryPath`), and readers of an `.ico` (`Read`, giving `IconFrame`s), an `.icns` (`ReadIcns`) and a PNG (`DecodePng`, `PngHeader.Read`), in plain .NET without Avalonia or a renderer, so that `IconFilesTests`, part B and the real-window pass read the files alike (see "The app's icon") |
+| `TestIdentity` | same | Phase 8a (D431): `Pinned`, the identity every headless start gets unless a test gives another (`ShellDriver.Start`'s `identity`): VisualCommit by Rahim Khajei, version `0.1.0 (1a2b3c4)`, copyright `Copyright (c) 2026 Rahim Khajei`, so that no scripted picture changes from one commit to the next |
 | `WorkspaceTestSupport`, `DashboardTestSupport`, `BulkTestSupport`, `KeysTestSupport` | `tests/VisualCommit.App.Tests` | Phase 6: a session's services on a workspace store in memory with real git behind the provider and a fake folder dialog, a host that records what it is asked, a tree of real repositories and a folder link as each platform makes one; the dashboard's, the bulk runs' and the keys' fakes and builders |
+| `OperationsHarness` | `tests/VisualCommit.App.Tests` | Phase 3 (its design 7.4): runs `RepositoryOperations` against a real scenario repository with no window and no UI thread: the repository's view model opened and read as a tab opens it, a real dialog layer whose dialogs `ScriptedDialogs` answers, a `FakeClipboard`, a `FakeFileLauncher` and a `RecordingLog`. Since phase 8a's review (S19-32) its own steps, the open, the first read and `WaitForIdleAsync`, are held to a limit: what the hang watchdog leaves the test (`HangWatchdogAttribute.TimeLeftForCurrentTest`) less `WatchdogMargin` (15 s), and at least 5 s; the first read and `WaitForIdleAsync` take instead the `stepLimit` a test gives `OpenAsync`, and `WaitForIdleAsync(limit)` its own. A step past its limit fails with a `TimeoutException` that names it, the git calls that ended meanwhile and the queue's operation, so the test fails alone with a stack where the watchdog would stop the whole test process; a test whose harness step ends between 165 and 180 s counted, which passed before, now fails. The awaits it does not limit, above all the operations a test runs through `Operations`, get a stall note: a background thread per harness, ended by `Dispose`, writes one line to the standard error and output once the watchdog leaves the test no more than `WatchdogMargin`, with the test and its counted time, the repository, the queue's operation and the git calls that ended since the open (`OperationsHarnessTests`) |
 | `ThreadWork` | `tests/VisualCommit.App.Tests` | Phase 6: the work the calling thread has done, as the processor counts it (its cycles on Windows, its processor time elsewhere), which does not grow while the thread waits for a processor other test projects keep busy, so two runs on one thread can be compared under load as a ratio (`PaletteGrowthTests`, `DiffTextViewGrowthTests`) |
 | `ManualTimeProvider` | same | A clock that moves only when the test moves it (`Advance`), with timers that fire against it in order: the watcher's quiet period (D160) |
 | `HeadlessInputClock` | `tests/VisualCommit.Testing/Headless` | Stops a headless window's input clock (Avalonia.Headless's internal `Stopwatch`, which stamps every pointer and key event in real time) while `ShellDriver.DoubleClick` presses twice: Avalonia counts a second press as a double-click only within 500 ms of the first, and under the default run's load the work between the presses took longer (P25's double-click came as two clicks). `Read` gives the clock's time, which `DoubleClick` waits on after a press at its spot, and throws while the clock is paused, where such a wait would never end. Throws when the window is not a headless one or an Avalonia upgrade moved the clock |
-| `HangWatchdogAttribute`, `HangClock` | `tests/VisualCommit.Testing` | `[assembly: HangWatchdog]` in each default test assembly. If a test runs for more than 3 minutes, or nothing starts or finishes for that long, it prints which tests were running and stops the test process. `VISUALCOMMIT_TEST_HANG_SECONDS` changes the limit. A test's wait for a shared preparation (`SharedPreparationAsync`: a scenario template, the 100k-commit repo, the pull-parity templates) and for its turn on the headless UI thread (`WaitingForTurn`) is left out of its time; a preparation is held to a limit of its own, since phase 6's gate 10 minutes (`SharedPreparationLimit`, D237: the reflog scenario's template, 18 s alone, ran past 180 s with nine projects side by side; D132). Since phase 5 so is a test's wait for git's merge tool to start (`WaitingForSlowProgram`, D185): `git mergetool` is a shell script of over a hundred process starts, about 3 s alone and 32 to 64 s with the default run's projects side by side; the wait has its own limit of 120 s (`Scenarios.MergeToolTimeout`). Since phase 6 such a wait may name a limit of its own in place of the run's (`WaitingForSlowProgram(what, limit)`, for `git mergetool --tool-help`, over 180 s under the default run's load), and while it is within it the "nothing starts or finishes" rule waits for it. `HangClock` holds these rules apart from the watchdog, so they are tested with a clock moved by hand |
+| `HangWatchdogAttribute`, `HangClock` | `tests/VisualCommit.Testing` | `[assembly: HangWatchdog]` in each default test assembly. If a test runs for more than 3 minutes, or nothing starts or finishes for that long, it prints which tests were running and stops the test process. `VISUALCOMMIT_TEST_HANG_SECONDS` changes the limit. A test's wait for a shared preparation (`SharedPreparationAsync`: a scenario template, the 100k-commit repo, the pull-parity templates) and for its turn on the headless UI thread (`WaitingForTurn`) is left out of its time; a preparation is held to a limit of its own, since phase 6's gate 10 minutes (`SharedPreparationLimit`, D237: the reflog scenario's template, 18 s alone, ran past 180 s with nine projects side by side; D132). Since phase 5 so is a test's wait for git's merge tool to start (`WaitingForSlowProgram`, D185): `git mergetool` is a shell script of over a hundred process starts, about 3 s alone and 32 to 64 s with the default run's projects side by side; the wait has its own limit of 120 s (`Scenarios.MergeToolTimeout`). Since phase 6 such a wait may name a limit of its own in place of the run's (`WaitingForSlowProgram(what, limit)`, for `git mergetool --tool-help`, over 180 s under the default run's load), and while it is within it the "nothing starts or finishes" rule waits for it. `HangClock` holds these rules apart from the watchdog, so they are tested with a clock moved by hand. Since phase 8a's review it also gives `TestLimit` (the limit), `TimeLeftForCurrentTest()` (the limit less the current test's counted time) and `CountedTimeOf(test)` (a test's counted time by its unique id, from any thread), which App.Tests' `OperationsHarness` holds its steps and its stall note to |
 | `GitIsoDates` | same | Reads git's strict ISO dates as instants: Git 2.36 writes `+00:00` for UTC, Git 2.55 (CI's `ubuntu-latest` until 2026-10-28) `Z` |
 | `FakeGitHub`, `FakeGitHubHandler`, `LoopbackOnlyHandler`, `TokenTripwire`; `FakeTokenStore` | `tests/VisualCommit.Testing/Hosting`; `FakeTokenStore` in `Headless` | Phase 7a: the fake of GitHub (on a port or in process), the harness's network tripwire, the token's tripwire over files and git calls, and the harness's keychain; see "The fake of GitHub" |
 | `FakeHostingService`, `FakeAzureDevOps`, `FakeGitLab`; `HostingSessionGitHubForms` | `tests/VisualCommit.Testing/Hosting` | Phase 7b (D363): the fakes' surface over their shared core (`FakeServiceCore`, `FakeGitHub`'s too), the fakes of Azure DevOps and GitLab (on a port or in process), and 7a's GitHub-named forms of the session and of `accounts.json` as C# 14 extension members for tests alone (`GitHub`, `Account`, `SignInAsync(token)`, `SignOutAsync`, `SetUseForGit`, `ListRepositoriesAsync`; `GitHubOn`, `WithGitHub`, `WithoutGitHub`), each delegating with `HostingProvider.GitHub`, declared in the namespace `VisualCommit.Hosting` so that no caller needs a `using`; see "The fakes of Azure DevOps and GitLab" |
@@ -6348,11 +8451,12 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `Phase3Expectations.Common.cs` and `Phase3Expectations.A.cs` to `.D.cs` (nested `PartA` to
   `PartD`). A test is named `Check_<NN>[<suffix>]_<what>`, one per app start; every wait is on a
   condition, never a fixed time. `scripts/time-scripted-check.sh` times chosen checks alone and
-  prints each step's time (its second argument picks the phase and the project: 7b when left out,
-  since phase 7b, which runs `VisualCommit.VisualTests.Phase7b`, `7a` runs
-  `VisualCommit.VisualTests.Phase7a`, and a phase it does not know, `7` among them, exits 2 before
-  anything is built; for phase 5 the filter picks the project, `Phase5Undo` for part U and `Phase5`
-  otherwise, and for phase 6 `Phase6Look` for part L and `Phase6` otherwise).
+  prints each step's time (its second argument picks the phase and the project: 8a when left out,
+  since phase 8a, which runs `VisualCommit.VisualTests.Phase8a`, `7b` runs
+  `VisualCommit.VisualTests.Phase7b` and `7a` `VisualCommit.VisualTests.Phase7a`, and a phase it
+  does not know, `7` and `8` among them, exits 2 before anything is built; for phase 5 the filter
+  picks the project, `Phase5Undo` for part U and `Phase5` otherwise, and for phase 6 `Phase6Look`
+  for part L and `Phase6` otherwise).
 - Phase 4's walk-through is the project `VisualCommit.VisualTests.Phase4` (D151), built the same
   way: the abstract base `Phase4Checks` (`Phase4Checks.Support.cs`, a copy of what phase 3's
   support offers, plus what phase 3 repeated in each part: a graph assertion, the backups,
@@ -6480,8 +8584,138 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `RequestCheckoutProvidersTests`, `RepositoryMenusProvidersTests`, `GraphRequestBadgeTests`,
   `CreateRequestDialogProvidersTests`, `HostingTextsDescribeProvidersTests`, with `RequestTestData`'s
   made-up requests), linking App.Tests' `RecordingActions.cs` and `RecordingLog.cs` and 7a's
-  `GraphTestHost.cs`. It runs 179 tests (15 min 33 s of its own in the gate's counted default run).
-  Its checks are in phase 7b's report.
+  `GraphTestHost.cs`. It ran 179 tests at phase 7b's gate (15 min 33 s of its own in that gate's
+  counted default run). Its checks are in phase 7b's report.
+- Phase 8a's walk-through is one project, `VisualCommit.VisualTests.Phase8a` (D416): the base
+  `Phase8aChecks` with its support (`Phase8aChecks.Support.cs`), a class per part
+  (`Phase8aChecksL`, `Phase8aChecksI`, `Phase8aChecksF`, `Phase8aChecksK`, `Phase8aChecksB`,
+  `Phase8aChecksA`, `Phase8aChecksU`, `Phase8aChecksG`), each with its own helpers where it has them
+  (`Phase8aChecks.<part>.Helpers.cs`), its expectations (`Phase8aExpectations.<part>.cs`, beside
+  `Phase8aExpectations.Common.cs`, `Phase = "8a"`) and their tests
+  (`Phase8aExpectationTests.<part>.cs`, and `Phase8aSupportTests.cs`, named so that the real-window
+  project's link pattern does not take them). It has 45 test methods, and the part letters avoid C,
+  O, Q, R and T (design 0.3). Every headless start gets `TestIdentity.Pinned`. A check starts on one
+  empty tab (`StartEmptyAsync`) or on one repository (`OpenAsync`, which then waits until the
+  watchers are quiet), each with an optional probe for git (`gitProbe`) and the first with the
+  helper's path (`askPassHelper`), and a theme other than dark is written into the settings before
+  the start; every provider stays off, and the phase adds no port (design 0.3): part K's one clone
+  serves the fake of GitHub on a port the system picks. `Shot` saves under
+  `artifacts/visual/phase-8a/scripted/` (89 pictures in the gate's counted default run, on
+  `0f9099a`, where the project took 33 min 53 s from its start to its end) and the step times under
+  `phase-8a/timings/`, and refuses a name that does not match `Phase8aExpectations.PictureName` or
+  that a step of the run saved already. Its parts:
+  - Part L, L1 to L6 (D410, D418), seven methods: the placeholders in their own token at full
+    opacity, the dark danger on hovered, selected and control backgrounds, the danger button's dark
+    label and the accent on hovered and selected rows. It reads each colour from the pictures with
+    `TextInk` (the ink within 8 of the new colour and, where the round changed it, more than 8 from
+    the colour it replaced) and each control's brush in the tree. `Phase8aExpectations.L` holds its
+    colours by token, its texts and its 31 picture names; its methods 1 and 2 are the twins of the
+    real window's first two launches.
+  - Part I, I2 and I3, two methods (D421, D422, D448): the single-instance notice through
+    `InstanceNoticeHost`, an `InstanceNoticeWindow` over its view model with a fake try in place of
+    the guard and the theme on the window, with no guard, no session and no data folder: dark on
+    Windows with a try left unanswered and Esc, and light on Linux by Tab, Shift+Tab and Space, each
+    captured at the notice's own size, 480 wide. I1, the hand-over, runs in the real window alone,
+    since the headless harness never runs `Program.Main` (see "Start-up and composition");
+    `InstanceNoticeLiveRegionTests` holds the status line as a screen reader reaches it, and
+    `InstanceNoticeSpeechTests` what the notice announces, without pictures.
+  - Part F, F1 to F14, fifteen methods (D405, D423, D424, D449, D453), over a `FakeGitSetupProbe`:
+    the first-run screen in every state with each platform's guidance (Windows with and without
+    winget, macOS's Command Line Tools missing and then damaged, Ubuntu's and Alpine's), the winget
+    confirms and their starts, Choose refusing a too-old file and then saving a working one, Check
+    again finding git and reopening the restored tab, the keys over the screen, the status bar's
+    text and button, the settings screen's Git program row and the netrc note; F6b runs the
+    machine's git with a configuration line it cannot read. Each step holds the screen's texts and,
+    since D490, its name, the screen's message, with no help text (`AssertScreen`). The fake
+    launcher records the starts of winget and `xcode-select`, and nothing is started.
+    `GitSetupShellTests` (each state's texts unclipped at 1100×700 and 1000×560, and the view as a
+    client reaches it: a Group, "group", named by the screen's message, with no help text, not
+    focusable, "Check again"'s help text the title; 15 tests), `GitSetupStartFocusTests` (D490: at a
+    start the first button of each state of design 5.3's table takes the focus without the frame,
+    the window's one `GotFocus` up to the look, and nothing is announced; two restored tabs give it
+    once; a focus placed before, the palette and a later showing leave the focus where it is, the
+    showing then announced once; a showing at a switch of tabs decided after the switch's focus
+    moves; a window not active gets it once active; a deactivation between the focus and the
+    decision announces nothing; the look at `Loaded` and the decision at `Background`; the log's
+    lines, with no word of the screen; a window's one look; and since D492, with a `FakeWindowFront`
+    as the window's reader of its front: a start behind that gives no focus, posts no decision and
+    says nothing while it waits, with a backend, with none and with one dropped while it waits, and
+    looks once at the front; a start found in front, which says so at Debug and looks at once; an
+    element focused, a showing begun and the window closed while the look waits; a window found in
+    front while inactive, which reads its front again at its activation, in front or behind again; a
+    read that throws, at the look or at a later read; the wait's schedule, on a manual clock; two
+    restored tabs shown behind, which share one look; and a showing begun between the front and the
+    activation, which joins the one look; 41 tests in 23 methods),
+    `GitSetupControlViewTests` (each main button's context in UI Automation's control view: the
+    screen's scroll viewer alone, unnamed, with no id and a Pane, then the screen; one fact),
+    `GitSetupSpeechTests` (what the screen announces, heard by a `RecordingSpeech` from the window's
+    start: a showing told by one channel, nothing when the focus is inside the screen and else its
+    title and body, held for the front and said once; a decision pending while the title changes or
+    a search starts; withdrawn in one call when the screen hides; 13 facts) and
+    `FirstRunSearchTests` (a choice saved while the start's search runs, a probe ended with the
+    window) hold the screen without pictures.
+  - Part K, K1 to K8, seven methods (D417, D425 to D427, D452): a hunk and chosen lines by the keys,
+    a blame run picked by the arrows, "Cancel {title}" in the palette, a stage row's buttons by Tab,
+    the focus after "Choose", a loading diff that leaves a moved focus where it is, the commit boxes
+    and Amend while a commit runs, and the walks by Tab to the status bar's Cancel and to a
+    splitter. The keys go through `ShellDriver.Phase8a.Keyboard.cs`, and a slow git is
+    `HeldGitRunner`; its methods 1 and 2 are the twins of the real window's launches 11 and 12.
+  - Part B, B1 and B2: the `.ico`'s frames and the other files laid out in a harness control,
+    `IconSheet`, in a plain headless `Window` of 1100×700 with the app's resources, dark and light;
+    no app is started.
+  - Part A, A1 to A6, five methods: About from the palette and its section in dark, in light and at
+    1920×1080, the licence and the notices in the text dialog, and the palette's entry on a
+    repository tab; nothing is launched but A1's one address, which the fake launcher records.
+    `AboutSectionTests` (the section's texts, the text dialog's Enter, Esc, Copy all and focus
+    return, the notices' switch, the links) and `AboutEntryTests` (the palette's entry on every kind
+    of tab, and the macOS menu's item and its command read through
+    `NativeMenu.GetMenu(Application.Current)`) hold About without pictures.
+  - Part U, U1 to U4, four methods (D411, D435, D450, D474): the graph's row as a client meets it
+    on "ops" (F6 onto the row's cursor with the keyboard's frame, a picture before and after the
+    peers are made, the same bytes, then each move by the keys one focus event onto the graph's
+    other row cursor, the two by turns, with no name change, and a click on a branch in the left
+    panel, the focus there, one name change of the active cursor, the headless window having no
+    announcement backend) and on a stopped merge (a click on a row, one focus event onto it), the
+    sweep of names on the ops tab's busiest state, the fixed names read with every tooltip, help
+    text and key as they were, and what takes no focus, announced to a `RecordingSpeech` put in as
+    the window's backend from its start, as Windows' backend stands for it (method 4: the palette's
+    opening, its moves and two typed words, the search's Enter, F3 and Shift+F3, three clicks in the
+    left panel and a fetch, each input's requests exactly the report's, a typed word's no sooner
+    than 300 ms after its letter, no picture). It reads the peers through
+    `ShellDriver.Phase8a.Uia.cs` and the focus events through `FocusEventRecorder`; its method 2 is
+    the scripted counterpart of the real window's launch 13, which takes no capture.
+  - Part G, G1 to G3, four methods (D417, D452): on "ops" the palette's one row for "guide" with F1,
+    F1 opening the guide's start page from the graph and nothing over the palette or the settings
+    screen, Shift+F1 and Ctrl+F1 nothing, and the shortcuts list's last group "Help"; the first-run
+    screen's guide link in each state; About's guide link. The fake launcher records each address
+    and opens nothing, and the palette's row, F1 and the links start no git call; no real window
+    opens a browser, so the part has no twin.
+  - Without pictures, the keyboard's and the screen readers' tests that start the app:
+    `KeyboardPassTests` (the diff's toolbar and hunks by Tab, chosen lines by the arrows and
+    Shift+F10, the focus after "Choose", Enter on a dialog's selected row or checked option, Amend
+    during a commit, the splitters by the arrows, Tab out of the read-only texts and more), with its
+    partial files `.TabSwitch`, `.FocusReturns`, `.Toggles`, `.RowOrder` and the seven
+    `.AfterPress*` (the window's rule, D462; see "Conventions"), and `FirstRunFocusTests`;
+    `AccessibleNameSweepTests` (see "Conventions"); the live regions and the focus events as a
+    client reaches them (`ClientWalk`, `GitSetupShellTests`, `InstanceNoticeLiveRegionTests`,
+    `OutcomeAtFocusTests`); the first-run screen's start focus and its context in the control view
+    (`GitSetupStartFocusTests`, `GitSetupControlViewTests`; D490, D492); and what the first-run
+    screen and the single-instance notice announce, through a `RecordingSpeech`
+    (`GitSetupSpeechTests`, `InstanceNoticeSpeechTests`; see "Screen readers: the graph's row and
+    the announcements").
+  - The project links App.Tests' `RecordingActions.cs` and `RecordingLog.cs`, as 7a's and 7b's do,
+    and the real-window pass compiles its `Phase8aExpectations*.cs`. Its checks are in phase 8a's
+    report.
+- The user guide's pictures are a test project of their own, `VisualCommit.GuideShots` (D439;
+  phase 8a's design 11.3.5), outside the solution and so outside the default run and CI's test
+  runs: the guide's workflow runs it on Linux, CI's Windows job only builds it, and on the laptop
+  its whole run goes under the heavy-run lock (D245; CLAUDE.md's Commands). It is set up as the
+  walk-throughs are, with `HeadlessTestApp`, the hang watchdog and the isolation from the machine in
+  its module initializer, which first reads the guide's variables and the machine's facts that no
+  picture may show (`LeakGuard`'s); its tests run one after another
+  (`DisableTestParallelization`), 119 at the guide's merge, the 84 shots among them. Its pictures
+  go to their own folder, never through `VisualRun`. What it shows, and how, is under "The user
+  guide and the app's links".
 - `VisualCommit.Hosting.Tests` (phase 7a; design 1.1, D334) holds the hosting's unit tests by
   subject: the fakes' own (`FakeGitHubTests`, `FakeGitHubGitTests`, `FakeTokenStoreTests`; since
   phase 7b `FakeHostingServiceTests`, the shared core through a fake of its own, `FakeAzureDevOpsTests`
@@ -6513,7 +8747,7 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   D363).
 - **The gits** (phase 3's rule, carried into phases 4 and 5): the reports quote git's own texts and
   files as Git 2.36 writes them, and the checks assert them word for word only on that git
-  (`Phase4Expectations.IsReportGitAsync()`); on any other git (CI's 2.43 to 2.56) they assert the
+  (`Phase4Expectations.IsReportGitAsync()`); on any other git (CI's 2.34.1 to 2.56) they assert the
   classifying parts, and the `rebase-merge/` files are compared after 2.55's additions are taken
   out (the subject written as a comment in `done` and `git-rebase-todo`, the `# Conflicts:` block
   at the end of `message`). Nothing is skipped: the version decides what is asserted. The
@@ -6529,8 +8763,10 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   Git 2.56 (D248), so no machine runs 2.36: the word-for-word
   assertions that `IsReportGitAsync()` keeps for 2.36 run nowhere, and the classifying parts run on
   every git; a design's git facts are taken on 2.56, with 2.43 and 2.55 from CI where versions
-  differ (D248; since 2026-10-29 no CI job runs 2.55, so only the containers' 2.43
-  differs).
+  differ (D248; since 2026-10-29 no CI job runs 2.55, so the containers' 2.43 and, since phase 8a,
+  the floor's 2.34.1 differ). Since phase 8a (D420) a test that compares git's own words or depends
+  on git's version goes through `GitWords`, never through a literal; the expectations keep 2.36's
+  words, and the tests pinned to exactly 2.36 stay as they were.
 - xunit runs the tests of one class (or of one `[Collection]`) one after another and different
   ones side by side, so big test classes are split by subject: `ScenarioTests` and
   `Phase3ScenarioTests`, the pull parity classes by group of settings, and
@@ -6568,7 +8804,24 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `VisualCommit.VisualTests.Phase7b`, so twelve; at its gate's counted round (`cb9af6d`'s code,
   2026-11-08, at most four projects at once through the script) the whole run passed 7,888 of 7,892
   tests, 4 skipped, in 1 h 31 min 48 s, and the real-window pass of phases 0 to 7b 77 tests in
-  33 min 35 s.
+  33 min 35 s. Phase 8a adds one project, `VisualCommit.VisualTests.Phase8a`, so thirteen (D416);
+  the stand-in for git is in the solution but is no test project, and the guide's pictures
+  (`VisualCommit.GuideShots`) are outside the solution and the default run. At its gate's counted
+  round of 2026-11-27 (ruling 116) the whole run, on `0f9099a`, whose code is `e632e72`'s (at most
+  four projects at once through the script, with nothing else running on the laptop, ruling 115's
+  rule), passed 8,929 of 8,936 tests in 1 h 53 min 8 s, 7 skipped (D270's four, `IconFilesTests`'
+  `iconutil` fact, D447, and two `SingleInstanceGuardTests` of Unix file modes), each project taking
+  from 4 min 59 s (part L's walk-through) to 1 h 35 min 25 s (`VisualCommit.App.Tests`) from its
+  start to its end; and the real-window pass of phases 0 to 8a, on `750eb33` (D246), passed 140 of
+  145 tests, the performance series' five skipped, in 40 min 56 s. In the last round, on the code
+  after the fix of the screen reader's route (rulings 139 to 144), the whole run passed
+  on `68e13d1a` (2026-12-30 and 31) with one project at a time: 9,185 of 9,192 tests, 7 skipped, in
+  3 h 45 min 1 s, from 3 min 51 s (part L's walk-through) to 1 h 2 min 3 s
+  (`VisualCommit.App.Tests`) a project. Two attempts before it, with four projects at once and with
+  two, were stopped by the hang watchdog with no assertion failed; the laptop was slow in all three,
+  and that its dock was the cause of the two stops is likely and not tested (plan risks 10 and 12).
+  The real-window pass, on `d89af2ee` (2027-01-01, off the dock), passed 289 of 294 tests, the
+  series' five skipped, in 44 min 26 s.
 - **Wait limits** (D341, phase 7a). D237's 60 s applies to every wait of the default run whose
   condition holds only once git, a refresh the watcher starts, a scenario's git or work that slows
   with the machine's load has finished, also where a call site, a helper's default, a field or a
@@ -6586,11 +8839,19 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   says once who holds the lock and looks again every 10 seconds; it takes over a lock whose holder
   and test process both no longer run (`tasklist` on Windows, `kill -0` elsewhere), or a lock folder
   without a holder file once that folder is more than a minute old, and places its own holder file
-  with `ln`, which never replaces one. TERM, INT and HUP stop the run's `dotnet test` and every
-  process it started (`taskkill /T /F` on Windows, the process group elsewhere) and free the lock.
+  with `ln`, which never replaces one. A run whose arguments name no `--project`, `--solution` or
+  `--max-parallel-test-modules` of their own, the whole default run, gets
+  `--max-parallel-test-modules 4`, so that at most four test projects run side by side (D343); a run
+  of one project, plain `dotnet test` and CI's runs take as many as the machine has processors.
+  TERM, INT and HUP stop the run's `dotnet test` and every process it started (`taskkill /T /F` on
+  Windows, the process group elsewhere) and free the lock.
   The exit code is `dotnet test`'s, 75 when `VISUALCOMMIT_HEAVY_RUN_WAIT_SECONDS` ran out, 1 when
   the script itself could not run. Builders and fixers run the classes they touch with plain `dotnet
-  test`; CI does not use the script, which has run only on Windows.
+  test`; CI does not use the script, which has run only on Windows. Since phase 8a's gate nothing
+  runs beside a counted run on the laptop: no agent, no browser, no download (ruling 115's rule);
+  and since 2027-01-01 a gate's default run, its real-window pass and the performance series run
+  with the laptop off its dock, after a reading of its processor's speed with one busy thread (D493;
+  plan risk 10).
 - **The lagged list** (R8, D262; design 0.4, 16 item 1). At each wave's merge the lead runs, through
   `scripts/heavy-run.sh` with `VISUALCOMMIT_WATCHER_LAG_MS=1500` (see "Watching and refreshing"):
   phases 0 to 2's `Phase2Checks`; App.Tests' `StageListRefreshTests`,
@@ -6608,7 +8869,15 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `RequestOperationsProvidersTests`, `CreateRequestOperationProvidersTests`,
   `SignInBindingsWindowTests`), one command for the walk-through and one for the six; the lead's
   lagged runs on `6333de6` (2026-11-08) passed 179 tests of the walk-through, 75 of those six classes
-  and 51 of D334's six.
+  and 51 of D334's six. Phase 8a's list (its design 0.4 and 14.7), run at each wave's last merge and
+  at the merges of the first-run, keyboard, screen-reader and performance packages (design §5, §6,
+  §9 and §10), is seven commands: phase 2's checks; App.Tests' classes of 7b's list with those 8a
+  extends with real git (`DiffTextViewTests`, `WorkingChangesTests`, `StatusBarTests`,
+  `RepositoryViewModelTests`, `RepositoryViewModelFilterTests`, `RepositoryOperationsPullTests`,
+  `RepositoryOperationsBranchesTests`) and, since the restore order's merge,
+  `RestoreOrderShellTests`; phase 6's five; the whole 7a and 7b walk-throughs, one command each; the
+  twelve Hosting.Tests classes in one command; and the whole 8a project. On `640f728`'s code
+  (2026-11-24) it passed 1,114 tests, none failed, 341 of them 8a's project's (ruling 107).
 - **Timing tests under load** (phase 6): a test that compares how the work grows measures the
   thread's own work (`ThreadWork`), not a stopwatch, which the other projects' load stretches, and
   compares ratios of two runs on one thread, each the best of three, interleaved.
@@ -6649,7 +8918,8 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
 - `VisualCommit.RealWindowTests`: `RealApp` starts the built app with the same isolation as the
   headless tests (also `VISUALCOMMIT_TIME_ZONE=UTC`, and `GitIsolation.ApplyMachineIndependence`:
   no askpass, ssh, proxy or editor variables of the machine, auto-fetch off; since phase 4 also
-  `VISUALCOMMIT_CARET_BLINK=0`), optionally with a session file
+  `VISUALCOMMIT_CARET_BLINK=0`; since phase 8a no `VISUALCOMMIT_SPEECH`, so that the built app has
+  its announcement backend on Windows), optionally with a session file
   (`Launch(data, session)`), finds elements through UI Automation, gives real mouse, wheel and
   keyboard input, chooses a folder in the native folder dialog (`ChooseFolderInDialog`), moves
   and sizes the window, reads the app's log, and captures the window from the screen.
@@ -6659,10 +8929,62 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `VisualCommit.Testing`, so it uses the same scenario repos, and compiles the scripted run's
   `Phase3Expectations*.cs`, `Phase4Expectations*.cs`, `Phase5Expectations*.cs`, since phase 6
   `..\VisualCommit.VisualTests.Phase6*\Phase6Expectations*.cs` (both phase 6 projects) and, since
-  phase 7a, `..\VisualCommit.VisualTests.Phase7a*\Phase7aExpectations*.cs` and, since phase 7b,
-  `..\VisualCommit.VisualTests.Phase7b*\Phase7bExpectations*.cs`, so both harnesses use the same
-  constants, texts and `PrepareAsync` and `PrepareRequestsAsync` calls. Its tests never
-  run in parallel (they share the desktop and the mouse).
+  phase 7a, `..\VisualCommit.VisualTests.Phase7a*\Phase7aExpectations*.cs`, since phase 7b
+  `..\VisualCommit.VisualTests.Phase7b*\Phase7bExpectations*.cs` and, since phase 8a,
+  `..\VisualCommit.VisualTests.Phase8a*\Phase8aExpectations*.cs`, so both harnesses use the same
+  constants, texts and `PrepareAsync` and `PrepareRequestsAsync` calls. Since phase 8a it also
+  references `tests/VisualCommit.GitStandIn`, whose app host lands in its output folder, where part
+  F's launches find it (`RealApp.StandInPath`), and `RealApp.Launch` and a second start beside it
+  (`RealApp.StartBeside`) build their process through one `StartInfoFor`, so both have the same
+  environment. Its tests never run in parallel (they share the desktop and the mouse).
+- **How the harness finds a window** (phase 8a's design 13.1, rulings 105 and 106): by its handle,
+  never by a search of the desktop's children through UI Automation, which asks every program on
+  the desktop, so that one that answers slowly holds the search, and the wait with it, for seconds.
+  No call of the project makes such a search, and none is to be added. `RealApp.TopLevelElementsOf`
+  takes a process's visible top-level windows from Windows' own list (`EnumWindows`) and asks UI
+  Automation for each by its handle. The dialog helpers (`ChooseFolderInDialog`,
+  `ChooseFileInDialog`, `ChooseFileInDialogGuarded`) look there when the main window's modal windows
+  do not list the dialog, read the dialog's handle once and wait for its close on Windows' word, the
+  window gone or hidden (`WaitForDialogClosed`); without a handle `ChooseFolderInDialog` and
+  `ChooseFileInDialog` wait until the modal windows no longer list it, and
+  `ChooseFileInDialogGuarded` fails with no key sent. `OtherWindowOfProcess(accept)` offers each
+  window of the process on the screen but the instance notice to a predicate; `HasWindowOfProcess`,
+  `VisibleWindowCount` and `IsWindowGone` read Windows alone; `TaskbarButtons` finds the taskbars in
+  Windows' list by their window classes (`Shell_TrayWnd`, `Shell_SecondaryTrayWnd`) and asks for
+  each by its handle before it searches its buttons. A failed `EnumWindows` throws a
+  `Win32Exception` and never reads as no window. A read through UI Automation that fails
+  (`IsReadFailure`, which counts a `Win32Exception` too, as FlaUI 5.0.0's `Com.Call` throws one for
+  every COM failure it does not map) passes that window over at that look, a failed read of the
+  focus gives none, and `TaskbarLooks` counts the looks of the taskbars that such a failure emptied.
+  Phase 8a's guard before a launch's first key (`EnsureForegroundBeforeFirstKey`) reads UI
+  Automation's focused element only while the app's window is in front (`FocusedIdWhileInFront`):
+  otherwise that element lies in another program, and the read would ask it. `SendKeys` reads the
+  focus before it asserts the foreground (seen and left, ruling 106).
+- **How the harness waits** (D473; phase 8a's design 13.1, ruling 116). `RealApp.WaitFor` looks at
+  its condition every 100 ms (`PollInterval`) by the rule of `RealApp.Poll`, which is given the
+  clock, the app's exit and the pause: while the condition is false, an app that has exited ends the
+  wait at once, and a time that is up ends it with a `TimeoutException`. A look that fails in UI
+  Automation (`IsFailedLook`: a `COMException` of any HRESULT, FlaUI's
+  `ElementNotAvailableException`, and its `PatternNotSupportedException` around a `COMException`)
+  counts as "not yet", never as met, and the wait looks again: a read can fail while the app's
+  automation tree changes, as UI Automation's `FindAll` did with E_FAIL over the Remotes dialog
+  while it built its rows again (phase 3's check 22, at phase 8a's gate). A time-out after such
+  looks says how many looks failed and with what, and carries the last failure as its inner
+  exception; a wait in which no look failed has the message it always had. Any other exception of a
+  look leaves at once: `Find`'s `InvalidOperationException` for an element that is not in the
+  window, an assertion, a `TimeoutException`, a `Win32Exception` (so that a failed listing of the
+  windows never counts as a look that saw none). `WaitForMenu`'s "the same rectangle twice in a
+  row" stays two in a row across a failed look (`RealApp.SettlingRectangle`); a time-out's own read
+  of the window for its message cannot replace the time-out (`RealApp.StateForMessage` words a
+  failed read instead); and `WithoutToken` throws an assertion's exception, so that a typed token
+  found in such a read fails as a leak. `WaitForRuleTests` (21 tests) holds these rules with no app
+  and no window, on a fake clock and scripted looks; it runs in the whole pass and under its own
+  `--filter-class "*WaitForRuleTests"`. Left as they are, for plan.md's Backlog (D473): about 70
+  wait conditions that reach `Find` or a LINQ `Single`, and so still end a wait at once when an
+  element is briefly missing or listed twice; the loops that act and read between their actions
+  (`ScrollAccountsTo` and `ScrollAccountsToEnd` in `RealApp.Phase7b.cs` among them); the reads after
+  a time-out in some catch blocks; and FlaUI's `CheckBox.IsChecked` and `TextBox.Text` on an element
+  that has gone.
 - Phase 3's pass: `Phase3RealWindowPass.cs` (the run, `Phase3Run`, one folder and one `run.txt`
   for the whole pass; launching the app on a scenario and at a server; waiting for an operation's
   log line; `Compare(app, "<name>")` against the scripted picture of the same name) and
@@ -6674,9 +8996,11 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   in one jump so that it crosses no menu item, resting the pointer until a tooltip shows, replacing
   a box's text, rows below the banner from `ConflictBanner`'s bounds, left-panel rows by path, the
   status bar's progress, the window's close button). The graph's rows are not in UI Automation
-  (D49): the pass right-clicks and drags them at positions computed from `WindowLayout` and the
-  expectations. No step invokes an item that acts outside the window ("Copy …", "Open file",
-  "Show in folder").
+  (D49); since phase 8a only the exposed one is, the selected row or with none selected the entry
+  row, as one list item (`GraphSelectedRow`, D435, D481; since D474 (1) the active row cursor's
+  peer; see "Commit graph"), whose events part U's launch reads. The pass right-clicks and drags
+  rows at positions computed from `WindowLayout` and the expectations. No step invokes an item that
+  acts outside the window ("Copy …", "Open file", "Show in folder").
 - Phase 4's pass: `Phase4RealWindowPass.cs` (the run, `Phase4Run`, launching on a scenario,
   waiting for an operation's log line, `Compare`) and `.A.cs` (A1 to A3), `.B.cs` (B6, B7), `.C.cs`
   (C10, C11), `.C2.cs` (C14 to C16): 10 launches, one test method each, for the steps the report
@@ -6805,17 +9129,211 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   5 of 5 in 3 min 50 s and in 3 min 26 s, each of the 13 captures within 0.32 % to 0.86 % of its
   scripted twin; the whole pass of phases 0 to 7b then passed 77 of 77 in 33 min 35 s on `cb9af6d`'s
   code.
-- The whole pass, phases 0 to 7b, runs 77 tests: 73 test methods of the pass (phase 0 1, phase 1 5,
-  phase 2 8, phase 3 15, phase 4 10, phase 5 16, phase 6 8, phase 7a 5, phase 7b 5) and the 4 of
-  `Phase3ExpectationsTests`,
-  which the link pattern `Phase3Expectations*.cs` compiles in with phase 3's expectations. Phases 0
-  to 5 took about 25 minutes at phase 5's gate, phases 0 to 6 27 min 39 s at phase 6's, phases 0 to
-  7a 31 min 6 s at phase 7a's and phases 0 to 7b 33 min 35 s at phase 7b's. Phase 5 changed two
-  earlier passes: phase 2's rests the pointer at the
-  neutral point at 1100×700 (it rested at (130, 687), on the status bar's operation text, which
-  since phase 5 can carry a tooltip: the restore bar's Restore is the discard's Undo, and 17c
-  showed "Undid discard of Calculator.cs"; its rests at 1400×900 stay), and phase 3's check 11
-  expects two selected commits' comparison (D162).
+- Phase 8a's pass (phase 8a's design 12; D442 to D446, D448 to D450, D459):
+  `Phase8aRealWindowPass.cs` (the run `Phase8aRun`, one folder and one `run.txt`; the order
+  `Phase8aOrder`; `Launch`, `Sized`; `Capture`, `Compare` and `CompareMasked`; the ink of a text in
+  a capture, `InkOf`; the guards of real input; run.txt's lines; and `Phase8aOrderTests`) and
+  `.L.cs`, `.AB.cs`, `.I.cs`, `.F.cs`, `.K.cs` and `.U.cs`: 13 test methods of one launch each
+  (D442), in the order part L's two, A and B's one, part I's three, part F's four, part K's two and
+  part U's one. Each launch's data folder holds exactly its scripted twins' tabs and starting theme,
+  written before the start, at 1100×700 unless the launch shows the notice, and every value a
+  launch asserts is first written to run.txt.
+  - **The guards** (design 12.3.1 to 12.3.3, D444). `Press` refuses what `AssertNeverPressed`
+    names, everything that leaves the app: the first-run screen's Download, its other ways to
+    install, its guide link, Copy, Show the file and Install the Command Line Tools, About's two
+    links, the text dialog's Copy all, winget's Install and Update, the palette's "Open the user
+    guide", and any "Copy …", "Open in browser", "Show in folder" or "Open in editor". `Keys`
+    refuses F1 and an Enter or Space on such an element, and no key goes while the app's window is
+    not the foreground window; an Enter meant for one element goes by `KeysOn`, only while that
+    element has the focus. A launch whose first input is a key makes sure of the foreground first
+    (`EnsureForegroundBeforeFirstKey`, see "How the harness finds a window"). The one key sent
+    outside the app's window, F4's Enter in Windows' Open dialog, goes only while that dialog is the
+    foreground window with its file name box focused (`ChooseFileInDialogGuarded`). After the winget
+    confirm's Cancel the launch asserts no `Started in a terminal:` line and no `cmd.exe` or
+    `winget.exe` started.
+  - **The comparison.** Each capture is compared with its scripted twin at 3 % (D33, D58), but the
+    single-instance notice's: `CompareMasked` holds the capture's height over the scaling within
+    3 px of the twin's, paints the folder line (`InstanceNoticeFolder`) one colour in a copy of the
+    capture and of the twin, the twin's in a temporary folder, and allows 5 %, the notice's words
+    being read through UI Automation and held to the twin's (D443, D448, D459). Part B's six
+    captures, of the title bar and the taskbar's button, have no twin and are inspected.
+  - **The launches** (design 12.3.4). Launch 3 holds the executable's and the window's icons
+    (`WM_GETICON`) to the `.ico`'s frames and opens About from the palette by real keys, its version
+    read against the built app's (`RealApp.BuiltVersionDisplay`), at 1920×1080 where that fits.
+    Launch 4 makes a second start on the same data folder (`RealApp.StartBeside`) with the first
+    window minimised: it exits 0 with no window shown, and the first comes back. In launches 5 and 6
+    the test holds the data folder's `instance.lock` itself: the notice, no answer and Close with
+    exit code 2, then the lock freed and Try again starting the app in that process. Launch 7 runs
+    with the stand-in at `none`; once its window is in front it waits for UI Automation's focused
+    element to be the screen's first button, the winget button (D490's start focus, given once the
+    window is in front since D492, which shows no frame), before its first capture, and notes the
+    app's front lines, not judged; its F4 chooses the machine's git (D446) in Windows' Open
+    dialog, which leaves an entry in the user's lists of recent files; launch 8 runs the stand-in
+    answering `git version 2.29.0`, launch 9 with a failure text, and launch 10, which takes no
+    capture, real git with a line of its global configuration it cannot read. Launches 7 and 8 look
+    for `winget` on the `PATH` first and fail without it, never "Not run" (D449, D453). Launches 11
+    and 12 are part K's hunk by the keys and blame run by the arrows. Launch 13
+    (`Check_U_graph_row_and_names`, D474 (1), D477, D485) takes no capture: it records the row's
+    events with the cold listener's recorder, used warm (`RealApp.ListenCold`; the launch searches
+    the window and reads below the graph), on a stopped merge; a real click on a row and then real
+    Up and Down, one at a time, each exactly one focus event onto `GraphSelectedRow` with the row's
+    words, selected, its live setting Off, from the two cursors by turns, no live region's event or
+    notification with a row's words, and UI Automation's focused element that row, of the move's
+    runtime id; then at the resolver's close by a real click exactly one focus event onto the
+    working-changes row, "Working changes, 1 conflict", and the focus resting there, which holds the
+    route's repair (D485); and it reads the fixed names of the resolver, the activity log, the
+    splitters, the search bar and a stage row's buttons.
+  - `RealApp.Phase8a.cs` holds the stand-in (`StandInPath`, `StandInEnvironment`), the second
+    start, the window's state (`Minimise`, `IsIconic`, `ForegroundIsThis`) and the focus
+    (`FocusedElement`, `FocusedId`, `WaitForFocusOn`), the window's icons, the title bar, captures
+    of the screen and the taskbar's buttons on the window's display (`TaskbarButtons`,
+    `DisplayBounds`), the built version
+    (`BuiltProductVersion`, `BuiltVersionDisplay`) and the window lookups of "How the harness finds
+    a window"; its Win32 calls never wait on the app's thread without a limit (`WM_GETICON` by
+    `SendMessageTimeoutW`, the minimise posted). `RealApp.GraphFocus.cs` reads "the focus is in the
+    graph" through UI Automation in D474 (1)'s shape (`GraphFocusNow`, by the rule `ShapeOf`:
+    `GraphSelectedRow` focused as `GraphRows`' one child, or `GraphRows` with no child; and
+    `WaitForGraphFocus`, whose time-out ends with `DescribeGraphFocus`), on which the graph-focus
+    waits of phases 5, 6 and 8a rest; `GraphFocusShapeTests` (35 tests: three facts and 32 cases of
+    five theories) hold the rule with no window, in the whole pass and under their own
+    `--filter-class "*GraphFocusShapeTests"`. `Phase8aOrderTests` (10 tests) start no app: they
+    hold that the order names every fact of the pass once and that every capture's name matches the
+    pattern, the executable's icon as the built file gives it at three sizes, and the rules of the
+    steps that need no window (the taskbar's buttons, a failed read, the guard's focus, L6's
+    rectangles). They run in the whole pass and under their own
+    `--filter-class "*Phase8aOrderTests"`, not under the part's filter.
+  - At phase 8a's gate D246's two runs of the class alone (on `e4b323c`, 2026-11-26) passed 13 of
+    13, in 5 min 41 s and 5 min 5 s; they are made once and stand (ruling 115). In the gate's pass
+    of 2026-11-27 (on `750eb33`, ruling 116), at 200 % with a work area of 1500×952, so that part
+    A's 1920×1080 picture did not run, the 22 compared captures of the main window lay within 0.14 %
+    to 1.76 % of their twins (0.55 % to 3.66 % compared in place only), and the notice's three,
+    masked, within 2.90 % to 3.19 %; in the pass that stands (on `d89af2ee`, 2027-01-01), at the
+    same scaling and work area, the 22 lay within the same bounds and the notice's three within 2.90
+    % to 3.18 %.
+- **The cold listener** (`Phase8aColdListener.cs`, `ColdHearing.cs`, `RealApp.ColdListener.cs`,
+  `RealApp.Front.cs`; D474 (3), D477, D487, D490, D492; phase 8a's design 15.4, 15.9.4, 15.13.4,
+  15.14.4). Eleven facts, each a fresh process of the built app, in their own order
+  (`Phase8aColdOrder`, from `ColdHearing.FactOrder`), outside `Phase8aOrder`: `Cold_rows`,
+  `Cold_tab_switch`, `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`, `Cold_palette`,
+  `Cold_first_run`, `Cold_first_run_behind`, `Cold_first_run_registering`, `Cold_notice_status` and
+  `Fallback_live_regions`; a twelfth, `Cold_first_run_unconsulted`, which read with no listener how
+  the start texts ended in the app's log, went with D490. They run in every whole pass, with no
+  variable to turn them on or off (D477: a gate check that skips unless a variable is set can pass a
+  gate unrun), refuse to run beside a screen reader or an inspector (`ColdHearing.WarmClientNames`)
+  or before Windows 10 1709, take no picture, and write
+  `artifacts/visual/phase-8a-cold/real-window/run.txt`, a folder only this class empties. Each
+  listens to the app as a screen reader that never reads below what UI Automation hands it
+  (`RealApp.ColdListener`: the desktop's root, the window by its handle, registrations for the
+  focus, live regions' and notifications' events, and each sender's own properties, read by a reader
+  thread as its event arrives; never a search, a walk, a parent or the Selection pattern), since a
+  read of an element before the listen makes the bridge build that element's node, after which
+  events arrive that such a reader would never get. On Windows with the app's backend each step
+  requires one channel (`ColdHearing.OneChannelProblems`): a row moved with the focus in the graph
+  exactly one focus event onto the row's list item, selected (not for the entry row), its live
+  setting Off, from the other cursor than the focus event before it when none came between
+  (`TurnsProblems`); a text that takes no focus exactly one notification from the speech window,
+  with its activity and processing; and no live region's event from the app anywhere.
+  `Fallback_live_regions` alone, with `VISUALCOMMIT_SPEECH=off`, requires a live region's event
+  where the others require a notification (`ColdRoute.LiveRegions`). Each fact but the fallback's,
+  the start kept behind's and the registering one ends with a one-channel control on an element read
+  on purpose. Each copies the app's `speech: ` lines into run.txt after the app's exit, none of
+  which may hold a word the fact expected (D475's log rule). The three first-run facts hold the
+  start focus (`ColdHearing.StartFocusProblems`): before the first key no notification and no live
+  region's event of the app's; at most one focus event of the app's, onto the screen's first button
+  (none allowed and noted: the focus came before a client asked for the window's root), one more
+  only after a click on the title bar that had to bring the window back, and none onto another
+  element, the app's own window included; for the start kept behind, from its click on, exactly one
+  onto that button (`ColdStartSeen.FocusEventRequired`, D492); UI Automation's focused element that
+  button, and its context in the control view, past an unnamed Pane of the app's with no id (the
+  screen's own scroll viewer, which a reader passes over as layout, `ColdHearing.IsPassedOver`), the
+  element `GitSetup`, a Group, "group", named by the screen's message (`ColdHearing.ScreenName`),
+  with no help text; and in the app's log exactly one "Start focus: {that button}." line and no
+  speech line of `VisualCommit.GitSetup`. Beside it, since D492, `ColdHearing.StartFrontProblems`
+  judges the app's front lines over the whole log against its first look's line: a close's or a
+  failed read's line, or a line that begins "Start focus front:" in none of the forms, a problem; a
+  front line after the look's line a problem; the in-front line at DBG, the wait's line and the
+  front line at INF. At a start in front (`ColdFrontRule.InFront`: `Cold_first_run`,
+  `Cold_first_run_registering`) the lines are in one of two forms, noted which: the in-front line
+  alone (the window in front at the look), or the wait's line and then the front line (the look came
+  before the window was in front), a pair that may repeat, since a wait again at an activation
+  behind is the product's correct behaviour (ruling 135); for a single pair the front line is
+  stamped at or after the first of the start's own clicks on the title bar that came after the
+  wait's line. The check's click before the first key (`EnsureForeground`'s `ClickWall`) is handed
+  to the rule apart (`checkClickAt`) and noted against the two lines, never judged: the check clicks
+  only when it finds the window behind just before the first key, which can be after the window came
+  in front, its wait ended and it left the front again (ruling 136 (1)). At the start kept behind
+  (`ColdFrontRule.KeptBehind`) the rule is strict: exactly one wait's line, stamped before the
+  click's down, exactly one front line, at or after it, and no in-front line. The first button is
+  read from UI Automation in the screen's order, not assumed, and the focused element with its
+  context is read on purpose (`RealApp.FocusedWithContext`), after the start's listen and before the
+  first key. `Cold_first_run` then presses Tab to "Check again", as many times as the screen shows
+  buttons before it (three with winget found), any other number a problem rather than a throw, so
+  that a start without its focus still gives the later steps, and goes on with "Check again" (G4),
+  Choose (G3) and its control as before. `Cold_first_run_behind` listens from its click on the title
+  bar until the app's log holds a look's line and `U.EventWait` past the look that found it, at most
+  60 s, and splits its events at the click by when each came (`ColdHearing.SplitAtTheClick`). Before
+  the click (`BeforeTheClickProblems`, D492) no notification, no live region's event and no focus
+  event of the app's, and none of these whose sender's process could not be read and that carries
+  one of the screen's main buttons' ids, the screen's or the speech window's id, or the screen's
+  activity (ruling 136 (2)); in the app's log just before the click no look's line, exactly one
+  wait's line and no in-front or front line. After it, the start focus's rule with the focus event
+  required and the front lines' rule for the start kept behind: exactly one focus event of the
+  app's, onto the first button, the front line at or after the click's down and the look's line
+  after it; the milliseconds from the down to the front line and to the focus event are noted.
+  `Cold_first_run_registering` meets the start focus while its listener
+  still registers. A fact always ends with "verdict: PASS" or "verdict: FAIL" and every problem in
+  words, also after a step that stopped on an exception. The three first-run facts start the app in
+  one of two kinds (`RealApp.FrontStart`; D487), by Win32 alone from `Process.Start` until the
+  window is in the state the fact wants, before any UI Automation call of the test's but the
+  registering fact's listener: in front as soon as the window exists (`StartKind.InFront`: the main
+  window's handle polled every 10 ms, the window made topmost without activation, one real click on
+  its title bar when another window is in front), for `Cold_first_run` and
+  `Cold_first_run_registering`, whose listener registers from the window's first sight on a thread
+  of its own, so that the start focus is given while a client registers; or kept behind
+  (`StartKind.KeptBehind`: `LockSetForegroundWindow` before the start, undone at the fact's end when
+  it succeeded, no click until the fact's own, which comes once the app's log holds its wait's line,
+  a second past that line's stamp and not before 3 s after the window's first sight
+  (`BehindPastTheWaitLineMs`): the log is read at 3 s and then at a look every 100 ms, each look one
+  read of the foreground and one of the log, up to 15 s for the line (`BehindLineWithinMs`), after
+  which the fact clicks all the same, and a look's line or another front line seen meanwhile ends
+  the waiting at once, so that a start that looked behind is judged before the click; D492), for
+  `Cold_first_run_behind`, which clicks nothing when a read found the window in front. So who has
+  the front at a start no longer depends on which program is in front on the desktop: in the first
+  real runs of 2026-12-01 the app had started behind another program's maximised window in four
+  launches of four. `ColdHearing` holds the rules, pure (no window, no app, no UI Automation call,
+  no clock), and `ColdListenerRuleTests` (103 facts since D492, which added ten and, at its review,
+  one more, changed two and replaced one; 92 before it, and 96 before D490, which took twenty facts
+  of the retired rules away and added sixteen of the start focus's), which start no app, hold every
+  one with made-up events and log lines, the class's order among them, in the whole pass and under
+  `--filter-class "*ColdListenerRuleTests"`. Run alone: `bash scripts/heavy-run.sh --project
+  tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"` (Windows
+  only; it takes the keyboard and the mouse and starts the app eleven times; 6 min 33 s at its first
+  whole run with twelve facts, on 2026-12-03, 448 s with the lock and the build; 6 min 55 s at its
+  first with eleven, on 2026-12-31, 571 s with the lock and the build). Before a gate's counted pass
+  it runs so once, and `Cold_rows` then `Cold_first_run` in one command three times (D493).
+- The whole pass, phases 0 to 8a, held 145 tests: 86 test methods of the pass (phase 0 1, phase 1
+  5, phase 2 8, phase 3 15, phase 4 10, phase 5 16, phase 6 8, phase 7a 5, phase 7b 5, phase 8a 13);
+  the 4 of `Phase3ExpectationsTests`, which the link pattern `Phase3Expectations*.cs` compiles in
+  with phase 3's expectations; the 10 of `Phase8aOrderTests`, the 19 of `PerformanceSeriesTests`
+  and the 21 of `WaitForRuleTests`, which start no app; and the 5 facts of the performance series
+  (`Phase8aPerformance`), skipped without `VISUALCOMMIT_PERF_RUNS` (see "Start-up, memory and reload
+  measures"). Phases 0 to 5 took about 25 minutes at phase 5's gate, phases 0 to 6 27 min 39 s at
+  phase 6's, phases 0 to 7a 31 min 6 s at phase 7a's, phases 0 to 7b 33 min 35 s at phase 7b's and
+  phases 0 to 8a 40 min 56 s at phase 8a's (on `750eb33`), where the 220 captures compared with
+  their twins at 3 % differed in at most 2.36 % of their pixels (4.09 % compared in place only).
+  Since then the narrator package (D477) has added the cold listener, eleven facts since D490
+  (twelve before), which start the app, and `ColdListenerRuleTests`' 103 (92 before D492, 96 before
+  D490) and `GraphFocusShapeTests`' 35, which start none: counted by their attributes, the whole
+  pass holds 294 tests, 97 that start the app, 192 that start none and the 5 of the series (283 and
+  181 before D492), and as many were counted when it ran on that code. Its first run there (on
+  `68e13d1a`, 2026-12-31), with the laptop on its dock, failed on Q1 alone, in 1 h 3 min 22 s; the
+  one that stands (on `d89af2ee`, 2027-01-01), off the dock, passed 289 and skipped the series' five
+  in 44 min 26 s (2,671 s with the lock, the build made beforehand), and its 220 compared captures
+  differed again in at most 2.36 % of their pixels (4.09 % compared in place only). Phase 5 changed
+  two earlier passes: phase 2's rests the pointer at the neutral point at 1100×700 (it rested at
+  (130, 687), on the status bar's operation text, which since phase 5 can carry a tooltip: the
+  restore bar's Restore is the discard's Undo, and 17c showed "Undid discard of Calculator.cs"; its
+  rests at 1400×900 stay), and phase 3's check 11 expects two selected commits' comparison (D162).
 - `RealApp.PressKeys` sends a navigation key held in a chord (an arrow, Home, End, Page Up or
   Down, Insert, Delete) as its extended scan code, as the keyboard's own keys do: FlaUI sends a
   virtual key without the extended flag, which Windows takes for the number pad's key, and Shift
@@ -6834,7 +9352,33 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   pictures with references made on `master` (its design 0.7): 1,112 the same file, 320 changed and
   119 new, none in the references alone; its list, `docs/test-reports/phase-7b-pictures.sha256`,
   holds 1,551 pictures, 1,150 scripted and 401 real-window files, which the gate's inspection
-  passed with 45 of CI's (D247; the two it held in doubt were judged no defect).
+  passed with 45 of CI's (D247; the two it held in doubt were judged no defect). Phase 8a's list,
+  `docs/test-reports/phase-8a-pictures.sha256`, held the 1,696 pictures of the counted round of
+  2026-11-27, 1,239 scripted and 457 real-window files; its inspection judged each against
+  the first counted round's (on `e4b323c`, 2026-11-26), all of which had been read, and
+  passed them all with 45 of CI's (ruling 116). Since 2027-01-01 it holds the last round's
+  (`68e13d1a` with `d89af2ee`), the same names: 1,180 scripted and 65 real-window pictures are the
+  files of 2026-11-27, 345 real-window ones changed only in the window's two rounded bottom corners,
+  and the other 106, 59 scripted and 47 real-window, were each read whole by
+  two readers; all passed (rulings 142 and 144), and so did the 103 of CI's macOS and Ubuntu
+  pictures that differ visibly from those of 2026-11-27 (the 8a report's "Other platforms"). Since
+  phase 8a `--expected <file>`, given once or more (D419), tells the changes a merge is meant to
+  make from the rest: the file maps `phase-N/<folder>/<name>.png`, or an `fnmatch` pattern of such
+  paths, to boxes `[left, top, right, bottom]` in the picture's own pixels, and a picture's boxes
+  are those of every key that matches it, from every file, united. The summary then has four
+  headings, in this order: "Changed outside the expected regions" (per picture, the changed pixels
+  outside its boxes), "Changed, not expected", "Expected, not changed" and "Changed size" (a picture
+  whose size differs, unexpected whatever its boxes); its difference pictures draw a change inside
+  the boxes in amber, one outside them in red and each box's edge in blue. Without the option the
+  output is as before. `python -I scripts/scan-contrast.py <pictures folder> <output folder> [--jobs
+  N]` is the contrast round's pixel scan (D419): its detectors look for phase 7b's colours (the
+  placeholder at Fluent's opacity 0.5, the dark danger `#E5606B` and its button, the dark accent on
+  a hovered or selected row), each also under a dialog's backdrop, so it runs on phase 7b's
+  references. It writes `scan.json`, the eight lists `colours-<list>.txt` (`any`, `none`,
+  `placeholder`, `placeholder-double-backdrop`, `danger`, `danger-on-row`, `danger-button`,
+  `accent-on-row`), which `docs/test-reports/phase-8a-contrast/` holds as the scan wrote them,
+  `report.txt` and `expected.json`, the boxes in which the round may change each picture, for
+  `--expected`. It needs Pillow and NumPy too and is no part of the build or the tests.
 
 ### The fake of GitHub (D250, D265 to D267)
 
@@ -7691,25 +10235,44 @@ GitLab's `Check_2` stopped on stalls of the network to gitlab.com and passed on 
 that github.com now answers a commit it lacks beside `author` with 404, which the fake of GitHub
 copied before any picture (D394, with D395's change to the avatars). The counted round's run (on
 `3dc0887`, `cb9af6d`'s code) passed 596 of 596 in 2 min 20 s, with nothing new for the fakes.
+Phase 8a changed nothing in the command's project. At its gate four runs each passed 596 of 596,
+after the offline classes' 582 of 582 on the same commit: the one before the pictures (on
+`fab4073`, 2026-11-26), the first counted round's (on `e4b323c`, the same day, 3 min 0 s), that
+of the counted round of 2026-11-27 (on `750eb33`, 3 min 4 s) and the last round's (on
+`d89af2ee`, 2027-01-01, 2 min 30 s). The last one met one answer unlike the fakes':
+GitLab's merge request now has a member `lock_version`, which its fake does not send and phase 8b
+adds (plan risk 42); the app ignores members it does not know.
 
 ### CI
 
 `.github/workflows/ci.yml` builds the solution in Release and runs `dotnet test` on
 `windows-latest`, `macos-latest` and `ubuntu-latest` for every push and pull request that changes
-more than docs. On Windows it also builds in Release, but does not run, the two projects the
-solution leaves out, in the step "Build the opt-in projects": the real-window pass and, since phase
-7a, the live command (D337), since phase 7b with its Azure DevOps and GitLab classes, so that neither
-goes stale unnoticed. The step runs in bash, so a failure of the first build fails it, and whenever
-the build passed and the run was not cancelled, also after a failed test or keychain step (7a design
-19 item 4), so a failing test does not hide a compile break. Each job uploads `artifacts/visual/` as
-`visual-<os>`, so the scripted screenshots of all three platforms can be downloaded and looked at;
-since phase 7b the folder also holds `git-url-user.txt`, what the job's git does with a URL's user
+more than docs. Since phase 8a `LICENSE`, `THIRD-PARTY-NOTICES.md` and `notices/` count as code,
+since the app embeds them and `ThirdPartyNoticesTests` reads them (D433): the trigger's `paths` list
+takes every file, leaves out `docs/**`, `**.md` and `LICENSE`, then takes those three back (a later
+pattern wins over an earlier `!`). Every job builds the icon's builder with the solution, and none
+runs it (D428); `IconFilesTests`' `iconutil` fact runs in the macOS job alone (D447; see "The app's
+icon"). On Windows it also builds in Release, but does not run, the projects the solution leaves
+out, in the step "Build the opt-in projects": the real-window pass, since phase 7a the live command
+(D337), since phase 7b with its Azure DevOps and GitLab classes, and since phase 8a the guide's
+pictures (`VisualCommit.GuideShots`, D439), which the guide's own workflow runs, so that none goes
+stale unnoticed. The step runs in bash, so a failure of the first build fails it, and whenever the
+build passed and the run was not cancelled, also after a failed test or keychain step (7a design 19
+item 4), so a failing test does not hide a compile break. Each of these jobs uploads
+`artifacts/visual/` as `visual-<os>` (`visual-windows-latest`, `visual-macos-latest`,
+`visual-ubuntu-latest`), and the containers below as `visual-bare-ubuntu-container-<id>`
+(`ubuntu-packages`, `microsoft-installer`) and `visual-ubuntu-22.04-git-floor`, so the scripted
+screenshots of all three platforms can be downloaded and looked at; since phase 7b the folder also
+holds `git-url-user.txt`, what the job's git does with a URL's user
 after a 401 (`GitUrlUser`, D389), and `palette-growth.txt`, a line per run of phase 6's palette
-growth test (7b design 16.3). A newer push to the same branch cancels the run before it
+growth test (7b design 16.3), and since phase 8a `pull-budget.txt`, a line per case of Pull's
+git-call budget with its count, budget and git's version (see "Start-up, memory and reload
+measures"). A newer push to the same branch cancels the run before it
 (`concurrency`). Time limits: 80 minutes for each of these jobs with 70 for its test step, and 25
-minutes for each container job with 14 for its test step, so that a hang cannot use up the job's
-time. Phase 7b's first code commit (`a88b84d`) raised the first two from D232's 65 and 55 (D377):
-the growth its two providers' tests were projected to bring would have taken macOS's test step past
+minutes for each bare container job with 14 for its test step (since phase 8a the floor's job,
+below, 35 and 25), so that a hang cannot use up the job's time. Phase 7b's first code commit
+(`a88b84d`) raised the first two from D232's 65 and 55 (D377): the growth its two providers' tests
+were projected to bring would have taken macOS's test step past
 D232's 44 minutes. Since D377 the lead raises a limit when a test step passes four fifths of it (56
 of 70 minutes, 11 min 12 s of a container's 14), on every job, and records it, but only at a merge
 before the counted round: no CI limit changes after the counted round's commit, and a run past four
@@ -7728,11 +10291,12 @@ layout") applies in full on the Windows job, whose Release build and real-window
 win-x64's, `win`'s and `any`'s native libraries; the macOS, Linux and container jobs lose only the
 packages' native `.pdb` files and keep every platform's libraries.
 
-Since phase 7a every job but `ubuntu-latest` also runs the real keychain store's own tests (D259,
-D270; see "Tokens and the keychains") in a step of its own after the Test step, with a limit of 5
-minutes, which runs whenever the build passed and the run was not cancelled, so that a failed Test
-step does not hide its result: on Windows "Keychain (Windows Credential Manager)"
-(`VISUALCOMMIT_KEYCHAIN_TESTS=windows`, `--filter-class "*WindowsTokenStoreRealTests"`; were the
+Since phase 7a every job but `ubuntu-latest` and, since phase 8a, the floor's (below) also runs the
+real keychain store's own tests (D259, D270; see "Tokens and the keychains") in a step of its own
+after the Test step, with a limit of 5 minutes, which runs whenever the build passed and the run was
+not cancelled, so that a failed Test step does not hide its result: on Windows "Keychain (Windows
+Credential Manager)" (`VISUALCOMMIT_KEYCHAIN_TESTS=windows`, `--filter-class
+"*WindowsTokenStoreRealTests"`; were the
 runner to refuse the Credential Manager with error 1312, D333 takes the class off the job's list and
 the phase's report records it), on macOS "Keychain (macOS keychain)" (`macos`,
 `*MacKeychainTokenStoreRealTests`, which makes and deletes a keychain file of its own), and in each
@@ -7762,6 +10326,26 @@ so no limit changed after D377's. On the code of the gate's counted round (`cb9a
 33 min 9 s on macOS and 6 min 23 s on `ubuntu-latest`, 5 min 51 s and 5 min 28 s in the containers,
 and "Build the opt-in projects" 19 s.
 
+Phase 8a's walk-through project and its tests lengthened them again: the longest Test steps in its
+runs were 46 min 31 s on Windows (run 46553082461) and 51 min 5 s on macOS (run 46599052016), under
+D377's 56 minutes; `ubuntu-latest`'s longest was 8 min 41 s (run 46487247403), the containers' 8 min
+51 s (run 45515065583), under 11 min 12 s, and the floor's 8 min 53 s (run 47101614964), under 20
+minutes, so no limit changed. On the Gate commit of 2026-11-27 (`750eb33`, run 46007767846) all six
+jobs passed at their first attempt: Windows with 8,936 tests and 7 skipped, macOS with 8,933 and 3,
+`ubuntu-latest` with 8,933 and 4, and the containers and the floor's job with 8,933 and 7. The Test
+step took 45 min 28 s on Windows, 26 min 53 s on macOS, 6 min 47 s on `ubuntu-latest`, 7 min 3 s
+(Microsoft's installer) and 7 min 45 s (Ubuntu's packages) in the containers and 7 min 14 s in the
+floor's job, and "Build the opt-in projects" 41 s; the jobs took 48 min 53 s, 28 min 7 s, 8 min 47
+s, 9 min 49 s, 14 min 18 s and 9 min 44 s. In the two runs before it the Windows Test step took 34
+min 2 s (45917903492, with nine tests fewer) and 40 min 34 s (45965143178, on `e632e72`, that
+round's app code, with the same tests): the runners' spread. On the code of the Gate commit,
+`d89af2ee` (run 47778230618 on `f8a8605`, the commits after it changing only docs), all six jobs
+passed at their first attempt: Windows with 9,192 tests and 7 skipped, macOS with 9,189 and 3,
+`ubuntu-latest` with 9,189 and 4, and the containers and the floor's job with 9,189 and 7. The Test
+step took 44 min 43 s on Windows, 46 min 14 s on macOS, 5 min 39 s on `ubuntu-latest`, 5 min 45 s
+(Microsoft's installer) and 7 min 4 s (Ubuntu's packages) in the containers and 8 min 35 s in the
+floor's job.
+
 Two more jobs, both named "bare ubuntu container", start from an empty `ubuntu:24.04`
 container, run `scripts/setup-linux.sh` in it twice (the second run has to find everything in
 place) and then build and test. The script installs the .NET 10 SDK and the system libraries
@@ -7776,17 +10360,48 @@ allowlist: a CI runner's network is open. The first way exists for that reason, 
 default allowlist names Ubuntu's package servers but not the server Microsoft's installer
 downloads from.
 
-CI's gits: Windows ran 2.56.0.windows.2 from 2026-10-15 and runs 2.56.0.windows.4, the development
+Since phase 8a a sixth job, "ubuntu 22.04 container, git 2.34 (the floor)" (`git-floor-container`),
+runs the default tests on the oldest git the app supports (D406, D420): an `ubuntu:22.04` container
+(`--cap-add=IPC_LOCK`) set up once by `scripts/setup-linux.sh`, with the SDK from Microsoft's
+installer (`SETUP_LINUX_SDK_SOURCE=installer`; 22.04's package servers have no .NET 10), then a step
+that shows the tools' versions and fails unless `git --version` starts with `git version 2.34.`, so
+that the job never passes on another git, a Release build, the Test step and the upload of
+`artifacts/visual/` as `visual-ubuntu-22.04-git-floor`. Its limits are 35 minutes for the job and 25
+for its Test step, and it has no keychain step. Its failure fails the run like any other job's since
+`bba59c7`, which moved `GitVersion.Minimum` to 2.34.1 after the job's first green run (44727459663,
+7,989 tests). Its pictures show git 2.34's words and are compared with nothing (phase 8a's design
+3.6).
+
+Since phase 8a a second workflow, `.github/workflows/guide.yml`, builds the user guide's site with
+its pictures and publishes it to GitHub Pages from `master` alone (see "The user guide and the
+app's links"). CI's trigger leaves `docs/**` out, so a push that changes only the guide's pages
+starts the guide's run alone, whose step "App's links" runs the two App.Tests classes that read
+those pages (D451); a push that changes `src/**` starts both. The guide's runs are read and recorded
+as CI's are (`gh run list --workflow guide.yml --branch <branch>`). In the counted round of
+2026-11-27 its run on the app's code, 45965143205 on `e632e72`, passed; the push of that round's
+Gate commit changed nothing the workflow watches and started none, so the lead started one by hand
+(`gh workflow run guide.yml --ref <branch>`, D451: 46024262689 on `6120f86`, docs alone after it).
+The last round's was started by hand too, on the Gate commit itself (53253913684 on
+`d89af2ee`), and passed; the links' check found nothing in its site, and the check by hand stands on
+the sites of the two rounds of November (rulings 114 and 116).
+
+CI's gits: Windows ran 2.56.0.windows.2 from 2026-10-15 and 2.56.0.windows.4, the development
 machine's, from 2026-11-02 (run 41484799303 on; run 41414339419, that morning, still ran windows.2);
-macOS runs 2.56.0 (Homebrew's) and the two containers 2.43.0 (Ubuntu 24.04's); `ubuntu-latest` ran
-2.55.0 until 2026-10-28 (run 40679200453) and runs 2.56.0 on its `ubuntu-24.04` image from 2026-10-29
-(run 40848974456 on, phase 7a's gate's 41190572421 and every run of phase 7b among them). So no CI run
-of phase 7a or 7b ran 2.55, and only the containers' 2.43 differs from 2.56 in its version (plan risk
-26). macOS's git differs in what it does with a URL's user: it loses the user after the first 401,
-where the others keep it (D389, plan risk 43), as each job's `git-url-user.txt` records (`Lost` on
-macOS and `Kept` on the four others in run 42454621322, the first that wrote it). The development
-machine runs 2.56.0.windows.4 since 2026-10-28 (D248; 2.36 before). Tests must work on all of them;
-CI is the only check on 2.43 and on a git that loses a URL's user.
+macOS ran 2.56.0 (Homebrew's); `ubuntu-latest` ran 2.55.0 until 2026-10-28 (run 40679200453) and
+2.56.0 from 2026-10-29 (run 40848974456 on, phase 7a's gate's 41190572421 and every run of phase 7b
+among them), on its `ubuntu-24.04` image and, from phase 7b's run 42285038375, on `ubuntu-26.04`
+(plan risk 11). So no CI run of phase 7a or 7b ran 2.55, and in those runs only the containers' 2.43
+differed from 2.56 in its version (plan risk 26). In phase 8a's runs Windows ran 2.56.1.windows.1 on
+the runner image 20261116.315.1 in every Windows job but two of 2026-11-19 and 2026-11-20, which ran
+2.56.0.windows.4 (44479788558's first attempt and 44727459663); in the runs whose job logs were
+kept, from 45035307735 (2026-11-22) to 46007767846 (2026-11-27, on `750eb33`), macOS
+(Homebrew's) and `ubuntu-latest` ran 2.56.1, the two bare containers 2.43.0 (Ubuntu 24.04's) and the
+floor's job 2.34.1 (Ubuntu 22.04's, with Ubuntu's backports). What a job's git does with a URL's
+user after the first 401 (D389, plan risk 43) each job's `git-url-user.txt` records: in run
+42454621322, the first that wrote it, macOS's lost it and the four others kept it; in runs
+45917903492, 45965143178 and 46007767846 all six kept it, macOS's 2.56.1 among them, so no CI job
+then ran a git that loses it. The development machine runs 2.56.0.windows.4 since 2026-10-28 (D248;
+2.36 before). Tests must work on all of them; CI is the only check on 2.34.1 and 2.43.
 
 ### Package versions
 
@@ -7794,9 +10409,10 @@ CI is the only check on 2.43 and on a git that loses a URL's user.
 the first band (10.0.1xx): Ubuntu's packages, which a cloud session and one of the two
 container jobs build with, never leave that band (10.0.112 in October 2026), while the Windows
 machine and the other CI jobs use newer ones (10.0.303 and 10.0.401 then; in November 2026 Ubuntu's
-10.0.114, the laptop's 10.0.303 and the other CI jobs' 10.0.403). Avalonia 12.1.3 (with
-Avalonia.Desktop, Themes.Fluent, Fonts.Inter, Skia, Headless, Headless.XUnit),
-CommunityToolkit.Mvvm 8.4.2, xunit.v3 3.2.2, FlaUI.UIA3 5.0.0. Phase 1 added no packages.
+10.0.114, the laptop's 10.0.303 and the other CI jobs' 10.0.403; the laptop's 10.0.405 since
+2026-12-12). Avalonia 12.1.3 (with Avalonia.Desktop, Themes.Fluent, Fonts.Inter, Skia, Headless,
+Headless.XUnit), CommunityToolkit.Mvvm 8.4.2, xunit.v3 3.2.2, FlaUI.UIA3 5.0.0. Phase 1 added no
+packages.
 Phase 2 added Avalonia.AvaloniaEdit 12.0.0 (built against Avalonia 12.0.0, used with 12.1.3),
 TextMateSharp 2.0.4 and TextMateSharp.Grammars 2.0.4 (with Onigwrap, which ships Oniguruma for
 every platform CI runs on), and the font JetBrains Mono NL 2.304 as a file in the repo. Phase 3
@@ -7815,5 +10431,27 @@ the avatars, the fake of GitHub and the live command use .NET's own `HttpClient`
 Phase 7b added none: Azure DevOps' and GitLab's clients, their fakes and the live command's new
 classes use `HttpClient` and `System.Text.Json` too, and its walk-through project the test packages
 already there.
-`scripts/compare-pictures.py`, the gate's comparison of pictures, needs Python with Pillow and
-NumPy on the machine that runs it; nothing in the build or the tests does.
+Phase 8a added four packages, all for the icon's builder (`tools/VisualCommit.IconBuilder`, D428),
+which is never shipped, in a group "Tools" of `Directory.Packages.props`: Svg.Skia 4.9.1 (5.x needs
+SkiaSharp 4.x, which Avalonia 12.1.3 does not take), SkiaSharp 3.119.4, SkiaSharp.NativeAssets.Linux
+3.119.4 and HarfBuzzSharp.NativeAssets.Linux 8.3.1.3; the last three are the versions Avalonia.Skia
+12.1.3 resolves, so they move with `AvaloniaVersion`. Only the tool references them and no
+transitive pinning is set, so no other project's packages change.
+The screen reader's route (D474 to D490 and D492) adds none: its Windows sender is built on .NET's
+own source-generated COM and `LibraryImport`. It rests on Avalonia's code as read at 12.1.3 (the
+automation nodes and peers, the focus manager, Tab's Once groups and the dispatcher's rule for
+pending input, and since D485 and D487 a peer's parent links, the order of `GotFocus` and the
+focused element's change in `KeyboardDevice.SetFocusedElement`, and the window procedure's hook,
+`Win32Properties.AddWndProcHookCallback`), so `AvaloniaPinTests` (App) fails when Avalonia is no
+longer 12.1.3 (12.1.3 with build metadata or a pre-release label passes, 12.1.30 fails), and its
+message lists what to read again at the new tag, the hook and the top-level window's `WM_NCACTIVATE`
+among them. Since D492 the start focus's wait also rests on Avalonia.Base 12.1.3's
+`DispatcherTimer`, whose constructor with an interval, a priority and a handler starts the timer,
+read in its IL (the wait stops its timer before it gives it a new `Interval`), and `WindowFront.Of`
+on the platform handle's descriptor (`HWND` on Windows, `STUB` on the headless platform; phase 8a's
+design 15.14.10, item 3); the pin's message names neither. At an upgrade the route's repair is also
+turned off and the facts of the second showings are run, to see whether Avalonia's defect remains
+(D485; see "Screen readers: the graph's row and the announcements").
+`scripts/compare-pictures.py`, the gate's comparison of pictures, and since phase 8a
+`scripts/scan-contrast.py`, the contrast round's scan, need Python with Pillow and NumPy on the
+machine that runs them; nothing in the build or the tests does.

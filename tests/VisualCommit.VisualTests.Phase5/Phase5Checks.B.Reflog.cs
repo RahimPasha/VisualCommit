@@ -179,7 +179,7 @@ public sealed partial class Phase5ChecksB
         // Step 11: Esc: the graph with shortcut's row selected and in view.
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.ShownPage is null && repository.ShowsGraph, "the page to close");
-        await app.WaitForAsync(() => Graph(app).IsFocused, "the graph to take the focus");
+        await app.WaitForGraphFocusAsync("the graph to take the focus");
         shot = Shot(app, "b8j-back-to-graph");
         AssertNoClippedText(app);
         AssertGraph(app, RLB8, ReflogLanes, showsDate: true, picture: shot);

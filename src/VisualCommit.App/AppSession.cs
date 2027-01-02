@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Threading;
+using VisualCommit.App.Accessibility;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Commands;
@@ -133,7 +134,8 @@ public sealed class AppSession : IDisposable
     /// disposes; the headless harness gives a fake); <paramref name="tools"/> what the machine has
     /// installed (null: <see cref="ToolCatalogues.FromEnvironment"/>, and null again the machine's;
     /// the harnesses give <see cref="ToolCatalogues.Fixed"/>); <paramref name="readEnvironment"/>
-    /// the environment reader auto-fetch's interval goes by (null: the process's);
+    /// the environment reader auto-fetch's interval goes by, and since phase 8a's narrator package
+    /// <see cref="Speech.Variable"/> (null: the process's);
     /// <paramref name="readClock"/> the clock of a dashboard's 10 s rule (null: the session's clock).
     /// </para>
     /// <para>
@@ -141,6 +143,29 @@ public sealed class AppSession : IDisposable
     /// is and <paramref name="tokens"/> where tokens are kept (null: each from the process's
     /// environment, never through <paramref name="readEnvironment"/>); the session's
     /// <see cref="HostingSession"/> takes both.
+    /// </para>
+    /// <para>
+    /// <paramref name="gitProbe"/> looks for git (null: <see cref="MachineGitSetupProbe"/>), told the
+    /// git chosen in Settings and the stand-in (<see cref="GitLocator.StandInVariable"/>, read from the
+    /// process's environment once, here); <paramref name="askPassHelper"/> is where the prompt broker
+    /// looks for its helper (null: next to <c>VisualCommit.Git</c>, <see cref="VisualCommit.Git.Prompts.AskPassLocator.ExpectedPath"/>);
+    /// <paramref name="startup"/> is told when the window opens and when the first search for git
+    /// ends with a usable git (null: <see cref="NullStartupTimeline"/>); <paramref name="identity"/>
+    /// is the app's name, creator, version and copyright (null: this assembly's,
+    /// <see cref="AppIdentity.FromAssembly"/>); <paramref name="restoreClock"/> the clock of the 5 s
+    /// the other restored tabs wait for the active one at the most (null: the session's clock). The
+    /// headless harness (<c>ShellDriver</c>) always gives its pinned identity and never a timeline,
+    /// and gives a probe and a helper's path only when a test names them (otherwise the machine's
+    /// search and the helper next to <c>VisualCommit.Git</c>);
+    /// the real window's launches start the built app, whose <see cref="App"/> gives the process's
+    /// timeline (<see cref="AppLaunch.Current"/>) and nothing else.
+    /// </para>
+    /// <para>
+    /// The screen reader's route (D474 (2), D475; docs/phase-8a-design.md 15.1.3): the start tells
+    /// <see cref="Speech"/> its log and <see cref="Speech.Variable"/>, read through
+    /// <paramref name="readEnvironment"/>; <paramref name="speech"/>, when given, is the main window's
+    /// backend from its making on, put in before the window shows, so that a test hears what the
+    /// window says at its start (null: the backend <see cref="Speech"/> makes where Windows gives one).
     /// </para>
     /// </summary>
     public static AppSession Start(
@@ -158,13 +183,20 @@ public sealed class AppSession : IDisposable
         Func<string, string?>? readEnvironment = null,
         TimeProvider? readClock = null,
         HostingOptions? hosting = null,
-        ITokenStore? tokens = null)
+        ITokenStore? tokens = null,
+        IGitSetupProbe? gitProbe = null,
+        string? askPassHelper = null,
+        IStartupTimeline? startup = null,
+        AppIdentity? identity = null,
+        TimeProvider? restoreClock = null,
+        ISpeechBackend? speech = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(application);
         recordClock ??= AppClocks.RecordClockFromEnvironment();
         backupClock ??= AppClocks.BackupClockFromEnvironment();
         tools ??= ToolCatalogues.FromEnvironment();
+        var timeline = startup ?? NullStartupTimeline.Instance;
 
         // Every key text is in the platform's words (docs/phase-6-design.md 6.4), set before the
         // window is made: Cmd where the command modifier is Meta (macOS), Ctrl otherwise.
@@ -181,6 +213,15 @@ public sealed class AppSession : IDisposable
         // The environment's auto-fetch interval wins over the setting (D85, docs/phase-6-design.md
         // 7.3): said once, after the settings are loaded, read through the reader the scheduler gets.
         readEnvironment ??= Environment.GetEnvironmentVariable;
+
+        // The screen reader's announcements (D475, docs/phase-8a-design.md 15.1.3): the log the
+        // windows' backends write to and whether there are any, read through the same reader; a
+        // set variable is said here. Process-wide: this call replaces the notice's (App.ShowNotice).
+        Speech.Configure(log, readEnvironment(Speech.Variable));
+
+        // The repair of a focused control's route in UI Automation logs its failures here, the focus
+        // change going on (AutomationRoute). Process-wide, as Speech's log.
+        AutomationRoute.Configure(log);
         if (int.TryParse(readEnvironment(AutoFetchScheduler.MinutesVariable), NumberStyles.Integer, CultureInfo.InvariantCulture, out var overriddenMinutes))
         {
             log.Info($"{AutoFetchScheduler.MinutesVariable}={overriddenMinutes} overrides the auto-fetch setting ({settings.Current.AutoFetchMinutes} minutes).");
@@ -207,27 +248,26 @@ public sealed class AppSession : IDisposable
         var gitCalls = new GitCallLog(operations: operations);
 
         // Git is looked for once the window exists (MainWindowViewModel.InitializeAsync); the
-        // services that need it wait for that search through GitAccess (D45).
-        var gitFound = new TaskCompletionSource<GitDetection>(TaskCreationOptions.RunContinuationsAsynchronously);
-        async Task<GitDetection> DetectGitAsync(CancellationToken cancellationToken)
+        // services that need it wait for that search through GitAccess (D45). The search is told
+        // the git chosen in Settings and the stand-in, a test switch read here once.
+        var standIn = Environment.GetEnvironmentVariable(GitLocator.StandInVariable);
+        var gitAccess = new GitAccess(
+            gitProbe ?? MachineGitSetupProbe.Instance,
+            () => new GitLookup(settings.Current.GitExecutable, standIn),
+            gitCalls,
+            log,
+            recordClock,
+            gitEnvironment);
+
+        // The timeline hears of the first search's end only, and only of a usable git.
+        var firstSearchEnded = 0;
+        gitAccess.Changed += (_, _) =>
         {
-            try
+            if (Interlocked.Exchange(ref firstSearchEnded, 1) == 0 && gitAccess.Known is { Availability: GitAvailability.Available })
             {
-                var detection = await GitLocator.DetectAsync(gitCalls, log, recordClock, gitEnvironment, cancellationToken);
-                gitFound.TrySetResult(detection);
-                return detection;
+                timeline.GitFound();
             }
-            catch (OperationCanceledException)
-            {
-                gitFound.TrySetCanceled(cancellationToken);
-                throw;
-            }
-            catch (Exception ex)
-            {
-                gitFound.TrySetException(ex);
-                throw;
-            }
-        }
+        };
 
         // Phase 3 (docs/phase-3-design.md 1.7, 2.32, 3.1): one record of the operations, the
         // prompt channel of the session, and the file launcher and clipboard of the window. Phase 5
@@ -251,11 +291,10 @@ public sealed class AppSession : IDisposable
             log,
             hostingSession,
             gitEnvironment,
-            gitVersion: () => gitFound.Task.IsCompletedSuccessfully ? gitFound.Task.Result.Version : null);
+            helperPath: askPassHelper);
 
         // Git's own settings (docs/phase-6-design.md 8.1): one instance over the session's runner,
         // with the kept list of merge tools in the data folder (8.10); disposed with the session.
-        var gitAccess = new GitAccess(gitFound.Task);
         var gitSettings = new GitConfiguration(gitAccess.GetRunnerAsync, paths.DataDirectory, paths.MergeToolsFile, gitEnvironment, log);
 
         // What the machine has installed, unless the harnesses fixed it (12.9): its editors, the
@@ -280,13 +319,23 @@ public sealed class AppSession : IDisposable
             gitSettings: gitSettings,
             tools: tools,
             readClock: readClock,
-            hosting: hostingSession);
-        var shell = new MainWindowViewModel(settings, themes, DetectGitAsync, log, tabServices, session, readEnvironment);
+            restoreClock: restoreClock,
+            hosting: hostingSession,
+            startup: timeline,
+            identity: identity ?? AppIdentity.FromAssembly(typeof(AppSession).Assembly));
+        var shell = new MainWindowViewModel(settings, themes, cancellationToken => gitAccess.DetectAsync(cancellationToken), log, tabServices, session, readEnvironment, gitAccess);
 
         // A prompt dialog names its repository by the window's one rule, as every other dialog (4f).
         promptPresenter.ShowsRepositoryName = () => shell.NamesRepositoryInDialogs;
         mainWindow = new MainWindow { DataContext = shell };
+        if (speech is not null)
+        {
+            // The window's backend before it shows: a test hears what it says from its start.
+            Speech.UseBackend(mainWindow, speech);
+        }
+
         mainWindow.UseSession(session);
+        mainWindow.Opened += (_, _) => timeline.WindowOpened();
 
         return new AppSession(paths, log, settings, session, workspaces, themes, ownedSystemTheme, gitCalls, tabServices, shell, mainWindow);
     }

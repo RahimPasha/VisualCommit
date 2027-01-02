@@ -32,6 +32,15 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
     private readonly HashSet<DashboardRowViewModel> _watched = [];
     private bool _closed;
 
+    /// <summary>The spoken text it last raised the change of (docs/phase-8a-design.md 15.3.3): ssh's notice is news when it differs from it.</summary>
+    private string _lastSpoken = OperationStatusViewModel.ReadyText;
+
+    /// <summary>The last text other than ssh's notice that it announced; "Ready" at first, no news.</summary>
+    private string _lastRunSpoken = OperationStatusViewModel.ReadyText;
+
+    /// <summary>The text of its last <see cref="AnnouncementRequested"/> other than ssh's notice, until it is told (<see cref="MarkTold"/>).</summary>
+    private string? _untold;
+
     public DashboardBulkViewModel(DashboardViewModel dashboard)
     {
         ArgumentNullException.ThrowIfNull(dashboard);
@@ -52,6 +61,9 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
 
     /// <summary>The status bar's text: ssh's notice while one shows, else <see cref="RunText"/>, or "Ready" before the first run.</summary>
     public string Text => _notices.Text ?? RunText ?? OperationStatusViewModel.ReadyText;
+
+    /// <summary><see cref="Text"/> as a screen reader is told of it (D435): the run's text without its count of rows done (<see cref="BulkRun.SpokenText"/>).</summary>
+    public string SpokenText => _notices.Text ?? Current?.SpokenText ?? OperationStatusViewModel.ReadyText;
 
     public OperationStatusTone Tone => _notices.Text is not null ? OperationStatusTone.Secondary : RunTone;
 
@@ -92,6 +104,21 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
 
     /// <summary>The offer's command of every dashboard: it never runs.</summary>
     private static readonly ICommand NoOffer = new RelayCommand(() => { }, () => false);
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Raised after <see cref="SpokenText"/>'s change (docs/phase-8a-design.md 15.1.4's S5, 15.3.3):
+    /// every run is the user's, so every new text of a run is news (its start, Cancel all's text, its
+    /// result), and ssh's notice is when it is a new spoken text; the end of a notice over a run's text
+    /// already announced asks for nothing.
+    /// </remarks>
+    public event EventHandler<string>? AnnouncementRequested;
+
+    /// <inheritdoc/>
+    public string? UntoldNews => _untold is { } untold && string.Equals(untold, SpokenText, StringComparison.Ordinal) ? untold : null;
+
+    /// <inheritdoc/>
+    public void MarkTold() => _untold = null;
 
     // The header's run part (2.5).
 
@@ -197,12 +224,42 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
         }
 
         ((RelayCommand)CancelCommand).NotifyCanExecuteChanged();
+        AnnounceIfNews();
+    }
+
+    /// <summary>
+    /// Raises <see cref="AnnouncementRequested"/> when the spoken text, just raised as changed, is news
+    /// (docs/phase-8a-design.md 15.3.3): ssh's notice when it differs from the spoken text last raised;
+    /// any other text when it differs from the last run's text announced, which it then becomes, and
+    /// stays untold until a status bar has passed it on.
+    /// </summary>
+    private void AnnounceIfNews()
+    {
+        var spoken = SpokenText;
+        if (_notices.Text is not null)
+        {
+            if (!string.Equals(spoken, _lastSpoken, StringComparison.Ordinal))
+            {
+                _lastSpoken = spoken;
+                AnnouncementRequested?.Invoke(this, spoken);
+            }
+
+            return;
+        }
+
+        _lastSpoken = spoken;
+        if (!string.Equals(spoken, _lastRunSpoken, StringComparison.Ordinal))
+        {
+            _lastRunSpoken = spoken;
+            _untold = spoken;
+            AnnouncementRequested?.Invoke(this, spoken);
+        }
     }
 
     /// <summary>What a run's change can change.</summary>
     private static readonly string[] RunProperties =
     [
-        nameof(Current), nameof(RunText), nameof(RunTone), nameof(Text), nameof(Tone), nameof(ToolTip), nameof(IsRunning),
+        nameof(Current), nameof(RunText), nameof(RunTone), nameof(Text), nameof(SpokenText), nameof(Tone), nameof(ToolTip), nameof(IsRunning),
         nameof(Percent), nameof(CanCancel), nameof(CancelToolTip), nameof(Waiting), nameof(WaitingText), nameof(HasWaiting),
     ];
 
@@ -211,8 +268,10 @@ public sealed partial class DashboardBulkViewModel : ObservableObject, IStatusBa
         if (e.PropertyName is null or nameof(PromptNotices.Text))
         {
             OnPropertyChanged(nameof(Text));
+            OnPropertyChanged(nameof(SpokenText));
             OnPropertyChanged(nameof(Tone));
             OnPropertyChanged(nameof(ToolTip));
+            AnnounceIfNews();
         }
     }
 

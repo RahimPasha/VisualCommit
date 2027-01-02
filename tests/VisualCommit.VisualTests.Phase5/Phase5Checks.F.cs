@@ -11,7 +11,6 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
-using VisualCommit.App.Controls;
 using VisualCommit.App.ViewModels.Panels;
 using VisualCommit.Core.Settings;
 using VisualCommit.Testing;
@@ -126,7 +125,7 @@ public sealed partial class Phase5ChecksF : Phase5Checks
         // Step 7: Esc closes the bar: the marks go, the selection stays, the graph takes the focus.
         app.PressKey(Key.Escape);
         await app.WaitForAsync(() => app.SearchBar() is null, "the search bar to close");
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the focus on the graph");
+        await app.WaitForGraphFocusAsync("the focus on the graph");
         shot = Shot(app, PartF.F10Closed);
         Assert.Null(app.SearchBar());
         AssertHistoryRowsAt(app, barOpen: false);
@@ -135,7 +134,7 @@ public sealed partial class Phase5ChecksF : Phase5Checks
         AssertNear(palette.Lane(0), shot, PartF.Row0NodeClosedAt, "row 0's node at full strength");
         AssertRowSelected(app, PartF.RenameParserRow);
         await AssertDetailsAsync(app, PartF.RenameParserDetails);
-        Assert.Same(Graph(app), app.Window.FocusManager?.GetFocusedElement());
+        Assert.Equal(GraphFocus.Row, app.GraphFocusNow());
 
         // Step 8: Down moves the selection: the graph had the focus.
         app.PressKey(Key.Down);
@@ -338,13 +337,16 @@ public sealed partial class Phase5ChecksF : Phase5Checks
         Assert.NotEqual(palette.SearchMatch, shot.PixelAt(at.X + 2, at.Y));
     }
 
-    /// <summary>The box shows its placeholder <paramref name="text"/> in the secondary colour while it is empty.</summary>
+    /// <summary>
+    /// The box shows its placeholder <paramref name="text"/> while it is empty, in the placeholder's
+    /// own token (the contrast round, D418; the secondary colour before it).
+    /// </summary>
     private static void AssertPlaceholderShown(ShellDriver app, string text, Palette palette)
     {
         var box = (TextBox)app.FindByAutomationId("SearchBox");
         var placeholder = TextsIn(box);
         Assert.Contains(text, placeholder);
         var block = box.GetVisualDescendants().OfType<TextBlock>().First(candidate => candidate.Text == text && candidate.IsEffectivelyVisible);
-        Assert.Equal(palette.TextSecondary, (block.Foreground as ISolidColorBrush)?.Color);
+        Assert.Equal(palette.TextPlaceholder, (block.Foreground as ISolidColorBrush)?.Color);
     }
 }

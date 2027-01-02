@@ -968,12 +968,23 @@ public sealed partial class Phase7bChecksA : Phase7bChecks
             app.Click(InBlock(app, HostingProvider.AzureDevOps, "AccountUseForGit"));
             app.Settle();
             Assert.True(await app.SaveSettingsAsync(), "Save did not close the screen.");
-            await WaitForFileAsync(app, data, file => RecordOf(file, "azure-devops", PartA.Host(served.AzureDevOps.Port)) is { } record && !record.GetProperty("useForGit").GetBoolean(), "Azure DevOps' record with the switch off");
+
+            // The session writes Azure DevOps' record and only then swaps its account (HostingSession.SetSlotLocked),
+            // off the UI thread after the screen has closed: the file can show the switch off a moment before the
+            // session holds it, and Azure DevOps has no binding in web-app whose going would tell, as GitLab's does in
+            // step 2. The check waits for the session's account, the later of the two; the record is then on the disk
+            // already, so the file is read once with no wait, which also holds that order (CI's run 46553082461 read
+            // the session in that moment, once, in its slowest job).
+            await app.WaitForAsync(
+                () => session.AccountOf(HostingProvider.AzureDevOps) is { State: AccountState.SignedIn, Account.UseForGit: false },
+                "the session's Azure DevOps account with the switch off");
             var afterAzure = ReadAccounts(data);
             AssertRecord(afterAzure, served, HostingProvider.AzureDevOps, useForGit: false, "keychain");
             AssertRecord(afterAzure, served, HostingProvider.GitLab, useForGit: false, "keychain");
             Assert.Equal(RecordOf(before, "github", PartA.Host(served.GitHub.Port))!.Value.GetRawText(), RecordOf(afterAzure, "github", PartA.Host(served.GitHub.Port))!.Value.GetRawText());
             Assert.False(session.AccountOf(HostingProvider.AzureDevOps)?.Account.UseForGit);
+            Assert.False(session.AccountOf(HostingProvider.GitLab)?.Account.UseForGit);
+            Assert.True(session.AccountOf(HostingProvider.GitHub)?.Account.UseForGit);
             Assert.True(session.BindsGit);
             AssertWebAppBindings(webApp, served, gitLab: false);
             Assert.Empty(CallsSince(app.Tokens, stored));

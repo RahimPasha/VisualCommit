@@ -5,7 +5,11 @@
     <AssemblyName>VisualCommit</AssemblyName>
     <RootNamespace>VisualCommit.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Icon\VisualCommit.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- The speech backend's source-generated COM and LibraryImport stubs and its window class's
+         function pointer need it (docs/phase-8a-design.md 15.3.5); runtime marshalling stays on. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +26,19 @@
   <ItemGroup>
     <!-- JetBrains Mono NL, the typeface of code in the diff view (D64; OFL, see THIRD-PARTY-NOTICES.md). -->
     <AvaloniaResource Include="Assets\Fonts\**" />
+    <!-- The app's icon (D407): the .ico of the windows and the executable, and the mark at 48 and
+         96 pixels. Made from the SVG masters in assets/brand/ by tools/VisualCommit.IconBuilder,
+         never by hand; run it again after a master changes and commit what it writes. -->
+    <AvaloniaResource Include="Assets\Icon\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The texts About shows (D431, D433), embedded word for word so that nothing lies beside
+         the executable: the app's license, the third-party notices and each vendor's notice file.
+         EmbeddedTexts names them; ThirdPartyNoticesTests holds them to the repository's files. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="VisualCommit.License.txt" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="VisualCommit.ThirdPartyNotices.md" />
+    <EmbeddedResource Include="..\..\notices\*" LogicalName="VisualCommit.Notices.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

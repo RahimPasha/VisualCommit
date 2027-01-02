@@ -3,8 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VisualCommit.App.Controls;
+using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels;
 using VisualCommit.App.ViewModels.Dialogs;
 using VisualCommit.App.ViewModels.Menus;
@@ -21,6 +23,7 @@ public partial class MainWindow : Window
     private PixelPoint? _normalPosition;
     private Size? _normalSize;
     private bool _wasMaximized;
+    private bool _closed;
     private GridSplitter? _dragged;
     private readonly List<(int Order, IEscapeHandler Handler)> _escapeHandlers = [];
     private readonly Dictionary<DialogViewModel, IInputElement?> _focusBeforeDialog = [];
@@ -35,6 +38,20 @@ public partial class MainWindow : Window
         {
             splitter.DragStarted += (_, _) => _dragged = splitter;
             splitter.DragCompleted += (_, _) => PanelDragged(splitter);
+
+            // A focused splitter moved by the arrows raises no drag's end: the move is fitted and
+            // remembered as one is (D427), once the layout has drawn the new widths.
+            splitter.AddHandler(
+                KeyDownEvent,
+                (_, e) =>
+                {
+                    if (e.Handled && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+                    {
+                        Dispatcher.UIThread.Post(() => PanelDragged(splitter), DispatcherPriority.Loaded);
+                    }
+                },
+                RoutingStrategies.Bubble,
+                handledEventsToo: true);
         }
 
         // Seen even when a control under the focus has handled it, as the diff's text may.
@@ -58,6 +75,9 @@ public partial class MainWindow : Window
         // A dashboard reads its rows when the user comes back to the window (docs/phase-6-design.md 2.10, Q4).
         Activated += (_, _) => (DataContext as MainWindowViewModel)?.OnWindowActivated();
 
+        // A second start that asks after this has closed is told the app is ending (BringForward).
+        Closed += (_, _) => _closed = true;
+
         PositionChanged += (_, _) => RememberNormalPlacement();
         SizeChanged += (_, _) => RememberNormalPlacement();
         PropertyChanged += (_, e) =>
@@ -69,6 +89,29 @@ public partial class MainWindow : Window
                 _wasMaximized = WindowState == WindowState.Maximized;
             }
         };
+    }
+
+    /// <summary>
+    /// What a second start on the same data folder asks for (D421): a minimised window comes back
+    /// as it was before, maximised or normal, and is activated; <see cref="ForwardAnswer.Activated"/>.
+    /// While "Finishing operations" shows the window is still open, so it comes forward too. After
+    /// the window has closed, <see cref="ForwardAnswer.Closing"/>: the app is ending. Where the
+    /// platform refuses the foreground, Windows flashes the taskbar button instead.
+    /// </summary>
+    public ForwardAnswer BringForward()
+    {
+        if (_closed)
+        {
+            return ForwardAnswer.Closing;
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = _wasMaximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        Activate();
+        return ForwardAnswer.Activated;
     }
 
     /// <summary>The widths the side panels are drawn at now, for tests and the session.</summary>
@@ -265,11 +308,32 @@ public partial class MainWindow : Window
 
         if (shell.ActiveTab.Repository is { IsDiffOpen: true } repository)
         {
+            // Esc in the diff hides what has the focus: the graph area's target takes it, once the
+            // diff has gone, unless the diff stood over a page or a list that takes it back (D462).
+            var focused = FocusManager?.GetFocusedElement() as Control;
+            var inDiff = focused?.GetSelfAndVisualAncestors().OfType<Diff.DiffView>().Any() == true;
+            var framed = focused?.Classes.Contains(FocusVisibleClass) == true;
             repository.CloseDiff();
+            if (inDiff)
+            {
+                Dispatcher.UIThread.Post(() => Dispatcher.UIThread.Post(() => FocusGraphAreaIfLost(framed), DispatcherPriority.Loaded), DispatcherPriority.Loaded);
+            }
+
             return true;
         }
 
         return false;
+    }
+
+    /// <summary>When nothing, the window or an element no longer shown or enabled has the focus, the graph area's target takes it, with the frame when <paramref name="framed"/>.</summary>
+    private void FocusGraphAreaIfLost(bool framed)
+    {
+        var focused = FocusManager?.GetFocusedElement();
+        if (focused is null || ReferenceEquals(focused, this) || focused is Visual { IsEffectivelyVisible: false } || focused is InputElement { IsEffectivelyEnabled: false })
+        {
+            this.GetVisualDescendants().OfType<Shell.CommitGraphView>().FirstOrDefault(view => view.IsEffectivelyVisible)?.GraphAreaFocusTarget()
+                ?.Focus(framed ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+        }
     }
 
     /// <summary>

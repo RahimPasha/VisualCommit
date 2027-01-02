@@ -26,7 +26,13 @@ namespace VisualCommit.Testing;
 /// <para>
 /// <see cref="HoldNextFetchPack(int)"/> holds back part of the next response that carries a pack, so
 /// that a test sees a fetch in progress, with a percentage (one it chose, if it likes), for as
-/// long as it likes.
+/// long as it likes: the part sent first ends after a whole line of git's progress with a
+/// percentage, when the response has one that reaches the hold's percentage (any, for a hold at
+/// 0). The server keeps every hold asked of it, with what it sent once it began and when it was
+/// let go (<see cref="Holds"/>), and describes them with its requests
+/// (<see cref="DescribeHoldsAndRequests"/>), for the message of a test that waited in vain for what
+/// git shows while held; a test that knows the server only by its port, from a remote's URL, finds
+/// that description through <see cref="DescribeServersOn"/>.
 /// </para>
 /// <para>
 /// Since phase 6 (docs/phase-6-design.md 17.2, amending D97 as D150 did) a server can serve a
@@ -107,8 +113,19 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     /// <summary>The most a request's line and headers may take.</summary>
     private const int MaxHeaderBytes = 64 * 1024;
 
+    /// <summary>The most characters of a hold's progress <see cref="DescribeHoldsAndRequests"/> writes: its first and last ones, the middle left out.</summary>
+    private const int DescribedProgressLength = 480;
+
+    /// <summary>The most requests, the last ones, <see cref="DescribeHoldsAndRequests"/> writes.</summary>
+    private const int DescribedRequests = 20;
+
     /// <summary>How long disposing waits for connections to end once they were told to.</summary>
     private static readonly TimeSpan DisposeTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>The servers of this process that accept connections and are not being disposed, oldest first; under <see cref="RunningServersGate"/>.</summary>
+    private static readonly List<AuthRemoteServer> RunningServers = [];
+
+    private static readonly Lock RunningServersGate = new();
 
     private readonly TempDirectory _root;
 
@@ -143,8 +160,11 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     private readonly List<Task> _connections = [];
     private readonly List<Hold> _activeHolds = [];
 
-    /// <summary>The holds asked for and not begun yet, by the served folder name they wait for.</summary>
+    /// <summary>The holds that wait for a response with a pack (asked, and neither taken nor dropped yet), by the served folder name they wait for.</summary>
     private readonly Dictionary<string, Hold> _pendingHolds = new(StringComparer.Ordinal);
+
+    /// <summary>Every hold asked of the server, in the order asked (<see cref="Holds"/>).</summary>
+    private readonly List<Hold> _askedHolds = [];
 
     /// <summary>The gates on a repository's next request (<see cref="HoldNextRequest"/>) that no request has reached yet, by folder name.</summary>
     private readonly Dictionary<string, RequestGate> _pendingGates = new(StringComparer.Ordinal);
@@ -270,6 +290,125 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     }
 
     /// <summary>
+    /// Every hold asked of this server (<see cref="HoldNextFetchPack(string, int)"/>), in the order
+    /// asked: when a response took it, what it sent once it began and when it was let go; asking
+    /// again while it waits adds none.
+    /// </summary>
+    public IReadOnlyList<AuthRemoteHold> Holds
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _askedHolds.Select(hold => hold.ToRecord())];
+            }
+        }
+    }
+
+    /// <summary>
+    /// This server's requests and holds in a few lines, for the message of a test that waited in
+    /// vain for what git shows while a fetch is held, times in UTC, all read under one lock, so that
+    /// they are of one moment. The first line gives its port; its requests (the last
+    /// <see cref="DescribedRequests"/>), each with its method, path, protocol v2 command, status and
+    /// whether it was held; how many errors it had (<see cref="Errors"/>); and how many of its
+    /// connections have not ended. A request is listed only once its response was decided
+    /// (<see cref="Requests"/>), so one whose response is not decided yet (for example its body
+    /// still being read, or http-backend still running) counts only among the connections; a
+    /// request reads held from the moment its response takes the hold, before the hold's first
+    /// part is sent.
+    /// <para>
+    /// Then each hold asked of it (<see cref="Holds"/>), in a line of its own: when it was asked,
+    /// its repository and percentage, and how it stands. It waits for a response with a pack; or
+    /// it was dropped before it began, by a release or the server's disposal, at a time given; or
+    /// a response took it, at a time given, and its first part is not sent; or it began, at a time
+    /// given, and the line gives how many bytes of the body went before the hold, its progress with
+    /// <c>\r</c> and <c>\n</c> written out (the first and last characters of a long one) and the
+    /// last whole line with a percentage in it, which is the last such line git can show, or that
+    /// it has none. A taken or begun hold that was let go ends with <c>; let go</c> and the time:
+    /// of the release or the disposal, or of its response's end when the write of its first part
+    /// failed before either. A failed write of the headers leaves it taken until a release or the
+    /// disposal. After a release that comes between a response's take and its first part, the
+    /// response goes on without waiting: once its first part has gone, the hold's line reads
+    /// begun, with a let-go time before its start.
+    /// </para>
+    /// </summary>
+    public string DescribeHoldsAndRequests()
+    {
+        AuthRemoteRequest[] requests;
+        AuthRemoteHold[] holds;
+        int errors;
+        int open;
+        lock (_gate)
+        {
+            requests = [.. _requests];
+            holds = [.. _askedHolds.Select(hold => hold.ToRecord())];
+            errors = _errors.Count;
+            open = _connections.Count(connection => !connection.IsCompleted);
+        }
+
+        var text = new StringBuilder().Append(CultureInfo.InvariantCulture, $"The server on port {Port} (times in UTC) had {requests.Length} request(s)");
+        if (requests.Length > 0)
+        {
+            text.Append(requests.Length > DescribedRequests ? $", the last {DescribedRequests}: " : ": ")
+                .AppendJoin("; ", requests.Skip(requests.Length - Math.Min(requests.Length, DescribedRequests)).Select(Described));
+        }
+
+        text.Append(CultureInfo.InvariantCulture, $", {errors} error(s) and {open} connection(s) open; ")
+            .Append(holds.Length == 0 ? "no hold was asked of it." : "the holds asked of it, oldest first:");
+        foreach (var hold in holds)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"\n  asked {hold.Asked:HH:mm:ss.fff} for {hold.Repository} at {hold.AtPercent}%: ");
+            var letGo = hold.LetGo is { } at ? string.Create(CultureInfo.InvariantCulture, $"; let go {at:HH:mm:ss.fff}") : string.Empty;
+            if (hold.Part is { } part)
+            {
+                var lastWhole = LastWholeLineWithPercent(part.Progress);
+                text.Append(CultureInfo.InvariantCulture, $"began {part.At:HH:mm:ss.fff}, held after {part.SentBytes} of {part.BodyBytes} bytes, progress \"{Visible(part.Progress)}\"; ")
+                    .Append(lastWhole is null ? "no whole line with a percentage" : $"last whole line with a percentage \"{lastWhole}\"")
+                    .Append(letGo);
+            }
+            else if (hold.Taken is { } taken)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"taken {taken:HH:mm:ss.fff} by a response, its first part not sent").Append(letGo);
+            }
+            else if (hold.LetGo is { } dropped)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"dropped {dropped:HH:mm:ss.fff} before it began");
+            }
+            else
+            {
+                text.Append("waiting for a response with a pack");
+            }
+        }
+
+        return text.ToString();
+
+        static string Described(AuthRemoteRequest request) =>
+            string.Create(CultureInfo.InvariantCulture, $"{request.Method} {request.Path}{(request.Command is null ? string.Empty : " " + request.Command)} {request.Status}{(request.Held ? " held" : string.Empty)}");
+    }
+
+    /// <summary>
+    /// <see cref="DescribeHoldsAndRequests"/> of the server of this process that runs on each of
+    /// <paramref name="ports"/>, each port once in the order given, one after another on lines of
+    /// their own; for a port on which no <see cref="AuthRemoteServer"/> of this process runs (a
+    /// listener of another kind may), a line that says so. A server runs from its start until it
+    /// is disposed. For a test that knows the server only by its port, from a remote's URL
+    /// (<c>http://127.0.0.1:47391/remote.git</c>).
+    /// </summary>
+    public static string DescribeServersOn(IEnumerable<int> ports)
+    {
+        ArgumentNullException.ThrowIfNull(ports);
+        AuthRemoteServer[] running;
+        lock (RunningServersGate)
+        {
+            running = [.. RunningServers];
+        }
+
+        return string.Join('\n', ports.Distinct().Select(port =>
+            running.LastOrDefault(server => server.Port == port)?.DescribeHoldsAndRequests()
+            ?? string.Create(CultureInfo.InvariantCulture, $"No AuthRemoteServer of this process runs on port {port}.")));
+    }
+
+    /// <summary>
     /// Starts listening on 127.0.0.1: on <paramref name="port"/>, or on a port the system picks
     /// when it is 0. With <paramref name="fallBackToFreePort"/>, a port that is taken gives way to
     /// one the system picks (<see cref="PortWasTaken"/>); without it, it throws
@@ -316,7 +455,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
                 await server.CreateRepositoryAsync().ConfigureAwait(false);
             }
 
-            server._acceptLoop = Task.Run(server.AcceptLoopAsync);
+            server.StartAccepting();
             return server;
         }
         catch
@@ -380,7 +519,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             }
 
             var server = new AuthRemoteServer(root, listener, portWasTaken, full, served, folderServer: true);
-            server._acceptLoop = Task.Run(server.AcceptLoopAsync);
+            server.StartAccepting();
             return server;
         }
         catch
@@ -445,7 +584,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             }
 
             var server = new AuthRemoteServer(root, listener, portWasTaken, full, [], folderServer: true, options);
-            server._acceptLoop = Task.Run(server.AcceptLoopAsync);
+            server.StartAccepting();
             return server;
         }
         catch
@@ -679,24 +818,35 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     /// sends the headers and the first part of the response, then waits for
     /// <see cref="Release"/>; git meanwhile shows the progress it got and waits for the rest.
     /// <para>
-    /// With <paramref name="atPercent"/> 0 the first part ends with the first progress line
-    /// (side band 2) that holds a <c>%</c>: a pkt-line, which may hold several of git's lines
-    /// (<c>Counting objects:   0%</c> to <c>3%</c> for the 100k-commit repo). With a percentage
-    /// it ends right after the first whole line of git's (up to its <c>\r</c> or <c>\n</c>)
-    /// whose percentage is at least that one; when more follows that line in its pkt-line, the
-    /// pkt-line is split in two there and the response sent with the length of the rebuilt body
+    /// With <paramref name="atPercent"/> 0 the first part ends with the progress pkt-line (side
+    /// band 2) in which the first whole line of git's with a percentage ends, at its <c>\r</c>
+    /// or <c>\n</c> (<see cref="ScanPktLines"/>). A pkt-line carries what upload-pack read of
+    /// pack-objects' progress at once: several of git's lines (<c>Counting objects:   0%</c> to
+    /// <c>3%</c> for the 100k-commit repo), or part of one, since a read may end inside a line
+    /// (upload-pack reads at most 128 bytes of it at a time, and Git for Windows 2.56 was seen to
+    /// write a progress line of odd length in two writes, its last byte, the <c>\r</c> or
+    /// <c>\n</c>, apart from the rest). The pkt-line is never split, so git shows the last whole
+    /// line with a percentage that it carries. With a percentage the first part ends right after
+    /// the first whole line of git's (up to its <c>\r</c> or <c>\n</c>) whose percentage is at
+    /// least that one; when more follows that line in its pkt-line, the pkt-line is split in two
+    /// there and the response sent with the length of the rebuilt body
     /// (<see cref="SplitAtProgress"/>). Git shows a line only once it is whole, so the last line
     /// it shows while held is that one: <c>Counting objects:  45% (…)</c> for 45 (D150).
     /// </para>
     /// <para>
     /// When git asked for no progress (<c>no-progress</c>, a fetch without <c>--progress</c> and
-    /// without a terminal), or no line reaches the percentage, only the headers go first.
-    /// Calling it again before a response was held changes nothing, the percentage included.
+    /// without a terminal), or no line reaches the percentage, only the headers go first. At 0,
+    /// when a progress pkt-line holds a <c>%</c> but no line with a percentage ends before the
+    /// response does, the first part ends with the first such pkt-line. Each hold asked is kept,
+    /// with what it sent once it began, among <see cref="Holds"/>. Calling it again while the
+    /// hold waits for a response changes nothing, the percentage included; once a response has
+    /// taken the hold, or a release has dropped it, a call asks for a new one.
     /// </para>
     /// </summary>
     /// <param name="atPercent">0, or the percentage, 1 to 100, of the progress line to hold at.</param>
     /// <returns>A task that completes when the response is held: its first part has been sent.
-    /// It is cancelled when <see cref="Release()"/> comes first or the server is disposed.</returns>
+    /// It is cancelled when <see cref="Release()"/> comes first, when the server is disposed, or
+    /// when the write of the first part fails (the client went away).</returns>
     /// <exception cref="InvalidOperationException">The server serves a folder: name the repository (<see cref="HoldNextFetchPack(string, int)"/>).</exception>
     public Task HoldNextFetchPack(int atPercent = 0) => HoldNextFetchPack(RepositoryFolderName, atPercent);
 
@@ -707,7 +857,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     /// (docs/phase-6-design.md 17.2): each repository has a hold of its own, taken by its own next
     /// pack response, so that a folder server holds several fetches at their own percentages and
     /// releases them one at a time (<see cref="Release(string)"/>). Calling it again for the same
-    /// repository before a response was held changes nothing.
+    /// repository while its hold waits for a response changes nothing.
     /// </summary>
     /// <exception cref="ArgumentException">The server serves no such repository.</exception>
     public Task HoldNextFetchPack(string repository, int atPercent = 0)
@@ -722,16 +872,17 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             {
                 hold = new Hold(folder, atPercent);
                 _pendingHolds.Add(folder, hold);
+                _askedHolds.Add(hold);
             }
 
             return hold.Engaged.Task;
         }
     }
 
-    /// <summary>Sends the rest of every held response, of every served repository, and drops every hold that has not begun.</summary>
+    /// <summary>Sends the rest of every held response, of every served repository, and drops every hold that no response has taken yet.</summary>
     public void Release() => ReleaseHolds(null);
 
-    /// <summary>Sends the rest of the held responses of <paramref name="repository"/> (its name or folder name) and drops its hold that has not begun; the other repositories' stay held.</summary>
+    /// <summary>Sends the rest of the held responses of <paramref name="repository"/> (its name or folder name) and drops its hold that no response has taken yet; the other repositories' stay held.</summary>
     /// <exception cref="ArgumentException">The server serves no such repository.</exception>
     public void Release(string repository) => ReleaseHolds(FolderOf(repository));
 
@@ -747,12 +898,24 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
                 holds.Add(pending);
                 _pendingHolds.Remove(key);
             }
+
+            NoteLetGo(holds);
         }
 
         foreach (var hold in holds)
         {
             hold.Engaged.TrySetCanceled();
             hold.Released.TrySetResult();
+        }
+    }
+
+    /// <summary>Notes the time at which each of <paramref name="holds"/> was let go, unless it was noted before. Under <see cref="_gate"/>.</summary>
+    private static void NoteLetGo(IEnumerable<Hold> holds)
+    {
+        var now = DateTimeOffset.UtcNow;
+        foreach (var hold in holds)
+        {
+            hold.LetGo ??= now;
         }
     }
 
@@ -816,6 +979,11 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             return;
         }
 
+        lock (RunningServersGate)
+        {
+            RunningServers.Remove(this);
+        }
+
         List<Hold> holds;
         Task[] connections;
         lock (_gate)
@@ -823,6 +991,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             holds = [.. _activeHolds, .. _pendingHolds.Values];
             _activeHolds.Clear();
             _pendingHolds.Clear();
+            NoteLetGo(holds);
         }
 
         await _stopping.CancelAsync().ConfigureAwait(false);
@@ -865,6 +1034,17 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     }
 
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    /// <summary>Starts accepting connections and counts the server among those that run (<see cref="DescribeServersOn"/>) until it is disposed.</summary>
+    private void StartAccepting()
+    {
+        lock (RunningServersGate)
+        {
+            RunningServers.Add(this);
+        }
+
+        _acceptLoop = Task.Run(AcceptLoopAsync);
+    }
 
     private static TcpListener Listen(int port)
     {
@@ -1063,7 +1243,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             var (hasPack, progressEnd) = ScanPktLines(response.Body);
             if (hasPack)
             {
-                hold = TakePendingHold(path);
+                hold = TakePendingHold(path, request with { Status = response.Status, Held = true });
                 if (hold is { AtPercent: > 0 })
                 {
                     (sent, var lineEnd) = SplitAtProgress(response.Body, hold.AtPercent);
@@ -1076,7 +1256,12 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             }
         }
 
-        Record(request with { Status = response.Status, Held = hold is not null });
+        // A held request was recorded as its response took the hold.
+        if (hold is null)
+        {
+            Record(request with { Status = response.Status });
+        }
+
         var responseHead = new StringBuilder()
             .Append(CultureInfo.InvariantCulture, $"HTTP/1.1 {response.Status} {response.Reason}\r\n")
             .Append(response.Headers)
@@ -1095,6 +1280,12 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
         {
             await stream.WriteAsync(sent.AsMemory(0, holdAt), stopping).ConfigureAwait(false);
             await stream.FlushAsync(stopping).ConfigureAwait(false);
+            var part = new AuthRemoteHoldPart(DateTimeOffset.UtcNow, holdAt, sent.Length, ProgressOf(sent[..holdAt]));
+            lock (_gate)
+            {
+                hold.Part = part;
+            }
+
             hold.Engaged.TrySetResult();
             await hold.Released.Task.WaitAsync(stopping).ConfigureAwait(false);
         }
@@ -1103,7 +1294,10 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             lock (_gate)
             {
                 _activeHolds.Remove(hold);
+                NoteLetGo([hold]);
             }
+
+            hold.Engaged.TrySetCanceled();
         }
 
         // The client may have given up meanwhile (a cancelled fetch): then this write fails,
@@ -1242,8 +1436,13 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
         return colon < 0 ? null : (decoded[..colon], decoded[(colon + 1)..]);
     }
 
-    /// <summary>The hold that waits for the next pack response of the repository <paramref name="path"/> lies in, made active; null when there is none.</summary>
-    private Hold? TakePendingHold(string path)
+    /// <summary>
+    /// The hold that waits for the next pack response of the repository <paramref name="path"/> lies
+    /// in, made active and noted as taken, with <paramref name="held"/> recorded under the same lock,
+    /// so that the request reads held from the moment the hold reads taken; null when there is
+    /// none, and then nothing is recorded.
+    /// </summary>
+    private Hold? TakePendingHold(string path, AuthRemoteRequest held)
     {
         if (RepositoryOf(path) is not { } folder)
         {
@@ -1252,11 +1451,14 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
 
         lock (_gate)
         {
-            if (_pendingHolds.Remove(folder, out var hold))
+            if (!_pendingHolds.Remove(folder, out var hold))
             {
-                _activeHolds.Add(hold);
+                return null;
             }
 
+            _activeHolds.Add(hold);
+            hold.Taken = DateTimeOffset.UtcNow;
+            _requests.Add(held);
             return hold;
         }
     }
@@ -1615,17 +1817,23 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
 
     /// <summary>
     /// Reads a response body as pkt-lines (protocol v0's and v2's upload-pack responses are
-    /// nothing else). Returns whether a line carries pack data (side band 1), and the end of
-    /// the first progress line (side band 2) that holds a <c>%</c>, or -1. Lines that are not
+    /// nothing else). Returns whether a line carries pack data (side band 1), and where a hold
+    /// at 0 ends its first part (<see cref="HoldNextFetchPack(int)"/>): the end of the progress
+    /// pkt-line (side band 2) in which the first whole line of git's with a percentage ends, at
+    /// its <c>\r</c> or <c>\n</c> (a line may run over several pkt-lines, as in
+    /// <see cref="SplitAtProgress"/>); when no such line ends before the body does, the end of
+    /// the first progress pkt-line that holds a <c>%</c>; -1 when none does. Lines that are not
     /// on a side band (<c>ACK</c>, <c>NAK</c>, <c>packfile</c>) start with a letter, never with
     /// the band's byte 1, 2 or 3.
     /// </summary>
     internal static (bool HasPack, int ProgressEnd) ScanPktLines(byte[] body)
     {
         var hasPack = false;
-        var progressEnd = -1;
+        var firstPercentEnd = -1;
+        var wholeLineEnd = -1;
+        var line = new StringBuilder();
         var offset = 0;
-        while (offset + 4 <= body.Length && !(hasPack && progressEnd >= 0))
+        while (offset + 4 <= body.Length && !(hasPack && wholeLineEnd >= 0))
         {
             if (!int.TryParse(Encoding.ASCII.GetString(body, offset, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var length))
             {
@@ -1639,7 +1847,8 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
                 continue;
             }
 
-            if (offset + length > body.Length)
+            var end = offset + length;
+            if (end > body.Length)
             {
                 break;
             }
@@ -1649,15 +1858,38 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
             {
                 hasPack = true;
             }
-            else if (payload.Length > 0 && payload[0] == 2 && progressEnd < 0 && payload.Contains((byte)'%'))
+            else if (payload.Length > 0 && payload[0] == 2 && wholeLineEnd < 0)
             {
-                progressEnd = offset + length;
+                if (firstPercentEnd < 0 && payload.Contains((byte)'%'))
+                {
+                    firstPercentEnd = end;
+                }
+
+                // Git shows a line only once its \r or \n has come, which may be in a later
+                // pkt-line than its '%' (upload-pack sends what each read of pack-objects'
+                // progress brought, and the read may end inside a line).
+                foreach (var b in payload[1..])
+                {
+                    if (b is not ((byte)'\r' or (byte)'\n'))
+                    {
+                        line.Append((char)b);
+                    }
+                    else if (PercentOf(line.ToString()) >= 0)
+                    {
+                        wholeLineEnd = end;
+                        break;
+                    }
+                    else
+                    {
+                        line.Clear();
+                    }
+                }
             }
 
-            offset += length;
+            offset = end;
         }
 
-        return (hasPack, progressEnd);
+        return (hasPack, wholeLineEnd >= 0 ? wholeLineEnd : firstPercentEnd);
     }
 
     /// <summary>
@@ -1743,6 +1975,60 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
 
     private static void WritePktLength(Span<byte> target, int length) =>
         Encoding.ASCII.GetBytes(length.ToString("x4", CultureInfo.InvariantCulture), target);
+
+    /// <summary>The progress (side band 2) that the pkt-lines of <paramref name="part"/> carry, joined, each byte a character.</summary>
+    private static string ProgressOf(byte[] part) =>
+        string.Concat(PktLines(part).Where(payload => payload.Length > 0 && payload[0] == 2).Select(payload => Encoding.Latin1.GetString(payload, 1, payload.Length - 1)));
+
+    /// <summary>The last line of <paramref name="progress"/> that a <c>\r</c> or <c>\n</c> ends and that holds a percentage; null when none does.</summary>
+    private static string? LastWholeLineWithPercent(string progress)
+    {
+        string? last = null;
+        var start = 0;
+        for (var i = 0; i < progress.Length; i++)
+        {
+            if (progress[i] is '\r' or '\n')
+            {
+                var line = progress[start..i];
+                if (PercentOf(line) >= 0)
+                {
+                    last = line;
+                }
+
+                start = i + 1;
+            }
+        }
+
+        return last;
+    }
+
+    /// <summary>
+    /// <paramref name="text"/> with <c>\r</c>, <c>\n</c> and other control characters written out
+    /// (<c>\x1b</c>); beyond <see cref="DescribedProgressLength"/> characters, its first quarter and
+    /// last three quarters of that with <c> … </c> between.
+    /// </summary>
+    private static string Visible(string text)
+    {
+        if (text.Length > DescribedProgressLength)
+        {
+            var head = DescribedProgressLength / 4;
+            text = string.Concat(text.AsSpan(0, head), " … ", text.AsSpan(text.Length - (DescribedProgressLength - head)));
+        }
+
+        var visible = new StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            _ = c switch
+            {
+                '\r' => visible.Append("\\r"),
+                '\n' => visible.Append("\\n"),
+                _ when char.IsControl(c) => visible.Append(CultureInfo.InvariantCulture, $"\\x{(int)c:x2}"),
+                _ => visible.Append(c),
+            };
+        }
+
+        return visible.ToString();
+    }
 
     /// <summary>The first percentage in a line of git's progress (45 for <c>Counting objects:  45% (45/100)</c>); -1 when it has none.</summary>
     private static int PercentOf(string line)
@@ -1847,7 +2133,12 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     /// <summary>A path a host serves at (<see cref="ServeAt"/>): its decoded segments, its folder (relative to the host's folder, with <c>/</c>) and whether <c>&lt;last&gt;.git</c> names it too.</summary>
     private sealed record ServedPath(string[] Segments, string Folder, bool GitSuffix);
 
-    /// <summary>One hold: begun when the first part of the response is sent, ended by <see cref="Release()"/> or <see cref="Release(string)"/>.</summary>
+    /// <summary>
+    /// One hold: taken by a response with a pack, begun when the first part of the response is
+    /// sent, and let go by a release (<see cref="Release()"/>, <see cref="Release(string)"/>) or the
+    /// server's disposal, or at its response's end when the write of its first part fails before
+    /// either; a failed write of the headers leaves it taken until a release or the disposal.
+    /// </summary>
     private sealed class Hold(string folder, int atPercent)
     {
         /// <summary>The folder name of the served repository whose pack response it holds.</summary>
@@ -1856,9 +2147,24 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
         /// <summary>0, or the percentage of the progress line the hold begins after (<see cref="HoldNextFetchPack(string, int)"/>).</summary>
         public int AtPercent { get; } = atPercent;
 
+        /// <summary>When it was asked for, in UTC.</summary>
+        public DateTimeOffset Asked { get; } = DateTimeOffset.UtcNow;
+
+        /// <summary>When a response took it, in UTC; null before. Under the server's gate.</summary>
+        public DateTimeOffset? Taken { get; set; }
+
+        /// <summary>What it sent once it began; null before. Under the server's gate.</summary>
+        public AuthRemoteHoldPart? Part { get; set; }
+
+        /// <summary>When it was let go, in UTC; null before. Under the server's gate.</summary>
+        public DateTimeOffset? LetGo { get; set; }
+
         public TaskCompletionSource Engaged { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The hold as <see cref="Holds"/> gives it. Under the server's gate.</summary>
+        public AuthRemoteHold ToRecord() => new(Asked, Folder, AtPercent, Taken, Part, LetGo);
     }
 
     /// <summary>A gate on a served repository's next request (<see cref="HoldNextRequest"/>): closed when the request arrives, opened by <see cref="ReleaseRequest"/> or disposing.</summary>
@@ -2033,6 +2339,22 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
     }
 }
 
+/// <summary>A hold asked of a server (<see cref="AuthRemoteServer.Holds"/>), as <see cref="AuthRemoteServer.DescribeHoldsAndRequests"/> writes it.</summary>
+/// <param name="Asked">When it was asked for (<see cref="AuthRemoteServer.HoldNextFetchPack(string, int)"/>), in UTC.</param>
+/// <param name="Repository">The served repository's folder name (<c>remote.git</c>).</param>
+/// <param name="AtPercent">0, or the percentage it was asked for.</param>
+/// <param name="Taken">When a response with a pack took it, in UTC: its request reads held from then (<see cref="AuthRemoteRequest.Held"/>); null while it waits for one, and when it was dropped before.</param>
+/// <param name="Part">What it sent once it began; null when it has not begun.</param>
+/// <param name="LetGo">When it was let go, in UTC: by a release (<see cref="AuthRemoteServer.Release()"/>) or the server's disposal, or at its response's end when the write of its first part failed before either (a failed write of the headers leaves it to a release or the disposal); null until then. A hold let go before a response took it was dropped.</param>
+public sealed record AuthRemoteHold(DateTimeOffset Asked, string Repository, int AtPercent, DateTimeOffset? Taken, AuthRemoteHoldPart? Part, DateTimeOffset? LetGo);
+
+/// <summary>What a held response sent before it held (<see cref="AuthRemoteHold.Part"/>).</summary>
+/// <param name="At">When its first part had been sent, in UTC.</param>
+/// <param name="SentBytes">How many bytes of the body went before the hold.</param>
+/// <param name="BodyBytes">The length of the body sent.</param>
+/// <param name="Progress">The progress (side band 2) of the part sent, joined, as git received it.</param>
+public sealed record AuthRemoteHoldPart(DateTimeOffset At, int SentBytes, int BodyBytes, string Progress);
+
 /// <summary>One request <see cref="AuthRemoteServer"/> served.</summary>
 /// <param name="Method"><c>GET</c> or <c>POST</c>.</param>
 /// <param name="Path">The path, such as <c>/remote.git/info/refs</c>.</param>
@@ -2041,7 +2363,7 @@ public sealed class AuthRemoteServer : IAsyncDisposable, IDisposable
 /// <param name="Command">A protocol v2 request's command (<c>ls-refs</c>, <c>fetch</c>); null for other requests.</param>
 /// <param name="UserName">The user the request signed in as; null when it gave no valid credentials.</param>
 /// <param name="Status">The response's status code.</param>
-/// <param name="Held">Whether the response was held (<see cref="AuthRemoteServer.HoldNextFetchPack"/>).</param>
+/// <param name="Held">Whether the response took a hold (<see cref="AuthRemoteServer.HoldNextFetchPack"/>): true from the moment it did (<see cref="AuthRemoteHold.Taken"/>), also when its first part was then never sent.</param>
 /// <param name="Chunked">Whether the body came chunked.</param>
 /// <param name="Compressed">Whether the body came compressed with gzip.</param>
 /// <param name="GivenUserName">A host's (<see cref="AuthRemoteServer.StartForHostAsync"/>): the user name a request gave with its token (<c>x-access-token</c>), signed in or refused for an unknown token; never the token.</param>

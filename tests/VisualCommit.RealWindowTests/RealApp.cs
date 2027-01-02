@@ -36,8 +36,8 @@ public sealed partial class RealApp : IDisposable
     /// <summary>The pause between two steps of <see cref="DragWithMouse"/>, so the app sees a movement and not a jump.</summary>
     private static readonly TimeSpan DragStepInterval = TimeSpan.FromMilliseconds(20);
 
-    /// <summary>How often <see cref="WaitFor"/> looks at its condition.</summary>
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
+    /// <summary>How often <see cref="WaitFor"/> looks at its condition (<see cref="Poll"/>).</summary>
+    internal static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
     private readonly Process _process;
     private readonly UIA3Automation _automation;
@@ -136,12 +136,60 @@ public sealed partial class RealApp : IDisposable
     public static string ReadLog(string dataDirectory) => AppLogFile.ReadText(dataDirectory);
 
     /// <summary>
+    /// The time of the first log line in a data folder that <paramref name="line"/> matches, or null
+    /// when none does: the text before the line's <c> [</c>, which the app writes as
+    /// <c>yyyy-MM-dd HH:mm:ss.fff zzz</c>. The offset makes it an instant, so a check compares it with
+    /// its own <see cref="DateTimeOffset.Now"/> on the same machine (the performance series' reloads).
+    /// </summary>
+    public static DateTimeOffset? LogTime(string dataDirectory, System.Text.RegularExpressions.Regex line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var found = AppLogFile.ReadLines(dataDirectory).FirstOrDefault(line.IsMatch);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var end = found.IndexOf(" [", StringComparison.Ordinal);
+        if (end < 0 || !DateTimeOffset.TryParseExact(found[..end], "yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var time))
+        {
+            throw new FormatException($"The log line \"{found}\" does not start with its time.");
+        }
+
+        return time;
+    }
+
+    /// <summary>
+    /// The app's memory now, in bytes, as Windows reports it after a fresh read: its working set, its
+    /// private bytes and the peak of its working set so far (the performance series' M4).
+    /// </summary>
+    public (long WorkingSet, long Private, long PeakWorkingSet) Memory()
+    {
+        _process.Refresh();
+        return (_process.WorkingSet64, _process.PrivateMemorySize64, _process.PeakWorkingSet64);
+    }
+
+    /// <summary>
     /// Starts the built app on a data folder and waits for its main window. The app's environment
     /// is cut off from the machine as the scripted walk-through's is; <paramref name="environment"/>
     /// then adds variables (such as <c>VISUALCOMMIT_*</c> ones a check needs), or removes those
     /// whose value is null.
     /// </summary>
-    public static RealApp Launch(string dataDirectory, IReadOnlyDictionary<string, string?>? environment = null)
+    public static RealApp Launch(string dataDirectory, IReadOnlyDictionary<string, string?>? environment = null) =>
+        Start(dataDirectory, environment, started: null);
+
+    /// <summary>
+    /// The body of every launch (<see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/> and
+    /// <c>LaunchHeard</c>): the built app started, then <paramref name="started"/>, when given, called with its process
+    /// right after <c>Process.Start</c> returns and before its output is read (the cold listener is told the app's
+    /// process there); a hook that throws stops and releases the process before the exception leaves. Then the output
+    /// read, the main window waited for, kept above every other window, the app idle. With <paramref name="front"/> (a start
+    /// of the lead's two kinds, D487; RealApp.Front.cs): its lock right before <c>Process.Start</c>, and its steps, Win32
+    /// alone, after the output's read and before anything here calls UI Automation (the UIA3Automation, FlaUI's attach and
+    /// its main window); steps that throw stop and release the process before the exception leaves; and the launch's own
+    /// topmost SetWindowPos then carries SWP_NOACTIVATE, so that nothing of the launch activates the window after them.
+    /// </summary>
+    private static RealApp Start(string dataDirectory, IReadOnlyDictionary<string, string?>? environment, Action<Process>? started, FrontStart? front = null)
     {
         if (!File.Exists(Executable))
         {
@@ -150,6 +198,80 @@ public sealed partial class RealApp : IDisposable
                 Executable);
         }
 
+        var startInfo = StartInfoFor(dataDirectory, environment);
+        front?.BeforeTheStart();
+        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The app did not start.");
+        front?.Started(process.Id);
+        if (started is not null)
+        {
+            try
+            {
+                started(process);
+            }
+            catch
+            {
+                Stop(process);
+                process.Dispose();
+                throw;
+            }
+        }
+
+        process.OutputDataReceived += (_, _) => { };
+        process.ErrorDataReceived += (_, _) => { };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        if (front is not null)
+        {
+            try
+            {
+                front.Run(process, dataDirectory);
+            }
+            catch
+            {
+                Stop(process);
+                process.Dispose();
+                throw;
+            }
+        }
+
+        var automation = new UIA3Automation();
+        try
+        {
+            // Attached by id: FlaUI then has a process object of its own. Given ours, it
+            // disposes it, and this class could no longer wait for the app or stop it.
+            var application = FlaUI.Core.Application.Attach(process.Id);
+            var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
+                ?? throw new TimeoutException("The app's main window did not appear within 30 seconds.");
+
+            var app = new RealApp(process, automation, application, window, dataDirectory);
+
+            // On top of everything else, so that the screen captures show the app and the mouse
+            // reaches it, whatever other windows are open. After a start of the two kinds the window
+            // is topmost already, and the call activates nothing (SWP_NOACTIVATE).
+            NativeMethods.SetWindowPos(
+                app.Handle, NativeMethods.HwndTopMost, 0, 0, 0, 0,
+                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow | (front is null ? 0u : NativeMethods.SwpNoActivate));
+            WaitUntilIdle();
+            return app;
+        }
+        catch
+        {
+            automation.Dispose();
+            Stop(process);
+            process.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// How <see cref="Launch(string, IReadOnlyDictionary{string, string?}?)"/> starts the built app on
+    /// a data folder, and how a second start beside it is made: the executable with output pipes of
+    /// its own and an environment cut off from the machine as the scripted walk-through's is, then
+    /// <paramref name="environment"/>'s variables added, or removed where their value is null.
+    /// </summary>
+    private static ProcessStartInfo StartInfoFor(string dataDirectory, IReadOnlyDictionary<string, string?>? environment)
+    {
         // The app gets output pipes of its own. If it inherited the test host's, a leftover app
         // window would keep "dotnet test" waiting for ever.
         var startInfo = new ProcessStartInfo(Executable)
@@ -224,38 +346,7 @@ public sealed partial class RealApp : IDisposable
             }
         }
 
-        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The app did not start.");
-        process.OutputDataReceived += (_, _) => { };
-        process.ErrorDataReceived += (_, _) => { };
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        var automation = new UIA3Automation();
-        try
-        {
-            // Attached by id: FlaUI then has a process object of its own. Given ours, it
-            // disposes it, and this class could no longer wait for the app or stop it.
-            var application = FlaUI.Core.Application.Attach(process.Id);
-            var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
-                ?? throw new TimeoutException("The app's main window did not appear within 30 seconds.");
-
-            var app = new RealApp(process, automation, application, window, dataDirectory);
-
-            // On top of everything else, so that the screen captures show the app and the mouse
-            // reaches it, whatever other windows are open.
-            NativeMethods.SetWindowPos(
-                app.Handle, NativeMethods.HwndTopMost, 0, 0, 0, 0,
-                NativeMethods.SwpNoMove | NativeMethods.SwpNoSize | NativeMethods.SwpShowWindow);
-            WaitUntilIdle();
-            return app;
-        }
-        catch
-        {
-            automation.Dispose();
-            Stop(process);
-            process.Dispose();
-            throw;
-        }
+        return startInfo;
     }
 
     /// <summary>Whether a client area of this size, plus the window frame, fits the work area of the screen.</summary>
@@ -313,12 +404,13 @@ public sealed partial class RealApp : IDisposable
 
     /// <summary>
     /// Waits until <paramref name="condition"/> is true, looking every 100 ms: for work that the
-    /// app finishes after the input that started it, such as loading a repository.
+    /// app finishes after the input that started it, such as loading a repository. The looks
+    /// follow <see cref="Poll"/>'s rule, on this app's clock, exit and a real pause.
     /// </summary>
     /// <param name="condition">What to wait for; it may ask UI Automation or read the log.</param>
     /// <param name="what">What is awaited, in words, for the message when it does not come.</param>
     /// <param name="timeout">How long to wait.</param>
-    /// <exception cref="TimeoutException">The condition was still false when the time was up.</exception>
+    /// <exception cref="TimeoutException">The condition was still false, or its look failed in UI Automation, when the time was up.</exception>
     /// <exception cref="InvalidOperationException">The app exited while the test waited.</exception>
     public void WaitFor(Func<bool> condition, string what, TimeSpan timeout)
     {
@@ -326,22 +418,145 @@ public sealed partial class RealApp : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(what);
 
         var clock = Stopwatch.StartNew();
-        while (!condition())
+        Poll(condition, what, timeout, () => clock.Elapsed, () => _process.HasExited ? _process.ExitCode : null, Thread.Sleep);
+    }
+
+    /// <summary>
+    /// The rule of <see cref="WaitFor"/>'s looks, with the clock, the app's exit and the pause handed in, so that
+    /// it is held with no window and no real waiting (<see cref="WaitForRuleTests"/>): <paramref name="condition"/>
+    /// is looked at; while it is false, an app that has exited ends the wait at once, a time that is up ends it
+    /// with a <see cref="TimeoutException"/>, and otherwise <paramref name="pause"/> is asked for
+    /// <see cref="PollInterval"/> before the next look. A look that fails as <see cref="IsFailedLook"/> says, a read
+    /// through UI Automation while the app's automation tree changes, counts as false: never as met, so that no
+    /// wait ends on a look that could not see. When the time is up after such looks, the message says whether the
+    /// last look failed or read false, how many of the looks failed and with what the last of them did, which is
+    /// the exception's inner one; a wait in which no look failed has the message it always had. Any other
+    /// exception of a look leaves at once, as before: <see cref="Find"/>'s <see cref="InvalidOperationException"/>
+    /// for an element that is not in the window, an assertion, an exception of the test's own code.
+    /// </summary>
+    /// <param name="condition">What to wait for.</param>
+    /// <param name="what">What is awaited, in words, for the messages.</param>
+    /// <param name="timeout">How long to wait.</param>
+    /// <param name="elapsed">The time since the wait began.</param>
+    /// <param name="exitCode">The app's exit code once it has exited; null while it runs.</param>
+    /// <param name="pause">The pause between two looks.</param>
+    /// <exception cref="TimeoutException">The condition was still false, or its look failed, when the time was up.</exception>
+    /// <exception cref="InvalidOperationException">The app exited while the test waited.</exception>
+    internal static void Poll(Func<bool> condition, string what, TimeSpan timeout, Func<TimeSpan> elapsed, Func<int?> exitCode, Action<TimeSpan> pause)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        ArgumentException.ThrowIfNullOrWhiteSpace(what);
+        ArgumentNullException.ThrowIfNull(elapsed);
+        ArgumentNullException.ThrowIfNull(exitCode);
+        ArgumentNullException.ThrowIfNull(pause);
+
+        var looks = 0;
+        var failedLooks = 0;
+        Exception? lastFailure = null;
+        var lastLookFailed = false;
+        while (true)
         {
-            if (_process.HasExited)
+            looks++;
+            bool met;
+            try
             {
-                throw new InvalidOperationException($"The app exited with code {_process.ExitCode} while waiting for {what}.");
+                met = condition();
+                lastLookFailed = false;
+            }
+            catch (Exception ex) when (IsFailedLook(ex))
+            {
+                met = false;
+                failedLooks++;
+                lastFailure = ex;
+                lastLookFailed = true;
             }
 
-            if (clock.Elapsed >= timeout)
+            if (met)
             {
-                throw new TimeoutException(string.Create(
+                return;
+            }
+
+            if (exitCode() is { } code)
+            {
+                throw new InvalidOperationException($"The app exited with code {code} while waiting for {what}.");
+            }
+
+            if (elapsed() >= timeout)
+            {
+                var message = string.Create(
                     System.Globalization.CultureInfo.InvariantCulture,
-                    $"Timed out after {timeout.TotalSeconds:0.###} s waiting for {what}."));
+                    $"Timed out after {timeout.TotalSeconds:0.###} s waiting for {what}.");
+                if (lastFailure is not null && lastLookFailed)
+                {
+                    message = string.Create(
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        $"{message} The last look failed in UI Automation with {FailureWords(lastFailure)}; {failedLooks} of {looks} looks failed.");
+                }
+                else if (lastFailure is not null)
+                {
+                    message = string.Create(
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        $"{message} The last look read false; {failedLooks} of {looks} looks failed in UI Automation, the last of them with {FailureWords(lastFailure)}.");
+                }
+
+                throw new TimeoutException(message, lastFailure);
             }
 
-            Thread.Sleep(PollInterval);
+            pause(PollInterval);
         }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="exception"/> is how one look of <see cref="Poll"/> fails while the app's automation tree
+    /// changes, a look that is then taken as "not yet" and made again. Three forms, as FlaUI 5.0.0 hands a failed call
+    /// into UI Automation on:
+    /// <list type="bullet">
+    /// <item>a <see cref="System.Runtime.InteropServices.COMException"/>, whatever its HRESULT, from every call FlaUI does
+    /// not wrap (<c>FindAll</c>, <c>FindFirst</c> and every property read): the gate's <c>FindAll</c> failed so with E_FAIL
+    /// (.NET 10's "Unexpected HRESULT" message), and UIA_E_ELEMENTNOTAVAILABLE and a raw call's time-out (COR_E_TIMEOUT,
+    /// 0x80131505, which .NET 10 hands on as a COMException, not a <see cref="TimeoutException"/>) come so too: a wait on an
+    /// app that does not answer then lasts its own time-out and at most one of UI Automation's, and fails naming it;</item>
+    /// <item>FlaUI's own <see cref="FlaUI.Core.Exceptions.ElementNotAvailableException"/>, which its <c>Com.Call</c>
+    /// (<c>FocusedElement</c>, <c>FromHandle</c>) makes of UIA_E_ELEMENTNOTAVAILABLE;</item>
+    /// <item>FlaUI's <see cref="FlaUI.Core.Exceptions.PatternNotSupportedException"/> around a COMException: a pattern's
+    /// <c>Pattern</c> wraps every failure of its read so. A pattern that the element does not give comes around FlaUI's own
+    /// <see cref="InvalidOperationException"/> ("Native pattern is null") and does not count.</item>
+    /// </list>
+    /// Nothing else, though <see cref="IsReadFailure"/>, made for one read whose failure is noted, takes more: not an
+    /// <see cref="InvalidOperationException"/>, which <see cref="Find"/> throws for an element that is not in the window,
+    /// and a look that throws it must end the wait as it always did; not a <see cref="TimeoutException"/>, which
+    /// <c>Com.Call</c> makes of UI Automation's time-out ("UIA Timeout": the app did not answer, its tree did not change)
+    /// and a wait inside a look would throw too, which a caller that catches a wait's time-out could not tell from the
+    /// wait's own; not a <see cref="System.ComponentModel.Win32Exception"/>, which <c>Com.Call</c> makes of every other
+    /// HRESULT but the harness throws too when Windows does not list its windows, a failure that I1's second start must
+    /// fail on and never count as a look that found no window (<c>Win32.Enumerate</c>); and no other exception of
+    /// FlaUI's, though those <c>Com.Call</c> makes come around a COMException too: they say that an element is not
+    /// enabled, gives no clickable point or does not support what was asked, an action's failure or a lasting state.
+    /// </summary>
+    internal static bool IsFailedLook(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception is System.Runtime.InteropServices.COMException
+            or FlaUI.Core.Exceptions.ElementNotAvailableException
+            or FlaUI.Core.Exceptions.PatternNotSupportedException { InnerException: System.Runtime.InteropServices.COMException };
+    }
+
+    /// <summary>
+    /// A failure in words for a message: its type, a <see cref="System.Runtime.InteropServices.COMException"/>'s HRESULT,
+    /// and its message (left out when empty, as FlaUI 5.0.0's <c>Com.Call</c> leaves its own exceptions' messages); for
+    /// any other exception around a COMException, as FlaUI wraps one, that COMException's words after it.
+    /// </summary>
+    private static string FailureWords(Exception exception)
+    {
+        var code = exception is System.Runtime.InteropServices.COMException com
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" (HRESULT 0x{com.ErrorCode:X8})")
+            : string.Empty;
+        var message = string.IsNullOrEmpty(exception.Message) ? string.Empty : $" \"{exception.Message}\"";
+        var words = $"{exception.GetType().Name}{code}{message}";
+        return exception is not System.Runtime.InteropServices.COMException
+            && exception.InnerException is System.Runtime.InteropServices.COMException inner
+            ? $"{words}, which wraps {FailureWords(inner)}"
+            : words;
     }
 
     /// <summary>
@@ -358,8 +573,7 @@ public sealed partial class RealApp : IDisposable
             () =>
             {
                 dialog = Window.ModalWindows.FirstOrDefault(window => TitleOf(window) == title)
-                    ?? _automation.GetDesktop()
-                        .FindAllChildren(condition => condition.ByProcessId(_process.Id))
+                    ?? TopLevelElementsOf(_process.Id)
                         .Select(element => element.AsWindow())
                         .FirstOrDefault(window => TitleOf(window) == title);
                 return dialog is not null;
@@ -367,10 +581,11 @@ public sealed partial class RealApp : IDisposable
             $"the folder dialog \"{title}\"",
             timeout);
 
+        var handle = HandleOf(dialog!);
         var box = DialogControl(dialog!, "1152", "the folder dialog's folder box", timeout).AsTextBox();
         box.Text = folder;
         DialogButton(dialog!, "the folder dialog's confirm button", timeout).Invoke();
-        WaitFor(() => !Window.ModalWindows.Any(window => TitleOf(window) == title), "the folder dialog to close", timeout);
+        WaitForDialogClosed(handle, title, "the folder dialog to close", timeout);
         WaitUntilIdle();
     }
 
@@ -404,14 +619,15 @@ public sealed partial class RealApp : IDisposable
             () =>
             {
                 dialog = Window.ModalWindows.FirstOrDefault(window => TitleOf(window) == title)
-                    ?? _automation.GetDesktop()
-                        .FindAllChildren(condition => condition.ByProcessId(_process.Id))
+                    ?? TopLevelElementsOf(_process.Id)
                         .Select(element => element.AsWindow())
                         .FirstOrDefault(window => TitleOf(window) == title);
                 return dialog is not null;
             },
             $"the file dialog \"{title}\"",
             timeout);
+
+        var handle = HandleOf(dialog!);
 
         // The box is an edit inside the file name combo box (1148), or the combo box itself.
         var name = DialogControl(dialog!, "1148", "the file dialog's file name box", timeout);
@@ -425,9 +641,30 @@ public sealed partial class RealApp : IDisposable
         // automation id 1 as well) outlasted 30 s at the phase 6 gate's second and third passes.
         box.Focus();
         PressKey(VirtualKeyShort.RETURN);
-        WaitFor(() => !Window.ModalWindows.Any(window => TitleOf(window) == title), "the file dialog to close", timeout);
+        WaitForDialogClosed(handle, title, "the file dialog to close", timeout);
         WaitUntilIdle();
     }
+
+    /// <summary>
+    /// A platform dialog's window handle, read once when the dialog is found, for its close
+    /// (<see cref="WaitForDialogClosed"/>); zero when UI Automation gives none or the read fails
+    /// (<see cref="IsReadFailure"/>).
+    /// </summary>
+    private static IntPtr HandleOf(Window dialog) => ReadOr(() => dialog.Properties.NativeWindowHandle.ValueOrDefault, IntPtr.Zero);
+
+    /// <summary>
+    /// Waits until the platform dialog <paramref name="title"/> has closed. With its window handle, until
+    /// Windows says that window is gone or hidden (<see cref="IsGoneFromDesktop"/>): the wait asks UI
+    /// Automation nothing about a dialog that is going, and a dialog found only among the app's top-level
+    /// windows, which <see cref="Window"/>'s modal windows did not list at the look that found it, is waited
+    /// for too instead of counting as closed at the first look. With a handle of zero, until those modal
+    /// windows list no window of that title, as before.
+    /// </summary>
+    private void WaitForDialogClosed(IntPtr handle, string title, string what, TimeSpan timeout) =>
+        WaitFor(
+            () => handle == IntPtr.Zero ? !Window.ModalWindows.Any(window => TitleOf(window) == title) : IsGoneFromDesktop(handle),
+            what,
+            timeout);
 
     /// <summary>
     /// The control <paramref name="automationId"/> of a platform dialog, waited for: the dialog's
@@ -475,6 +712,17 @@ public sealed partial class RealApp : IDisposable
     public void ClickWithMouse(AutomationElement element)
     {
         Mouse.Click(CentreOnScreen(element));
+        WaitUntilIdle();
+    }
+
+    /// <summary>
+    /// Puts the real pointer on the centre of an element in one jump (SetCursorPos), crossing
+    /// nothing on the way: the point <see cref="ClickWithMouse"/> clicks, so that a timed
+    /// <see cref="ClickWithMouse"/> that follows finds the pointer there and moves nothing.
+    /// </summary>
+    public void SetPointerOn(AutomationElement element)
+    {
+        Mouse.Position = CentreOnScreen(element);
         WaitUntilIdle();
     }
 

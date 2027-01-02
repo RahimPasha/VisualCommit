@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using VisualCommit.App.Services;
 using VisualCommit.App.ViewModels.Dialogs;
+using VisualCommit.App.ViewModels.GitSetup;
 using VisualCommit.App.ViewModels.Menus;
 using VisualCommit.App.ViewModels.Operations;
 using VisualCommit.App.ViewModels.Panels;
@@ -20,13 +21,22 @@ namespace VisualCommit.App.ViewModels;
 /// shows. The window's regions show the active tab. Phase 6's parts each live in a file of their
 /// own (docs/phase-6-design.md 18): the session's tabs (<c>.Session.cs</c>), the workspaces and
 /// their dashboards (<c>.Workspaces.cs</c>), the keys and the palette (<c>.Commands.cs</c>), the
-/// settings screen (<c>.Settings.cs</c>) and the theme (<c>.Theme.cs</c>).
+/// settings screen (<c>.Settings.cs</c>) and the theme (<c>.Theme.cs</c>); git's setup, the
+/// first-run screen and "Check again", in <c>.Git.cs</c>.
 /// </summary>
 public partial class MainWindowViewModel : ObservableObject
 {
     private readonly ISettingsStore _settings;
     private readonly IThemeService _themes;
     private readonly Func<CancellationToken, Task<GitDetection>> _detectGit;
+
+    /// <summary>
+    /// The session's search for git, which <c>AppSession.Start</c> hands the window beside its
+    /// search function; null without a session (view-model tests, which search through the function
+    /// alone). "Check again" searches through it, the first-run screen reads its guidance and probes
+    /// a chosen git through it, and the settings screen's Git program row probes through it.
+    /// </summary>
+    private readonly GitAccess? _gitAccess;
     private readonly IAppLog _log;
     private readonly ISessionStore _session;
     private readonly TabServices _tabServices;
@@ -38,6 +48,12 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     private readonly List<RepositoryViewModel> _closedButRunning = [];
     private bool _restoring;
+
+    /// <summary>
+    /// The order of the restored tabs' openings while the start that made it runs, null otherwise:
+    /// it hears of every shown and closed tab and of the window's close, and keeps no closed tab.
+    /// </summary>
+    private RestoreOrder? _restore;
     private bool _closeConfirmed;
     private FinishingDialogViewModel? _finishing;
 
@@ -48,11 +64,13 @@ public partial class MainWindowViewModel : ObservableObject
         IAppLog? log = null,
         TabServices? tabServices = null,
         ISessionStore? session = null,
-        Func<string, string?>? readEnvironment = null)
+        Func<string, string?>? readEnvironment = null,
+        GitAccess? gitAccess = null)
     {
         _settings = settings;
         _themes = themes;
         _detectGit = detectGit;
+        _gitAccess = gitAccess;
         _log = log ?? NullAppLog.Instance;
         _session = session ?? new MemorySessionStore();
         _tabServices = tabServices ?? new TabServices(
@@ -76,6 +94,9 @@ public partial class MainWindowViewModel : ObservableObject
 
         // The editor failure's "Open settings…" opens the settings screen through the window (12.7).
         WireSettings();
+
+        // The first-run screen, which every tab is given, and "Check again" (R4).
+        InitializeGitSetup();
 
         // A menu that waited for a read opens only over its own tab, and never over a dialog (4a).
         // On a dashboard the log line names the workspace (docs/phase-6-design.md 2.7).
@@ -144,7 +165,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The git part of the status bar, such as "Git 2.47.0".</summary>
     [ObservableProperty]
-    public partial string GitStatusText { get; private set; } = "Looking for Git...";
+    public partial string GitStatusText { get; private set; } = GitSetupTexts.LookingForGit;
 
     /// <summary>The open tabs, from left to right. Never empty.</summary>
     public ObservableCollection<RepoTabViewModel> Tabs { get; } = [];
@@ -155,16 +176,20 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Start-up work that needs the window to exist first: finds git and reports it in the status
-    /// bar, then opens the repositories of the tabs restored from the last session. Completes
-    /// when every restored tab has loaded its history.
+    /// bar and, when git cannot be used, on the first-run screen with its guidance (the refresh of
+    /// "Check again"), then opens the repositories of the tabs restored from the last session.
+    /// When the active tab is one of several restored repositories' tabs, a <see cref="RestoreOrder"/>
+    /// opens it first and alone and the others after it (D457).
+    /// Completes when every restored tab has loaded its history.
     /// </summary>
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
+        _lifetime = cancellationToken;
+        GitDetection? git;
+        Exception? failure = null;
         try
         {
-            var git = await _detectGit(cancellationToken);
-            Git = git;
-            GitStatusText = Describe(git);
+            git = await _detectGit(cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -174,20 +199,48 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             _log.Error("Looking for Git failed.", ex);
-            GitStatusText = "Git is not working";
+            git = null;
+            failure = ex;
         }
 
+        await ShowGitAsync(git, failure);
+
         // A restored active dashboard reads its rows beside the restored tabs' openings
-        // (docs/phase-6-design.md 2.10).
-        var opening = Tabs
-            .Where(tab => tab.PendingPath is not null)
-            .Select(tab => tab.OpenAsync(tab.PendingPath!, remember: false))
-            .ToList<Task>();
+        // (docs/phase-6-design.md 2.10). The start-up timeline counts the tabs that open a
+        // repository before they open.
+        var restored = Tabs.Where(tab => tab.PendingPath is not null).ToList();
+        _tabServices.Startup.TabsRestored(restored.Count);
+
+        // The active restored tab beside others opens first and alone (D457); any other start
+        // opens every restored tab at once.
+        IReadOnlyList<Task> opening;
+        IReadOnlyList<Task> firstLoads;
+        if (!cancellationToken.IsCancellationRequested && ActiveTab is { PendingPath: not null } first && restored.Count > 1)
+        {
+            _restore = new RestoreOrder(first, restored, (tab, path) => tab.OpenAsync(path, remember: false), _tabServices.RestoreClock, _log, cancellationToken);
+            opening = _restore.Start();
+            firstLoads = [_restore.FirstLoadEnded];
+        }
+        else
+        {
+            opening = restored
+                .Select(tab => tab.OpenAsync(tab.PendingPath!, remember: false))
+                .ToList<Task>();
+            firstLoads = opening;
+        }
 
         // The merge tools git knows are looked up once start-up has settled: when the first
         // restored tab's load ends, or at once without one (docs/phase-6-design.md 8.10).
-        _ = LookUpMergeToolsAfterAsync(opening);
-        await Task.WhenAll(opening.Append(ReadActiveDashboardAtStartAsync()));
+        _ = LookUpMergeToolsAfterAsync(firstLoads);
+        try
+        {
+            await Task.WhenAll(opening.Append(ReadActiveDashboardAtStartAsync()));
+        }
+        finally
+        {
+            // The order has nothing left to do, and keeps nothing.
+            _restore = null;
+        }
 
         // A restored tab that could not be opened is a "New tab" now; a lone one has no close button.
         UpdateCanClose();
@@ -223,6 +276,10 @@ public partial class MainWindowViewModel : ObservableObject
         var index = Tabs.IndexOf(tab);
         Tabs.RemoveAt(index);
         tab.RepositoryOpened -= OnRepositoryOpened;
+
+        // Before the tab stops its work and before its neighbour is shown: a waiting tab never
+        // opens, and the active tab's close lets the others open.
+        _restore?.Closed(tab);
         tab.Dispose();
         if (tab.Repository is { } repository && repository.Queue.Current is { IsBackground: false })
         {
@@ -252,6 +309,9 @@ public partial class MainWindowViewModel : ObservableObject
     public void CloseAll()
     {
         _closed = true;
+
+        // No restored tab that still waits opens now.
+        _restore?.Stop();
         Dialogs.CancelAll();
         AutoFetch.Dispose();
         ActivityLog.Dispose();
@@ -419,7 +479,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     private RepoTabViewModel AddTab()
     {
-        var tab = new RepoTabViewModel(_tabServices);
+        var tab = new RepoTabViewModel(_tabServices) { GitSetup = GitSetup };
         tab.RepositoryOpened += OnRepositoryOpened;
         Tabs.Add(tab);
         return tab;
@@ -433,6 +493,9 @@ public partial class MainWindowViewModel : ObservableObject
         }
 
         ActiveTab = tab;
+
+        // A restored tab that waits for its turn opens once it is shown.
+        _restore?.Shown(tab);
         if (!_restoring)
         {
             // A dashboard reads its rows when it becomes the active tab (docs/phase-6-design.md 2.10).
@@ -461,14 +524,6 @@ public partial class MainWindowViewModel : ObservableObject
         var active = Math.Max(0, Tabs.IndexOf(ActiveTab));
         _session.Update(state => state with { Tabs = tabs, ActiveTab = active });
     }
-
-    private static string Describe(GitDetection git) => git.Availability switch
-    {
-        GitAvailability.Available => $"Git {git.Version}",
-        GitAvailability.TooOld => $"Git {git.Version} is too old (needs {GitVersion.Minimum} or newer)",
-        GitAvailability.NotFound => "Git not found",
-        _ => "Git is not working",
-    };
 
     /// <summary>A session that is not saved anywhere, for view-model tests that do not need one.</summary>
     private sealed class MemorySessionStore : ISessionStore

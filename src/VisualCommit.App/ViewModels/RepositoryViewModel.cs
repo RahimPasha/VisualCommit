@@ -42,6 +42,7 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
     private readonly IDialogService? _dialogs;
     private readonly TabServices? _services;
     private TaskCompletionSource _firstRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _firstPage = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock _watcherGate = new();
     private Stopwatch _sinceOpening;
     private readonly List<double> _frameTimes = [];
@@ -213,6 +214,16 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
     public bool HasFirstRead => _firstRead.Task.IsCompleted;
 
     /// <summary>
+    /// Completes once, never faulted, when the first full start's history has its first page in
+    /// <see cref="Graph"/>, or when that start has ended without one: a history with no commits, a
+    /// failure of its refs or its load, its cancellation, the view model closed. A summary-mode
+    /// view model's completes at the full start that follows its promotion, or at
+    /// <see cref="Dispose"/>. Its continuations run asynchronously, so that what waits for it never
+    /// runs inside the page's action on the UI thread.
+    /// </summary>
+    public Task FirstPage => _firstPage.Task;
+
+    /// <summary>
     /// A tab adopts this summary-mode view model (3.3): it leaves summary mode, a summary read still
     /// running applies nothing when it ends (the read generation), and <paramref name="sinceOpening"/>,
     /// the tab's stopwatch, becomes the opening's, so that Q1's lines and auto-fetch's first interval
@@ -313,6 +324,8 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
             OnPropertyChanged(nameof(HasFirstRead));
         }
     }
+
+    private void CompleteFirstPage() => _firstPage.TrySetResult();
 
     /// <summary>One operation's watcher pause; disposing it twice gives it back once.</summary>
     private sealed class WatcherPause(RepositoryViewModel owner) : IDisposable
@@ -563,8 +576,18 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
             ApplyRefs(refs);
             _loadedFilterKey = filter?.Key;
             Graph = data.Value;
+
+            // A small history's first page can be appended before the refs are applied.
+            if (Graph.Count > 0)
+            {
+                CompleteFirstPage();
+            }
+
             var statusShown = ShowStatusAsync(status, firstRead: true);
             await loading;
+
+            // The first load has ended, with or without a page.
+            CompleteFirstPage();
             await statusShown;
             await watching;
             OnPropertyChanged(nameof(HasNoCommits));
@@ -581,6 +604,7 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // The tab was closed.
+            CompleteFirstPage();
         }
         catch (Exception ex)
         {
@@ -589,6 +613,7 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
             OnPropertyChanged(nameof(HasNoCommits));
             _promoted = false;
             CompleteFirstRead();
+            CompleteFirstPage();
         }
     }
 
@@ -741,13 +766,16 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
                     _refreshAgain = false;
                 }
 
+                // Each pass is timed from its read of the refs to its swap, for the reload's line.
+                var stopwatch = Stopwatch.StartNew();
                 var refs = await Repository.ReadRefsAsync(cancellationToken);
 
                 // A filter's change joins the refs' in the comparison (docs/phase-5-design.md 8.2):
                 // the new graph loads off screen and is swapped in when complete.
                 CorrectFilters(refs, firstRead: false);
                 var filter = GraphFilter;
-                if (refs.Fingerprint == _fingerprint && filter?.Key == _loadedFilterKey)
+                var shownFingerprint = _fingerprint;
+                if (refs.Fingerprint == shownFingerprint && filter?.Key == _loadedFilterKey)
                 {
                     // Upstreams and their counts can change without moving a ref.
                     ApplyRefs(refs);
@@ -759,6 +787,12 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
                     ApplyRefs(refs);
                     _loadedFilterKey = filter?.Key;
                     SwapGraph(data);
+
+                    // Only a change of the refs is a reload the line names; a filter alone is not (D438).
+                    if (refs.Fingerprint != shownFingerprint)
+                    {
+                        _log.Info(string.Create(CultureInfo.InvariantCulture, $"{Name}: graph reloaded after a change of the refs, {data.Count} commits in {stopwatch.ElapsedMilliseconds} ms."));
+                    }
                 }
 
                 IsReloadingGraph = GraphFilter?.Key != _loadedFilterKey;
@@ -906,7 +940,10 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         }
     }
 
-    /// <summary>The graph control drew a frame that showed rows: logs the time since opening began, once (D50).</summary>
+    /// <summary>
+    /// The graph control drew a frame that showed rows: logs the time since opening began, once
+    /// (D50), and tells the session's start-up timeline (<see cref="TabServices.Startup"/>).
+    /// </summary>
     public void OnRowsDrawn()
     {
         if (_firstRowsLogged || Graph.Count == 0)
@@ -916,6 +953,7 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
 
         _firstRowsLogged = true;
         _log.Info(string.Create(CultureInfo.InvariantCulture, $"{Name}: first graph rows drawn after {_sinceOpening.ElapsedMilliseconds} ms"));
+        _services?.Startup.FirstRows(Name);
     }
 
     /// <summary>
@@ -1010,8 +1048,10 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         OperationStatus.Dispose();
         _lifetime.Cancel();
 
-        // Nothing waits for a first read that will never come (a dashboard row, a bulk run).
+        // Nothing waits for a first read or a first page that will never come (a dashboard row, a
+        // bulk run, the restored tabs that wait for this one).
         CompleteFirstRead();
+        CompleteFirstPage();
         _watcher?.Dispose();
         DisposeHosting();
         Diff?.Dispose();
@@ -1410,7 +1450,9 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
 
         // The real-window pass, which cannot see the graph's rows, waits for this line.
         _log.Debug(string.Create(CultureInfo.InvariantCulture, $"{Name}: working tree: {status.Staged.Count} staged, {status.Unstaged.Count} unstaged"));
-        if (had != status.HasChanges && offset > 0)
+        // An offset the graph control draws as its top (it rounds to a whole pixel) is the top: the
+        // row that comes shows there, and the offset stays (D60).
+        if (had != status.HasChanges && Math.Round(offset) > 0)
         {
             ScrollOffset = Math.Max(0, offset + (status.HasChanges ? GraphRowHeight : -GraphRowHeight));
         }
@@ -1724,6 +1766,14 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
                     if (!cancellationToken.IsCancellationRequested)
                     {
                         data.Append(page, rows);
+
+                        // Only the first load's data is the graph while it loads; a reload's is
+                        // swapped in at its end.
+                        if (ReferenceEquals(data, Graph) && data.Count > 0)
+                        {
+                            CompleteFirstPage();
+                        }
+
                         ApplyPendingSelection(data);
                     }
                 });
@@ -1747,6 +1797,10 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         cancellationToken.ThrowIfCancellationRequested();
 
         _log.Info(string.Create(CultureInfo.InvariantCulture, $"{Name}: loaded {data.Count} commits in {stopwatch.ElapsedMilliseconds} ms"));
+
+        // The managed heap as the last collection left it, which forces no collection (D438).
+        var heap = Math.Round(GC.GetGCMemoryInfo().HeapSizeBytes / 1_048_576.0, MidpointRounding.AwayFromZero);
+        _log.Info(string.Create(CultureInfo.InvariantCulture, $"{Name}: managed heap {heap:0} MB after loading {data.Count} commits."));
     }
 
     private void ApplyRefs(RepoRefs refs)
@@ -1772,9 +1826,17 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         ApplyHosting(refs);
     }
 
+    /// <summary>
+    /// Shows a reloaded history in place of the one shown, keeping the selected commit and, while
+    /// the graph is scrolled, the commit at the top of the view at the top: commits that come or go
+    /// above it move the offset by as many rows, its part of a row kept. At the top, when that
+    /// commit is no longer in the graph, or when the working-changes row is at the top, the offset
+    /// stays.
+    /// </summary>
     private void SwapGraph(CommitGraphData data)
     {
         var selected = _selectedSha;
+        var anchor = TopRowAnchor();
         _restoringSelection = true;
         try
         {
@@ -1784,6 +1846,11 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         finally
         {
             _restoringSelection = false;
+        }
+
+        if (anchor is { } top && data.IndexOf(top.Sha) is var index && index >= 0 && index != top.Index)
+        {
+            ScrollOffset = Math.Max(0, top.Offset + ((index - top.Index) * GraphRowHeight));
         }
 
         if (SelectedIndex < 0 && selected is not null)
@@ -1800,6 +1867,26 @@ public sealed partial class RepositoryViewModel : ObservableObject, IDisposable,
         }
 
         OnGraphSwapped(data);
+    }
+
+    /// <summary>
+    /// The commit drawn at the top of the view, its row and the offset, while the graph is
+    /// scrolled away from the top; null at the top, or while the working-changes row is the top
+    /// row (D60), whose place no reload changes. The graph control draws its rows at the offset
+    /// rounded to a whole pixel, so the row and the top are taken at that offset; the offset kept
+    /// is the unrounded one.
+    /// </summary>
+    private (string Sha, int Index, double Offset)? TopRowAnchor()
+    {
+        var offset = ScrollOffset;
+        var drawn = Math.Round(offset);
+        if (!(drawn > 0))
+        {
+            return null;
+        }
+
+        var index = (int)Math.Floor(drawn / GraphRowHeight) - (HasWorkingChanges ? 1 : 0);
+        return index >= 0 && index < Graph.Count ? (Graph.CommitAt(index).Sha, index, offset) : null;
     }
 
     private void ApplyPendingSelection(CommitGraphData data)

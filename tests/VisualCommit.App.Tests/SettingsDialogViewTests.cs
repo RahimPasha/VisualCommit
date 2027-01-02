@@ -59,6 +59,7 @@ public class SettingsDialogViewTests
         new("Conflict resolver", [new("Previous or next conflict", "Alt+Up, Alt+Down"), new("Previous or next file", "Alt+Left, Alt+Right"), new("Leave the result", "Ctrl+Tab")], null),
         new("Dashboard", [new("Open the repository", "Enter"), new("Remove from workspace", "Delete"), new("Move the repository", "Alt+Up, Alt+Down")], null),
         new("Dialogs and menus", [new("Confirm", "Enter"), new("Confirm from a box of several lines", "Ctrl+Enter"), new("Cancel or close", "Esc")], null),
+        new("Help", [new("Open the user guide", "F1")], null),
     ];
 
     [AvaloniaTheory]
@@ -155,6 +156,57 @@ public class SettingsDialogViewTests
         }
     }
 
+    /// <summary>
+    /// The section's scroller lets what its first row draws above it show only while the section is
+    /// at its top (a Theme option's keyboard frame, <see cref="RadioFocusFrameTests"/>): with
+    /// Keyboard shortcuts scrolled by 8, its intro's middle rows lie in the 4 rows above the scroller,
+    /// which still show the card's background alone, as at the top, before and after; a point there
+    /// hits the card, never the section's text.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_scrolled_section_shows_none_of_its_rows_above_its_top()
+    {
+        using var data = new TempDirectory("data");
+        using var app = ShellDriver.Start(data.Path);
+        await app.WaitUntilReadyAsync();
+        await app.OpenSettingsAsync();
+        app.ChooseSection(SettingsSection.KeyboardShortcuts);
+        app.MoveToNeutral();
+        var scroller = Find<ScrollViewer>(app.Window, "SectionScroller");
+        var intro = app.FindByAutomationId(app.TopDialogView!, "ShortcutsIntro");
+        var background = Brush(app, "VcPanelBackgroundBrush");
+        var section = app.BoundsOf(scroller);
+        var (left, right, top) = ((int)Math.Ceiling(section.Left), (int)Math.Floor(section.Right), (int)Math.Round(section.Top));
+        Assert.True(scroller.Extent.Height > scroller.Viewport.Height + 8, "Keyboard shortcuts does not scroll.");
+
+        foreach (var offset in new[] { 0.0, 8.0, 0.0 })
+        {
+            scroller.Offset = new Vector(0, offset);
+            app.Settle();
+            Assert.Equal(offset, scroller.Offset.Y);
+            var introAt = app.BoundsOf(intro);
+            Assert.Equal(section.Top - offset, introAt.Top);
+
+            var picture = app.Capture();
+            var shown = new List<string>();
+            for (var y = top - 4; y < top; y++)
+            {
+                for (var x = left; x < right; x++)
+                {
+                    if (picture.PixelAt(x, y) != background)
+                    {
+                        shown.Add($"({x}, {y}) {picture.PixelAt(x, y)}");
+                    }
+                }
+
+                var hit = app.Window.InputHitTest(new Point(introAt.Left + 10.5, y + 0.5)) as Visual;
+                Assert.False(hit is not null && hit.GetSelfAndVisualAncestors().Contains(intro), $"At the offset {offset} a point {top - y} above the section hits its intro.");
+            }
+
+            Assert.True(shown.Count == 0, $"At the offset {offset} the 4 rows above the section show {shown.Count} pixels that are not the card's background, the first {string.Join("; ", shown.Take(3))}.");
+        }
+    }
+
     [AvaloniaFact]
     public async Task The_first_focus_is_the_section_button_up_and_down_move_and_enter_shows_without_saving()
     {
@@ -179,9 +231,12 @@ public class SettingsDialogViewTests
         app.PressKey(Key.Down);
         Assert.Equal("SettingsNavAccounts", Focused(app));
 
-        // Accounts is the last button (docs/phase-7a-design.md 8.6): Down stays there.
+        // About is the last button (D409): Down from Accounts reaches it, and Down stays there.
         app.PressKey(Key.Down);
-        Assert.Equal("SettingsNavAccounts", Focused(app));
+        Assert.Equal("SettingsNavAbout", Focused(app));
+        app.PressKey(Key.Down);
+        Assert.Equal("SettingsNavAbout", Focused(app));
+        app.PressKey(Key.Up);
         app.PressKey(Key.Up);
         app.PressKey(Key.Up);
         Assert.Equal("SettingsNavTools", Focused(app));
@@ -302,7 +357,8 @@ public class SettingsDialogViewTests
             }
         }
 
-        // The end of the list: the last group's three rows wholly in view once scrolled down.
+        // The end of the list: its last three rows wholly in view once scrolled down (the last
+        // group's one row, Help's, and the two before it).
         scroller.Offset = new Vector(0, scroller.Extent.Height);
         app.Settle();
         var section = app.BoundsOf(scroller);
@@ -424,6 +480,117 @@ public class SettingsDialogViewTests
         app.Settle();
         Assert.Equal(Brush(app, "VcAccentBrush"), ((ISolidColorBrush)box.Background!).Color);
     }
+
+    [AvaloniaFact]
+    public async Task The_git_program_row_is_last_in_the_global_scope_in_every_state_and_save_writes_its_choice()
+    {
+        // docs/phase-8a-design.md 5.3 (rulings 40, 42), with no session: the screen in a window of
+        // its own, git's configuration a fake that cannot be read, so that the fields do not show.
+        var chosen = Path.Combine(Path.GetTempPath(), "PortableGit", OperatingSystem.IsWindows() ? "git.exe" : "git");
+        var settings = new MainWindowViewModelTests.FakeSettings();
+        var folders = new FakeFolderPicker().AnswerFile(chosen);
+        var git = new GitSettingsViewModelTests.FakeGitConfiguration { ReadFailure = new Core.Git.GitUnavailableException(GitAccess.GitNotFound) };
+        var dialog = new SettingsDialogViewModel(
+            new SettingsScreenServices(settings, AppTheme.Dark, _ => { }, null, git, ToolCatalogues.Fixed, ShortcutTable, folders, new DialogHostViewModel(), null, new RecordingLog())
+            {
+                Detection = new Core.Git.GitDetection(Core.Git.GitAvailability.Available, @"C:\Program Files\Git\cmd\git.exe", new Core.Git.GitVersion(2, 47, 1), null),
+                ProbeGit = (path, _) => Task.FromResult(new Core.Git.GitDetection(Core.Git.GitAvailability.Available, path, new Core.Git.GitVersion(2, 47, 1), null) { Source = Core.Git.GitSource.Setting }),
+            },
+            SettingsSection.Git);
+        var window = new Window { Width = 1100, Height = 700, Content = new SettingsDialogView { DataContext = dialog } };
+        window.Show();
+        try
+        {
+            await dialog.Loaded;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var section = Find<StackPanel>(window, "SettingsGit");
+            var row = Find<Grid>(window, "GitProgramRow");
+
+            // Shown although the fields are not (git's configuration could not be read), and last.
+            Assert.True(row.IsEffectivelyVisible);
+            Assert.True(Find<TextBlock>(window, "GitReadError").IsEffectivelyVisible || Find<TextBlock>(window, "GitUnavailable").IsEffectivelyVisible);
+            Assert.False(Find<TextBox>(window, "UserNameBox").IsEffectivelyVisible);
+            var lastShown = section.GetVisualDescendants().OfType<Control>()
+                .Where(control => control.IsEffectivelyVisible && control.Bounds.Height > 0 && control is TextBlock or Button)
+                .MaxBy(control => control.TranslatePoint(new Point(0, control.Bounds.Height), window)!.Value.Y);
+            Assert.True(lastShown is not null && lastShown.GetSelfAndVisualAncestors().Contains(row), $"The last shown control of the Git section is {lastShown?.Name}, not the Git program row's.");
+            Assert.Equal(new GridLength(132), row.ColumnDefinitions[0].Width);
+            Assert.Equal(18, row.Margin.Top);
+            Assert.Equal(@"C:\Program Files\Git\cmd\git.exe", Find<VisualCommit.App.Controls.TrimmedTextBlock>(window, "GitProgramPath").Text);
+            Assert.Equal("Found on the PATH.", Find<TextBlock>(window, "GitProgramNote").Text);
+            Assert.Equal("Browse…", Find<Button>(window, "GitProgramBrowseButton").Content);
+            Assert.False(Find<Button>(window, "GitProgramUsePathButton").IsEffectivelyVisible);
+
+            await dialog.GitProgram.BrowseCommand.ExecuteAsync(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Chosen here. VisualCommit uses it from its next start.", Find<TextBlock>(window, "GitProgramNote").Text);
+            Assert.True(Find<Button>(window, "GitProgramUsePathButton").IsEffectivelyVisible);
+            Assert.Null(settings.Current.GitExecutable);
+
+            await dialog.ConfirmCommand.ExecuteAsync(null);
+
+            Assert.Equal(chosen, settings.Current.GitExecutable);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_netrc_note_lies_under_the_accounts_blocks_in_the_warning_colour_and_dismiss_hides_it()
+    {
+        var dismissed = 0;
+        var hosting = new HostingSessionStub(new Uri("https://github.example.com/"), "octo", "github_pat_FAKE-octo-1");
+        var dialog = new SettingsDialogViewModel(
+            new SettingsScreenServices(new MainWindowViewModelTests.FakeSettings(), AppTheme.Dark, _ => { }, null, new GitSettingsViewModelTests.FakeGitConfiguration(), ToolCatalogues.Fixed, ShortcutTable, new FakeFolderPicker(), new DialogHostViewModel(), null, new RecordingLog())
+            {
+                Hosting = hosting,
+                GitVersion = new Core.Git.GitVersion(2, 43, 0),
+                HomeHasNetrc = () => true,
+                DismissNetrcNote = () => dismissed++,
+            },
+            SettingsSection.Accounts);
+        var window = new Window { Width = 1100, Height = 700, Content = new SettingsDialogView { DataContext = dialog } };
+        window.Show();
+        try
+        {
+            await dialog.Loaded;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var note = Find<TextBlock>(window, "AccountsNetrcNote");
+            var dismiss = Find<Button>(window, "AccountsNetrcDismiss");
+            var block = Find<ContentControl>(window, "AccountsGitHub");
+
+            Assert.True(note.IsEffectivelyVisible);
+            Assert.Contains("settingsNote", note.Classes);
+            Assert.Contains("notice", note.Classes);
+            Assert.True(window.TryFindResource("VcWarningBrush", window.ActualThemeVariant, out var warning));
+            Assert.Equal(((ISolidColorBrush)warning!).Color, ((ISolidColorBrush)note.Foreground!).Color);
+            Assert.StartsWith("Your home folder has a .netrc or _netrc file. With Git 2.43.0,", note.Text, StringComparison.Ordinal);
+            Assert.Equal("Dismiss", dismiss.Content);
+
+            // Under the blocks: below the bottom of the panel that holds all three, not only GitHub's.
+            var blocks = (StackPanel)block.GetVisualParent()!;
+            Assert.Contains(Find<ContentControl>(window, "AccountsAzureDevOps"), blocks.Children);
+            Assert.True(note.TranslatePoint(default, window)!.Value.Y > blocks.TranslatePoint(new Point(0, blocks.Bounds.Height), window)!.Value.Y - 0.5);
+
+            dismiss.Command!.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Assert.False(note.IsEffectivelyVisible);
+            Assert.False(dismiss.IsEffectivelyVisible);
+            Assert.Equal(1, dismissed);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static T Find<T>(Window window, string name)
+        where T : Control =>
+        window.GetVisualDescendants().OfType<T>().FirstOrDefault(control => control.Name == name)
+        ?? throw new InvalidOperationException($"No {typeof(T).Name} named {name}.");
 
     private static Color Brush(ShellDriver app, string key) =>
         app.Window.TryFindResource(key, app.Window.ActualThemeVariant, out var value) && value is ISolidColorBrush brush

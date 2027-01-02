@@ -75,7 +75,9 @@ public sealed class TempRepo : IDisposable
         var environment = new Dictionary<string, string?>
         {
             // No system or user configuration: no aliases, hooks, signing or line-ending
-            // settings from the machine. GIT_CONFIG_GLOBAL needs Git 2.32; HOME covers 2.30 and 2.31.
+            // settings from the machine. GIT_CONFIG_GLOBAL (Git 2.32 and later, so every git the
+            // app supports) names the empty file; HOME points there too, for what reads the home
+            // folder itself.
             ["GIT_CONFIG_NOSYSTEM"] = "1",
             ["GIT_CONFIG_GLOBAL"] = globalConfig,
             ["HOME"] = home,
@@ -133,12 +135,12 @@ public sealed class TempRepo : IDisposable
         {
             var path = root.Combine(name);
             var gitFolder = System.IO.Path.Combine(path, ".git");
-            CopyDirectory(blank, gitFolder);
+            blank.CopyTo(gitFolder);
 
             // Git for Windows hides the git folder it makes (core.hideDotFiles); so is the copy.
             if (OperatingSystem.IsWindows())
             {
-                File.SetAttributes(gitFolder, File.GetAttributes(blank));
+                File.SetAttributes(gitFolder, File.GetAttributes(blank.Path));
             }
 
             return new TempRepo(root, path);
@@ -181,10 +183,10 @@ public sealed class TempRepo : IDisposable
     ];
 
     /// <summary>The git folders of the blank repositories, one per initial branch (or <see cref="BareKey"/>), made once per test process.</summary>
-    private static readonly ConcurrentDictionary<string, Lazy<Task<string>>> BlankGitFolders = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, Lazy<Task<BlankGitFolder>>> BlankGitFolders = new(StringComparer.Ordinal);
 
-    /// <summary>The key of the blank bare repository in <see cref="BlankGitFolders"/>: no branch name can be empty.</summary>
-    private const string BareKey = "";
+    /// <summary>The key of the blank bare repository in <see cref="BlankGitFolders"/>, and the branch <see cref="MakeBlankGitFolderAsync"/> takes for it: no branch name can be empty.</summary>
+    internal const string BareKey = "";
 
     /// <summary>
     /// The git folder of a repository that <c>git init --initial-branch <paramref name="initialBranch"/></c>
@@ -193,40 +195,56 @@ public sealed class TempRepo : IDisposable
     /// <see cref="BareRemoteSettings"/> set. Made once per test process, in a folder of its own
     /// under the tests' temp folder like every other repository (git probes that file system for
     /// its <c>core</c> settings), and deleted when the process ends. A git folder holds no path of
-    /// its own, so a copy of it is a repository of its own.
+    /// its own, so a copy of it is a repository of its own. Copy it with
+    /// <see cref="BlankGitFolder.CopyTo"/>.
     /// </summary>
-    internal static Task<string> BlankGitFolderAsync(string initialBranch) =>
-        BlankGitFolders.GetOrAdd(initialBranch, key => new Lazy<Task<string>>(() => MakeBlankGitFolderAsync(key))).Value;
+    internal static Task<BlankGitFolder> BlankGitFolderAsync(string initialBranch) =>
+        BlankGitFolders.GetOrAdd(initialBranch, key => new Lazy<Task<BlankGitFolder>>(() => MakeProcessBlankGitFolderAsync(key))).Value;
 
     /// <summary>The blank bare repository's folder (<see cref="BlankGitFolderAsync"/> with <see cref="BareKey"/>), for builders that copy it themselves (the workspace's <c>LeanRepositories</c>).</summary>
-    internal static Task<string> BlankBareFolderAsync() => BlankGitFolderAsync(BareKey);
+    internal static Task<BlankGitFolder> BlankBareFolderAsync() => BlankGitFolderAsync(BareKey);
 
-    private static async Task<string> MakeBlankGitFolderAsync(string initialBranch)
+    /// <summary>The process's blank git folder for <paramref name="initialBranch"/>, in a folder of its own that is deleted when the process ends.</summary>
+    private static async Task<BlankGitFolder> MakeProcessBlankGitFolderAsync(string initialBranch)
     {
         var root = new TempDirectory("blank");
         try
         {
-            var bare = initialBranch.Length == 0;
-            var path = root.Combine("blank");
-            Directory.CreateDirectory(path);
-            var blank = new TempRepo(root, path);
-            string[] init = bare ? ["init", "--quiet", "--bare"] : ["init", "--quiet", "--initial-branch", initialBranch];
-            await blank.GitAsync(init);
-            foreach (var (key, value) in bare ? BareRemoteSettings : RepositorySettings)
-            {
-                await blank.ConfigAsync(key, value);
-            }
-
-            var gitFolder = bare ? path : System.IO.Path.Combine(path, ".git");
-            RemoveHookSamples(gitFolder);
+            var blank = await MakeBlankGitFolderAsync(root, initialBranch);
             AppDomain.CurrentDomain.ProcessExit += (_, _) => root.Dispose();
-            return gitFolder;
+            return blank;
         }
         catch
         {
             root.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Makes a blank git folder as <see cref="BlankGitFolderAsync"/> describes it in
+    /// <c><paramref name="root"/>/blank</c>, which goes with <paramref name="root"/>: the process's
+    /// own blanks, and a test's own blank that it may change as it likes, where the process's are
+    /// copied by every other test of the process.
+    /// </summary>
+    internal static async Task<BlankGitFolder> MakeBlankGitFolderAsync(TempDirectory root, string initialBranch)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(initialBranch);
+        var bare = initialBranch.Length == 0;
+        var path = root.Combine("blank");
+        Directory.CreateDirectory(path);
+        var blank = new TempRepo(root, path);
+        string[] init = bare ? ["init", "--quiet", "--bare"] : ["init", "--quiet", "--initial-branch", initialBranch];
+        await blank.GitAsync(init);
+        foreach (var (key, value) in bare ? BareRemoteSettings : RepositorySettings)
+        {
+            await blank.ConfigAsync(key, value);
+        }
+
+        var gitFolder = bare ? path : System.IO.Path.Combine(path, ".git");
+        RemoveHookSamples(gitFolder);
+        return BlankGitFolder.Record(gitFolder);
     }
 
     /// <summary>
@@ -530,15 +548,128 @@ public sealed class TempRepo : IDisposable
         GitAsync("tag", "--annotate", "--message", message, name, target);
 
     /// <summary>
-    /// Stashes the changes in the working tree with <paramref name="message"/> (git records it as
-    /// "On &lt;branch&gt;: &lt;message&gt;"). Returns the stash commit's SHA.
+    /// Stashes the changes in the working tree with <paramref name="message"/>, recorded as git
+    /// 2.36 and later record it, on every git: "On &lt;branch&gt;: &lt;message&gt;", with the
+    /// branch's whole name. Returns the stash commit's SHA.
     /// </summary>
+    /// <remarks>
+    /// Below 2.36 git names a stash after the part of its branch's name after the last <c>/</c>
+    /// (<see cref="GitWords.StashNamesTheWholeBranch"/>), in the messages of all of its commits, so
+    /// the scenarios' stash ids, which the reports pin, would differ (D420). There, on a branch
+    /// whose name holds a <c>/</c>, the stash is written again with the whole name
+    /// (<see cref="RenameStashBranchAsync"/>) before the clock moves, and its ids are those git 2.36
+    /// gives. On 2.36 and later, on a branch without <c>/</c> and on a detached HEAD, no call is
+    /// added. The app's own stashes are never rewritten: the tests take git's words for them.
+    /// </remarks>
     public async Task<string> StashAsync(string message)
     {
+        ArgumentNullException.ThrowIfNull(message);
         await GitAsync("stash", "push", "--quiet", "--message", message);
+        string? stash = null;
+        var git = await GitWords.VersionAsync();
+        if (!GitWords.StashNamesTheWholeBranch(git) && await HeadBranchAsync() is { } branch && branch.Contains('/', StringComparison.Ordinal))
+        {
+            stash = await RenameStashBranchAsync(GitWords.StashBranch(branch, git), branch, message);
+        }
+
         _clock.Advance();
-        return (await GitAsync("rev-parse", "refs/stash")).StandardOutput.Trim();
+        return stash ?? (await GitAsync("rev-parse", "refs/stash")).StandardOutput.Trim();
     }
+
+    /// <summary>
+    /// Writes the newest stash, made by <c>git stash push --message <paramref name="message"/></c>,
+    /// again with the branch name <paramref name="to"/> where its commits' messages name
+    /// <paramref name="from"/>, and puts it in the old one's place; returns its id. Each commit, the
+    /// index's (<c>w^2</c>), the untracked files' (<c>w^3</c>, when there is one) and then the
+    /// stash's own (<c>w</c>), is read with <c>git cat-file commit</c>, its message's leading
+    /// <c>index on &lt;from&gt;: </c>, <c>untracked files on &lt;from&gt;: </c> or
+    /// <c>On &lt;from&gt;: </c> replaced, the stash's own given the new commits as its second and
+    /// third parents, and written with <c>git hash-object -t commit -w --stdin</c>: every other
+    /// byte (tree, author, committer, dates, the message's end) is git's own. Then
+    /// <c>git stash drop</c> and <c>git stash store</c> with git's own entry text, at the clock's
+    /// time, as the push had it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A commit's message does not start as a stash made on <paramref name="from"/> starts.</exception>
+    internal async Task<string> RenameStashBranchAsync(string from, string to, string message)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(from);
+        ArgumentException.ThrowIfNullOrEmpty(to);
+        ArgumentNullException.ThrowIfNull(message);
+        var stash = (await GitAsync("rev-parse", "--verify", "refs/stash")).StandardOutput.Trim();
+        var (header, body) = await ReadCommitObjectAsync(stash);
+        var parents = header.Where(line => line.StartsWith("parent ", StringComparison.Ordinal)).Select(line => line["parent ".Length..]).ToList();
+        if (parents.Count is not (2 or 3))
+        {
+            throw new InvalidOperationException($"The stash {stash} has {parents.Count} parents, not 2 or 3.");
+        }
+
+        var renamed = new List<string> { parents[0], await RenameCommitAsync(parents[1], "index on ", from, to) };
+        if (parents.Count == 3)
+        {
+            renamed.Add(await RenameCommitAsync(parents[2], "untracked files on ", from, to));
+        }
+
+        var parent = 0;
+        var stashHeader = header.Select(line => line.StartsWith("parent ", StringComparison.Ordinal) ? "parent " + renamed[parent++] : line);
+        var renamedStash = await WriteCommitObjectAsync(stashHeader, Renamed(body, "On ", from, to, stash));
+        await GitAsync("stash", "drop", "--quiet");
+        await GitAsync("stash", "store", "--message", $"On {to}: {message}", renamedStash);
+        return renamedStash;
+    }
+
+    /// <summary>
+    /// The branch HEAD is on (its short name), or null on a detached HEAD: from the git folder's
+    /// <c>HEAD</c> file, with no git call, when the working tree holds the git folder itself (every
+    /// repository this class makes); otherwise from <c>git symbolic-ref --quiet HEAD</c>.
+    /// </summary>
+    private async Task<string?> HeadBranchAsync()
+    {
+        const string Heads = "refs/heads/";
+        var headFile = System.IO.Path.Combine(Path, ".git", "HEAD");
+        string full;
+        if (File.Exists(headFile))
+        {
+            var text = (await File.ReadAllTextAsync(headFile)).Trim();
+            full = text.StartsWith("ref: ", StringComparison.Ordinal) ? text["ref: ".Length..] : string.Empty;
+        }
+        else
+        {
+            var head = await GitAllowingFailureAsync("symbolic-ref", "--quiet", "HEAD");
+            full = head.Succeeded ? head.StandardOutput.Trim() : string.Empty;
+        }
+
+        return full.StartsWith(Heads, StringComparison.Ordinal) ? full[Heads.Length..] : null;
+    }
+
+    /// <summary>Writes the commit <paramref name="sha"/> again with its message's leading <c>&lt;prefix&gt;&lt;from&gt;: </c> naming <paramref name="to"/>; returns the new commit's id.</summary>
+    private async Task<string> RenameCommitAsync(string sha, string prefix, string from, string to)
+    {
+        var (header, body) = await ReadCommitObjectAsync(sha);
+        return await WriteCommitObjectAsync(header, Renamed(body, prefix, from, to, sha));
+    }
+
+    /// <summary><paramref name="body"/>, a commit's message, with its leading <c>&lt;prefix&gt;&lt;from&gt;: </c> naming <paramref name="to"/>.</summary>
+    private static string Renamed(string body, string prefix, string from, string to, string sha)
+    {
+        var start = prefix + from + ": ";
+        return body.StartsWith(start, StringComparison.Ordinal)
+            ? prefix + to + ": " + body[start.Length..]
+            : throw new InvalidOperationException($"The commit {sha}'s message does not start with \"{start}\": {body}");
+    }
+
+    /// <summary>A commit object as <c>git cat-file commit</c> prints it: its header's lines, and its message, every byte as it is.</summary>
+    private async Task<(IReadOnlyList<string> Header, string Body)> ReadCommitObjectAsync(string sha)
+    {
+        var raw = (await GitAsync("cat-file", "commit", sha)).StandardOutput;
+        var end = raw.IndexOf("\n\n", StringComparison.Ordinal);
+        return end < 0
+            ? throw new InvalidOperationException($"git cat-file commit {sha} printed no message.")
+            : (raw[..end].Split('\n'), raw[(end + 2)..]);
+    }
+
+    /// <summary>Writes a commit object of <paramref name="header"/> and <paramref name="body"/> into the repository; returns its id.</summary>
+    private async Task<string> WriteCommitObjectAsync(IEnumerable<string> header, string body) =>
+        (await GitWithInputAsync(string.Join('\n', header) + "\n\n" + body, "hash-object", "-t", "commit", "-w", "--stdin")).StandardOutput.Trim();
 
     /// <summary>
     /// Creates an empty bare repository next to this one's working tree (not inside it) and adds
@@ -552,7 +683,7 @@ public sealed class TempRepo : IDisposable
     public async Task<string> AddBareRemoteAsync(string name = "origin", bool relative = false)
     {
         var barePath = _root.Combine(name + ".git");
-        CopyDirectory(await BlankGitFolderAsync(BareKey), barePath);
+        (await BlankGitFolderAsync(BareKey)).CopyTo(barePath);
         await GitAsync("remote", "add", name, relative ? "../" + name + ".git" : barePath);
         return barePath;
     }
@@ -573,19 +704,42 @@ public sealed class TempRepo : IDisposable
     }
 
     /// <summary>
+    /// The folders under this repository's temporary folder when it was kept as a scenario's
+    /// template (<see cref="RecordFolders"/>), each by its path relative to that folder, which
+    /// <see cref="CopyAsync"/> makes in every copy; empty for a repository that was never kept, whose
+    /// copies hold what it holds.
+    /// </summary>
+    internal IReadOnlyList<string> KeptFolders { get; private set; } = [];
+
+    /// <summary>
+    /// Records every folder under this repository's temporary folder as it is now
+    /// (<see cref="KeptFolders"/>), read from the disk with one listing: for a template that
+    /// <c>Scenarios</c> keeps for the whole test process, or a test's own. A template lives as long
+    /// as the process, and a cleaner of the temp folder that removes every empty folder, whatever its
+    /// age, as Windows' Storage Sense does when the disk runs low, strips it while it runs: a bare
+    /// repository that nothing was pushed to keeps its <c>HEAD</c> and loses <c>refs</c> and
+    /// <c>objects</c>, which held only empty folders, and every git folder loses its empty
+    /// <c>hooks</c> (the laptop on 2026-11-24). Every copy made after it has them again. A record
+    /// that a cleaner reached first is refused (<see cref="TemplateFoldersIn"/>).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A git folder under the repository's temporary folder holds no <c>refs</c> or no <c>objects</c>; nothing is recorded.</exception>
+    internal void RecordFolders() => KeptFolders = TemplateFoldersIn(_root.Path);
+
+    /// <summary>
     /// Makes an independent copy of this repository and everything next to it (bare remotes,
     /// clones) in a new temporary folder, with remote URLs that pointed into the old folder
     /// pointed at the copy, and linked worktrees that lay in the old folder joined to the copy
     /// (<c>git worktree repair</c>). The copy's clock carries on from this one's, separately.
     /// Copying a built scenario is much faster than building it again, because building runs git
-    /// dozens of times.
+    /// dozens of times. The copy of a kept template also has every folder the template had when it
+    /// was kept (<see cref="KeptFolders"/>).
     /// </summary>
     public async Task<TempRepo> CopyAsync()
     {
         var root = new TempDirectory(System.IO.Path.GetFileName(Path));
         try
         {
-            CopyDirectory(_root.Path, root.Path);
+            CopyDirectory(_root.Path, root.Path, KeptFolders);
             var copy = new TempRepo(root, root.Combine(System.IO.Path.GetFileName(Path))) { _clock = new Clock(_clock.Now) };
 
             foreach (var (remote, url) in await copy.RemoteUrlsAsync())
@@ -711,19 +865,117 @@ public sealed class TempRepo : IDisposable
         Directory.Delete(path, recursive: true);
     }
 
-    /// <summary>Copies the folder <paramref name="from"/> and everything in it to <paramref name="to"/>, which must not hold any of its files yet.</summary>
-    internal static void CopyDirectory(string from, string to)
+    /// <summary>
+    /// The walk of a copy without a record (<see cref="CopyDirectory(string, string)"/>): every folder
+    /// and file, hidden ones among them, as Git for Windows makes <c>.git</c>, and a folder it cannot
+    /// open fails it. These are the options <see cref="SearchOption.AllDirectories"/> stands for.
+    /// </summary>
+    private static readonly EnumerationOptions StrictWalk =
+        new() { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false, MatchType = MatchType.Win32 };
+
+    /// <summary>
+    /// The walk of a copy with a record (<see cref="CopyDirectory(string, string, IReadOnlyList{string})"/>):
+    /// as <see cref="StrictWalk"/>, except that it passes over a folder it cannot open.
+    /// </summary>
+    private static readonly EnumerationOptions WalkPastUnopenable =
+        new() { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = true, MatchType = MatchType.Win32 };
+
+    /// <summary>
+    /// Copies the folder <paramref name="from"/> and everything in it, hidden folders and files among
+    /// them, to <paramref name="to"/>, which must not hold any of its files yet. A folder it cannot
+    /// open fails the copy: nothing would give that folder back.
+    /// </summary>
+    internal static void CopyDirectory(string from, string to) => CopyDirectory(from, to, StrictWalk);
+
+    /// <summary>
+    /// Copies <paramref name="from"/> as <see cref="CopyDirectory(string, string)"/> does, but for a
+    /// folder it cannot open, and then makes each of <paramref name="folders"/>, paths relative to
+    /// <paramref name="to"/>, in the copy: the folders <paramref name="from"/> held when they were
+    /// recorded (<see cref="FoldersIn"/>), whatever became of them since. A folder the copy already
+    /// has costs a look and nothing more. Where the copy without a record fails on a folder it cannot
+    /// open, the walk of a copy with one does not go into it and goes on: the folder is made in the
+    /// copy, as its parent still lists it, and nothing in it is copied. A folder of the tests' own
+    /// temporary files that cannot be opened is one that a cleaner of the temp folder is deleting, as
+    /// phase 7b's walk-through met on 2026-11-25: the cleaner deletes only a folder that holds nothing,
+    /// and Windows marks no folder for deletion while it holds anything, so nothing of it is lost, and
+    /// the record would make it too. Under a folder refused for any other reason, its access rights or
+    /// a sharing violation, everything is passed over, and only the folders the record names come
+    /// back; when that folder is <paramref name="from"/> itself, the copy holds those folders and no
+    /// file. An empty list is no record, as a repository or workspace that was never kept has
+    /// (<see cref="KeptFolders"/>), and the copy is then as strict as
+    /// <see cref="CopyDirectory(string, string)"/>.
+    /// </summary>
+    internal static void CopyDirectory(string from, string to, IReadOnlyList<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        CopyDirectory(from, to, folders.Count > 0 ? WalkPastUnopenable : StrictWalk);
+        foreach (var folder in folders)
+        {
+            Directory.CreateDirectory(System.IO.Path.Combine(to, folder));
+        }
+    }
+
+    /// <summary>
+    /// Copies the folder <paramref name="from"/> and everything that <paramref name="walk"/> finds in
+    /// it to <paramref name="to"/>: the folders first, then the files, each to its path relative to
+    /// <paramref name="from"/>. A file that cannot be read fails the copy, whatever the walk.
+    /// </summary>
+    private static void CopyDirectory(string from, string to, EnumerationOptions walk)
     {
         Directory.CreateDirectory(to);
-        foreach (var directory in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
+        foreach (var directory in Directory.EnumerateDirectories(from, "*", walk))
         {
             Directory.CreateDirectory(System.IO.Path.Combine(to, System.IO.Path.GetRelativePath(from, directory)));
         }
 
-        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(from, "*", walk))
         {
             File.Copy(file, System.IO.Path.Combine(to, System.IO.Path.GetRelativePath(from, file)));
         }
+    }
+
+    /// <summary>
+    /// Every folder under <paramref name="folder"/> as it is now, by its path relative to it, in
+    /// ordinal order: read from the disk with one listing, for <see cref="CopyDirectory(string, string, IReadOnlyList{string})"/>
+    /// to make again in a copy.
+    /// </summary>
+    internal static List<string> FoldersIn(string folder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        return Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories)
+            .Select(directory => System.IO.Path.GetRelativePath(folder, directory))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Every folder under a template's folder <paramref name="root"/> as it is now
+    /// (<see cref="FoldersIn"/>), for a template's record (<see cref="RecordFolders"/>,
+    /// <see cref="TempWorkspace.RecordFolders"/>), refused as <see cref="BlankGitFolder.Record"/>
+    /// refuses a blank's when a git folder in it has no <c>refs</c> or no <c>objects</c>: a cleaner of
+    /// the temp folder took them while the template was built, after an empty bare repository was
+    /// made and before the folders were read, and no copy of that git folder would be a repository.
+    /// A git folder here is a recorded folder that holds both a <c>HEAD</c> and a <c>config</c> file,
+    /// as a working repository's <c>.git</c> and a bare repository do; a linked worktree's folder
+    /// under <c>.git/worktrees</c> and <c>.git/logs</c> hold a <c>HEAD</c> and no <c>config</c>, and
+    /// are none. It costs one look for a <c>HEAD</c> in each folder, and one for a <c>config</c> where
+    /// there is one.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A git folder under <paramref name="root"/> holds no <c>refs</c> or no <c>objects</c>.</exception>
+    internal static List<string> TemplateFoldersIn(string root)
+    {
+        var folders = FoldersIn(root);
+        var recorded = folders.ToHashSet(StringComparer.Ordinal);
+        var stripped = folders
+            .Where(folder => File.Exists(System.IO.Path.Combine(root, folder, "HEAD")) && File.Exists(System.IO.Path.Combine(root, folder, "config")))
+            .Where(folder => !recorded.Contains(System.IO.Path.Combine(folder, "refs")) || !recorded.Contains(System.IO.Path.Combine(folder, "objects")))
+            .ToList();
+        if (stripped.Count > 0)
+        {
+            throw new InvalidOperationException($"The template {root} lost the refs or objects folder of these git folders before its folders were recorded: [{string.Join(", ", stripped)}].");
+        }
+
+        return folders;
     }
 
     /// <summary>The SHA of the current commit.</summary>
@@ -781,6 +1033,58 @@ public sealed class TempRepo : IDisposable
 
             Now = time;
         }
+    }
+}
+
+/// <summary>
+/// A blank git folder (<see cref="TempRepo.BlankGitFolderAsync"/>), which a repository starts as a
+/// copy of, and the folders that <c>git init</c> made in it, recorded right after it was made.
+/// </summary>
+/// <param name="path">The git folder.</param>
+/// <param name="folders">Every folder in it then, by its path relative to it.</param>
+internal sealed class BlankGitFolder(string path, IReadOnlyList<string> folders)
+{
+    /// <summary>The git folder: a working repository's <c>.git</c>, or the bare repository itself.</summary>
+    public string Path { get; } = path;
+
+    /// <summary>Every folder the git folder held when it was made, by its path relative to it (<c>refs</c>, <c>refs/heads</c>, <c>objects/pack</c>).</summary>
+    public IReadOnlyList<string> Folders { get; } = folders;
+
+    /// <summary>
+    /// The blank git folder <paramref name="gitFolder"/> with every folder it holds now, read right
+    /// after <c>git init</c> made it (<see cref="TempRepo.MakeBlankGitFolderAsync"/>): the folders as
+    /// git left them, read here and not written down in the code, as each version of git may make
+    /// its own set (the sets of 2.34, the floor, and 2.56 may differ: only 2.56's was looked at).
+    /// Only <c>refs</c> and <c>objects</c> are asked for, as git takes no folder without them for a
+    /// repository, whatever its version.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The folder holds no <c>refs</c> or no <c>objects</c>: a cleaner of the temp folder took them before they were read, and no copy would be a repository.</exception>
+    public static BlankGitFolder Record(string gitFolder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(gitFolder);
+        var folders = TempRepo.FoldersIn(gitFolder);
+        if (!folders.Contains("refs", StringComparer.Ordinal) || !folders.Contains("objects", StringComparer.Ordinal))
+        {
+            throw new InvalidOperationException($"The blank git folder {gitFolder} lost its refs or objects folder before its folders were recorded: [{string.Join(", ", folders)}].");
+        }
+
+        return new BlankGitFolder(gitFolder, folders);
+    }
+
+    /// <summary>
+    /// Copies the blank git folder to <paramref name="to"/>, which must not hold any of its files
+    /// yet, and then makes each of <see cref="Folders"/> in the copy. Every copy of a blank folder
+    /// is made here. The folders are made whatever became of the blank's own since: a cleaner of
+    /// the temp folder that removes every empty folder, whatever its age, as Windows' Storage Sense
+    /// does when the disk runs low, removes the blank's empty ones (<c>hooks</c>,
+    /// <c>objects/pack</c>, <c>refs/heads</c>, <c>refs/tags</c> ...) while the test process it lives
+    /// for runs, and then <c>refs</c>, which held nothing else. Git takes no folder without
+    /// <c>refs</c> for a repository.
+    /// </summary>
+    public void CopyTo(string to)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(to);
+        TempRepo.CopyDirectory(Path, to, Folders);
     }
 }
 

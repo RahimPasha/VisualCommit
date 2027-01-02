@@ -8,6 +8,7 @@
                   xmlns:cmd="using:VisualCommit.App.ViewModels.Commands"
                   xmlns:ops="using:VisualCommit.App.ViewModels.Operations"
                   xmlns:hosting="using:VisualCommit.App.ViewModels.Hosting"
+                  xmlns:gs="using:VisualCommit.App.ViewModels.GitSetup"
                   x:Class="VisualCommit.App.Views.Dialogs.SettingsDialogView"
                   x:DataType="vm:SettingsDialogViewModel"
                   AutomationProperties.AutomationId="SettingsDialog"
@@ -84,7 +85,7 @@
                     AutomationProperties.Name="{x:Static ops:OperationTexts+SettingsTexts.KeyboardShortcuts}">
               <TextBlock Text="{x:Static ops:OperationTexts+SettingsTexts.KeyboardShortcuts}" VerticalAlignment="Center" />
             </Button>
-            <!-- Accounts, last (docs/phase-7a-design.md 8.3, D256): no error dot. -->
+            <!-- Accounts, before About (docs/phase-7a-design.md 8.3, D256): no error dot. -->
             <Button Name="SettingsNavAccounts"
                     Theme="{StaticResource VcFlatButton}" Classes="settingsNav"
                     Classes.selected="{Binding ShowsAccounts}"
@@ -93,6 +94,16 @@
                     AutomationProperties.AutomationId="SettingsNavAccounts"
                     AutomationProperties.Name="{x:Static hosting:HostingTexts.AccountsSection}">
               <TextBlock Text="{x:Static hosting:HostingTexts.AccountsSection}" VerticalAlignment="Center" />
+            </Button>
+            <!-- About, last (D409): no error dot; it saves nothing. -->
+            <Button Name="SettingsNavAbout"
+                    Theme="{StaticResource VcFlatButton}" Classes="settingsNav"
+                    Classes.selected="{Binding ShowsAbout}"
+                    Command="{Binding ShowSectionCommand}"
+                    CommandParameter="{x:Static app:SettingsSection.About}"
+                    AutomationProperties.AutomationId="SettingsNavAbout"
+                    AutomationProperties.Name="{x:Static ops:OperationTexts+AboutTexts.Section}">
+              <TextBlock Text="{x:Static ops:OperationTexts+AboutTexts.Section}" VerticalAlignment="Center" />
             </Button>
           </StackPanel>
 
@@ -391,6 +402,46 @@
                   </Grid>
                 </StackPanel>
                 </Panel>
+
+                <!-- The Git program (D423): last in the global scope, in every state of the
+                     section (also while git cannot be used), never in "This repository". -->
+                <Panel IsVisible="{Binding IsGlobalScope}">
+                  <Grid Name="GitProgramRow" ColumnDefinitions="132,12,*" Margin="0,18,0,0"
+                        DataContext="{Binding $parent[local:DialogView].((vm:SettingsDialogViewModel)DataContext).GitProgram, FallbackValue={x:Null}}"
+                        x:DataType="settings:GitProgramViewModel">
+                    <TextBlock Classes="settingsLabel" Text="{Binding Label}" Margin="0,6,0,0" />
+                    <StackPanel Grid.Column="2">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <c:TrimmedTextBlock Name="GitProgramPath"
+                                            Text="{Binding PathText}"
+                                            TextTrimming="LeadingCharacterEllipsis"
+                                            TextWrapping="NoWrap"
+                                            VerticalAlignment="Center"
+                                            ToolTip.Tip="{Binding PathText}"
+                                            AutomationProperties.AutomationId="GitProgramPath" />
+                        <!-- Browse… gets the focus back after each of its runs, and is described by the
+                             row (D463): by the status under it while there is one, else by the path and
+                             the note, which a reader hears with the focus. -->
+                        <Button Name="GitProgramBrowseButton" Grid.Column="1" Theme="{StaticResource VcActionButton}" Margin="10,0,0,0"
+                                Content="{x:Static gs:GitSetupTexts.Browse}"
+                                Command="{Binding BrowseCommand}"
+                                AutomationProperties.AutomationId="GitProgramBrowseButton" AutomationProperties.Name="{x:Static gs:GitSetupTexts.Browse}"
+                                AutomationProperties.HelpText="{Binding BrowseHelpText}" />
+                        <Button Name="GitProgramUsePathButton" Grid.Column="2" Theme="{StaticResource VcActionButton}" Margin="8,0,0,0"
+                                Content="{Binding UsePathText}"
+                                Command="{Binding UsePathCommand}"
+                                IsVisible="{Binding ShowsUsePath}"
+                                AutomationProperties.AutomationId="GitProgramUsePathButton" AutomationProperties.Name="{Binding UsePathText}" />
+                      </Grid>
+                      <TextBlock Name="GitProgramNote" Classes="settingsNote" Text="{Binding NoteText}"
+                                 AutomationProperties.AutomationId="GitProgramNote" />
+                      <TextBlock Name="GitProgramStatus" Classes="settingsNote" Classes.dialogError="{Binding IsStatusRefusal}"
+                                 Text="{Binding StatusText}"
+                                 IsVisible="{Binding ShowsStatus}"
+                                 AutomationProperties.AutomationId="GitProgramStatus" />
+                    </StackPanel>
+                  </Grid>
+                </Panel>
               </StackPanel>
               </Panel>
 
@@ -557,7 +608,7 @@
                           </StackPanel>
                         </Grid>
 
-                        <!-- With an account: the switch, which stays enabled on an older git, for a newer one (D277). -->
+                        <!-- With an account: the switch, on every git the app supports (D420); the netrc note under the blocks names git below 2.46 (D424). -->
                         <Grid ColumnDefinitions="132,12,*" IsVisible="{Binding HasAccount}">
                           <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AccountTexts.GitLabel}" Margin="0,1,0,0" />
                           <StackPanel Grid.Column="2">
@@ -581,6 +632,101 @@
                   <ContentControl Name="AccountsAzureDevOps" Content="{Binding AzureDevOps}" IsVisible="{Binding AzureDevOps.IsShown}"
                                   AutomationProperties.AutomationId="AccountsAzureDevOps" />
                 </StackPanel>
+
+                <!-- The netrc note under the blocks (D424): an account used for git, git below 2.46, a
+                     .netrc or _netrc file in git's home folder; dismissed for the session. -->
+                <Grid Name="AccountsNetrcNoteRow" ColumnDefinitions="132,12,*" IsVisible="{Binding ShowsNetrcNote}">
+                  <StackPanel Grid.Column="2" Spacing="6">
+                    <TextBlock Name="AccountsNetrcNote" Classes="settingsNote notice warning" TextWrapping="Wrap"
+                               Text="{Binding NetrcNote}"
+                               AutomationProperties.AutomationId="AccountsNetrcNote" />
+                    <Button Name="AccountsNetrcDismiss" Theme="{StaticResource VcActionButton}" HorizontalAlignment="Left"
+                            Content="{x:Static gs:GitSetupTexts.Dismiss}"
+                            Command="{Binding DismissNetrcNoteCommand}"
+                            AutomationProperties.AutomationId="AccountsNetrcDismiss" AutomationProperties.Name="{x:Static gs:GitSetupTexts.Dismiss}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+              </Panel>
+
+              <!-- About (D398, D409, D431): the Accounts section's form, read-only. The head (the icon,
+                   48 × 48 and decorative, 16 left of the name over its creator), then a row each: the
+                   version, the copyright line, the license with "Show license…" 10 below, the notices'
+                   note with "Show third-party notices…" 10 below, and the two links, which underline
+                   while hovered or focused. The texts open in the text dialog over the screen. -->
+              <Panel IsVisible="{Binding ShowsAbout}">
+              <StackPanel Name="SettingsAbout" Spacing="18"
+                          DataContext="{Binding About}" x:DataType="settings:AboutSettingsViewModel"
+                          AutomationProperties.AutomationId="SettingsAbout">
+                <Grid ColumnDefinitions="48,16,*">
+                  <Image Name="AboutIcon" Width="48" Height="48" VerticalAlignment="Top"
+                         RenderOptions.BitmapInterpolationMode="HighQuality"
+                         AutomationProperties.AutomationId="AboutIcon"
+                         AutomationProperties.AccessibilityView="Raw" />
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <TextBlock Name="AboutName" Text="{Binding Name}" FontSize="20" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="AboutName" />
+                    <TextBlock Name="AboutCreator" Classes="secondary" Text="{Binding CreatedBy}"
+                               AutomationProperties.AutomationId="AboutCreator" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.VersionLabel}" />
+                  <TextBlock Name="AboutVersion" Grid.Column="2" Text="{Binding Version}"
+                             AutomationProperties.AutomationId="AboutVersion" AutomationProperties.Name="{Binding Version}" />
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.CopyrightLabel}" />
+                  <TextBlock Name="AboutCopyright" Grid.Column="2" Text="{Binding Copyright}" TextWrapping="Wrap"
+                             AutomationProperties.AutomationId="AboutCopyright" />
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.LicenseLabel}" />
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Name="AboutLicense" Text="{x:Static ops:OperationTexts+AboutTexts.MitLicense}"
+                               AutomationProperties.AutomationId="AboutLicense" />
+                    <Button Name="AboutShowLicenseButton" Theme="{StaticResource VcActionButton}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                            Content="{x:Static ops:OperationTexts+AboutTexts.ShowLicense}"
+                            Command="{Binding ShowLicenseCommand}"
+                            AutomationProperties.AutomationId="AboutShowLicenseButton" AutomationProperties.Name="{x:Static ops:OperationTexts+AboutTexts.ShowLicense}" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.NoticesLabel}" />
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Name="AboutNoticesNote" Classes="settingsNote" Margin="0"
+                               Text="{x:Static ops:OperationTexts+AboutTexts.NoticesNote}"
+                               AutomationProperties.AutomationId="AboutNoticesNote" />
+                    <Button Name="AboutShowNoticesButton" Theme="{StaticResource VcActionButton}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                            Content="{x:Static ops:OperationTexts+AboutTexts.ShowNotices}"
+                            Command="{Binding ShowNoticesCommand}"
+                            AutomationProperties.AutomationId="AboutShowNoticesButton" AutomationProperties.Name="{x:Static ops:OperationTexts+AboutTexts.ShowNotices}" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.SourceCodeLabel}" />
+                  <Button Name="AboutRepositoryLink" Grid.Column="2" Theme="{StaticResource VcLinkButton}" Classes="aboutLink" HorizontalAlignment="Left"
+                          Command="{Binding OpenRepositoryCommand}"
+                          ToolTip.Tip="{x:Static ops:OperationTexts+AboutTexts.RepositoryTip}"
+                          AutomationProperties.AutomationId="AboutRepositoryLink" AutomationProperties.Name="{Binding RepositoryLinkText}">
+                    <TextBlock Text="{Binding RepositoryLinkText}" />
+                  </Button>
+                </Grid>
+
+                <Grid ColumnDefinitions="132,12,*">
+                  <TextBlock Classes="settingsLabel" Text="{x:Static ops:OperationTexts+AboutTexts.UserGuideLabel}" />
+                  <Button Name="AboutGuideLink" Grid.Column="2" Theme="{StaticResource VcLinkButton}" Classes="aboutLink" HorizontalAlignment="Left"
+                          Command="{Binding OpenGuideCommand}"
+                          ToolTip.Tip="{x:Static ops:OperationTexts+AboutTexts.GuideTip}"
+                          AutomationProperties.AutomationId="AboutGuideLink" AutomationProperties.Name="{x:Static ops:OperationTexts+AboutTexts.OpenUserGuide}">
+                    <TextBlock Text="{x:Static ops:OperationTexts+AboutTexts.OpenUserGuide}" />
+                  </Button>
+                </Grid>
               </StackPanel>
               </Panel>
             </Panel>
@@ -645,6 +791,10 @@
     <!-- A notice under a field (8.4): secondary; a "Still" one in the warning colour. -->
     <Style Selector="TextBlock.notice.warning">
       <Setter Property="Foreground" Value="{DynamicResource VcWarningBrush}" />
+    </Style>
+    <!-- About's links (D431): underlined while hovered or focused, as the sign-in dialogs' links; never while disabled. -->
+    <Style Selector="Button.aboutLink:not(:disabled):pointerover TextBlock, Button.aboutLink:not(:disabled):focus TextBlock">
+      <Setter Property="TextDecorations" Value="Underline" />
     </Style>
     <!-- A row's keys (7.6): the code font, secondary, at most 340 wide, wrapping only after ", ". -->
     <Style Selector="TextBlock.shortcutKeys">

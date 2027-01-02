@@ -172,7 +172,7 @@ public sealed partial class Phase4ChecksC
         await app.WaitForResolverClosedAsync();
         await AssertNoDialogAsync(app);
         await C14To17.WaitForStagePanelAsync(app, PartC2.UnstagedTitle(1, 1), PartC2.StagedTitle(0));
-        await app.WaitForAsync(() => app.Window.FocusManager?.GetFocusedElement() is CommitGraphControl, "the keyboard focus on the graph");
+        await app.WaitForGraphFocusAsync("the keyboard focus on the graph");
         Shot(app, "c14i-closed");
         AssertGraph(app, PartC2.GcM, PartC2.ConflictsLanes, PartC2.WorkingRow(PartC2.WorkingConflicts(1)), showsDate: false);
         Assert.True(Graph(app).IsWorkingRowSelected, "The working-changes row is not selected.");

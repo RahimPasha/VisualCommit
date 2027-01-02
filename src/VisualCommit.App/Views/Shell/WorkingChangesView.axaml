@@ -57,6 +57,11 @@
     <Style Selector="TextBlock.status.renamed">
       <Setter Property="Foreground" Value="{DynamicResource VcAccentBrush}" />
     </Style>
+    <!-- On a hovered or selected row the accent text takes the row's own token, which reaches
+         4.5:1 on those backgrounds (D418); after the style above, so that it wins. -->
+    <Style Selector="Panel.stageRow:pointerover TextBlock.status.renamed, Panel.stageRow.selected TextBlock.status.renamed">
+      <Setter Property="Foreground" Value="{DynamicResource VcAccentOnRowBrush}" />
+    </Style>
     <Style Selector="c|Icon.chevron">
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
@@ -64,7 +69,8 @@
     </Style>
 
     <!-- A file row: the hover background while the mouse is over it, the selection background
-         while its diff is open; its buttons show in both cases (D70). -->
+         while its diff is open; its buttons show in both cases (D70), and on a row that holds the
+         keyboard focus, so that Tab reaches them (D425). -->
     <Style Selector="Panel.stageRow">
       <Setter Property="Background" Value="Transparent" />
     </Style>
@@ -83,8 +89,19 @@
     <Style Selector="Panel.stageRow.selected StackPanel.rowActions">
       <Setter Property="IsVisible" Value="True" />
     </Style>
+    <Style Selector="Panel.stageRow:focus-within StackPanel.rowActions">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
     <Style Selector="Panel.stageRow.folder StackPanel.rowActions">
       <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- On a row that only holds the keyboard focus, neither hovered nor selected, the buttons
+         are there for Tab but drawn only while one of them shows the keyboard's frame (D425). -->
+    <Style Selector="Panel.stageRow:focus-within:not(:pointerover):not(.selected) StackPanel.rowActions Button">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Panel.stageRow StackPanel.rowActions Button:focus-visible">
+      <Setter Property="Opacity" Value="1" />
     </Style>
 
     <Style Selector="TextBlock#SummaryCounter.over">
@@ -150,7 +167,8 @@
                     Theme="{StaticResource VcIconButton}"
                     Command="{Binding DismissRestoreCommand}"
                     ToolTip.Tip="Close"
-                    AutomationProperties.AutomationId="DismissRestoreButton">
+                    AutomationProperties.AutomationId="DismissRestoreButton"
+                    AutomationProperties.Name="{x:Static cmd:AutomationNames.DismissRestoreOffer}">
               <c:Icon Data="{StaticResource IconClose}" Width="14" Height="14" />
             </Button>
           </StackPanel>
@@ -204,9 +222,11 @@
               </ScrollViewer>
             </ControlTemplate>
           </ItemsControl.Template>
+          <!-- Tab and Shift+Tab go through the rows in their order, also rows inserted or not made
+               yet; Shift+Tab into a row reaches its own button (D425). -->
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <VirtualizingStackPanel />
+              <kr:RowOrderStackPanel BackwardToRowStart="True" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -260,14 +280,16 @@
                           Command="{Binding $parent[ItemsControl].((vm:WorkingChangesViewModel)DataContext).StageFileCommand}"
                           CommandParameter="{Binding}"
                           ToolTip.Tip="Stage"
-                          AutomationProperties.AutomationId="RowStageButton">
+                          AutomationProperties.AutomationId="RowStageButton"
+                          AutomationProperties.Name="{Binding Key, StringFormat={x:Static cmd:AutomationNames.StageFileFormat}}">
                     <c:Icon Data="{StaticResource IconPlus}" Width="14" Height="14" />
                   </Button>
                   <Button Theme="{StaticResource VcIconButton}"
                           Command="{Binding $parent[ItemsControl].((vm:WorkingChangesViewModel)DataContext).DiscardFileCommand}"
                           CommandParameter="{Binding}"
                           ToolTip.Tip="Discard"
-                          AutomationProperties.AutomationId="RowDiscardButton">
+                          AutomationProperties.AutomationId="RowDiscardButton"
+                          AutomationProperties.Name="{Binding Key, StringFormat={x:Static cmd:AutomationNames.DiscardFileFormat}}">
                     <c:Icon Data="{StaticResource IconUndo}" Width="14" Height="14" />
                   </Button>
                 </StackPanel>
@@ -314,9 +336,11 @@
               </ScrollViewer>
             </ControlTemplate>
           </ItemsControl.Template>
+          <!-- Tab and Shift+Tab go through the rows in their order, also rows inserted or not made
+               yet; Shift+Tab into a row reaches its own button (D425). -->
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <VirtualizingStackPanel />
+              <kr:RowOrderStackPanel BackwardToRowStart="True" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -370,7 +394,8 @@
                           Command="{Binding $parent[ItemsControl].((vm:WorkingChangesViewModel)DataContext).UnstageFileCommand}"
                           CommandParameter="{Binding}"
                           ToolTip.Tip="Unstage"
-                          AutomationProperties.AutomationId="RowUnstageButton">
+                          AutomationProperties.AutomationId="RowUnstageButton"
+                          AutomationProperties.Name="{Binding Key, StringFormat={x:Static cmd:AutomationNames.UnstageFileFormat}}">
                     <c:Icon Data="{StaticResource IconMinus}" Width="14" Height="14" />
                   </Button>
                 </StackPanel>
@@ -416,7 +441,7 @@
                     Theme="{StaticResource VcCheckBox}"
                     Content="Amend previous commit"
                     IsChecked="{Binding IsAmend}"
-                    IsEnabled="{Binding CanAmend}"
+                    IsEnabled="{Binding CanToggleAmend}"
                     ToolTip.Tip="{Binding AmendToolTip}"
                     ToolTip.ShowOnDisabled="True"
                     AutomationProperties.AutomationId="AmendCheckBox" />
