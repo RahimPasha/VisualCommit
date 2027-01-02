@@ -58,8 +58,19 @@ are requirement numbers. Phase 8a's checklist, with a note on each step, is in t
 Recorded here at the end of each phase, after each merge and after each change made on `master`
 outside a phase that starts a run: the last CI run, its commit and its result in each job.
 
-The runs for phase 8a's merge on `master` start with the push of the commit that set the phase to
-"Done"; they are read and recorded here next.
+The run for phase 8a's merge on `master` is
+[53267371161](https://github.com/RahimPasha/VisualCommit/actions/runs/53267371161), for `55a85fc`
+(the merge commit `e4c36bb` and the commit that set phase 8a to "Done"), 2027-01-02: all six jobs
+succeeded, none failed a test: `windows-latest` 9,192 tests with 7 skipped, 28 min 21 s (Test step
+26 min 11 s of 70); `macos-latest` 9,189 with 3 skipped, 44 min 15 s (41 min 33 s); `ubuntu-latest`
+9,189 with 4 skipped, 9 min 59 s (7 min 44 s); the floor's job (git 2.34.1) 9,189 with 7 skipped, 10
+min 18 s (7 min 34 s of 25); the two containers 9,189 with 7 skipped each, 8 min 56 s with
+Microsoft's installer (6 min 36 s) and 10 min 31 s with Ubuntu's packages (7 min 45 s). The guide's
+workflow for the same push,
+[53267371109](https://github.com/RahimPasha/VisualCommit/actions/runs/53267371109): its `build`
+succeeded (2 min 14 s) and its `deploy` failed at `actions/configure-pages` with "Get Pages site
+failed … Not Found", as expected while GitHub Pages is off ("Waiting on the owner"); no site was
+published.
 
 The last run on `phase/8a-release-readiness` was
 [47778230618](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230618), for `f8a86058`,
@@ -102,10 +113,14 @@ when what these say of the machine, the gits and the run times is brought up to 
 1807f9c:docs/status.md`), and where another document says status.md's "Next step", "Notes" or
 "Waiting on the owner" for a day of that phase, it means that copy.
 
-- **What is left behind** is in the newest handoff's Known issues, with why each stays: the local
+- **What is left behind** is in the 8a handoff's Known issues, with why each stays: nine local
   `wip/...` and `backup/...` branches, which are never pushed (D396), and the working folders
-  outside the repository. None of it is work in flight once the phase is accepted; what goes is the
-  owner's word.
+  outside the repository. None of it is work in flight. On 2027-01-02, at the owner's word, the lead
+  removed the last worktree, the empty `D:/Projects/Personal/vc-wt` and `.claude/worktrees`, and the
+  50 merged `wip/` branches (their names and tips:
+  `D:/Projects/Personal/phase8-work/gate/local-branches-2027-01-02.txt`); `C:/vc-wt` is empty and
+  the owner's to delete. The old phases' working folders (about 9.5 GB on D:) were listed for the
+  owner, who is asked before anything of them is deleted.
 - **The Windows development machine** (the 8a handoff's "Environment" has the detail and how to tell
   that it changed): Windows 11 Pro, build 26300.10251, on an Intel Core i7-8650U laptop; .NET SDK
   10.0.405 since 2026-12-12 (`global.json` stays at 10.0.100); git 2.56.0.windows.4, first on `PATH`
