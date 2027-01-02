@@ -195,9 +195,8 @@ merged) and built on the Windows machine. **The Gate commit is `d89af2ee`** (202
 round's real-window pass and live command ran on it, and its default run on `68e13d1a`. Between the
 two only docs changed, as D246 allows, and the code of both is `3d318ee`'s, D492's last merge. At
 the Gate commit the branch holds 848 commits on `66063f3`, 62 of them merges. After it only docs
-changed: `40c4c52c`, the round's list of pictures, and the close's commits. The phase is "Awaiting
-acceptance" in `docs/status.md`: not accepted, and not merged into `master` ("Phase 8a accepted"
-adds the merge commit here).
+changed: `40c4c52c`, the round's list of pictures, and the close's commits. The owner accepted the
+phase on 2027-01-02 and it is merged into `master` (merge commit `e4c36bb`).
 
 What was merged, wave by wave, is in `git log --oneline --merges 66063f3..d89af2ee`; how each
 package was built and reviewed is in the design's "As built" notes (1.17 for the first package and
@@ -1249,24 +1248,19 @@ Risks to watch:
 
 ## Waiting on the owner
 
-- **Acceptance of phase 8a.** The whole gate passed on `d89af2ee`, the Gate commit, on 2027-01-01
-  (State of the repo), after the owner's five listens. Not given yet: the phase's state is in
-  `docs/status.md` on the phase's branch, and "Phase 8a accepted" adds the acceptance's date and the
-  merge commit here. On `master`, before the merge, `git status` shows `?? docs/guide/` on this
-  laptop: the guide's site and pictures as built here, which `master`'s `.gitignore` does not name
-  yet. Leave it and add nothing; the merge brings the lines that ignore it. Still waiting after the
-  acceptance: GitHub Pages until the guide's first deploy is read and the environment's branch rule
-  settled, the live tokens for 8b's gate, the decisions and rulings to look over, the two defects to
-  report upstream, the click that carries the frame, the questions for phase 8b and the machine
-  (each below).
+- **Acceptance of phase 8a**: given on 2027-01-02; merged into `master` (merge commit `e4c36bb`).
+  The whole gate passed on `d89af2ee`, the Gate commit, on 2027-01-01 (State of the repo), after the
+  owner's five listens. Still waiting: whether and when the app is published, of which the owner is
+  not sure yet (2027-01-02), and with it GitHub Pages, the live tokens for 8b's gate, the decisions
+  and rulings to look over, the two defects to report upstream, the click that carries the frame,
+  the questions for phase 8b and the machine (each below).
 - **GitHub Pages** (D408, D451; ruling 64). The guide is published once the source of the
   repository's Pages is "GitHub Actions" (Settings, Pages, Source). The owner sets it, or the lead
-  at the owner's word; the owner has not said which, so at "Phase 8a accepted" the lead asks once,
-  before the merge is made. Without an answer the merge is made and pushed all the same: the deploy
-  job is then expected to fail, and the guide's workflow is started by hand (`gh workflow run
-  guide.yml --ref master`) once the source is set. The commands, for Git Bash, none of them tried
-  but the three `gh api` reads, which answered 404 on 2027-01-01 (there is no Pages site yet, so
-  POST is the form, and no `github-pages` environment):
+  at the owner's word. Asked at the acceptance on 2027-01-02, the owner has not decided, so the
+  merge was pushed without it: the deploy job is then expected to fail, and the guide's workflow is
+  started by hand (`gh workflow run guide.yml --ref master`) once the source is set. The commands,
+  for Git Bash, none of them tried but the three `gh api` reads, which answered 404 on 2027-01-01
+  (there is no Pages site yet, so POST is the form, and no `github-pages` environment):
 
   ```
   # the source now: "workflow" is GitHub Actions; "Not Found" (404) means that no Pages site exists
