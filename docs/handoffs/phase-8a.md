@@ -28,11 +28,11 @@ the screen reader's route, with its packages' "As built" notes and what the gate
 (15.6), and in 15.8 to 15.10 the package `start` (the start texts, D486; the front, D487; the
 delivery, D488), in 15.12 an unchanged outcome said again (D489), in 15.13 the start focus (D490)
 and in 15.14 the start focus at the front (D492) ("design N.N" below). "Ruling n" is one of the
-lead's 142 rulings in 13.1: 1 to 75 of 2026-11-19 (their full text in
+lead's 143 rulings in 13.1: 1 to 75 of 2026-11-19 (their full text in
 `D:/Projects/Personal/phase8-work/design/rulings.md`, outside the repo), 76 of 2026-11-22 (D457),
-and 77 to 142, written into 13.1 as they were made, to 2026-12-31 (117 to 138 on the owner's
-Narrator listens and the fix, but 133, on CI's font failure, D491; 139 to 142 on the gate's next
-round); the next is 143. The report, [test-reports/phase-8a.md](../test-reports/phase-8a.md), holds
+and 77 to 143, written into 13.1 as they were made, to 2027-01-01 (117 to 138 on the owner's
+Narrator listens and the fix, but 133, on CI's font failure, D491; 139 to 143 on the gate's next
+round); the next is 144. The report, [test-reports/phase-8a.md](../test-reports/phase-8a.md), holds
 the 45 checks in eight parts (L1 to L6, I1 to I3, F1 to F14, K1 to K8, B1 and B2, A1 to A6, U1 to
 U3, G1 to G3) and U4, written for the fix before its code, whose method
 (`Check_U4_what_takes_no_focus_is_announced`) came with the package proof, the checks by hand, "The
@@ -1603,7 +1603,7 @@ Risks to watch:
   labels, whose fill fades with their text (a branch's name on its lane's colour 1.26 to 1.51:1 in
   dark, 1.18 to 1.32:1 in light). The lead took both as part of the look kept; the labels' pins
   stand in a fact of their own, dropped at the owner's word.
-- **Decisions made during 8a without the owner**, which the owner may overturn: the lead's 142
+- **Decisions made during 8a without the owner**, which the owner may overturn: the lead's 143
   rulings (design 13.1), above all those a decision amends; the design's D416 to D446 and its
   review's D447 to D452; D454 to D459, D461 to D468, D470 to D473 and D474 to D492, among them D459
   (the notice's comparison at 5 %, amending D33 for it), D461 and D467 (the restore order's proof

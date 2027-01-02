@@ -857,7 +857,7 @@ The owner's answers (D397 to D415 before the design, D453 on winget, D460 on the
 D469 on the dimmed texts) set its shape; the design's decisions are D416 to D446, its review's D447
 to D452, and the lead's during the build, the review before the gate and the gate are D454 to D459,
 D461 to D468 and D470 to D473, and after the owner's first Narrator listen, for the screen reader's
-route, D474 to D490 and D492; the lead's rulings, 142 by 2026-12-31, are in design 13.1. The lead's
+route, D474 to D490 and D492; the lead's rulings, 143 by 2027-01-01, are in design 13.1. The lead's
 first package (WP0, `fc8a063`) and eleven packages in four waves (design 0.4), each reviewed before
 its merge, and in wave 4 ruling 76's restore order (design 14). What they and CI found changed the
 design in places: the design's review found, among others, the winget install started through
@@ -999,7 +999,7 @@ after the refs change, Pull's settings reads and design 10.3.6's summary mode), 
 and what D473 leaves of the real-window harness's waits, and, for phase 8b, D472's three places of a
 path in text and D471's test of the guide's picture widths. Left as they were recorded: risk 44's
 GitLab rate limit against restored tabs, a candidate the Delivers item named for the performance
-pass, and risk 38's lookups, both outside the phase (ruling 2). Left to the owner: the lead's 142
+pass, and risk 38's lookups, both outside the phase (ruling 2). Left to the owner: the lead's 143
 rulings and the decisions made without the owner, the click that carries the focus frame (ruling
 107), and GitHub Pages' source at "Phase 8a accepted" (ruling 64, D451); the handoff's "Waiting on
 the owner" gives each. Recorded as risks: the temp folder's cleaner (48), git 2.34's worktree guard

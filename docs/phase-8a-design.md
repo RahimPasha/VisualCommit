@@ -9401,6 +9401,33 @@ the round's marks in the docs, the cold-read check and step 27. The worktree of 
 (`C:/vc-wt/p8a-q1-base`) is kept for Q1's takes after the restart and removed at the close with the
 others.
 
+**The laptop after its restart: no faster (the lead, 2027-01-01).** 143. The owner restarted the
+laptop (up since 17:49) and said "Continue". Q1's check alone, the owner told, once in each build as
+ruling 141 says, not counted (21:01 to 21:04, both Release builds made before): **3,138 ms in
+`750eb33`'s build and 2,542 ms in the round's**, frames within their bounds in both (the longest
+14.6 and 30 ms); the takes are in `…/gate/round-68e13d1/q1-after-restart/`. So the whole pass was
+not taken. Measured then, read only: 19.8 GB committed of 36.9 (29 to 31 of 33.4 on 2026-12-31), so
+memory is not what holds Q1 back; no process used more than a fifth of a core; `cmd /c exit` took 56
+to 61 ms after a first 152 (76 to 115 before); and with one busy thread the fastest core stood at 91
+to 108 % of its nominal speed, as on 2026-12-31: **the processor still does not go above its base
+speed**. The laptop was still on its two external monitors with its own screen off, and Windows said
+of one of its two batteries that it was discharging while on mains power, at a rate of 0. **A
+correction to ruling 141's reading:** Windows' system log (Kernel-Processor-Power, event 37,
+"limited by system firmware") says so for every day from 2026-11-11 on that the laptop was up for a
+day, 2026-11-27 among them, when Q1 read 1,626 ms; the event, then, does not tell the slow state
+from the good one, and the counter's 89 %, which was not read in November, is no evidence of it
+either. What is left is the missing speed above nominal itself, whose cause is not established; the
+dock with the laptop's own screen off is the one known difference that the owner can take away in a
+minute. **What follows:** the owner is asked to take the laptop off the dock, on its own charger and
+its own screen, lid open. The lead then first runs the one-thread reading (15 seconds, no desktop);
+if a core goes well above nominal, Q1 alone once in each build and the rest as ruling 141 says. If
+none does, Q1 on this laptop is the owner's call, as ruling 141 says; neither the limit nor the
+check is changed by the lead. **The three live tokens:** the owner asked how they are made;
+`set-live-tokens.ps1` in `…/phase8-work/gate/` (outside the repository) opens each service's page,
+says what to choose (7a design 14.6, 7b design 15.8), reads each token from the clipboard, checks
+its form, reads the sandbox repository once with it and saves it as the Windows user variable,
+printing no part of it; the owner runs it. The phase stays "Blocked".
+
 ### 13.2 What the integration settled
 
 Beyond moving the packages' contracts into section 1: the broker's `gitVersion` goes at §3's merge,
