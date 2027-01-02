@@ -9443,20 +9443,23 @@ before them** (CLAUDE.md, "What to know"). **The real-window pass that stands**:
 21:35:50 to 22:20:22, the owner told, nothing beside it: 294 tests, 289 passed, the performance
 series' five skipped, none failed, 44 min 26 s (2,671 s with the lock). Q1 1,862 ms, about 26
 minutes into the pass, its frames within their bounds; the cold listener's eleven facts and launch
-13 passed. By D246 it stands with the default run of `68e13d1a`: between the two commits only docs
-changed, and the scripted pictures were the files of the list written after that run. **`d89af2ee`
-is the Gate commit.** **The live command**, after the list of pictures: 582 of 582 offline, then 596
-of 596 in 2 min 30 s. Against the run of 2026-11-27 one answer differs: a merge request of GitLab's
-now has a member `lock_version`, which the fake does not send and the app ignores; the fake is code,
-so it is brought up to date with phase 8b's first live run, not after this gate. Nothing private
-stood in the three run.txt or the logs (25 values looked for, in every encoding). **The real-window
-pictures** (run `wf_90b7394c-3c7`, eight Opus agents, 1.76M tokens, 7 minutes), against the captures
-of 2026-11-27 at the same scaling: 65 the same files, 345 changed only within 14 pixels of the
-window's two rounded bottom corners, where the desktop shows through, and 47 changed elsewhere,
-which two readers each read whole: 47 pass, none in doubt (carets, temporary folders' names, the
-progress bar's segment and a held percentage, About's commit, a shadow by one level, the title bar's
-and the taskbar's tint over another wallpaper). A third reader confirmed the split and the list with
-a script of its own, and a fourth read every run.txt and found no failure. With ruling 142 all 1,696
+13 passed. D477 asks for launch 13 twice on its own before a counted round as well as the cold
+listener; before this round the lead ran the listener and the pair (ruling 127) and not launch 13
+alone, which passed in both passes of the round, so nothing is taken again for it. By D246 the pass
+stands with the default run of `68e13d1a`: between the two commits only docs changed, and the
+scripted pictures were the files of the list written after that run. **`d89af2ee` is the Gate
+commit.** **The live command**, after the list of pictures: 582 of 582 offline, then 596 of 596 in 2
+min 30 s. Against the run of 2026-11-27 one answer differs: a merge request of GitLab's now has a
+member `lock_version`, which the fake does not send and the app ignores; the fake is code, so it is
+brought up to date with phase 8b's first live run, not after this gate. Nothing private stood in the
+three run.txt or the logs (25 values looked for, in every encoding). **The real-window pictures**
+(run `wf_90b7394c-3c7`, eight Opus agents, 1.76M tokens, 7 minutes), against the captures of
+2026-11-27 at the same scaling: 65 the same files, 345 changed only within 14 pixels of the window's
+two rounded bottom corners, where the desktop shows through, and 47 changed elsewhere, which two
+readers each read whole: 47 pass, none in doubt (carets, temporary folders' names, the progress
+bar's segment and a held percentage, About's commit, a shadow by one level, the title bar's and the
+taskbar's tint over another wallpaper). A third reader confirmed the split and the list with a
+script of its own, and a fourth read every run.txt and found no failure. With ruling 142 all 1,696
 pictures are inspected. **The guide's site**: its workflow, started by hand on `d89af2ee`
 (53253913684), built it, and the links' check found nothing. **CI**: the run of this code is
 47778230618, green on 2026-12-07; its pictures had expired after 14 days, so the lead started the
