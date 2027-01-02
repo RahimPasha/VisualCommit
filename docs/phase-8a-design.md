@@ -17,12 +17,14 @@ step that verifies it. Line numbers are those of `27c5109`; an earlier phase's d
 
 Written before the build, the design grew with it: section 14 (the restore order, ruling 76, D457)
 and section 15 (the screen reader's route after the owner's first listen, D474) were added during
-the phase, and its decisions as built are D454 to D488. Section 15's are D474 to D488: D474 the
-route (13.1's ruling 117), D475 to D482 its design's (15.7.3), D483 and D484 speech's final check's
-(15.5.4's "As built"), D485 the repair of the focus event's route (13.1's ruling 122; 15.11), D486
-to D488 the start texts' (15.8 to 15.10). Section 13.1 carries the rulings that followed the
-first 76 too, to ruling 126 of 2026-12-01. Where a section written before its code differs from
-what was built, an amendment in place or an "As built" paragraph says so, with its decision.
+the phase, and its decisions as built are D454 to D492. Section 15's are D474 to D490 and D492: D474
+the route (13.1's ruling 117), D475 to D482 its design's (15.7.3), D483 and D484 speech's final
+check's (15.5.4's "As built"), D485 the repair of the focus event's route (13.1's ruling 122;
+15.11), D486 to D488 the start texts' (15.8 to 15.10; D490 retires D486 and D488), D489 an unchanged
+outcome said again (15.12), and D490 and D492 the first-run screen's start focus (15.13, 15.14).
+Section 13.1 carries the rulings that followed the first 76 too, to ruling 144 of 2027-01-01. Where
+a section written before its code differs from what was built, an amendment in place or an "As
+built" paragraph says so, with its decision.
 
 A builder reads section 0, section 1 and its own section, and nothing else. Nothing a package writes
 holds a real person's data: examples use made-up authors at `example.com` and `/home/demo` (ruling
@@ -45,9 +47,10 @@ holds a real person's data: examples use made-up authors at `example.com` and `/
 - 12 realwindow: the real-window part for 8a's checks
 - 13 The lead's rulings, what waits on the owner, and the open points
 - 14 restore: the restore order (ruling 76, D457)
-- 15 narrator: the screen reader's route for the row and for what takes no focus (D474 to D488):
+- 15 narrator: the screen reader's route for the row and for what takes no focus (D474 to D492):
   15.0 to 15.7 its design and its packages contract, rows, speech and proof; 15.8 start (D486); 15.9
-  front (D487); 15.10 delivery (D488); 15.11 the route's repair (D485)
+  front (D487); 15.10 delivery (D488); 15.11 the route's repair (D485); 15.12 again (D489); 15.13
+  focus (D490); 15.14 atfront (D492)
 
 ## 0. Scope, packages and parts
 
@@ -9450,8 +9453,8 @@ activity log's splitter goes to a fixer (D427).
 | The review's fixes and the proof taken again (status step 19; ruling 99, D461) | Told in the chat just before each takeover, with no agent at work: launches 2 and 3 of the real-window part run alone again on their fixes (about two minutes), and the restore order's alternated series taken again, ten pairs, the builds' order alternating (about an hour and a half of the rested desktop, more with pairs taken again). **Asked before step 19's whole default run:** what to do with the three texts the app dims on purpose, which lie under 4.5:1 (colours-1): fix the names and the dropped rows in 8a, which changes earlier pictures, or keep all three as recorded exceptions; the search's dimming cannot reach 4.5:1 by its opacity and needs a form of its own either way (status.md's "Waiting on the owner"). |
 | §12's build (status step 18) | Told before each of its 13 methods runs alone and before phase 0's `Check_8` runs alone (12.4, 12.8 item 3): about 15 minutes of the desktop in all, never beside a heavy run (ruling 23). |
 | Before the counted round | Nothing: the owner chose the mark before §7 was built (1.17, 7.8), and §7 built with it, so nothing waits there. |
-| Before the gate | The three live tokens made again (GitHub's expires on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04), through the masked script; told before each live run (D335). Present for D246's two runs of 8a's real-window checks; told before the pass. |
-| At the gate, by hand | The Narrator walk-through (9.3.9's 21 steps, about 20 minutes; its one session of two tabs, the ops copy active and the stopped merge second, started by the lead's line with CLAUDE.md's isolating variables and `VISUALCOMMIT_TIME_ZONE=UTC`; steps 20 and 21 on the first-run screen, by a second start with `VISUALCOMMIT_GIT_STAND_IN=none` after the first app has been closed, D421), phase 6's System step (D224), and a second start through the lead's isolating start file (4.6): a `.cmd` file outside the repository that sets CLAUDE.md's isolating variables and starts the Release build, which the owner starts twice, the second time while another window is in front. |
+| Before the gate | The three live tokens made again (GitHub's expires on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04), through the masked script; told before each live run (D335). Present for D246's two runs of 8a's real-window checks; told before the pass. **Done:** D246's two runs on 2026-11-26; the three tokens made again by the owner on 2027-01-01, for 30 days, before the live run of the round that stands (15.6). |
+| At the gate, by hand | The Narrator walk-through (9.3.9's 21 steps, about 20 minutes; its one session of two tabs, the ops copy active and the stopped merge second, started by the lead's line with CLAUDE.md's isolating variables and `VISUALCOMMIT_TIME_ZONE=UTC`; steps 20 and 21 on the first-run screen, by a second start with `VISUALCOMMIT_GIT_STAND_IN=none` after the first app has been closed, D421), phase 6's System step (D224), and a second start through the lead's isolating start file (4.6): a `.cmd` file outside the repository that sets CLAUDE.md's isolating variables and starts the Release build, which the owner starts twice, the second time while another window is in front. **Done:** phase 6's System step and the second start as expected on 2026-12-06 (ruling 128); the walk-through passed on the fix, after the fifth listen on 2026-12-30 (rulings 138 and 142). |
 | At "Phase 8a accepted" | Before `master` is pushed, GitHub Pages' source set to "GitHub Actions", by the owner or by the lead through `gh api` at the owner's word (ruling 64, D408). After the push, the guide's run on `master` read, and run again by `workflow_dispatch` if it ran before the setting; then the live address checked. The `github-pages` environment's branch rule read: if it admits more than `master`, the owner's leave asked to set it. |
 
 ### 13.4 Open points
@@ -14157,7 +14160,8 @@ prototype) and the waits added (inferred).
 
 About 3 min 50 s with the class's build up to date (inferred from the column); it joins the pass's
 40 min 56 s of 2026-11-27. [Measured on 2026-12-03 with the twelve facts of the amendment below: 6
-min 33 s, 448 s with the lock and the build (ruling 127).]
+min 33 s, 448 s with the lock and the build (ruling 127); with the eleven since D490 6 min 55 s on
+2026-12-31, 571 s with the lock and the build, the laptop on its dock (ruling 141).]
 
 [Amended on 2026-12-01 (D486 to D488).] The class holds twelve facts, in `ColdHearing.FactOrder`'s
 order (`Phase8aColdOrder`), which the table follows. The numbers are the facts' own: the design, the
@@ -14475,8 +14479,13 @@ part whole, 13 of 13 in 6 min 30 s (398 s with the lock; 2026-12-03, the owner t
 `D:/Projects/Personal/phase8-work/gate/narrator/start/merge/phase8a-part-01.run.txt`): the resolver
 closed by a real click on its close button, exactly one focus event onto `GraphSelectedRow`,
 "Working changes, 1 conflict", at +505 ms, and UI Automation's focused element after it that row
-with the event's runtime id. D477's second run of it on its own, on the counted round's commit:
-[LEAD: its result].
+with the event's runtime id. On the counted round's commit it was not run on its own again: on that
+code, D492's, it had passed within phase 8a's part whole on 2026-12-07 (on `f8a86058`) and within
+the round's first real-window pass on 2026-12-31, which failed on Q1 alone and does not stand
+(13.1's ruling 141). In the pass that stands, on `d89af2ee` on 2027-01-01 (22:01:38 to 22:02:15), it
+passed: the click and the three moves four focus events onto `GraphSelectedRow`, one per step with
+the expected words; at the resolver's close exactly one onto it, "Working changes, 1 conflict"; no
+live region's event and no notification; U3's 16 names and keys as its table has them; exit code 0.
 
 #### 15.4.7 The real window's "the focus is in the graph"
 
@@ -14623,11 +14632,13 @@ each with its reason.
 The pass gains about 3 min 50 s (15.4.4; 6 min 33 s as measured with twelve facts on 2026-12-03,
 ruling 127), the class's nine facts and the new rule tests, which the lead counts at the first run
 [amended on 2026-12-01: twelve facts since D486 to D488, 96 rule tests in `ColdListenerRuleTests`
-and 35 cases in `GraphFocusShapeTests`]. The pass's count and time with them: [LEAD: the real-window
-pass's count and time at its run on the final commit]. The listener needs, beyond the pass's
-conditions: Windows 10 1709 or later, no screen reader or inspector running (it refuses), and the
-Open dialog's entry in the recent lists (fact 7). What no real-window fact can hold, and what holds
-it instead:
+and 35 cases in `GraphFocusShapeTests`; since D490 and D492 eleven facts and 103 rule tests]. The
+pass's count and time with them, on `d89af2ee` on 2027-01-01, the laptop off its dock: 294 tests,
+289 passed and the performance series' five skipped, in 44 min 26 s (2,671 s with the lock, the
+build made beforehand), where the 145 tests of 2026-11-27 took 40 min 56 s. The listener needs,
+beyond the pass's conditions: Windows 10 1709 or later, no screen reader or inspector running (it
+refuses), and the Open dialog's entry in the recent lists (fact 7). What no real-window fact can
+hold, and what holds it instead:
 - The foreground rule's drop and the hold's release with another program in front: the pass may not
   bring another program forward (D444's spirit, 12.3.2); `RuledSpeechBackendTests`. [Since D487 the
   hold's release is held in the real window by `Cold_first_run_behind`: the app's window is kept
@@ -15089,8 +15100,8 @@ and the build), its run.txt kept at
 `D:/Projects/Personal/phase8-work/gate/narrator/start/merge/cold-whole-01.run.txt`, not beside
 `runs/base-run.txt`; then phase 8a's real-window part whole, 13 of 13, launch 13 among them (6 min
 30 s, 398 s with the lock). Of phase 5's and phase 6's parts `docs/status.md` records no run after
-proof's code: they are not run on their own again and run in the gate's real-window pass (13.1's
-ruling 127).
+proof's code: they were not run on their own again and passed in the gate's real-window pass (13.1's
+ruling 127; 15.6).
 
 ### 15.6 What the gate needs after the build, and which docs change
 
@@ -15250,9 +15261,9 @@ ruling 127).
   build. No decision of the owner's is needed for the route, which is the lead's by D435 and D460;
   the owner is told what D474 and 15 change.
 
-**As it stands on 2026-12-03, after D485 to D488** (13.1's rulings 122 to 126; `docs/status.md`'s
-"Next step"). What the gate needs for this package on the final commit, each from the rulings, in
-the order the lead takes it; what has not run yet is marked for the lead.
+**As it stood on 2026-12-03, after D485 to D488** (13.1's rulings 122 to 126), with what came of
+each item since. What the gate needs for this package on the final commit, each from the rulings, in
+the order the lead takes it.
 - **On the merged code, before the owner's listen** (`start` merged as `47a9ed6` and `933d800`).
   CI's run of the push of `99a6eb3`, 46691169781: green in all six jobs; its counts and times, and
   the guide workflow's run of the same push, are `docs/status.md`'s CI section's; that guide run,
@@ -15283,7 +15294,11 @@ the order the lead takes it; what has not run yet is marked for the lead.
   first raise (`merge/cold-whole-01.run.txt`). The first-run facts' runs on the final commit are
   ruling 127's, in place of 15.8.6's and 15.10.6's lists: `Phase8aColdListener` whole twice (D477's
   second run on its own, and the pass's) and `Cold_rows` then `Cold_first_run` in one test process
-  three times: [LEAD: their results on the final commit].
+  three times. By then the first-run facts held the start focus in place of the start texts (D490,
+  D492), and every verdict was PASS: on `68e13d1a` on 2026-12-31 (02:41 to 02:59) the class whole,
+  11 of 11 in 6 min 55 s (571 s with the lock and the build), and the two facts in one process three
+  times, 2 of 2 each (13.1's ruling 141); and the class again in the pass that stands, on `d89af2ee`
+  on 2027-01-01.
 - **The owner's listen with Narrator**, which the owner asked for before anything else ("Fix the
   issues and get back to me"): Narrator started before the app, at a start with the stand-in `none`
   (15.8.6), the walk-through's steps 1 to 21a, the speech recap pasted after steps 8, 15 and 21a if
@@ -15293,8 +15308,15 @@ the order the lead takes it; what has not run yet is marked for the lead.
   ended the text; before the ending line only when a look ended it on a contact, ruling 127), and
   whether the guard's or the bound's Warning came, recorded in the report (15.8.6, 15.10.6). Its
   questions are 15.8.10's 10.9 (NVDA as well as Narrator; the pull route as the fallback; 10.2's
-  trade-off, which D488 settled for a partial consult). [LEAD: the owner's results and answers.] A
-  finding there changes the code again, so the gate's counted round follows the owner's answers.
+  trade-off, which D488 settled for a partial consult). The owner has listened four times since the
+  first listen: on 2026-12-06 to the build of `c7a4509`, 18 of the 22 steps as expected, neither
+  start text spoken at step 20 and nothing after Enter on "Check again" at step 21 (13.1's rulings
+  128 and 129; D489); the same day to that of `8a14f52` and the probe starts, D489 heard and no sign
+  found that tells when Narrator takes a new window's announcements (ruling 130; D490); that evening
+  to that of `140d794`, the start in front as expected and the start behind another window narrated
+  while behind (ruling 134; D492); and on 2026-12-30 to that of `f8a8605`, steps 20, 20b, 20c, 21a
+  and 17 each as expected (ruling 138). The walk-through stands as passed on the fix (ruling 142).
+  Each finding there changed the code again, so the gate's counted round followed the fifth listen.
 - **The gate on the final commit**, alone on the laptop (13.1's ruling 115): the whole default run
   through `bash scripts/heavy-run.sh`; a rest; D477's second run of `Phase8aColdListener` and launch
   13 on their own, on the commit the counted round runs on, the owner told; the real-window pass,
@@ -15304,8 +15326,21 @@ the order the lead takes it; what has not run yet is marked for the lead.
   picture of both passes inspected; the live command on the counted round, its offline classes
   first, which needs GitHub's token made again by the owner (it expired on 2026-11-29; Azure DevOps'
   and GitLab's serve until 2026-12-04, and a round after that day needs those too); CI's six jobs
-  and the guide workflow read on the Gate commit. [LEAD: the Gate commit, and each run's result,
-  count and time.]
+  and the guide workflow read on the Gate commit. **As run, from 2026-12-30 to 2027-01-01** (13.1's
+  rulings 139 to 144): the whole gate passed, and the Gate commit is `d89af2ee`, whose code is
+  D492's (`3d318eef`'s). The default run stands on `68e13d1a`, from which `d89af2ee` differs in docs
+  alone, the scripted pictures still the files of the list written after it (D246): 9,192 tests,
+  9,185 passed, 7 skipped, none failed, in 3 h 45 min 1 s (13,733 s with the lock), one project at a
+  time, at the third attempt, the hang watchdog having stopped the first two with no assertion
+  failed. The real-window pass on `d89af2ee`, the laptop off its dock, with eleven cold facts and
+  103 rule tests: 294 tests, 289 passed, the performance series' five skipped, none failed, in 44
+  min 26 s (2,671 s with the lock); the pass before it, on the dock, failed Q1 alone and does not
+  stand. The list holds 1,696 pictures, 1,239 scripted and 457 of the real window, all inspected and
+  passed. The live command on `d89af2ee`, the three tokens made again by the owner: its offline
+  classes 582 of 582, then the whole project 596 of 596 in 2 min 30 s (157 s with the lock). The
+  guide workflow's run on `d89af2ee`, started by hand (D451), 53253913684: its build succeeded, and
+  the links' check of its `guide-site` has no findings. CI's run 47778230618 on `f8a86058`, whose
+  code is the Gate commit's: green in all six jobs.
 
 ### 15.7 Open points and decisions, as the lead settled them (2026-11-30)
 
@@ -15470,6 +15505,7 @@ it.
     name) is inferred harmless for the pass's searches of names (`Phase7aRealWindowPass.cs:361`,
     `Phase7bRealWindowPass.cs:569` look for tokens); not run. Settled by the lead on 2026-11-30:
     left to the first run on the fix that makes those searches, the first whole real-window pass.
+    [Run since: both parts passed in the gate's pass of 2027-01-01 (15.6).]
 11. **The lagged list's four additions** (15.6). Settled by the lead on 2026-11-30: accepted; the
     four classes join the lagged list at rows', speech's and proof's merges.
 12. **Whether the cold listener's two commits come into the phase branch before the contract
@@ -15540,7 +15576,7 @@ it.
 27. **The U1 row's results** of `750eb33` until the gate's next round (15.7.1, item 22). Settled by
     the lead on 2026-11-30: the results of `750eb33` kept, each marked "Before D474": each Result
     cell reads "Before D474: Pass", with the note the row already has; the gate's next round writes
-    the new results.
+    the new results. [That round passed on 2027-01-01 (15.6).]
 28. **Step 2: "No item in view"** (the walk-through's step 2; D481). Settled by the lead on
     2026-11-30: option (a). The owner's first listen heard "No item in view" after the F6 into the
     graph, where "Commit graph, list" was expected, and recorded the step as failed ("Fail at steps
@@ -16935,7 +16971,8 @@ ruling 127 records it and rules that nothing in the real window stands for it wi
 tries and cap with no client and its headless facts do, and it is kept as a net.
 `Cold_first_run_unconsulted` holds the case's tries and its cap with no client at every run (ruling
 126). From the third scratch merge on, every run's verdict was PASS and each G1 text was heard
-exactly once, the title first. The owner's listen has not been made.]
+exactly once, the title first. The owner's listen has been made since: Narrator spoke neither text
+(13.1's ruling 129), and D490 retired the rule.]
 
 #### 15.8.7 What the docs need
 
@@ -17186,8 +17223,8 @@ says, and passes; at the merge the classes passed on the merged code (15 class f
 `VisualCommit.App.Tests`, 261 of 261; six of `VisualCommit.VisualTests.Phase8a`, 50 of 50, part U's
 six pictures the gate's files); nothing in `src/` names `ClientsAreListening`, `IsListening` or
 `NoClient` (read at `99a6eb3`); CI's run 46691169781 on `99a6eb3` green in all six jobs, and the
-guide workflow's too. The lead's real runs are as 15.8.6's "As run" says; the owner's listen has not
-been made.]
+guide workflow's too. The lead's real runs are as 15.8.6's "As run" says; the owner's listen has
+been made since (13.1's rulings 128 and 129; D490 retired the rule).]
 
 #### 15.8.10 The open points, as the lead ruled them (2026-11-30)
 
@@ -17323,6 +17360,7 @@ by itself while the client's connection was half made (one in `try2/`, lost unde
 one in `try3/`, heard once under D488's); and `Cold_first_run_registering` met the race by
 construction. The race came only as a partial consult, which 15.10 handles. D486's first case with a
 listener, and Narrator, NVDA and JAWS, have not been met. The owner's listen is the next proof.
+[Made since: Narrator spoke neither text, and D490 retired the rule (13.1's rulings 129 and 130).]
 
 ### 15.9 front: the release at the front, and who has the front at a start (D487)
 
@@ -18448,7 +18486,8 @@ or 792 ms after the wait began (dated at the end of its first, partial raise), a
 start text heard exactly once: no text said twice, none lost, the bound never met, no bound's
 Warning. The look that sees a delivery after a partial consult, `DeliveryWait` and the bound itself
 are held headless alone, as 15.10.6 says. 15.10.6's series of ten were not made as series (15.8.6's
-"As run"). Narrator, NVDA and JAWS have not been heard; the owner's listen is the next proof.
+"As run"). Narrator, NVDA and JAWS have not been heard; the owner's listen is the next proof. [Made
+since: Narrator spoke neither text, and D490 retired the rule (13.1's rulings 129 and 130).]
 
 ### 15.11 route: a focused control's route to its window is mended before a client is told (D485)
 
@@ -18764,7 +18803,9 @@ Written first, each failing before the code:
    screen is a group named by its title), or it gives no description of a button here at all. The
    next listen tells them apart: Narrator+0 on "Check again" before Enter, and on "Choose git.exe…"
    after its refusal, whose description is the refusal and repeats no name. Nothing is changed for
-   it meanwhile: with G4 the outcome no longer rests on the description.
+   it meanwhile: with G4 the outcome no longer rests on the description. [Not told apart: no later
+   listen wrote an answer given with a refusal on the screen, and the question is dropped (13.1's
+   ruling 138).]
 2. Without the backend (macOS, Linux, Windows before 10 1709, `VISUALCOMMIT_SPEECH=off`) a
    same-state end and a second unanswered try still say nothing by themselves. The live region's
    text does not change, and the Windows bridge raises a live region's event from a peer's Name
@@ -18774,7 +18815,7 @@ Written first, each failing before the code:
 4. Several presses in a row each ask; MostRecent lets a newer one take an unsaid older one's place.
 5. A press made while the start texts are still said again (D486) queues its title behind them.
 6. Narrator has heard none of this: the owner's third listen is its proof, with the app's `speech:`
-   lines.
+   lines. [Heard there, each press answered once: 13.1's ruling 130.]
 
 #### 15.12.6 As built (2026-12-06)
 
@@ -19138,7 +19179,8 @@ start (it would change what every repository start says and every fact with git;
 hook removed (it is where a remedy for the start behind would live, and a text asked behind still
 needs its release). The mark kept unused (code that nothing reaches, tested as if it ran).
 
-**Limits.** (1) What Narrator says is unheard until the fourth listen (15.13.6). (2) The message is
+**Limits.** (1) What Narrator says is unheard until the fourth listen (15.13.6) [heard there: 13.1's
+ruling 134]. (2) The message is
 said again whenever the focus comes into the screen from outside: after F6, after Windows' Open
 dialog, on a return from another window. (3) A key pressed in the instant the screen shows acts on
 the first button: the look runs at Loaded, before pending input; no first button acts without a
@@ -19378,7 +19420,7 @@ outside the repository. 13.1's ruling 131 records the review and the ruling.
    in front by itself; one focus event onto the button; the start focus line logged while the
    registration ran (598 ms after its begin, 487 ms before its end). `Cold_notice_status` passed as
    before.
-9. **The lead's later runs on the merged code, and what has not run on it** (2026-12-06, on
+9. **The lead's later runs on the merged code, and what had not run on it** (2026-12-06, on
    `140d794`; 13.1's ruling 132). The walk-through's project whole (`bash scripts/heavy-run.sh
    --project tests/VisualCommit.VisualTests.Phase8a`): 394 of 394 in 17 min 57 s, 1,135 s with the
    lock (its log kept in `…/gate/narrator/runs/d490/` as `walk-through-phase8a-140d794.log`). Of its
@@ -19397,21 +19439,23 @@ outside the repository. 13.1's ruling 131 records the review and the ruling.
    `phase-8a-real-window-140d794.run.txt`); launch 7 noted "the app's window the foreground window,
    with no click" and read UI Automation's focused element `GitSetupWingetButton` (Button) "Install
    with winget…", the screen's first button, before `f1a`, and `f1a-missing-windows` against its
-   scripted twin: 0.00 % of pixels differ. Not run on D490's code, and left to the gate's round on
-   the final commit, since the desktop then went to the owner for the fourth listen: the cold
-   listener whole, with its eleven facts, of which the seven that are neither first-run facts nor
-   `Cold_notice_status` have not run on D490's code ([LEAD: its count and its time, with the lock
-   and the build, on the final commit]); the real-window pass whole ([LEAD: its count of tests and
-   its time, on the final commit]); and the default run whole. CI: `140d794` pushed on 2026-12-06 at
-   16:46 local time; the guide workflow's run of it, 47718248388, success in 2 min 33 s, its shots
-   the first-run screen's among them (the focus builder read `tests/VisualCommit.GuideShots` and
-   found nothing in it that rests on the focus at a start, and did not run it); CI's run of it,
-   47718248371: success in all six jobs at its second attempt; at the first, `macos-latest` failed
-   one test of 9,175 on a font failure that is not D490's (13.1's ruling 133, D491; status.md's CI
-   section has each job's counts and times).
+   scripted twin: 0.00 % of pixels differ. Not run on `140d794`, and left to the gate's round, since
+   the desktop then went to the owner for the fourth listen: the cold listener whole, with its
+   eleven facts, of which the seven that are neither first-run facts nor `Cold_notice_status` had
+   not run on D490's code; the real-window pass whole; and the default run whole. All three passed
+   in that round, on D492's code: the cold listener 11 of 11 in 6 min 55 s, 571 s with the lock and
+   the build (2026-12-31); the real-window pass 294 tests, five of them skipped by design, in 44 min
+   26 s (2027-01-01); the default run 9,192 tests, 7 of them skipped, in 3 h 45 min 1 s (2026-12-30;
+   15.14.10's item 7). CI: `140d794` pushed on 2026-12-06 at 16:46 local time; the guide workflow's
+   run of it, 47718248388, success in 2 min 33 s, its shots the first-run screen's among them (the
+   focus builder read `tests/VisualCommit.GuideShots` and found nothing in it that rests on the
+   focus at a start, and did not run it); CI's run of it, 47718248371: success in all six jobs at
+   its second attempt; at the first, `macos-latest` failed one test of 9,175 on a font failure that
+   is not D490's (13.1's ruling 133, D491; status.md's CI section has each job's counts and times).
 10. **The probe build** (15.13.6): the branch `wip/p8a-spike-start-focus`, the commits `7607ee5` and
     `ce7f144` on `140d794`, never merged: `src/VisualCommit.App/Views/SpikeStartFocus.cs` (read at
-    `ce7f144` in `C:/vc-wt/p8a-focus`, which holds that branch) and a call in `OfferStartFocus`'s
+    `ce7f144` in `C:/vc-wt/p8a-focus`, which held that branch until the lead removed the worktree on
+    2027-01-01, its Release build with it) and a call in `OfferStartFocus`'s
     first look, which a chosen variant takes over (`VISUALCOMMIT_SPIKE_START`; unset, or off
     Windows, the product's behaviour; a value that is none of the four, or a window without a
     handle, a Warning and the product's behaviour). Each variant writes its lines to the app's log
@@ -19455,7 +19499,10 @@ outside the repository. 13.1's ruling 131 records the review and the ruling.
 What a screen reader says at a start is still the expectation of 15.13.5, unheard: 15.13.6's six
 unknowns, from Narrator's own reading at the front to what it says of "Check again"'s description,
 stay open until the owner's fourth listen (steps 20 in front and started behind, the control, 21 and
-21a), and the listener's passes above show what the app raises, not what a reader speaks.
+21a), and the listener's passes above show what the app raises, not what a reader speaks. [Heard at
+that listen as expected, but for the start behind, narrated while behind, which D492 mends;
+Narrator+0 on "Check again" was not written down, and step 21a's refusal was not on the screen
+(13.1's ruling 134; 15.14).]
 
 ### 15.14 atfront: the first-run screen's start focus waits for the front (D492)
 
@@ -20459,7 +20506,8 @@ of the merged commit is listened to, not the probe.
    wrong by the screen's words heard while behind (then the log has a look's line before the front
    line: a fault of the product) or by nothing of the screen at the front (the log says whether the
    front line and the look's line came). Next: the owner's step 20b on the product's Release build
-   (15.14.5).
+   (15.14.5). [Heard as expected at the fifth listen, 2026-12-30: 17.9 s behind with nothing of
+   VisualCommit said, and its words as the window came to the front (13.1's ruling 138).]
 2. **The slow stage is unheard.** After two minutes behind the look comes up to one period of 100
    ms after the front, about 109 ms on Windows' clock tick of 15.6 ms (inferred; not measured),
    where probe B's came within about 31. Every front of the listens lay in the first two minutes
@@ -20476,7 +20524,8 @@ of the merged commit is listened to, not the probe.
    minimised (coalescing, power throttling) is not measured. Shown by the cold listener's note of
    the milliseconds from the click's down to the front line in `Cold_first_run_behind`: well above
    one period plus the look's own time (probe B: 35 ms) asks for a measurement; the next step is the
-   sign of (2).
+   sign of (2). [As noted since, in milliseconds: 72 on 2026-12-07, 50 and 103 on 2026-12-31 with
+   the laptop on its dock, and 63 on 2027-01-01.]
 4. **The other ways to the front** (Alt+Tab, another program's `SetForegroundWindow`, a restore from
    minimised, the single-instance guard's bring-forward, which lets the running app take the
    foreground and calls `Activate()`) are measured with no build. The wait depends on no message,
@@ -20679,7 +20728,8 @@ judge's remedy): a window can come in front by itself after the look, as in a st
 given up because the window is in front just before its down, and that start is correct.
 
 **Limits.** (1) What Narrator says at a start behind with the product is unheard until the owner's
-next listen (15.14.6 (1)). (2) The look after a wait runs at Background (15.14.6 (8)). (3) At a
+next listen (15.14.6 (1)) [heard as expected there: 13.1's ruling 138]. (2) The look after a wait
+runs at Background (15.14.6 (8)). (3) At a
 start behind, a key pressed at the front before the wait's next read acts first (15.13.8's limit 3
 as amended). (4) A front shorter than one period is not seen; nothing is said behind, and the look
 waits for the next front. (5) After two minutes behind the look comes up to about 109 ms after the
@@ -20755,11 +20805,13 @@ each finding before mending it, all Opus, tests first on both sides. `atfront` w
 (`C:/vc-wt/p8a-docs`), both from the contract commit, and the lead merged them with `--no-ff`,
 `109ce4cf` and then `3d318eef`. No agent ran the real-window project or started the app: the proof's
 builder and fixer ran the rule tests in a scratch harness outside the repository
-(`C:/vc-wt/scratch/atfront-proof/`, copies of `ColdHearing.cs` and `ColdListenerRuleTests.cs`). The
-commits are read from `git log 03eebfbc..e6b3ed0b`; the builders', the reviewers' and the fixers'
-returns are the lead's working files, outside the repository. 13.1's ruling 136 records the build
-and the reviews and settles them, and ruling 137 the lead's runs on the merged code; the notes in
-15.14.2 to 15.14.8 that begin "[As built" mark where the build differs from the text above.
+(`C:/vc-wt/scratch/atfront-proof/`, copies of `ColdHearing.cs` and `ColdListenerRuleTests.cs`;
+removed on 2027-01-01, its source and outputs kept in
+`D:/Projects/Personal/phase8-work/gate/atfront-proof/`). The commits are read from `git log
+03eebfbc..e6b3ed0b`; the builders', the reviewers' and the fixers' returns are the lead's working
+files, outside the repository. 13.1's ruling 136 records the build and the reviews and settles them,
+and ruling 137 the lead's runs on the merged code; the notes in 15.14.2 to 15.14.8 that begin "[As
+built" mark where the build differs from the text above.
 
 1. **The commits.** The contract, `3ab5a2c6` (on `wip/p8a-atfront`): `IWindowFront`,
    `StartFrontWait`'s lines and schedule (its public statics), `MainWindow`'s three seam members as
@@ -20926,23 +20978,26 @@ and the reviews and settles them, and ruling 137 the lead's runs on the merged c
    `f6a-config-fault` differ from their scripted twins by 0.78 %, 1.38 % and 1.71 % of pixels (2.09
    %, 3.05 % and 3.66 % compared in place only), as on `bab03e2` at the same scaling (15.14.7's
    note).
-7. **What was not met, and what has not run on D492's code.** No start in front met the second form
+7. **What was not met, and what had not run on D492's code.** No start in front met the second form
    on the desktop: each in-front start of these runs found its window in front at the look
-   (`Cold_first_run` twice, `Cold_first_run_registering` once, and launch 7), so the second form,
-   and its repeat, are held by the rule tests alone. The slow stage, a read every 100 ms once the
-   wait is two minutes old, was neither heard nor measured on the desktop (headless fact 8 holds its
-   schedule on a manual clock; 15.14.6 (2)). The timer's cadence behind another window has one
-   reading so far, `Cold_first_run_behind`'s 72 ms from the click's down to the front line (15.14.6
-   (3)), and the wait's cost was not measured (15.14.6 (5); ruling 135 (6)). Left to the gate's
-   round on the final commit: the cold listener whole, with its eleven facts, of which six have not
-   run on D492's code (`Cold_tab_switch`, `Cold_row_elsewhere`, `Cold_ref_click`, `Cold_status_bar`,
-   `Cold_palette` and `Fallback_live_regions`) ([LEAD: its count and its time, with the lock and the
-   build, on the final commit]); the real-window pass whole ([LEAD: its count of tests and its time,
-   on the final commit]); and the default run whole. CI: `f8a86058`, the merges' first push; its run
-   47778230618: success in all six jobs at its first attempt (9,192 tests on `windows-latest`, its
-   Test step 44 min 43 s of 70, and 9,189 in each other job; `docs/status.md`'s CI section has each
-   job); the guide workflow's run of it, 47778230657: success (its build 2 min 30 s; no deploy off
-   `master`).
+   (`Cold_first_run` twice, `Cold_first_run_registering` once, and launch 7), and so did each of the
+   cold listener's in the gate's round, so the second form, and its repeat, are held by the rule
+   tests alone. The slow stage, a read every 100 ms once the wait is two minutes old, was neither
+   heard nor measured on the desktop (headless fact 8 holds its schedule on a manual clock; 15.14.6
+   (2)). The timer's cadence behind another window had one reading from these runs,
+   `Cold_first_run_behind`'s 72 ms from the click's down to the front line (15.14.6 (3) has the
+   later ones), and the wait's cost was not measured (15.14.6 (5); ruling 135 (6)). Left to the
+   gate's round, and passed there (13.1's rulings 139 to 144): the cold listener whole, with its
+   eleven facts, of which six had not run on D492's code (`Cold_tab_switch`, `Cold_row_elsewhere`,
+   `Cold_ref_click`, `Cold_status_bar`, `Cold_palette` and `Fallback_live_regions`), 11 of 11 in 6
+   min 55 s, 571 s with the lock and the build (on `68e13d1a`, 2026-12-31); the real-window pass
+   whole, 294 tests, 289 passed and the performance series' five skipped, in 44 min 26 s, 2,671 s
+   with the lock (on `d89af2ee`, 2027-01-01); and the default run whole, 9,192 tests, 9,185 passed
+   and 7 skipped, in 3 h 45 min 1 s, 13,733 s with the lock, one project at a time (on `68e13d1a`,
+   2026-12-30 to 31). CI: `f8a86058`, the merges' first push; its run 47778230618: success in all
+   six jobs at its first attempt (9,192 tests on `windows-latest`, its Test step 44 min 43 s of 70,
+   and 9,189 in each other job; `docs/status.md`'s CI section has each job); the guide workflow's
+   run of it, 47778230657: success (its build 2 min 30 s; no deploy off `master`).
 8. **The Release build and the owner's page** (13.1's ruling 137). The desktop runs built the app in
    Release from `f8a86058`: its product version `0.1.0+f8a8605827ddd0fd24f62c77fc16778a091a055b`,
    About's `0.1.0 (f8a8605)`. The owner's two start files, `narrator-walk-no-git.cmd` and
@@ -20955,7 +21010,7 @@ and the reviews and settles them, and ruling 137 the lead's runs on the merged c
    button"; step 20c, new, Shift+Tab and then Tab after 20b, for the group's message before the
    button; step 21a, two Tabs to "Choose git.exe…", Enter, `C:\Windows\System32\whoami.exe` in the
    Open dialog, the refusal, then Narrator+0 written down; step 17 again whole (the settings, About,
-   Narrator+W, Esc); and an optional speech recap. What Narrator says with D492's build, at a start
-   in front or behind, is the expectation of 15.14.5, unheard: 15.14.6's unknowns, (1) first, stay
-   open until that listen, and the listener's passes above show what the app raises, not what a
-   reader speaks.
+   Narrator+W, Esc); and an optional speech recap. That listen was made on 2026-12-30 (13.1's ruling
+   138): each step marked as expected, the start behind among them, which answers 15.14.6's (1). A
+   start in front was not heard on this build; it stands on the fourth listen and on the cold
+   listener's starts in front, which show what the app raises, not what a reader speaks.
