@@ -10,14 +10,18 @@ repository. This page is what a session without that folder has: a cloud session
   already write 8a and 8b, while the web briefs are written for "phase 8". Every price, version,
   limit and service term below is as of 2026-11-18 and must be read again before anything rests on
   it. The repo readers read `master` before 8a; where 8a changed one of their facts, this page says
-  so. The page records no decision: each recommendation is the research's, with its source, and
-  each answer is the owner's and becomes a decision.
+  so. The page records no decision: each recommendation is the research's, with its source, and each
+  answer is the owner's and becomes a decision. Sections 14 and 15 are of 2027-01-01, and section
+  15's recommendation is the lead's.
 - **The files.** Six web briefs, `web-<topic>.md`; three skeptics who checked them the same day,
   `web-verify-<topics>.md`; eight repo readers, `repo-<topic>.md`, among them `repo-critic.md`,
   whose section 5 merges the others' questions. Where a brief and its skeptic disagree, this page
   gives the skeptic's correction and says so.
-- **Order.** Sections 1 to 11 are plan.md's list, in order; 12 to 14 are asks the 8a handoff names
-  and plan.md's list lacks; 15 is what is already answered.
+- **Order.** The sections are the complete list. Sections 1 to 11 are plan.md's, in order, and hold
+  three more of its questions: the app id (section 1), whether CI may build and install packages and
+  hold the signing secrets, and whether the test switches ship (both section 7). 12 to 14 are asks
+  the 8a handoff names and plan.md's list lacks; 15 is the dependencies, which the lead decides
+  unless the owner wants to; 16 is what is already answered.
 
 ## 1. The installers per platform
 
@@ -67,11 +71,14 @@ to 130 MB installed, 40 to 55 MB to download on Windows); ReadyToRun's effect; w
 covers the helper under macOS's hardened runtime; whether the SDK refuses a self-contained publish
 while `VisualCommit.Git` references the framework-dependent helper.
 
-The owner provides: nothing to buy for Velopack. An app id that never changes (Velopack's pack id,
-the macOS bundle id, the Linux desktop id): `repo-ship.md` (question 3) recommends
-`io.github.rahimpasha.VisualCommit`, the stem of the Secret Service schema the app already writes.
-For the signed macOS packages (D403): a Developer ID Application certificate, a Developer ID
-Installer certificate if a `.pkg` ships, and notary credentials, as GitHub secrets the owner sets.
+**The app id, asked with it**: one id for Velopack's pack id, the macOS bundle id and the Linux
+desktop id, which can never change once the first beta is out. `repo-ship.md` (question 3)
+recommends `io.github.rahimpasha.VisualCommit`, the stem of the Secret Service schema the app
+already writes.
+
+The owner provides: nothing to buy for Velopack. For the signed macOS packages (D403): a Developer
+ID Application certificate, a Developer ID Installer certificate if a `.pkg` ships, and notary
+credentials, as GitHub secrets the owner sets.
 Sources: `web-installers.md`; `web-verify-installers-channels.md` I1 to I28;
 `web-verify-winsign-macos.md` M20; `web-macos.md` Option A; `repo-ship.md`.
 
@@ -188,9 +195,11 @@ plan.md: "the shape of the regression against the installed build".
 The scripted walk-through runs the app's code inside the test process, so it cannot run against an
 install; only the real-window pass starts an executable, the one its csproj's `AppExecutable` fixes
 at build time. Options (`repo-gate.md` 5), with times estimated from 7b's, assuming a default run
-of 1 h 45 min to 1 h 50 min after 8a and 8b (8a's default run alone took 1 h 53 min 8 s at its
-counted round, and its real-window pass 40 min 56 s, by the 8a handoff, so the per-round figures
-below are likely low):
+of 1 h 45 min to 1 h 50 min after 8a and 8b (in 8a's counted round of 2026-11-27, on `0f9099a` and
+`750eb33`, the default run took 1 h 53 min 8 s and the real-window pass 40 min 56 s; in its last
+round the pass took 44 min 26 s, on `d89af2ee`, 2027-01-01, and what the default run takes off the
+laptop's dock with today's 9,192 tests is not measured, D493; so the per-round figures below are
+likely low):
 - **Shape 1.** The real-window pass of phases 0 to 8b against the installed app replaces the pass
   against the build output; the default run on the same commit stands for the scripted checks.
   About 2 h 45 min to 3 h a round, 50 to 60 minutes of it with the mouse.
@@ -206,10 +215,10 @@ log level kept in the shipped build; a start of the real app's executable, not V
 stub, since the pass attaches by process id; and proof that the installed files are the gate's
 build (their hashes, or the commit About shows since 8a, D431).
 
-The same reader asked two more questions, which plan.md's list lacks: may CI build, install,
+The same reader asked two more questions, which plan.md's list names too. **May CI** build, install,
 update and uninstall packages and hold signing secrets (recommended: a separate workflow, run by
-hand and on 8b's gate commit, secrets only once signing is chosen); and may the test switches ship
-(recommended: keep them, the Debug log included, and document those a user may meet). Sources:
+hand and on 8b's gate commit, secrets only once signing is chosen)? **May the test switches ship**
+(recommended: keep them, the Debug log included, and document those a user may meet)? Sources:
 `repo-gate.md` 4 and 5, questions 1, 3 and 4; `repo-critic.md` items 36, 38 and 39.
 
 ## 8. Test packages in the owner's own Windows profile
@@ -349,18 +358,68 @@ holds no recommendation; the critic notes that no reader sized 8a or 8b against 
 
 ## 14. The three live tokens
 
-Not in plan.md's list. The 8a handoff ("Do first", step 4; "Risks to watch"; "Waiting on the
-owner") asks that "before 8b's gate the owner makes all three again, with an expiry that covers
-it": GitHub's sandbox token expires on 2026-11-29, Azure DevOps' and GitLab's on 2026-12-04, and a
-gate runs the live command twice (D335). Options (`repo-owed.md` 4; `repo-gate.md`, question 5):
-make each token again; or a decision amending D335 that a phase adding no hosting code skips the
-live command. Recommendation: keep the live command and make each token again "with an expiry that
-covers 8b's gate" (`repo-critic.md`, item 23), each entered as a Windows user variable in Windows'
-Environment Variables dialog, never typed in a shell, as 7a's design 14.6 and 7b's design 15.8 say
-(on 2026-11-05 the owner set Azure DevOps' and GitLab's four variables with a script of the lead's
-instead; 8a handoff, "Risks to watch").
+Not in plan.md's list; its risk 42 and the 8a handoff ("Risks to watch", "Waiting on the owner")
+have it. 8b's gate runs the live command twice, before its pictures and on its counted round (D335),
+with the owner's three sandbox tokens. The owner made all three again on 2027-01-01, for 30 days:
+GitHub's runs until 2027-01-31, Azure DevOps' and GitLab's until about then. So the one thing to ask
+is whether 8b's gate falls after that. If it does, the owner makes all three again before the gate's
+first live run, with an expiry that covers the gate.
 
-## 15. Already answered: not to be asked again
+They are made as on 2027-01-01, with the lead's script `set-live-tokens.ps1` in
+`D:/Projects/Personal/phase8-work/gate/` (outside the repository; it opens each service's page,
+reads the token from the clipboard, saves it as the Windows user variable and prints no part of it),
+or in Windows' Environment Variables dialog, as 7a's design 14.6 and 7b's design 15.8 say; never
+typed in a shell.
+
+No longer an option: that a phase which adds no hosting code skips the live command (`repo-owed.md`
+4; `repo-gate.md`, question 5). GitLab's merge request has a new member, `lock_version`, which
+GitLab's fake does not send, and 8b brings it into the fake with its first live run (8a's design
+13.1, ruling 144; plan.md's 8b items).
+
+## 15. The dependencies: Avalonia and SkiaSharp
+
+plan.md: "to settle before the design with the dependency question" (D491; risk 54). The lead
+decides it at 8b's start, unless the owner wants to. The research of 2026-11-18 does not weigh it
+and has only this on it: Avalonia had moved to 12.1.6 by that day (`web-verify-git-brand.md`), and
+Svg.Skia 5.2.3 needs SkiaSharp 4.148 or newer, where Avalonia.Skia 12.1.3 needs 3.119.4 or newer
+(`web-brand.md`). The rest of this section is what the repository says.
+
+Why it is asked: SkiaSharp 3.119.4 can hand Avalonia a default font family's name read from freed
+memory, and Avalonia.Skia 12.1.3 takes it unchecked; the app's text in the default family then fails
+until a restart. A user can meet it, very rarely, and it is the likely cause of the one test that
+failed so in CI, on macOS (run 47718248371). Two ways mend it:
+- **A builder step, every version kept**: `Program.cs` and `HeadlessTestApp` share a step that
+  passes a checked name as `FontManagerOptions.DefaultFamilyName`.
+- **Avalonia 12.2 with SkiaSharp 4.x**, where the read itself is mended.
+
+What the second one touches:
+- **The pins that move together** (`Directory.Packages.props`; risk 9): `AvaloniaVersion`, 12.1.3,
+  and with it Avalonia.Headless.XUnit, which holds xunit.v3 at 3.2.2 (D24), Tmds.DBus.Protocol
+  0.94.1, and the icon tool's SkiaSharp and HarfBuzzSharp packages and Svg.Skia 4.9.1, whose 5.x
+  needs SkiaSharp 4.x. AvaloniaEdit 12.0.0 is built against Avalonia 12.0.0 (risk 2).
+  `ThirdPartyNoticesTests` fails until the notices name the new versions (D431).
+- **The screen reader's route** (risk 53), which rests on 12.1.3's own code. `AvaloniaPinTests`
+  fails on every CI job once the version moves, and its message lists what to read again at the new
+  tag and how to see whether D485's repair is still needed. Then the cold listener's eleven facts
+  show what reaches a client; what Narrator says only a listen shows, and the owner's five listens
+  were all on 12.1.3.
+- **Other details of Avalonia's code** that the app and the headless harness rely on (risk 22): the
+  menus' automation peer, Shift+F10, the hidden secret's peer, the harness's private clock field and
+  its count of presses, the placeholder's resource key, the virtualizing list's estimate. Tests
+  catch some of them; the keys were never tried on a Mac or a Linux desktop.
+
+Not known from the repository: whether Avalonia 12.2 is released and stable, and which SkiaSharp 4.x
+it takes; which versions of AvaloniaEdit, xunit and Svg.Skia go with it; whether it mends the lost
+parent that D485 works around; and how many of the gate's pictures another Skia would change, each
+of which a gate then has to inspect (D247).
+
+Recommendation (the lead's): the builder step, in one of 8b's first packages, and every pin kept for
+the beta. It is small, moves no package and covers the app and the tests alike. The upgrade would
+open the screen reader's route again, and perhaps every picture, in the phase that ships; it is
+better made after the beta, in a package of its own, unless the beta needs something only 12.2 has.
+A second font failure in CI brings the builder step forward (D491).
+
+## 16. Already answered: not to be asked again
 
 - D397: the licence stays MIT, in the owner's name. D404: the README's "A personal project, shared
   freely" note. D398, D409, D431: About, the settings screen's sixth section. D399: phase 8 split

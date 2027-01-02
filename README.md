@@ -59,11 +59,12 @@ dotnet test
 `dotnet test` runs the unit and integration tests and a scripted walk-through of the whole app in
 a headless window; it saves screenshots under `artifacts/visual/`. It does not open a window and
 does not touch your settings or your keychain, and local fakes stand in for GitHub, GitLab and
-Azure DevOps. It takes about 1 h 55 min on the development laptop, with at most four test projects at once
-(`bash scripts/heavy-run.sh`, see CLAUDE.md), and the first run builds a 100,000-commit
-test repository in the temporary folder, which later runs reuse. The tests need Git 2.34.1
-or newer, as the app does. All commands, including the Windows-only real-window test pass, are
-listed in [CLAUDE.md](CLAUDE.md#commands).
+Azure DevOps. It runs as many test projects at once as the machine has processors. On the
+development laptop `bash scripts/heavy-run.sh` runs at most four at once (see CLAUDE.md): in
+November 2026 that took about 1 h 55 min for 8,936 tests; for today's 9,192 it is not measured. The
+first run builds a 100,000-commit test repository in the temporary folder, which later runs reuse.
+The tests need Git 2.34.1 or newer, as the app does. All commands, including the Windows-only
+real-window test pass, are listed in [CLAUDE.md](CLAUDE.md#commands).
 
 Windows is developed and tested first. macOS and Linux are built and tested by CI on every push
 that changes more than documentation.

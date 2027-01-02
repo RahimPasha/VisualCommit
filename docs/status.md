@@ -1,7 +1,5 @@
 # Status
 
-Last updated: 2026-11-29
-
 Remote: `origin` is https://github.com/RahimPasha/VisualCommit.git, a public repository. The local
 folder on the development machine is still named "Visual Git"; that has no effect on the build.
 
@@ -31,17 +29,19 @@ Phase 8a, "Release readiness in the app" (plan.md's "Phase 8a"; D399), is **In p
 `phase/8a-release-readiness`, started on 2026-11-19 from `master` at `66063f3`, in its closing
 steps: the whole gate has passed on the final code (Gate commit below), the owner has made the
 checks by hand, and the closing docs are merged; the cold-read check and step 27 are left ("Next
-step"). What led here: a first round of the gate passed on 2026-11-27 on `750eb33`; on 2026-11-29
-the owner's first Narrator listen heard no row of the commit graph, the risk D455 and D460 had
-named; the fix (D474 to D492) was built, merged and heard in four more listens (2026-12-06 and
-2026-12-30); the gate's last round ran from 2026-12-30 to 2027-01-01, held up by a laptop that its
-dock slowed to about half its speed (design 13.1's rulings 139 to 144). It is the in-app half of the
-public release; 8b, the packaging, follows it. Phase 7b was accepted by the owner on 2026-11-08 and
-merged into `master` (merge commit `3dc7f79`); its gate ran on `cb9af6d`. Phase 7a was accepted on
-2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24 (merge commit `3f34c87`), phase 5 on
-2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12 (merge commit `ce5f337`), phase 3 on
-2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10 (merge commit `e039070`), phase 1 on
-2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06 (merge commit `b5f4723`).
+step"). What led here: the gate's first counted round (`e4b323c`, 2026-11-26) does not stand; the
+counted round of 2026-11-27 (`0f9099a` with `750eb33`) passed and stood until the app changed again;
+on 2026-11-29 the owner's first Narrator listen heard no row of the commit graph, the risk D455 and
+D460 had named; the fix (D474 to D492) was built, merged and heard in four more listens (2026-12-06
+and 2026-12-30); the last round (`68e13d1a` with `d89af2ee`, 2026-12-30 to 2027-01-01) stands, held
+up by a laptop that its dock slowed to about half its speed (design 13.1's rulings 139 to 144). It
+is the in-app half of the public release; 8b, the packaging, follows it. Phase 7b was accepted by
+the owner on 2026-11-08 and merged into `master` (merge commit `3dc7f79`); its gate ran on
+`cb9af6d`. Phase 7a was accepted on 2026-10-31 (merge commit `019e68a`), phase 6 on 2026-10-24
+(merge commit `3f34c87`), phase 5 on 2026-10-17 (merge commit `c299939`), phase 4 on 2026-10-12
+(merge commit `ce5f337`), phase 3 on 2026-10-11 (merge commit `8b33745`), phase 2 on 2026-10-10
+(merge commit `e039070`), phase 1 on 2026-10-10 (merge commit `b5eb1ed`) and phase 0 on 2026-10-06
+(merge commit `b5f4723`).
 
 Gate commit: `d89af2ee` (2027-01-01). Its real-window pass and live command ran on it, and the
 default run on `68e13d1a`, from which it differs in docs alone, with the scripted pictures unchanged
@@ -451,9 +451,9 @@ Gate:
   2026-11-26, 11:00 to 11:04, on `fab4073`, the owner told in the chat: its offline classes first
   (582 tests passed), then the whole project, 596 tests, none failed. The three `run.txt` hold no
   token, organization or namespace and show no difference from the fakes beyond those phase 7b
-  accepted, so nothing is corrected (ruling 112). The tokens were not made again: they serve until
-  GitHub's expires on 2026-11-29 (Azure DevOps' and GitLab's on 2026-12-04), and the counted round's
-  run must come before that.
+  accepted, so nothing is corrected (ruling 112). The tokens were not made again: they served until
+  GitHub's expired on 2026-11-29 (Azure DevOps' and GitLab's on 2026-12-04), and the counted round's
+  run had to come before that.
 - [x] 21. The visual test gate: D246's two runs of 8a's real-window checks on their own, the owner
   present; `dotnet test` and the real-window pass on one commit; the list of pictures; the live
   command on the counted round; every picture of both passes inspected, the changed earlier ones
@@ -488,12 +488,13 @@ Closing (CLAUDE.md's "Closing a phase"):
   repository alone: a session on the Windows machine told "Start phase 8b", a cloud session told the
   same, and a session told "Phase 8a accepted". They hit 63 gaps
   (`D:/Projects/Personal/phase8-work/gate/cold-read-result.json`); each is fixed in the docs or left
-  with its reason (the handoff's "The cold-read check"). Among them: this file's "Next step" had
-  grown into the phase's chronicle; a start file's path in "Waiting on the owner" was misspelt; the
-  research's recommendations for phase 8b's questions lay outside the repository alone, and are now
-  in `docs/phase-8b-questions.md`; the two templates lacked "Checks by hand" and "Naming". Open
-  again since the fix's first merge of product code (`7db9a00`, 2026-11-30): made again, on the docs
-  the fix changes, when they are written.
+  with its reason (the handoff's State of the repo, "The cold-read checks"). Among them: this file's
+  "Next step" had grown into the phase's chronicle; a start file's path in "Waiting on the owner"
+  was misspelt; the research's recommendations for phase 8b's questions lay outside the repository
+  alone, and are now in `docs/phase-8b-questions.md`; the two templates lacked "Checks by hand" and
+  "Naming". Open again since the fix's first merge of product code (`7db9a00`, 2026-11-30): made
+  again on 2027-01-01, on the docs at `3933a350`, by four readers, who named 48 gaps (ruling 145;
+  the handoff's same paragraph).
 - [ ] 26. The CI run of the gate's commit read and recorded here, with each job's result:
   46007767846 on `750eb33`, success in all six jobs at its first attempt (the CI section). Open
   again since the fix's first merge of product code (`7db9a00`, 2026-11-30): the new Gate commit's
@@ -513,10 +514,15 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
 `e04762b`: the sixth, "ubuntu 22.04 container, git 2.34 (the floor)", did not fail the run until
 `bba59c7`, which made it required after its first green run.
 
+- [53253913684](https://github.com/RahimPasha/VisualCommit/actions/runs/53253913684), the guide's
+  workflow on the Gate commit, `d89af2ee`, started by hand on 2027-01-01 (D451): **success**, its
+  build about 2 minutes, its `deploy` job skipped off `master`; `scripts/check-guide-links.py` found
+  nothing in its `guide-site` (ruling 144).
 - [47778230618](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230618), for `f8a86058`
   (D492's code, merged as `109ce4cf` and `3d318eef`: the first-run screen's start focus given only
-  once its window is in front, its headless tests and the cold listener's rules; with ruling 136):
-  **success in all six jobs**, at its first attempt. The counts are 14 higher than the run before,
+  once its window is in front, its headless tests and the cold listener's rules; with ruling 136;
+  **the Gate commit's code**: only docs changed between it and `d89af2ee`): **success in all six
+  jobs**, at its first attempt. The counts are 14 higher than the run before,
   `GitSetupStartFocusTests`' 14 new cases. `windows-latest`: 9,192 tests, 9,185 passed, 7 skipped,
   Test step 44 min 43 s of 70. `macos-latest`: 9,189 tests, 9,186 passed, 3 skipped, Test step 46
   min 14 s (GitHub's note on the run says macOS runners were short that hour). `ubuntu-latest`:
@@ -526,8 +532,10 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
   packages; the keychain steps passed. No Test step passes four fifths of its limit. The font
   failure of the run before (D491) did not come again. The guide's workflow ran for the same push:
   [47778230657](https://github.com/RahimPasha/VisualCommit/actions/runs/47778230657), success, its
-  build 2 min 30 s, its `deploy` job skipped off `master`. The push after it (`e6b3ed0b`, ruling
-  137) changed only docs and started no run.
+  build 2 min 30 s, its `deploy` job skipped off `master`. The pushes after it, from `e6b3ed0b`
+  (ruling 137) on, changed only docs and started no CI run. Its pictures expired after 14 days, so
+  the lead started the run again on 2027-01-01 (attempt 2) for macOS' and Linux'
+  ([LEAD: CI attempt 2 and its pictures]).
 - [47718248371](https://github.com/RahimPasha/VisualCommit/actions/runs/47718248371), for `140d794`
   (D490's code: the first-run screen's start focus, its group named by its message, a showing told
   by one channel, the speech layer without D486's and D488's rules, their tests and the cold
@@ -696,26 +704,26 @@ Phase 8a's runs on `phase/8a-release-readiness`, the newest first. CI has six jo
   2.34.1): 8,933 tests, 8,926 passed, 7 skipped, Test step 8 min 27 s; the two containers 8,933
   tests with 7 skipped each, Test steps 6 min 55 s with Microsoft's installer and 7 min 37 s with
   Ubuntu's packages, the Secret Service's test passed in both; the Windows and macOS keychain steps
-  passed. The same tests as the Gate commit's run. The push changed nothing the guide's workflow
-  watches, so it started none.
+  passed. The same tests as the run of the Gate commit of 2026-11-27. The push changed nothing the
+  guide's workflow watches, so it started none.
 - [46007767846](https://github.com/RahimPasha/VisualCommit/actions/runs/46007767846), for `750eb33`
   (the real-window harness's wait that takes a failed look as "not yet", test code in
-  `tests/VisualCommit.RealWindowTests` alone; **the Gate commit**): **success in all six jobs**, at
-  its first attempt. `windows-latest`: 8,936 tests, 8,929 passed, 7 skipped, Test step 45 min 28 s
-  of 70 (the step that builds the opt-in projects, the real-window project among them, 41 s).
-  `macos-latest`: 8,933 tests, 8,930 passed, 3 skipped, Test step 26 min 53 s. `ubuntu-latest`:
-  8,933 tests, 8,929 passed, 4 skipped, Test step 6 min 47 s. The floor's job (git 2.34.1): 8,933
-  tests, 8,926 passed, 7 skipped, Test step 7 min 14 s; the two containers 8,933 tests with 7
-  skipped each, Test steps 7 min 3 s with Microsoft's installer and 7 min 45 s with Ubuntu's
-  packages, the Secret Service's test passed in both; the Windows and macOS keychain steps passed.
-  The same tests as the run before: the default run does not hold the real-window project's. The
-  Windows Test step took 34 min 2 s, 40 min 34 s and 45 min 28 s in the three runs of 2026-11-26 and
-  27 (local time), the same tests but nine, which is the runners' spread; it stays under the 56
+  `tests/VisualCommit.RealWindowTests` alone; **the Gate commit of 2026-11-27**): **success in all
+  six jobs**, at its first attempt. `windows-latest`: 8,936 tests, 8,929 passed, 7 skipped, Test
+  step 45 min 28 s of 70 (the step that builds the opt-in projects, the real-window project among
+  them, 41 s). `macos-latest`: 8,933 tests, 8,930 passed, 3 skipped, Test step 26 min 53 s.
+  `ubuntu-latest`: 8,933 tests, 8,929 passed, 4 skipped, Test step 6 min 47 s. The floor's job (git
+  2.34.1): 8,933 tests, 8,926 passed, 7 skipped, Test step 7 min 14 s; the two containers 8,933
+  tests with 7 skipped each, Test steps 7 min 3 s with Microsoft's installer and 7 min 45 s with
+  Ubuntu's packages, the Secret Service's test passed in both; the Windows and macOS keychain steps
+  passed. The same tests as the run before: the default run does not hold the real-window project's.
+  The Windows Test step took 34 min 2 s, 40 min 34 s and 45 min 28 s in the three runs of 2026-11-26
+  and 27 (local time), the same tests but nine, which is the runners' spread; it stays under the 56
   minutes at which a limit is raised (D377). The push changed nothing the guide's workflow watches,
   so it started none; the lead started one by hand on the branch, as D451 says for the gate
   ([46024262689](https://github.com/RahimPasha/VisualCommit/actions/runs/46024262689) on `6120f86`,
-  docs alone after the Gate commit: **success**; its site holds the same pictures and pages as the
-  one the lead read, ruling 116). The jobs' logs are in
+  docs alone after it: **success**; its site holds the same pictures and pages as the one the lead
+  read, ruling 116). The jobs' logs are in
   `D:/Projects/Personal/phase8-work/gate/ci-46007767846-logs/`, the pictures of each job in
   `…/gate/ci-46007767846/`.
 - [45965143178](https://github.com/RahimPasha/VisualCommit/actions/runs/45965143178), for `e632e72`
@@ -1325,12 +1333,16 @@ to 144) and the closing docs are merged (`9bfbe2fc`). Left, in order:
 
 1. CI: the second attempt of run 47778230618 (the Gate commit's code), started on 2027-01-01 for its
    macOS and Linux pictures, which had expired: read it, look at phase 8a's pictures of both
-   platforms beside the round's, and replace the five marks `[LEAD: CI attempt 2 and its pictures]`
-   (the report twice, the handoff, plan.md, architecture.md).
-2. The cold-read check (step 25): fresh readers with the repository alone; their gaps fixed in the
-   docs, the outcome written into the handoff's bullet on that check.
+   platforms beside the round's, and replace the six marks `[LEAD: CI attempt 2 and its pictures]`
+   (the report twice, the handoff, plan.md, architecture.md and this file's CI section).
+2. The cold-read check's fixes (step 25; design 13.1's ruling 145) merged from `wip/p8a-docs-gate2`
+   and pushed. They change a page of the guide, so the push starts the guide's workflow: its run is
+   read and recorded as a new first entry of the CI section (D451).
 3. The worktree `C:/vc-wt/p8a-docs` removed, step 27, the state "Awaiting acceptance", and the owner
-   told (CLAUDE.md's closing steps 6 and 7).
+   told (CLAUDE.md's closing steps 6 and 7). This section then says to wait for "Phase 8a accepted"
+   and, when it comes, to read CLAUDE.md's "Phase N accepted" row on this branch: `master`'s copy is
+   older and lacks the check of the notices (D433), the question on GitHub Pages and the reading of
+   the guide's run.
 
 How the phase came here is in the Notes: "How the fix and the last round went" is what stood in this
 section from 2026-11-29 to 2027-01-01, and where another document says status.md's "Next step" for a
@@ -3741,151 +3753,97 @@ risks to watch.
   2's files, and no placeholder is written (design 7.8); §7's builder compares the tool's renders (Skia)
   with round 2's pictures (Edge) before the files are frozen. The look-alike check against Git's logo and the other clients' icons is made by eye, with no
   image search (the owner, 2026-11-20), and recorded in the report.
-- Nothing else is in flight. `master` holds everything; the working tree was clean when phase 7b was
-  merged (`3dc7f79`). **Cleaned up on 2026-11-18, at the owner's word** (the 7b handoff's "Do
-  first", step 3): the seven worktrees under `D:/Projects/Personal/vc-wt/` (each clean, its branch
-  merged) with that folder, and the 23 merged `wip/p7b-*` branches. Left, all local:
-  `wip/p7b-palette-growth` (the refuted fix, plan risk 46) and the two `backup/*` branches, which
-  must never be pushed (D396); whether they go is the owner's. Removed outside the repository, as
-  D240 removed phase 5's: `gate6-reference`, `gate6-inspection`, `gate7a-reference` and
-  `gate7b-reference` under `D:/Projects/Personal/` (the gate folders of an accepted phase serve no
-  later gate; the docs that name them are history), and the 622 .NET build output folders (`bin`
-  and `obj`, 6.3 GB) inside the `verify/` and `review/` scratch of
-  `D:/Projects/Personal/phase7b-work/`. Still there: `D:/Projects/Personal/phase7b-work/` (about
-  6 GB: the research notes, the design's drafts, the review's findings, the lead's rulings, the
-  live runs' `run.txt` copies, the verifiers' source copies and pictures, the kept gits of the 7b
-  handoff's Environment in `research/scratch-g3-git/` and `verify/git243/git-2.43.0-hb/`, and, in
-  `gate/`, the gate's logs, the counted round's copy `round-3dc0887/`, whose `visual/` is phase
-  8's references, and the inspection's verdicts) and `D:/Projects/Personal/phase7a-work/` (1.2 GB:
-  phase 7a's notes, live run copies and pictures; history only). D: had 19.5 GB free afterwards
-  (12.7 GB before), C: 25.4 GB.
-- **The review before phase 7 was applied on 2026-10-28** (D239 to D248, on `master`): the build
-  trim (`Directory.Build.targets`, D239), the owner's Claude Code settings and a one-time clean-up
-  of disk (D240), the split of phase 7 and the weekly allowance (D241), the rules for agents, the
-  design, the checks, the test runs with the heavy-run lock (`scripts/heavy-run.sh`), the
-  real-window rounds and the inspection (D242 to D247; `plan.md`'s "Workflow" and "Visual test
-  gate", `CLAUDE.md`), and the development machine's git 2.56 (D248). The review's other proposals
-  stay proposals. D240's connectors switch did not keep the claude.ai connectors out of the
-  sessions that followed (phase 7a's sessions still listed them; Waiting on the owner). The brief, `before-phase-7-review.md`, was deleted (it is in
-  `be63d89`).
-- **The build output is trimmed** (D239): on 2026-10-28, after a clean rebuild of the main tree
-  (`dotnet build` at the root and the real-window project's Release build), the 40 `bin` and `obj`
-  folders under `src/` and `tests/` that were built again took 0.64 GB instead of 6.96 GB (the
-  other 8, 2.27 GB of outputs nothing local runs, were removed and not built again), a test
-  project's `bin/Debug` about 49 MB instead of about 589, and D: had 27.2 GB free. The trim takes
-  every package's files for other platforms on Windows, not only SkiaSharp's and HarfBuzzSharp's. The real-window pass ran on the trimmed
-  build at phase 7a's gate, 72 of 72, and CI's Windows job builds and tests it on every push. If
-  either shows trouble with the part that keeps only the machine's platform, the `.pdb` part
-  alone is the fallback (D239).
-- **The development machine's git is 2.56.0.windows.4 since 2026-10-28** (D248; the owner updated
-  it from 2.36.0.windows.1), first on `PATH` (`C:/Program Files/Git/ucrt64/bin/git.exe` in Git
-  Bash, `C:\Program Files\Git\cmd\git.exe` from PowerShell, the same version). CI's jobs
-  run Windows 2.56.0.windows.4 (since 2026-11-02; 2.56.0.windows.2 from 2026-10-15, 2.55.0 before), macOS 2.56.0 (Homebrew),
-  `ubuntu-latest` 2.56.0 (since 2026-10-29, run 40848974456 on; 2.55.0 before) and the two
-  containers 2.43.0, so no machine runs 2.36 any more and the
-  checks that assert git's own words only on 2.36 assert them on none (plan risk 26). On 2.56 a
-  `git stash pop` refused by local changes exits 128, not 1: phase 3's check 15b accepts both
-  (`281dd69`), as phase 5's report records under "Changes to expected results" (phase 3's report
-  says "exit 1" in 15b's step 2 and in T5). CI's containers are the only check on 2.43, and since
-  `ubuntu-latest` moved to 2.56.0 no machine runs 2.55 but Visual Studio's trimmed one below
-  (plan risk 26). The status bar now shows `Git 2.56.0`, so earlier pictures that show
-  it differ in that box from the lists of pictures of phases 1 to 6's gates.
-- **Git 2.55 (CI's `ubuntu-latest` version until 2026-10-28) is on the development machine**, inside Visual Studio:
+
+**Lasting notes: these stay at an acceptance.** What stands above this line under "Notes for whoever
+resumes" is phase 8a's and leaves with its acceptance (CLAUDE.md's "Phase N accepted"). The notes
+below stay, and what they say of the machine, the gits and the run times is brought up to date then;
+here it is as of 2027-01-01.
+
+- **What is left behind** is in the newest handoff's Known issues, with why each stays: the local
+  `wip/...` and `backup/...` branches, which are never pushed (D396), and the working folders
+  outside the repository. None of it is work in flight once the phase is accepted; what goes is the
+  owner's word.
+- **The Windows development machine** (the 8a handoff's "Environment" has the detail and how to tell
+  that it changed): Windows 11 Pro, build 26300.10251, on an Intel Core i7-8650U laptop; .NET SDK
+  10.0.405 since 2026-12-12 (`global.json` stays at 10.0.100); git 2.56.0.windows.4, first on `PATH`
+  (D248); `gh` signed in as RahimPasha. Its screen is 3000×2000 at 200 % scaling: 1500×1000 logical
+  pixels, of which 1500×952 is the work area, so a 1920×1080 window does not fit and the real-window
+  pass uses sizes up to 1400×900 there. On its dock the processor does not go above its base speed,
+  so a gate's default run, its real-window pass and the performance series run off it, on the
+  laptop's own charger, after the one-thread reading (D493; CLAUDE.md's "What to know"). The laptop
+  is also slower when hot: it rests before the gate's default run and again before the real-window
+  pass, which times Q1 (limit 2,000 ms; 1,626 ms in the pass of 2026-11-27 and 1,862 ms in that of
+  2027-01-01; plan risk 10). On 2027-01-01 C: had 81 GB free and D:, which holds the repository, 2.7
+  GB. The owner excluded the repository's folder and `%TEMP%\VisualCommit.Tests` from the virus
+  scanner on 2026-10-12; whether that is in effect cannot be read without administrator rights.
+- **Run times** (CLAUDE.md's "What to know" has each project's). The default run took 1 h 53 min 8 s
+  for 8,936 tests on 2026-11-27, at most four projects at once (D343), and 3 h 45 min 1 s for 9,192
+  in the gate's last round, one project at a time on the laptop slowed, most likely by its dock;
+  what today's 9,192 take off the dock with four at once is not measured. The real-window pass took
+  44 min 26 s for 294 tests on 2027-01-01. In CI's last run (47778230618, its first attempt) the
+  Test steps took 44 min 43 s on Windows, 46 min 14 s on macOS and between 5 min 39 s and 8 min 35 s
+  in the four Linux jobs.
+- **Heavy runs on the laptop** go through `scripts/heavy-run.sh`, one at a time (D245), and a
+  session's start makes one only when the machine changed or the tree holds code that is not pushed.
+  No agent that runs processes works beside one, not even "light" git experiments (phase 7a's first
+  baseline lost three walk-throughs that way), and nothing at all runs beside a gate's counted run
+  (ruling 115). `dotnet test` exits with 127 when the hang watchdog stopped a test process, so a 127
+  from the script is that, not the script.
+- **The gits.** CI's last run had 2.56.1.windows.1 on Windows, 2.56.1 on macOS (Homebrew) and on
+  `ubuntu-latest`, 2.43.0 in the two containers and 2.34.1 in the floor's job; the runners' images
+  change them. No machine runs 2.36 any more, and 2.55 is only on the laptop, inside Visual Studio
+  (2.55.0.windows.5):
   `C:/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/TeamFoundation/Team Explorer/Git/mingw64/bin/git.exe`.
-  Put that `mingw64/bin` first on `PATH` (otherwise its child processes fall back to the 2.56 on
-  `PATH`). Phase 5's research used it to check what 2.55 writes differently, which phase 4 could only
-  learn from CI runs. With it first on `PATH`, 6 of the 49 tests of `VisualCommit.App.Tests`'
-  fetch, pull, push and remotes classes, those against the credential test server, fail locally
-  and pass on CI: that trimmed git has no `git http-backend`, which the server runs (explained in
-  phase 6; plan risk 28). It also lacks `sleep`, so phase 6's fetch hold does not hold with it.
-- Phases 1 to 7a were built partly by sub-agents in git worktrees under `.claude/worktrees/`
-  (git-ignored); the phase 3 to 7a handoffs' "Things that cost time" say what to watch
-  for: a worktree starts from `master` and its agent must create its branch from the phase
-  branch first; merged worktrees must be removed at once (a built worktree took about 6.4 GB in
-  phase 6, and the review measured 0.658 GB with D239's trim; plan risk 27); a global
-  `core.fsmonitor=true` leaves a git daemon per worktree running
-  (phase 4's handoff says how to list and stop them before a gate).
-- The default run takes about 1 h 10 min on the development laptop (1 h 12 min 18 s at phase 7a's
-  gate, rested, 5,952 tests in eleven projects, at most four at once through the script, D343; 56
-  min 25 s at phase 6's gate, 5,037 tests in nine; 43 min 22 s at phase 5's, 3,233 in seven). On CI
-  at phase 7a's gate (run 41190572421) the Windows job took 24 min 6 s (its Test step 21 min 48 s of
-  55), macOS's 34 min 11 s (Test step 32 min 16 s; up to 37 min 57 s during the phase),
-  `ubuntu-latest`'s 6 min 26 s (Test step 4 min 54 s) and the containers' 6 min 28 s and 6 min 6 s.
-  The real-window pass takes about 31 minutes (31 min 6 s for phases 0 to 7a at phase 7a's gate),
-  after a rest and away from the night's scheduled tasks of other programs (a hot or busy laptop
-  fails Q1). See phase 7a's handoff, "Running the visual gate", for how to run both and what to
-  stop first. On the laptop the default run and whole-project runs go through
-  `scripts/heavy-run.sh`, one at a time (D245), and a session's start makes one only when the
-  machine changed or the tree holds code that is not pushed.
-- **The laptop's default runs since phase 6's gate** (the detail is in this file as of `3a3cc71`):
-  every default run there from 2026-10-26 to 2026-10-28 stopped on the hang watchdog under load (in
-  `VisualCommit.App.Tests` on git 2.36, then twice in phase 6's G23, with nine projects at once and
-  with five), while `WUDFHost` leaked memory since the boot of 2026-10-14. After the owner's reboot
-  of 2026-10-28 the baseline failed in G23 alone, which the owner chose to split (D264); at phase
-  7a's gate two rested runs stopped in slow tests until the owner chose at most four projects at
-  once (D343), and with it the gate's runs passed (1 h 8 min 39 s and 1 h 12 min 18 s). `dotnet
-  test` itself exits with 127 when a test process is stopped, so a 127 from `scripts/heavy-run.sh`
-  is that, not the script.
-- **No agent that runs processes works beside a heavy run**, not even "light" git experiments:
-  phase 7a's first baseline (2026-10-28) ran beside seven research agents and lost three
-  walk-throughs to the watchdog and one check to a timeout, and was no baseline.
-- **The live command's variables in a session that started before them** (2026-10-30): Windows
-  gives a process the environment of the one that started it, so VS Code (and every Claude Code
-  shell in it) lacks user variables set after it started, until it is quit entirely. The live
-  command then gets them for its own process alone, without printing them (CLAUDE.md's "What to
-  know" gives the PowerShell line). Each run's run.txt is copied outside the repository, since
-  `artifacts/` is ignored and the next run overwrites it: `D:/Projects/Personal/phase7a-work/live/`
-  holds `run-1-step16.txt`, `run-1c-check1-alone.txt` and `run-2-after-d342.txt`, with the
-  investigators' reports (`inv0.md` to `inv3.md`, `critic.md`).
-- The next phase can be started on the Windows machine or in a cloud session; see
-  [cloud-sessions.md](cloud-sessions.md). No cloud session has worked on the repo yet, and that
-  page lists what the first one should check.
-- On the Windows development machine only: Windows 11 on an Intel Core i7-8650U laptop, .NET SDK
-  10.0.303, Git 2.56.0.windows.4 (since 2026-10-28, D248; 2.36.0.windows.1 before), `gh` signed in
-  as RahimPasha. Its screen is 3000×2000 at 200%
-  scaling: 1500×1000 logical pixels, of which 1500×952 is the work area. A 1920×1080 window does
-  not fit, so the real-window pass can only use sizes up to 1400×900 there. The laptop is slower
-  when hot: let it rest a few minutes before the gate's `dotnet test` and again before the
-  real-window pass, which times Q1 (limit 2,000 ms; 937 ms on phase 4's gate commit, rested; at
-  phase 5's gate 1,749 ms and 1,826 ms in its two passes, 1,147 ms alone after a rest, and
-  2,613 ms on the laptop hot from the 43-minute default run, which failed that attempt; up to
-  2,268 ms on a warm machine during phase 3; at phase 6's gate, each pass after a 10-minute rest,
-  1,264 ms in round 1's pass and 1,805 ms in the counted one; at phase 7a's gate 2,456 ms in a
-  pass at 02:18 while other programs' scheduled tasks ran, and 1,400 ms in the counted pass an
-  hour later; plan risk 10).
-- Packages: Avalonia 12.1.3, Avalonia.AvaloniaEdit 12.0.0, TextMateSharp and
-  TextMateSharp.Grammars 2.0.4, CommunityToolkit.Mvvm 8.4.2, xunit.v3 3.2.2 (pinned, see D24),
-  FlaUI.UIA3 5.0.0. Phases 3 to 6 added no packages; phase 7a added Tmds.DBus.Protocol 0.94.1, the
-  Secret Service's D-Bus client, pinned to the version Avalonia 12.1.3 resolves (plan risk 9).
-- Git 2.55 on CI writes its own files and messages differently from 2.36, the development
-  machine's git until 2026-10-28; phase 4's
-  handoff, "Rules worth keeping", lists what it found and how the checks compare git's files,
-  phase 5's adds the exit codes and side effects that differ between versions, and phase 6's
-  "Things that cost time" what 2.55 and 2.56 did to its tests.
-- Edit docs with the file tools, not with PowerShell text replacement: PowerShell 5.1 garbled
-  the dashes and backticks in this file once. In the Bash tool, a long heredoc that holds
-  apostrophes fails and turns `\n` in a string into a line break, and `sed -i` drops a CRLF
-  file's carriage returns; write such a script to a file first.
-- When a cloud session has worked on a phase, say so here. If it had to use a branch of its own,
-  that name stands in the Branch column of the Phases table in place of the phase's.
+  Put that `mingw64/bin` first on `PATH`, or its child processes fall back to the 2.56 there; it
+  lacks `git http-backend` and `sleep`, so the tests against the credential test server fail with it
+  and phase 6's fetch hold does not hold (plan risk 28). The gits kept for other trials are in the
+  7b handoff's "Environment". What differs between versions, and how the checks allow for it, is in
+  plan risk 26, in phase 4's handoff ("Rules worth keeping"), phase 5's (exit codes and side
+  effects) and phase 6's ("Things that cost time").
+- **Worktrees.** Sub-agents build in git worktrees outside the main folder: under
+  `D:/Projects/Personal/vc-wt/` in phases 7b and 8a, and under `C:/vc-wt/` since 2026-11-29, because
+  D: is nearly full (`.claude/worktrees/`, which git ignores, before that). Look at both drives
+  first. A merged worktree is removed at once (plan risk 27), its `git fsmonitor--daemon` stopped
+  before it, through git alone, as CLAUDE.md's "What to know" says. The handoffs' "Things that cost
+  time" have the rest.
+- **The live command's `run.txt`** are copied outside the repository after each run, since
+  `artifacts/` is never committed and the next run overwrites them: the last one's are in
+  `D:/Projects/Personal/phase8-work/gate/round-68e13d1/live/`.
+- **Packages**: `Directory.Packages.props` has them all, and plan risk 9 says why some are pinned.
+- **Cloud sessions.** The next phase can be started on the Windows machine or in a cloud session;
+  see [cloud-sessions.md](cloud-sessions.md). No cloud session has worked on the repo yet, and that
+  page lists what the first one should check. When one has worked on a phase, say so here; if it had
+  to use a branch of its own, that name stands in the Branch column of the Phases table in place of
+  the phase's.
+- **Editing docs.** Use the file tools, not PowerShell text replacement: PowerShell 5.1 garbled the
+  dashes and backticks in this file once. In the Bash tool, a long heredoc that holds apostrophes
+  fails and turns `\n` in a string into a line break, and `sed -i` drops a CRLF file's carriage
+  returns; write such a script to a file first.
 
 ## Waiting on the owner
 
 - **Phase 8a's acceptance.** When the table above says "Awaiting acceptance", the owner says "Phase
   8a accepted" (or what is wrong). The gate passed on `d89af2ee`; the report and the handoff have
-  what was checked. **GitHub Pages:** before that push of `master` its source is set to "GitHub
-  Actions" (the repository's Settings, Pages), by the owner or, at the owner's word, by the session
-  (D408, D451); the owner has not said which.
-- **To look over, no answer needed** (each can be overturned): D474 to D492 and rulings 117 to 144
-  on the screen reader's route and the gate's last round. Above all D474 (the graph's selected row
-  takes the keyboard focus), D490 and D492 (at a start the first-run screen's first button takes the
-  focus, once its window is in front), D489 (an outcome that leaves the words as they were is said
-  again) and ruling 144 (a gate's passes run with the laptop off its dock; the three choices ruling
-  140 put to the owner on the default run are withdrawn with it). Accepted as limits: with Narrator,
-  a start in front was not heard on D492's build, and Narrator+0 after a refused choice was never
-  written down (plan.md's risk 53).
+  what was checked.
+- **GitHub Pages** (D408, D451): at the acceptance, before `master` is pushed, its source is set to
+  "GitHub Actions" (the repository's Settings, Pages), by the owner or, at the owner's word, by the
+  session; the owner has not said which. If the `github-pages` environment then admits more than
+  `master`, the owner's leave is asked to set its branch rule. This bullet goes when the guide's
+  first deploy is read and that is settled.
+- **To look over, no answer needed** (each can be overturned): the decisions phase 8a made without
+  the owner, D416 to D452, D454 to D459, D461 to D468 and D470 to D493 (D453, D460 and D469 are the
+  owner's answers), and the lead's 145 rulings (design 13.1); the handoff's "Waiting on the owner"
+  says more of them. Above all D474 (the graph's selected row takes the keyboard focus), D490 and
+  D492 (at a start the first-run screen's first button takes the focus, once its window is in
+  front), D489 (an outcome that leaves the words as they were is said again) and D493 (a gate's runs
+  are made with the laptop off its dock, and the cold listener runs before its counted real-window
+  pass). What ruling 140 put to the owner on how the default run is made is withdrawn by D493: the
+  script keeps four projects at once and every limit stays, and no answer is owed. Accepted as
+  limits: with Narrator, a start in front was not heard on D492's build, and Narrator+0 after a
+  refused choice was never written down (plan.md's risk 53).
 - **Asked and not answered, nothing waits for it:** whether the owner was at the machine during
-  D246's two runs on 2026-11-26 at 18:17 and 18:31 (the report's "Run" leaves it open); whether the
+  D246's two runs on 2026-11-26 at 18:17 and 18:31 (the report's "Run" leaves it open); whether a
+  click may carry the focus frame along (ruling 107; the handoff has the question); whether the
   faults met in Avalonia and SkiaSharp (D474, D485, D491) are reported to those projects, which only
   the owner decides.
 - **The live tokens** were made again on 2027-01-01 with
@@ -3893,536 +3851,64 @@ risks to watch.
   runs it: it opens the pages, says what to choose, checks each token and prints none of it) and
   last 30 days: GitHub's until 2027-01-31, by GitHub's own header, the other two until about then.
   Phase 8b's live runs need them, or new ones made the same way.
-- **CLAUDE.md's step 4 and two files that have outgrown it (found by the cold-read check,
-  2026-11-27).** "Start of every session", step 4, tells a session to read `docs/architecture.md`
-  and `docs/decisions.md`. They hold about 1.0 MB and 0.47 MB now, more than a session reads whole,
-  and the 8a handoff's "Do first", step 1, names the sections and decisions phase 8b needs. Whether
-  the rule should say "the sections and decisions the previous handoff names, and any other where it
-  is cited" is the owner's: it is a rule of CLAUDE.md, and the review before phase 7 raised the
-  docs' size as its proposal P6. Until then a session follows the handoff's list and reads further
-  by heading and by number. The same check asked for rules that are 8b's to settle with the owner:
-  what a cloud session does of a phase whose gate needs installers, signing and a Mac, and how it
-  hands over (the handoff's "Open questions").
-- **Phase 8a, from the owner** (2026-11-19; the owner's answers D399 to D415 are below, under "For
-  phase 8, before its design"): - **The C: drive is nearly full, and Windows cleans the temp folder
-  under the tests** (found on 2026-11-24 at step 19's whole default run; "Next step"). C: had 4.7 GB
-  free of 350 GB (1.3 %); D:, which holds the repository, 17.2 GB of 125 GB. Storage Sense is on,
-  set to run when the disk is low, with "delete temporary files that my apps aren't using"; it
-  removes empty folders under `%TEMP%`, and a git repository whose refs are all packed, or that has
-  no commit yet, is not a repository without its empty `refs` folders. It struck at 15:05 that day:
-  the tests' shared 100,000-commit repository and a running test process's template. The test
-  support code is being made independent of it (a shared copy proven before use, a blank copy given
-  its folders), but a repository of a test in flight can still be hit, and a full disk fails a run
-  in other ways. The tests' own temporary root holds 62 MB, the whole temp folder about 1.2 GB, so
-  the space is used elsewhere. **Asked of the owner before the gate:** free some space on C: (some
-  tens of GB would take the disk out of the low state), or switch Storage Sense's temporary-file
-  cleaning off for the gate's days; the lead changes no Windows setting and deletes nothing outside
-  the tests' folders. **Answered on 2026-11-26: "I'll free space".** That morning C: has 58.5 GB
-  free of 350 GB (16.7 %); D: has 5.8 GB free of 125 GB, where it had 17.2 GB, which the gate's runs
-  fit in. Storage Sense is still on. The cleaner struck three times while C: was low (2026-11-24
-  15:05; 2026-11-25 03:21 and 09:31). - **To answer before the gate: the texts the app dims on
-  purpose** (the review before the gate, colours-1; design 13.1's ruling 99; the figures checked
-  again on 2026-11-24). Three older looks draw text under 4.5:1 on rows the user still acts on, in
-  both themes, and `ThemeTokensTests`' table does not hold them: a hidden branch's name and, in solo
-  mode, every branch left out (the disabled text colour: 2.16 to 2.96:1 in dark, 1.84 to 2.22:1 in
-  light; phase 5's look); a dropped row of the interactive rebase (the same colour, struck through:
-  2.23 to 3.17:1 in dark, 1.85 to 2.40:1 in light; phase 4's look); and the rows a search dims
-  (drawn at 35 % opacity: the message about 2.8:1 in dark and 2.2:1 in light, the date, SHA and
-  author about 2.0:1 and 1.7:1; phase 5's look). WCAG exempts disabled controls, and these rows are
-  not disabled: their menus, clicks and actions work. D410, the contrast round, was the owner's
-  answer and named three fixes; D418 says "4.5:1 on every pair a text lies on" and "no list of
-  gaps". Two ways. (1) Fix in 8a what a colour can fix: the dimmed names and the dropped row in the
-  secondary text colour (4.54:1 or more on every row state in both themes), a hidden branch still
-  marked by its eye and a dropped row by its strikethrough, solo's left-out branches then told from
-  the soloed one by that colour and the soloed branch's mark alone; one more fix package, and every
-  earlier picture with a hidden branch, a solo or a dropped row changes and is inspected against the
-  references. The search's dimming cannot be fixed that way: by opacity the message would need about
-  65 % and the date, SHA and author about 90 % in light, which is no dimming, so it needs a form of
-  its own (the matches marked, the others left at full contrast), a design for the Backlog and a
-  recorded exception until then. (2) Keep all three looks and record them: a decision that amends
-  D418 and names the three texts as accepted exceptions, their ratios pinned in `ThemeTokensTests`
-  under it, a test that fails when the disabled colour is used for text on any other active row, and
-  a Backlog row for a de-emphasis that keeps 4.5:1. **The lead's recommendation: (2) for 8a.** Each
-  state is one the user sets and can undo; a hidden branch and a dropped row carry a second mark
-  (solo's left-out branches and the search's dimmed rows do not); the looks were inspected and
-  accepted at phase 4's gate (the dropped row) and phase 5's (the other two); (1) changes the look
-  of two finished features just before the gate and still leaves the search as an exception. The
-  lead asks at step 19's end, with the gate's start, which needs the owner at the machine anyway
-  (changed on 2026-11-24 from "when the review's fixes are merged", the owner not being at the
-  keyboard then; ruling 105): step 19's whole default run goes ahead without the answer, because a
-  change of these colours is a fix package of its own and the gate's default run takes every picture
-  again after it. An answer in the chat before that is taken as it comes. **Answered on 2026-11-26:
-  "Keep, as exceptions"** (the lead's recommendation, (2)): D469. **For the owner to know:** the
-  figures in the question were those of a dimmed row at rest and of its four texts. Measuring for
-  the pins found two lower sets in the same look, which D469 names: a dimmed row that is selected
-  (the message 2.62:1 in dark and 2.08:1 in light; the date, SHA and author 1.83:1 and 1.56:1), and
-  the row's labels, whose fill fades with their text (a branch's name on its lane's colour 1.26 to
-  1.51:1 in dark and 1.18 to 1.32:1 in light; a tag's 2.64 to 2.81:1 and 2.11 to 2.15:1). The lead
-  took both as part of the look that was kept; a word from the owner changes that, and the labels'
-  pins stand in a fact of their own for it. - **To ask before wave 4: the week's share, with the
-  restore order in it** (D241, D457; the lead asks when step 16 is ticked). Wave 4 was the guide
-  (§11), the real-window part (§12) and the review before the gate; D457 adds a small package, the
-  restore order (ruling 76): with several restored tabs the active one opens first. The lead's
-  probes showed that with ten restored tabs the shown tab's first rows come 2.5 to 5 s later than
-  with one, with nine small tabs as with nine large ones, and that the window answers late
-  meanwhile; the package costs a design section, a builder with a review, and about half an hour of
-  the rested desktop for its proof. The owner may also overrule the two backlog rows of D457 (the
-  reload after a commit or a fetch, 2.5 to 4 s in a 100,000-commit history; Pull's three settings
-  reads made one, about 0.2 s of a Pull), each ruled on a panel's advice, the second by two judges
-  to one. What to tell the owner with the question (2026-11-23): wave 3 with its close used about
-  27M tokens where 15 to 18M were expected, because the close found three faults and each was fixed
-  with its tests and checked independently: a focused link's frame, a pixel rule that was wrong on
-  macOS, and the row list, where a first fix of a click lost on CI's Windows job made scrolled lists
-  jump and took five rounds to put right (Notes, "The merge's runs and the docs"). Wave 4 is
-  expected to need 15 to 25M: the guide, the real-window part, the restore order and the review
-  before the gate with the fixes it brings. **Answered on 2026-11-23: "All of wave 4 now"** (the
-  owner chose it over wave 4 without the review, the restore order alone, and a stop until the
-  reset). The Narrator listen, asked with it: "Later, before the review". - **The week's allowance:
-  "all of wave 3 now"** (the owner, 2026-11-21; D241). The owner said "Continue" and, told that wave
-  3 needs 15 to 18M tokens and could reach the week's limit before Thursday's reset, chose all of it
-  now over the picture check alone or the checks alone. The owner is asked again before wave 4 (the
-  guide, the review before the gate, the real-window part). The day before: **70 to 85 % used**
-  (2026-11-20, at wave 2's merge), on which the lead ran only wave 2's closing runs and the picture
-  comparison and stopped. Wave 2's agents used about 17.6M tokens (its checks 6.44M, their settling
-  0.76M, the build 7.57M, the merge's notes and two rounds of fixes 2.82M); wave 3 is expected to
-  need about as much, and the inspection of the closing run's pictures about 1.5M. - **Answered with
-  it** (2026-11-20): the two earlier real-window checks of design 6.8 item 5 run alone as soon as
-  the closing runs end, without asking again (about two minutes, the mouse taken, the desktop
-  unlocked); wave 2's three worktrees are removed (done: `git worktree remove` on the clean folders;
-  the branches `wip/p8a-firstrun`, `wip/p8a-keyboard` and `wip/p8a-icon` stay, merged). - **A short
-  listen with Windows Narrator, as soon as the owner can** (D455; design 13.4 items 13 and 14; about
-  5 minutes, in person). The spike showed that the graph's selected row speaks to a UI Automation
-  client only once that client has read below the graph. Whether Narrator does that by itself
-  decides if the route stays. The start file is
-  `D:\Projects\Personal\phase8-work\wave3\spike\narrator-listen.cmd` (outside the repository): it
-  starts the merged tree's Release build, as built on 2026-11-21 at 20:53 from `85e2884`, on a
-  throwaway repository with the isolating variables. The steps: Narrator on (Ctrl+Win+Enter), start
-  the file, click a commit in the graph, press Down three times, then Shift+F6, F6 and Down twice
-  more; is each commit's line spoken (its subject, author and date)? Then click a branch in the left
-  panel: is the commit's line spoken again? Narrator off with the same keys. Asked on 2026-11-21
-  after the spike; the owner answered "not now". Asked again at §9's merge that evening, in the
-  lead's message, without stopping the work for the answer: the listen can come at any time before
-  the review of step 19 and is best not taken beside a test run. If Narrator is silent, a new
-  decision names the route before that review (D455). **Asked a fourth time on 2026-11-23, at the
-  start of step 19's review: the owner chose "Later, at the gate" (D460).** The listen is taken with
-  the gate's walk-through; if Narrator is silent there, the route's new decision and its fix come
-  after the gate's first round, and the passes run again. - **To look over**: the lead's 116 rulings
-  (design 13.1) and the decisions made without the owner: the design's D416 to D452, above all those
-  that amend a ruling (D420, D424, D425, D434) and those the review made (D447 to D452; design
-  13.5), and the build's and the gate's D454 to D459, D461 to D468 and D470 to D473. None of them is
-  the owner's own, so the owner can overturn any. (D453, on winget, D460, on the Narrator listen,
-  and D469, on the dimmed texts, are the owner's answers.) The handoff's "Waiting on the owner"
-  names each. - **The three live tokens** expire on 2026-11-29 (GitHub's) and 2026-12-04 (Azure
-  DevOps' and GitLab's). Phase 8a's three live runs all came before (2026-11-26 and 27; the counted
-  round's on `750eb33`), so 8a made none again. Before 8b's gate, which runs the live command twice
-  (D335), the owner makes all three again and sets each as a Windows user variable, as phase 7a's
-  design 14.6 and phase 7b's design 15.8 say (the Environment Variables dialog; on 2026-11-05 a
-  script of the lead's, outside the repository, read each token from the clipboard instead): never
-  typed in a shell, never pasted into a chat. - **The icon** (D407, D447): settled on 2026-11-20.
-  The owner chose A, Lens, and said yes to round 2's masters with the outlined eye at the small
-  sizes; the blue stays `#4C5BE0`. Nothing more is asked unless the owner wants a change after
-  seeing it in the app. - **The desktop, told first each time** (design 13.3): the lead's try of the
-  winget terminal window before §5's merge (done on 2026-11-20: the window stays open); two earlier
-  real-window checks alone at §6's merge (about 2 minutes); §9's spike (a minute of keys and clicks)
-  and a short listen with Narrator at §9's merge (about 5 minutes); the performance series after
-  wave 3 (12 to 18 minutes a run, rested); §12's build (each of its 13 methods alone, about 15
-  minutes in all); D246's two runs and the pass at the gate. - **By hand, at the gate**: one
-  walk-through with Windows Narrator, with the lead's 21 steps, the first-run screen among them
-  (D411, D450); phase 6's System step (switch Windows' app mode while the app runs with System
-  chosen, D224); a second start of the app from the lead's isolating start file while another window
-  is in front (design 4.6). - **GitHub Pages** (D408, D451): the owner allowed it. Its source is set
-  to "GitHub Actions" at "Phase 8a accepted", before `master` is pushed, by the owner or by the lead
-  with `gh` at the owner's word; if the `github-pages` environment then admits more than `master`,
-  the owner's leave is asked to set its branch rule. - **The icon's look-alike check**: settled on
-  2026-11-20. The owner wants no image search; the lead compares by eye against Git's logo and the
-  well-known clients' icons and records it in the report. - **Left to 8a's design, now ruled**: the
-  points the readers left to the design (one instance per data folder, the git program setting, the
-  netrc note, the OpenSSH line, the guide's tested sizes and its generator, risk 44 left alone, no
-  writes to a user's repository for speed, the fixed set of keys) are the lead's rulings 1 to 23 and
-  the decisions D416 to D446, which the owner has above to look over.
-- **Phase 8b, to ask before its design**: plan.md's "Phase 8b" lists the questions, each with the
-  research's recommendation: the installers per platform, the macOS token store (risk 34), the
-  platforms and oldest systems, the version scheme, what proves "receive an update" and when the
-  beta becomes 1.0, from which commit a public beta is built, the shape of the regression against
-  the installed build, test packages in the owner's own Windows profile, what an uninstall removes,
-  the report channels, and when a Mac is at hand for the 78 steps of the macOS checklists. With
-  them the Windows route (D402), a month before the first stable release if it is to be Azure
-  Artifact Signing, and the publisher name it shows.
+- **Two rules of CLAUDE.md, the owner's to change** (the cold-read checks of 2026-11-27 and
+  2027-01-01); until the owner answers, both stay as they are:
+  - Step 4 of "Start of every session" has a session read `docs/architecture.md` and
+    `docs/decisions.md`, which hold about 1.1 MB and 0.54 MB, more than a session reads whole.
+    Should it say "the sections and decisions the previous handoff names, and any other where it is
+    cited"? The 8a handoff's "Do first", step 1, names what phase 8b needs, and a session follows
+    that list and reads further by heading and by number. The review before phase 7 had this as its
+    proposal P6, to be looked at again "if the start reading keeps growing".
+  - The Models rule names Opus 5.5, Sonnet 5.5 and, for phase 8, Fable 5.2. From 2027-01-01 the lead
+    ran on Opus 5.6, at the owner's own `/model`. Should the rule say "the current Opus" and "the
+    current Sonnet", or that Opus 5.6 counts as Opus 5.5 does?
+- **Phase 8b, to ask before its design**: plan.md's "Phase 8b" lists the questions, and
+  [phase-8b-questions.md](phase-8b-questions.md) gives each with its options and what the research
+  recommends, where it does, the Windows signing route (D402) and the share of the week's allowance
+  (D241) among them. The versions of Avalonia and SkiaSharp (D491; its section 15) the lead decides
+  unless the owner wants to. The handoff's "Open questions" adds what a cloud session does of a
+  phase whose gate needs installers, signing and a Mac, and how it hands over.
+- **The laptop**: which of the working folders outside the repository go, with D: nearly full, and
+  whether the unmerged `wip/p7b-palette-growth` and the two `backup/*` branches do (the handoff's
+  Known issues); and Storage Sense's cleaning of temporary files, which is still on and which only
+  the owner switches off (D468).
+- **Git Credential Manager since git 2.56** (2026-10-28): the install's system configuration sets
+  `credential.helper=manager`, and a plain `git push` from Claude Code waits on its sign-in window,
+  so the sessions push in the form of CLAUDE.md's Commands row, with `gh`'s login. Signing in to it
+  once, or choosing another helper, is the owner's.
+- **D240's connectors switch**: `ENABLE_CLAUDEAI_MCP_SERVERS=false` in `.claude/settings.local.json`
+  does not keep the claude.ai connectors out of this project's sessions (they were still listed on
+  2027-01-01). Turning them off another way (the variable set in Windows' user environment before VS
+  Code starts, or the connectors switched off on claude.ai) is the owner's.
+- **Still open from the review before phase 7**
+  ([review-before-phase-7.md](review-before-phase-7.md)): its questions 1 (how the plan's limits
+  count tokens), 10 (CI split into shards, S5, which reopens D134 and D377) and 12 (the page file,
+  and how long to keep transcripts, D8), and the proposals that no decision names: D5, T10/P7,
+  R1/R6, R10, S6, S7, R7, D3, D4, S11 and T8/P12's trial of a lower effort level. Overtaken since:
+  S10 by D343, R4 and R9 by the laptop's and CI's move to git 2.56, N4 by the restarts.
+- **The name** (D412): a look by hand at the trademark registers, the domain registrations and the
+  app stores, which the search of 2026-11-19 could not see, if the owner wants one.
+- **When you have a Mac at hand**: the "macOS checklist for the owner" in the report of each of
+  phases 0 to 7b (78 steps in all) and of phase 8a. The owner will do them at the end of the project
+  (2026-10-11, again on 2026-10-12).
+- **When the project is over**: whether a CI run of 30 minutes or more is reasonable or needs
+  another solution (D134).
+- **Decisions that phases 5 to 7b made without the owner**, which the owner may want to look at:
+  D182 to D186 (phase 5), D203 to D238 (phase 6), D265 to D342 (phase 7a) and, for phase 7b, the
+  lead's refinements of D345, D346 and D350 and D357 to D396. Those among them that are the owner's
+  answers say so, and each handoff's "Waiting on the owner" from phase 6 on names them.
 - **Phase 7b's acceptance**: given on 2026-11-08; merged into `master` (`3dc7f79`); its gate ran on
-  `cb9af6d`. Still open from the phase, below: risk 39's sign-in dialog in a bound tab, risk 40's torn
-  banner and risk 43's git that loses a URL's user. The real-window pass opened the default browser once, on the fake of GitHub's page
-  (phase 7a's part, P15, D321): close that tab before the next run of the pass; no 7b step opens
-  it. The live command closed and deleted what it made in the three sandboxes. Before a later live run: GitHub's token expires on 2026-11-29, Azure
-  DevOps' and GitLab's on 2026-12-04 (below, "The Azure DevOps sandbox's organization").
-- **For phase 8, before its design** (the 7b handoff's "For the next phase", "Do first", step 2;
-  each answer became a decision, D399 to D415, carried into plan.md): the code-signing certificate and
-  the Apple Developer membership (risk 6); the installers per platform and where the installers,
-  the updates and the beta are published (a release on GitHub is the owner's to allow); whether to
-  bundle git on Windows and the git versions the release supports (risks 15, 31, 35); the macOS
-  token store with the signing (risk 34); the icons, the branding and the user guide's form; the
-  placeholder contrast's move into the accessibility pass (phase 6's question, below); and whether
-  the phase is split, as D241 split phase 7. With them, the share of the week's allowance (D241).
-  Answered on 2026-11-09: 61 % of the week's allowance used (it resets on Thursday 2026-11-12 at
-  2:00), and the phase is to be split, 8a the in-app work (the first-run Git check, the
-  accessibility and performance passes, the small fixes, icons, notices and the user guide) and 8b
-  the packaging (installers, auto-update, signing, notarisation, the beta and the full regression
-  against the installed build). The split's decision is D399 (2026-11-19, amending D241),
-  with the phases' names and branches and CLAUDE.md's counting of phases in the same commit. **On
-  hold at the owner's word**: the Windows code signing and the Apple Developer membership, until
-  the owner has talked through some legal and professional points with the lead. **Lifted on
-  2026-11-18**: the owner has no such point left (the licence, D397, and the About screen, D398,
-  came of them), so the two signing questions are asked with the others. Answered the same day:
-  under 50 % of the week's allowance used at 22:00 (it resets on Thursday 2026-11-19 at 2:00), and
-  the session's model (Fable 5.2 leads phase 8; CLAUDE.md's Models rule). The other
-  questions above have not been asked yet. Found for the two signing questions on 2026-11-09, to
-  be checked again before any choice: Azure Artifact Signing bills from the account's creation and
-  its price could not be read; a Microsoft Q&A answer of March 2026, marked AI-generated, limits
-  new individual sign-ups to the US and Canada; SignPath Foundation signs open source for free
-  after approval and is itself the publisher shown; the Apple Developer Program costs $99 a year.
-  **Answered on 2026-11-18 and 19, in five sittings, after the research (Notes, "Phase 8's
-  start"); each answer is a decision**: the split into 8a, "Release readiness in the app", and 8b,
-  "Packaging and public beta" (D399); the installers, the updates and the beta on GitHub Releases,
-  each release approved by the owner (D400); the update check asked at the first start (D401);
-  Windows ships its beta unsigned and the route is chosen before the first stable release, after
-  the owner first chose the Microsoft Store alone and reconsidered (D402); the owner already holds
-  a paid individual Apple Developer Program membership, so macOS is signed and notarised (D403); a
-  plain-language note in the README beside the unchanged licence, in the owner's words "I developed
-  this to help the community and use it on your own responsibility" (D404); no git bundled, and a
-  first-run screen that offers to install it (D405); the git floor 2.34, tested by a new CI job
-  (D406); the icon drafted by the lead and chosen by the owner (D407); the guide as a site on GitHub
-  Pages (D408); the About screen as a settings section, a palette command and the macOS menu's item
-  (D409); the three contrast fixes in one round, the placeholder's among them (D410); accessible
-  names, the graph's row and one Narrator walk-through, no high-contrast palette (D411); the search
-  for the name allowed, and a "Name" note in the README (D412); and 8a's start through the reset
-  (D415). Not asked yet: 8b's own questions (above).
-- **The licence (D6), reopened by the owner on 2026-11-18. Answered the same day (D397): MIT
-  stays, with the owner's name.** `LICENSE` reads "Copyright (c) 2026 Rahim Khajei" and
-  `README.md`'s Licence section names the owner as the app's creator; `Directory.Build.props`'
-  `Authors` and `Copyright` follow in phase 8's first code commit (plan.md's phase 8). Answered the
-  same day too (D398): the app gains an About screen that names the owner as its creator, built
-  in phase 8a (plan.md's "Phase 8a", R6, D409). Asked since: the README says that a fork takes
-  another name (D412, 2026-11-19), and the publisher name on signed installers waits for the
-  Windows route (D402), while macOS shows the owner's legal name (D403). The owner's aim:
-  no direct income from the product; wide free use; the owner's name kept visible, for reputation.
-  What the lead found and told the owner that day:
-  - The owner alone decides: all 1,809 commits carry the owner's identity, and GitHub showed no
-    fork, star, issue or outside pull request. A change binds new versions only; what has been
-    public under MIT since 2026-10-10 stays under MIT for whoever has a copy.
-  - Before the answer the owner's name was nowhere in the product: `LICENSE` read "VisualCommit
-    contributors" (settled 2026-10-06), and the app has no About screen.
-  - The options laid out: MIT with the owner's name in the copyright line; Apache-2.0 with a
-    `NOTICE` file and its trademark clause; GPL-3.0 with an attribution term under its section
-    7(b), which keeps forks open and the credit in their legal notices. Every dependency (MIT,
-    ISC, OFL, Apache-2.0) fits all three. A non-commercial or source-available licence is not open
-    source and was advised against. The lead leans to GPL-3.0 if a closed, renamed copy would
-    bother the owner, and to MIT with the name otherwise.
-  - Two cautions: 1,804 commits carry an AI co-author trailer, and copyright in AI-written code is
-    unsettled (in the US only human authorship is protected), which weakens the enforcement of any
-    licence term, restrictive ones most; and the owner's employment terms on outside work are the
-    owner's to read.
-  - Beside the licence, for the name: an About screen, the README, the publisher name on signed
-    installers (which ties this to the signing answers above), and a short trademark note that a
-    fork takes another name.
-  `requirements.md`'s R6 ("MIT licence file and third-party notices", and since D398 an About
-  screen that names the app's creator) and `THIRD-PARTY-NOTICES.md` stand as they are; 8a
-  completes the notices.
+  `cb9af6d`.
 - **Phase 7a's acceptance**: given on 2026-10-31; merged into `master` (`019e68a`); its gate ran on
-  `a2c312a`. The tab the real-window pass opened on the fake's page was closed by the owner the
-  same day (D321). Still open from the phase, below: risk 39's sign-in dialog in a bound tab and
-  risk 40's torn banner.
-- **For phase 7b, answered on 2026-10-31**, after 7a's acceptance and before 7b's start (the
-  questions were in `plan.md`'s phase 7b section until D344 to D351 replaced them with the
-  answers, and are in the 7a handoff's "Do first", step 2):
-  - **Azure DevOps**: the owner has an organization on dev.azure.com for 7b's checks, under a
-    Microsoft account of the owner's. That account's address stays out of the repository
-    (CLAUDE.md's rule on the owner's addresses); the organization's name reaches the live command
-    through the variables the design names. The owner makes a personal access token for it when
-    the design says which scopes and which variables, and sets it as a Windows user variable in the
-    Environment Variables dialog, never typed in a shell or pasted into the conversation (D250,
-    D260).
-  - **GitLab**: the owner has no GitLab account and no experience of it, and leaves every GitLab
-    question to the lead's recommendation. When 7b's design names the token's kind, its
-    permissions and the variables, the owner makes a new, free gitlab.com account that holds
-    only a private sandbox project, makes the token as the design says, and sets the token and
-    the project as Windows user variables (D346, D260). The account's e-mail address never
-    enters the repository.
-  - **The lead's recommendations** (2026-10-31), for both providers, which the owner accepted the
-    same day: D345 to D351, carried into `plan.md` and `requirements.md`. With them, D344: until
-    the reset of 2026-11-05 phase 7b may use all that is left of the week's allowance, with 48 %
-    of it used on 2026-10-31, and waits for the reset if it runs out. After the owner's
-    acceptance, the lead's review of the decisions the same day refined three of the
-    recommendations below as recorded, without the owner, who may want to look at them: D345
-    takes GitLab's fine-grained tokens as well as legacy ones with the `api` scope; D346 keeps
-    each live token to its sandbox, Azure DevOps' by an organization that holds nothing but the
-    sandbox, and names the new variables with CLAUDE.md's `VISUALCOMMIT_LIVE_` prefix; D350 binds
-    an Azure DevOps account to its own organization's remotes alone.
-    1. Sign-in with a personal access token, as D249 for GitHub, with no app registration (risk
-       5): for Azure DevOps a token for the one organization, for GitLab one with the `api` scope;
-       the design names the exact scopes and the dialog's link to each provider's token page.
-    2. A local fake of each provider's API for the default run and CI, as `FakeGitHub` (D250,
-       D266), and the opt-in live command extended to both providers in the same project,
-       `tests/VisualCommit.LiveHostingTests`, so that D335's exception holds as written: each
-       provider against a private sandbox repository, its token and repository in Windows user
-       variables that the design names (risk 4; the live run found two faults the fake had hidden,
-       D342, risk 42). For GitLab that needs a free gitlab.com account: a new one that holds only
-       the sandbox, so that its token, which reaches every project its account can, reaches the
-       sandbox alone.
-    3. Hosts: Azure DevOps Services alone, its remotes on `dev.azure.com` and on the older
-       `<organization>.visualstudio.com` (the same service), and gitlab.com alone. Azure DevOps
-       Server on premises and self-managed GitLab go to the backlog beside GitHub Enterprise Server
-       (D258): each provider's hosts stay fixed, and no live run could try them. `plan.md`'s 7b
-       then loses "self-hosted GitLab included"; `requirements.md`'s providers line already names
-       GitLab alone.
-    4. One account per provider at once: D263's one account becomes one each of GitHub, Azure
-       DevOps and GitLab; Azure DevOps' account is one organization.
-    5. Avatars stay GitHub's alone (D252 unchanged): Azure DevOps' and GitLab's authors look as
-       they do today, and their avatars go to the backlog. Each provider's lookup would send the authors'
-       addresses to another service and need its own research and checks, in a phase that already
-       holds two providers.
-    6. D255 (the account's token on git's calls through the app's own credential helper) and D257
-       (no request signed out) hold for the new hosts as for github.com.
-    7. GitLab's screens say "merge request", GitHub's and Azure DevOps' "pull request". 7a's
-       GitHub-worded screens and commands name the provider of the account or remote they act on,
-       as the design settles, and every 7a picture that changes is inspected again (risk 32).
-- **The Azure DevOps sandbox's organization** (D346): answered at 7b's start on 2026-10-31. The
-  organization the owner named holds other work, and the owner accepts that the token reaches it
-  (D352, which sets D260's reason aside for that token alone); the live command keeps to the
-  sandbox by its own guard, the token's scopes and a short expiry, as the design names them. The
-  owner makes the Azure DevOps token, the GitLab account and its token when the design names their
-  scopes and variables (phase 7b's status step 16). The design names them in 15.8 (D364): the Azure DevOps project
-  and token, the GitLab account, project and fine-grained token, and the four Windows user
-  variables `VISUALCOMMIT_LIVE_AZURE_DEVOPS_TOKEN`, `…_AZURE_DEVOPS_REPO`, `…_GITLAB_TOKEN` and
-  `…_GITLAB_REPO`, then VS Code quit and started again, or, without the restart, the lead gives
-  the six to the live command's own process from the user scope (15.8's PowerShell line). Needed
-  before WP-S's merge (wave 3), since stage 1 of the live command follows it; on 2026-11-01 none of the four was set (checked by name
-  alone). Each token's expiry date goes here once it is made. On 2026-11-02 the owner made both
-  sandbox projects and a token for each, and showed the two tokens in the session's conversation;
-  so both are revoked and made again, never shown anywhere (D250, D260). GitLab's first token was a
-  legacy one with every scope; the new one is 15.8's fine-grained token (D375), and Azure DevOps'
-  new one has Code "Read & write" alone, for D352's organization alone, at most 30 days. The lead
-  gave the owner a PowerShell script, outside the repository, that sets the four variables and
-  prints only 15.8's true-or-false checks; the GitLab account's user name, like the organization's
-  name, stays out of the repository. Done on 2026-11-05: the old tokens revoked (the owner), the new
-  ones set (the script reads each from the clipboard; its first two forms lost a pasted token and
-  saved a message with it, which the lead stripped in place, printing nothing), and all six variables
-  pass 15.8's checks. GitLab's is a fine-grained token for "Only my personal projects" with 15.8's
-  permissions and a few more (Merge Request: Approve, Merge, Subscribe; Pages Domain: Read). **The
-  tokens expire**: GitHub's on 2026-11-29 (risk 42), Azure DevOps' on 2026-12-04 (the owner's
-  answer); the gate's two live runs fall before 2026-11-29, or the owner makes GitHub's again first.
-  GitLab's was made again on 2026-11-05 with Project: Read among its user permissions too (D385;
-  the one it replaced, which expired on 2026-12-04, revoked), set with the lead's GitLab-only script
-  and checked as 15.8 says; it expires on 2026-12-04 (the owner's answer of 2026-11-06).
-- **Azure DevOps' probes** (the report's open point 8; design 16.1's As built): the owner agreed on
-  2026-11-06. The lead runs `--filter-class "*AzureDevOpsLiveTests"` with `--filter-method "*Check_1b_probes*"`,
-  17 reads and no write in the sandbox's organization, after the offline classes on the same commit
-  (`9409aa8`: 404 of 404); its new probe tells whether the organization allows public projects, which
-  decides A9's expected result. Run on 2026-11-07 (UTC) through `heavy-run.sh`: passed, 17 requests,
-  no write. connectionData with no credential answered 200 with the Anonymous identity, where the
-  fake answers 401: the sandbox's organization allows public projects. Every other probe answered as
-  before. As 16.1 decided, the fake keeps the Anonymous 200 to public organizations, the live command's
-  fake treats the sandbox's organization as public, and the lead ruled A9 through the fault
-  `AnonymousIdentity` (open point 8's second way). Built in `D:/Projects/Personal/vc-wt/p7b-anon-probe`
-  (`wip/p7b-anon-probe`), reviewed by two Opus reviewers (no blocker or major; five minors, fixed: the
-  fake's own test now sends the measured request, the report records the run under "Live command") and
-  merged at `20e529e`. The run's notes are outside the
-  repository, in `D:/Projects/Personal/phase7b-work/live/azure-devops-check1b-2026-11-07.txt`.
-- **Decisions made during phases 7a and 7b without the owner**, which the owner may want to look at: the
-  design's D265 to D338 (after its reviews, with the owner's answers of 2026-10-29); D339 to D341
-  (the review before the gate and the runs after it: the avatars' lookup per author, git's
-  `proactiveAuth` and the netrc, D237's 60 s for every wait); D342 (the live run's corrections of
-  the client and the fake); and the lead's rulings in the design (its 32 of 2026-10-28) and in the
-  report's "Open points and the lead's rulings". D343 is the owner's choice. D344 to D351 are the
-  owner's answers for 7b, three of them (D345, D346, D350) with the lead's refinements made after
-  the owner's acceptance (above); D352 is the owner's answer at 7b's start, and D353 to D356 the
-  owner's rulings on the research's questions of taste; D357 to D372 the design's (2026-10-31);
-  D373 to D376 the owner's answers of 2026-11-01, D377 and D378 the design review's, D379 and
-  D380 the lead's rulings on wave 1's adversarial check, D381 and D382 on its second round, D383
-  the lead's on WP-S's hunts (an account switch within a provider drops the tab's list and A3
-  answer), D384 the lead's at WP-LIVE's stage 1 (the screen hides GitLab's sandbox namespace), D385
-  stage 1's measurement (a GitLab token's Project: Read among its user permissions too), and the
-  lead's: D386 (git's calls at below-normal priority on Windows, held by a job), D387 (the sign-in
-  dialog finds another provider's token inside a pasted value), D388 (a network operation inside
-  D290's window binds once the URL rules are known), D389 (D278's checks read the URL's user by the
-  measured git; risk 43), D390 (a check of no git call sets aside only the watchers' refreshes),
-  D391 (a clone's bindings read the URL rules of git's conditional includes) and D392 (the review
-  before the gate's rulings) and D393 (the live command's GitLab guard admits the sandbox project alone,
-  the owner's choice), D394 (the fake of GitHub answers a commit it lacks beside `author` 404, as
-  github.com did at the gate's first live run) and D395 (a lookup's 404 in a repository not known to be
-  readable is checked against its read; the owner's approval), and D396 the cold read's at the close
-  (CLAUDE.md's step 1 never checks out or pushes a local `wip/...` or `backup/...` branch). D397 is
-  the owner's choice of 2026-11-18 (MIT stays, the copyright line names the owner) and D398 the
-  owner's answer of the same day (an About screen that names the owner). D399 to D415 are the
-  owner's answers of 2026-11-18 and 19 at phase 8's start; in D399 the two phases' names and
-  branches are the lead's. Phase 8a's own run to D473; the next decision number is D474.
-- **Answered 2026-11-19: left as a recorded risk (D413).** **A sign-in dialog in a bound tab** (plan.md's risk 39, design 19 item 8; no answer needed
-  for the gate): when the session refuses a bound account through the API, or it signs out,
-  just after an operation started, git's "Sign in to github.com" dialog opens instead of D273's
-  refusal without a dialog, as D340 records for a sign-out. Should the broker also refuse such a
-  prompt without a dialog, from what the session knows (amending D273 and D340)?
-- **Answered 2026-11-19: left as a recorded risk (D413).** **The banner's brief torn state** (plan.md's risk 40, design 21 item 4): during a merge started
-  in a terminal the banner can read "Conflicts resolved" for about 0.3 s and one refresh. Removing
-  it takes a status read that checks the in-progress files before and after `git status`; no
-  requirement asks for it. Whether to build it is the owner's.
-- **Answered 2026-11-08: (b), narrow the guard only; the account stays as it is (D393).** **The GitLab sandbox account lists five projects** (2026-11-08; seen in stage 1's run of
-  2026-11-06 too, and not reported then): the app's list of the account's projects
-  (`GET projects?membership=true`, with the fine-grained token) gave five rows, the sandbox and four
-  others, where the owner's accepted recommendation 2 (above) has a new account "that holds only the
-  sandbox, so that its token, which reaches every project its account can, reaches the sandbox
-  alone". The live command's code touches the sandbox alone (its clean-up selects by the sandbox's
-  path and project id, and the three hunts of both stages found no other path), but D371's GitLab
-  guard admits any project under `https://gitlab.com/api/v4/`, resting on that premise. The other
-  projects' names are not read or recorded here. Which is wanted? (a) The owner looks at the
-  account's projects on gitlab.com and deletes those that are not the sandbox (onboarding may have
-  made some), then nothing changes in the code; (b) the lead narrows the live command's GitLab
-  guard to the sandbox's own project, by path and by the id the sandbox read gives, beside the
-  account's project list, which the app's browser needs (amending D371; a change to
-  `tests/VisualCommit.LiveHostingTests` alone, which re-runs only the live command, D335); (c) both,
-  which the lead recommends: the token then reaches the sandbox alone and the guard refuses the rest
-  even if the account gains a project. No answer is needed before the review before the gate; one is
-  before the gate's live runs.
-- **Answered 2026-11-19: left as a recorded risk (D413).** **A git that loses the URL's user** (the Notes of phase 7b's `status.md`, "D388's test on macOS"; D389, plan risk 43, design
-  16.3's bullet on D275; no answer needed for the gate): git 2.56.0 without git's own fix `76524c2604bc`, over a
-  curl that strips the user from its effective URL (curl 8.23.0, CI's macOS Homebrew git today),
-  asks for credentials without the URL's user, so the broker's refusal of another user (D275) does
-  not see bob. Where Select's drop misses a spelling (design 16.3's accepted GitHub cases: a reserved
-  character escaped in the binding and raw in the other URL), the account's token then answers for a
-  URL that names another user, on the bound host alone (github.com names no repository with such
-  characters); on git 2.31 to 2.45 over such a curl, stale bindings and submodule URLs too (no known
-  distribution ships that pairing). Git's fix reaches Homebrew with git 2.57.0 or a formula patch.
-  Should the app harden now, which reopens design 16.3 (bind nothing on such a git, measured at
-  start, where any remote names another user on the host; or move GitHub onto `SelectCovered`'s
-  credential-view drop; or read the URL rules at every bound operation, amending D388)? The lead
-  recommends leaving it as a recorded risk until a report, since the token never leaves the bound
-  host.
-- **The start reading has grown** (the cold reads at phase 7a's and 7b's close): CLAUDE.md's step 4
-  reads `architecture.md` (about 836 KB at 7b's close, 622 KB at 7a's, 429 KB at 7a's start) and
-  `decisions.md` (about 353 KB, 262 KB at 7a's close) whole. The review before phase 7 set aside P6
-  (start reading by index, `architecture.md` split by area) with "reconsider it if the start reading
-  keeps growing" (review-before-phase-7.md, section on the proposals not taken); until the owner
-  decides, the 7b handoff's "Do first", step 1, names the sections phase 8 needs (about 240 KB).
-- **The weekly allowance** (D241): a session cannot read `/usage` itself, so phase 7a's and 7b's
-  checkpoints record "share not read". For 7b the owner gave the share before the start (48 % used on
-  2026-10-31) and let the phase use the rest of that week (D344), then gave it about all of the week
-  from 2026-11-05 (the owner's answer of 2026-11-05). From phase 8, D241's rule applies unless the
-  owner says otherwise: the session asks for the share at the phase's start and before each stage,
-  and records it (plan.md's "Workflow"). At phase 8's start the owner gave it: under 50 % used at
-  22:00 on 2026-11-18, four hours before the reset; and 8a's start runs through that reset without
-  the check until its design is reviewed (D415).
-- **The live command's sandbox for GitHub (D250)**: the private `RahimPasha/visualcommit-sandbox`
-  and a fine-grained token for it alone, expiring 2026-11-29, in the two Windows user variables
-  `VISUALCOMMIT_LIVE_GITHUB_TOKEN` and `VISUALCOMMIT_LIVE_GITHUB_REPO` (set on 2026-10-30; the
-  live command passed 80 of 80 at phase 7a's status step 16 and 112 of 112 twice at 7a's gate, and
-  GitHub's class passed in both of 7b's gate runs). A gate after 2026-11-29 needs a new token, made
-  as phase 7a's design 14.6 says.
-- **D240's connectors switch** (Notes): `ENABLE_CLAUDEAI_MCP_SERVERS=false` in
-  `.claude/settings.local.json` did not keep the claude.ai connectors out of this session. Turning
-  them off another way (the variable set in Windows' user environment before VS Code starts, or
-  the connectors switched off on claude.ai) is the owner's.
+  `a2c312a`.
 - **Phase 6's acceptance**: given on 2026-10-24; merged into `master` (`3f34c87`); its gate ran on
-  `b561b7c`. Still open, asked at acceptance and not yet answered (the handoff's "Waiting on the
-  owner"; each answer becomes a decision, D474 on, since D239 to D248 went to the review before
-  phase 7, D249 to D264 to phase 7a's start, D265 to D338 to its design, D339 to D343 to its build
-  and gate, D344 to D356 to 7b's start and its research, D357 to D378 to its design, D379 to D395 to
-  its build, review and gate, D396 to its close, and D397 and D398 to the owner's name in the licence and the app): design 17.5's reading of "ten repos can be checked and
-  updated from one screen" (one dashboard of the ten, one Fetch all and one Pull all deciding every
-  row); the report's by-hand System step (switch Windows' app mode while the app runs with System
-  chosen, D224); and the move of the text boxes' placeholder contrast (Fluent's watermark opacity,
-  about 2.5:1 dark and 2.1:1 light) to phase 8's accessibility pass, which the lead made at the
-  gate's inspection rather than change nearly every picture. **Closed on 2026-11-18 and 19**: the
-  owner meant by the sentence that several repositories can be open at once, which the tabs give,
-  so design 17.5's reading goes beyond it and stands (D414); the placeholder's move is confirmed
-  and 8a fixes it with the other contrast gaps (D410); the System step is done by hand with 8a's
-  checks (above, "Phase 8a, from the owner").
-- **Decisions made during phase 6 without the owner**, which the owner may want to look at: the
-  design's D203 to D230 (after its reviews); D231 (the rebase chosen for one pull reads `pull.ff`
-  alone); D232 (CI's limits, 55 and 65 minutes); D233 (git calls leave out the repository-selecting
-  variables); D234 (the session's end cancels every dialog; the window waits for the settings
-  screen's global writes); D235 (Amend refuses when HEAD moved); D236 (the app's own files flushed
-  before their rename); D237 (the default run's waits fit nine projects side by side); D238 (part
-  L's own test server port); and the lead's rulings recorded in the design and the report.
-- **Answered at the start of phase 7a** on 2026-10-28, before its design (D249 to D254): plan
-  risks 4 and 5 for GitHub (a personal access token; a local fake of GitHub's API, and an opt-in
-  command against real GitHub), where the pull-request list lives, avatars, a Linux desktop
-  without a keychain, and the review's question 11 with its S8 and R8 (all three in the first
-  package). Azure DevOps' and GitLab's accounts and sign-in were answered on 2026-10-31 (D345,
-  D346).
-- **Answered during phase 7a's design review** on 2026-10-29, written into the design's decisions
-  when the review's findings were applied: the real-window pass may open the default
-  browser once, on the fake's page (D321); the status bar's button after a create reads "Open in
-  browser" (D317); no palette command signs in to GitHub in 7a; the sign-out confirmation uses the
-  primary button (D296). On the review's findings (`phase7a-work/review/findings.md`): F1, on git
-  older than 2.31 the account is not used for git at all (ruling 3's fallback would have let git
-  store the token in the user's own helpers); F2, Create pushes a branch under its own name and
-  leaves an upstream of another name as it is; F15, avatar lookups send GitHub only the addresses of
-  commits reachable from the GitHub remote's branches, and sign-out deletes the avatars folder; F21,
-  a commit after the counted round that changes only the live project re-runs only the live command
-  (extends D246), and the live command also runs once before the counted round.
-- **Still open from the review before phase 7** ([review-before-phase-7.md](review-before-phase-7.md);
-  each answer becomes a decision, D474 on): its questions 1 (how the plan's limits count tokens),
-  10 (CI split into shards, S5, which reopens D134 and D232) and 12 (the machine: the page file,
-  the space on C:, and how long to keep transcripts, D8; the reboot was made on 2026-10-28); and
-  the proposals that no decision names: D5, T10/P7, R4, R9, R1/R6, R10, S6, S7, S10, R7, D3, D4,
-  N4, S11 and T8/P12's trial of a lower effort level. The review's section 5, step 11 (one default
-  run re-measured on a quiet laptop) was made on 2026-10-28 and failed on load, and so did S10's
-  run with at most 5 projects at once (Notes); phase 7a's baseline, after the reboot, failed in G23
-  alone (phase 7a's status step 2), and the owner chose to split the check (D264).
-- **Git Credential Manager since git 2.56** (2026-10-28): the new install's system configuration
-  sets `credential.helper=manager`, and a `git push` from Claude Code waited on its sign-in window.
-  The pushes of 2026-10-28 used `gh`'s login for that command only
-  (`git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push ...`); no git
-  configuration was changed. Signing in to it once, or choosing another helper, is the owner's.
-- **Phase 5's acceptance**: given on 2026-10-17; merged into `master` (`c299939`). The decisions
-  made during the phase without the owner, which the owner may want to look at: D182 (tooltips take
-  no input), D183 (the report's rulings), D184 and D186 (CI's time limits, 40 and 50 minutes, raised
-  past 32), D185 (the wait for git's merge tool not counted by the hang watchdog).
-- Answered during phase 5's design on 2026-10-12 (D164 to D166), after its reviews: the details
-  panel gains an "All files" switch so that any line of any file is two clicks from its commit;
-  an Abort is undone from the backups list, not by Undo; undoing the automatic stash's checkout
-  switches back and pops that stash.
-- Answered at the start of phase 5 on 2026-10-12 (D153 to D163): C12 is built in phase 5, its
-  refusal keeps the "Stash changes and check out" button, the automatic stash is taken always
-  when there are changes and only for a commit the current branch reaches, and it is kept until
-  popped or dropped; undo reaches many steps back within a session; undoing a change to a remote
-  asks, then pushes back with a lease; the activity log is a panel under the graph; search marks
-  its matches in the graph; file history and blame open in place of the graph; hidden and soloed
-  branches are remembered across restarts; the cosmetic issues phase 4 left are fixed first;
-  every stash's line to its commit is dashed; two selected commits are compared at once in the
-  right panel; Ctrl+Z and Ctrl+Y undo and redo git actions outside text boxes.
-- Answered for phase 4 on 2026-10-12, before its design: git's
-  own list of commits for several picks (D136, replacing a sentence of D88); automatic cleanup of
-  the backups after 30 days or when more than a set number exist (D137); then, asked at the start
-  of phase 4: 50 backups are kept besides the 30 days, the clean-up says nothing on screen (the
-  log records it), the conflict resolver shows ours and theirs side by side above the editable
-  result across the graph and right-panel area, and the interactive rebase's list replaces the
-  graph with the newest commit on top.
-- The virus-scanner exclusion on the development machine (the repository folder and
-  `C:\Users\rpkha\AppData\Local\Temp\VisualCommit.Tests`) was set up by the owner on
-  2026-10-12. Whether it is in effect cannot be read without administrator rights; phase 5's gate
-  ran the default tests in 43 min 22 s with seven test projects (phase 4's: 21 min 52 s with
-  five; phase 3's: 19 min with four).
-- Settled on 2026-10-12: the working-changes row's dashed line crossing another branch's node
-  (06f) is left for now; case-only branch renames on Windows and macOS stay refused (D131);
-  auto-fetch gets no ssh timeout, only Cancel by hand (D125).
-- When you have a Mac at hand: the seven-step checklist in the
-  [phase 7b test report](test-reports/phase-7b.md)'s "macOS checklist for the owner", the eight-step
-  one at the end of the [phase 7a test report](test-reports/phase-7a.md), the seven-step one at the end of the
-  [phase 6 test report](test-reports/phase-6.md), the thirteen-step one at the end of the
-  [phase 5 test report](test-reports/phase-5.md), the eight-step one at the end of the
-  [phase 4 test report](test-reports/phase-4.md), the eleven-step one at the end of the
-  [phase 3 test report](test-reports/phase-3.md), the seven-step one at the end of the
-  [phase 2 test report](test-reports/phase-2.md), the nine-step one at the end of the
-  [phase 1 test report](test-reports/phase-1.md) and the eight-step one at the end of the
-  [phase 0 test report](test-reports/phase-0.md). The owner will do them at the end of the
-  project, when a Mac is at hand (2026-10-11, again on 2026-10-12 with phase 4's acceptance).
-- When the project is over: whether a CI run of 30 minutes or more is reasonable or needs another
-  solution (D134).
+  `b561b7c`.
+- **Phase 5's acceptance**: given on 2026-10-17; merged into `master` (`c299939`); its gate ran on
+  `1b2e734`.
 
-Settled on 2026-10-06: the copyright line in `LICENSE` stays "VisualCommit contributors" (until
-2026-11-18, when D397 put the owner's name in it), and the repository was made public, which lifts
-the limit on CI minutes.
-
-Settled on 2026-10-09 (D41): the owner deleted the GitHub repository and a session created it
-again, empty and public, and pushed `master` and `phase/0-foundation` unchanged. The commits from
-before the rewrite of the history (D40), which GitHub had kept serving by their IDs, now answer
-"not found"; every commit on GitHub carries the owner's personal address. The session's
-permission system refuses to delete a repository, so a deletion is always the owner's to do.
+An answer that changes the plan, the scope or the architecture becomes a decision; on 2027-01-01 the
+next free number is D494. What stood here and has been answered or done (the owner's answers before
+phases 4, 5, 7a, 7b and 8, the licence, the sandboxes, the risks left by D413, phase 8a's own
+questions) is in decisions.md or in the 8a handoff's "Answered during 8a"; where the Progress and
+the Notes above or another document cites a bullet of this section that is gone, it means this file
+as of `3933a350` (`git show 3933a350:docs/status.md`).

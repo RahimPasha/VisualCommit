@@ -71,10 +71,12 @@ machine".
    changed anything else, which `docs/status.md`'s CI section names; Commands). Right after a
    phase's merge into `master`, whose merge commit touches every area, the gate's runs on the
    phase's branch and CI's run on the merge stand for those test classes (if `master` had code
-   commits of its own since the branch was made, still run the test classes those touched). Run the whole
-   default run (on the Windows machine `bash scripts/heavy-run.sh`) only when the machine has
-   changed (git, the .NET SDK, a Windows update) or the tree holds code that is not pushed (D245). If anything fails, fix or report that first. On a Linux machine where
-   `dotnet --version` does not print 10.x, run `bash scripts/setup-linux.sh` first.
+   commits of its own since the branch was made, still run the test classes those touched). Run the
+   whole default run (on the Windows machine `bash scripts/heavy-run.sh`) only when the machine has
+   changed (git, the .NET SDK, a Windows update) or the tree holds code that is not pushed (D245),
+   and never before "Phase N accepted", which changes no code. If anything fails, fix or report that
+   first. On a Linux machine where `dotnet --version` does not print 10.x, run
+   `bash scripts/setup-linux.sh` first.
 7. If the working tree has uncommitted changes, read the Notes in `docs/status.md` and the diff,
    then finish or commit them before starting anything new. Do not discard work you do not understand.
 
@@ -105,7 +107,7 @@ To **resume a phase**: continue from "Next step" in `docs/status.md`.
 |---|---|
 | "Start phase N" | The start steps above, then build phase N through to its closing steps |
 | "Continue" | Resume the phase whose Progress checklist in `docs/status.md` still has unticked items (state "In progress" or "Blocked") |
-| "Phase N accepted" | First `git fetch origin`, check out the branch that `docs/status.md` names for the phase and fast-forward it (`git merge --ff-only origin/<branch>`), so that what is checked is what `origin` holds now. Only when `docs/status.md` on that branch says the phase is "Awaiting acceptance", and nothing but docs changed after the "Gate commit" it names, apart from the live command's project, whose fixes re-run only that command (D335; run at the repo root, `git diff --stat <gate commit> <branch> -- . ':(exclude)docs' ':(exclude)*.md' ':(exclude)tests/VisualCommit.LiveHostingTests'` prints nothing, and so does `git diff --stat <gate commit> <branch> -- LICENSE THIRD-PARTY-NOTICES.md notices`: the app embeds those files, so they are code since phase 8a's About, and the first command's `*.md` leaves two of them out, D433): check out `master`, fast-forward it to `origin/master`, `git merge --no-ff` that branch, set the phase to "Done" in `docs/status.md` and say in its handoff's "State of the repo" and "Waiting on the owner" that it is merged (with the merge commit), commit, push `master` (at phase 8a's acceptance GitHub Pages' source is set to "GitHub Actions" before this push, by the owner or at the owner's word, asked once if the owner has not said; D408, D451). Setting it to "Done" also resets the file for the next phase, as phase 1's acceptance (`eb626ba`) did: "Current phase" says none is in progress and names the merge commit; Progress goes back to its paragraph on how the checklist is built (a phase's `docs/status.md` does not hold it: take it from `docs/status.md` on `master` before the merge, as phase 4's acceptance wrote it: `git show 50cf35c:docs/status.md`; phase 5's acceptance added a sentence that points at the phase's own checklist in the merge's second parent, `git show acdac12:docs/status.md`, and D241 added the weekly share of the plan's allowance on 2026-10-28; the current form is always the one on `master` before the merge, `git show HEAD^1:docs/status.md` once the merge is made); the CI section names the branch's last run; "Next step" says to wait for "Start phase N+1" and points to the handoff's "For the next phase"; the phase's working notes leave "Notes for whoever resumes". Then read the CI run that the push of `master` started and record it in the CI section (a docs-only commit); at phase 8a's acceptance the guide workflow's run on `master`, the site's first deploy, is read and recorded beside it (D451). In any other case, change nothing more, say what is still open and ask |
+| "Phase N accepted" | First `git fetch origin`, check out the branch that `docs/status.md` names for the phase and fast-forward it (`git merge --ff-only origin/<branch>`), so that what is checked is what `origin` holds now, and read this row again there: `master`'s copy is older. Only when `docs/status.md` on that branch says the phase is "Awaiting acceptance", and nothing but docs changed after the "Gate commit" it names, apart from the live command's project, whose fixes re-run only that command (D335; run at the repo root, `git diff --stat <gate commit> <branch> -- . ':(exclude)docs' ':(exclude)*.md' ':(exclude)tests/VisualCommit.LiveHostingTests'` prints nothing, and so does `git diff --stat <gate commit> <branch> -- LICENSE THIRD-PARTY-NOTICES.md notices`: the app embeds those files, so they are code since phase 8a's About, and the first command's `*.md` leaves two of them out, D433): at phase 8a's acceptance first ask the owner, once and only if the owner has not said, whether GitHub Pages' source is set to "GitHub Actions" or the lead may set it (D408, D451; the 8a handoff's "Waiting on the owner"); without an answer the merge is made and pushed all the same, and the guide's workflow is started by hand (`gh workflow run guide.yml --ref master`) once the source is set. Then check out `master`, fast-forward it to `origin/master`, `git merge --no-ff` that branch, set the phase to "Done" in `docs/status.md` and say in its handoff's "State of the repo" and "Waiting on the owner" that it is merged (with the merge commit), commit, push `master`. Setting it to "Done" also resets that file for the next phase, as phase 7b's acceptance did (`git show 1a4a555`): "Current phase" says none is in progress and names the merge commit; the "Gate commit" line goes back to "none yet"; Progress goes back to its paragraph on how the checklist is built, taken from `master`'s copy before the merge (`git show HEAD^1:docs/status.md` once the merge is made), its last sentence pointing at the phase's own checklist in the merge's second parent; the CI section is cut to the branch's last CI run and, since phase 8a, the guide workflow's last run, with a pointer to the second parent's copy for the others; "Next step" says to wait for "Start phase N+1" and points to the handoff's "For the next phase"; the phase's working notes leave "Notes for whoever resumes", and the notes that stay are brought up to date; the phase's bullet in "Waiting on the owner" says that the acceptance was given, with the date, the merge commit and the Gate commit. Then read the CI run that the push of `master` started and record it in the CI section (a docs-only commit); at phase 8a's acceptance the guide workflow's run on `master`, the site's first deploy, is read and recorded beside it (D451). In any other case, change nothing more, say what is still open and ask |
 
 ## Rules
 
@@ -189,7 +191,9 @@ To **resume a phase**: continue from "Next step" in `docs/status.md`.
    gate also runs the live command against the real services (GitHub since phase 7a, Azure DevOps
    and GitLab since 7b), the owner told: once before the gate's pictures and once on the counted
    round (D335; the same step 4). Since phase 8a the gate also takes the report's "Checks by hand"
-   on the Windows machine, with the owner where a check says so (D411, D451, D460).
+   on the Windows machine, with the owner where a check says so (D411, D451, D460), its passes run
+   with the laptop off its dock, and the cold listener runs before its counted real-window pass
+   (D493; the Commands row "The cold listener alone").
 2. Update `docs/architecture.md` so it describes what is actually built.
 3. Update `docs/plan.md`: move anything this phase did not deliver into the phase that now owns it, and update the risks.
 4. Write `docs/handoffs/phase-N.md` from `docs/handoffs/TEMPLATE.md`.
@@ -205,15 +209,16 @@ To **resume a phase**: continue from "Next step" in `docs/status.md`.
    after the commit the default run ran on), and anything waiting on the owner.
    Set the phase to "Awaiting acceptance" only if the whole gate passed: a session on the
    Windows machine has run `dotnet test` and the real-window pass on the last commit that
-   changed anything other than docs and `tests/VisualCommit.LiveHostingTests` (a fix to that
-   project alone re-runs only the live command, on its commit, D335) (or, by D246, the real-window pass on it and `dotnet test`
-   on the last commit the default run ran on, when both conditions of `docs/plan.md`'s Visual
-   test gate, step 6, hold: the `git diff --stat` between the two that leaves out
-   `tests/VisualCommit.RealWindowTests` and the docs prints nothing, and the phase's list of
-   pictures shows the scripted pictures unchanged), and has inspected the pictures of both. The only part that
-   may be missing is one the plan itself makes conditional, such as the 1920×1080 real window on
-   a screen too small for it. If a check failed or any other part of the gate could not run, set
-   the phase to "Blocked" and say why and who can unblock it. Commit.
+   changed anything other than docs and `tests/VisualCommit.LiveHostingTests` (a fix to that project
+   alone re-runs only the live command, on its commit, D335) (or, by D246, the real-window pass on
+   it and `dotnet test` on the last commit the default run ran on, when the three conditions of
+   `docs/plan.md`'s Visual test gate, step 6, hold: the `git diff --stat` between the two that
+   leaves out `tests/VisualCommit.RealWindowTests` and the docs prints nothing, nor does the one of
+   `LICENSE`, `THIRD-PARTY-NOTICES.md` and `notices/` (D433), and the phase's list of pictures shows
+   the scripted pictures unchanged), and has inspected the pictures of both. The only part that may
+   be missing is one the plan itself makes conditional, such as the 1920×1080 real window on a
+   screen too small for it. If a check failed or any other part of the gate could not run, set the
+   phase to "Blocked" and say why and who can unblock it. Commit.
 7. Tell the owner what passed, what did not, and what needs their decision.
 
 ## Sessions away from the Windows machine
@@ -290,13 +295,13 @@ the phase. Otherwise:
      GitHub, Azure DevOps and GitLab before any picture is taken (D335); run the phase's scripted walk-through, so that its
      pictures exist on that machine, and then
      the new phase's real-window checks twice on their own, with the owner told and present
-     (closing step 1); then run `dotnet test` and the real-window pass on one commit, fix what
-     fails and run both again (the real-window pass alone when a fix changes only
-     `tests/VisualCommit.RealWindowTests`, as `docs/plan.md`'s Visual test gate, step 6, allows,
-     D246), run the live command again on the counted round, after the real-window pass and the
-     list of pictures, the owner told (D335), and inspect every picture of both passes. The
-     real-window code, with the harness
-     items that `docs/status.md` marks "written, not run", has only been compiled until then;
+     (closing step 1); then run `dotnet test`, the cold listener as D493 says and the real-window
+     pass on one commit, fix what fails and run both passes again (the real-window pass alone when a
+     fix changes only `tests/VisualCommit.RealWindowTests`, as `docs/plan.md`'s Visual test gate,
+     step 6, allows, D246), run the live command again on the counted round, after the real-window
+     pass and the list of pictures, the owner told (D335), and inspect every picture of both passes.
+     The real-window code, with the harness items that `docs/status.md` marks "written, not run",
+     has only been compiled until then;
   3. judge the phase's "Done when" items that are judged on the Windows machine, named one by
      one; if that changes anything other than docs, do step 2 again on the new commit, without
      the two runs of the real-window checks on their own and the live command's run before the
@@ -339,7 +344,7 @@ Linux, twice more in a bare Ubuntu 24.04 container and once in a bare Ubuntu 22.
 | Real-window pass (Windows only) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release`: the pass is a whole-project run, so on the laptop it runs under the heavy-run lock (D245) and no other heavy run starts beside it; without the lock it is `dotnet test --project tests/VisualCommit.RealWindowTests -c Release` (run through the script at phase 8a's gate, on `d89af2ee`, 2027-01-01, the laptop off its dock: 294 tests in 44 min 26 s, 2,671 s with the lock, the build made beforehand; `Phase8aColdListener`'s eleven facts (D477; the cold listener's row below) and the 169 tests of the four classes with no window (their row below) are among them, and the performance series' five are skipped without `VISUALCOMMIT_PERF_RUNS`. Before the cold listener joined it: 145 in 40 min 56 s, 2,484 s with the lock and the build, on `750eb33`, 2026-11-27; 77 in 33 min 35 s at phase 7b's gate) |
 | One real-window check alone (Windows only) | `dotnet test --project tests/VisualCommit.RealWindowTests -c Release --filter-method "*<test name>*"`, for example `--filter-method "*Check_S14*"` (run so at phase 6's gate for S14) |
 | A phase's own real-window checks alone (Windows only; D246's two runs) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase7aRealWindowPass"`: it takes the mouse like the pass and empties `artifacts/visual/phase-7a/real-window/` (first run for D246's two runs at phase 7a's gate, 2026-10-30: 2 min 55 s, 3 min 17 s with the build); phase 7b's: `--filter-class "*Phase7bRealWindowPass"`, which empties `artifacts/visual/phase-7b/real-window/` (five launches, design 14; first run for D246's two runs at phase 7b's gate, 2026-11-08: 3 min 50 s and 3 min 26 s, 250 s and 214 s with the build and the lock); phase 8a's: `--filter-class "*Phase8aRealWindowPass"`, which empties `artifacts/visual/phase-8a/real-window/` (13 launches, design 12; run whole on the merged tree on 2026-11-24: 13 tests in 4 min 44 s, 294 s with the lock and the build up to date; D246's two runs at phase 8a's gate, 2026-11-26: 13 of 13 each, 5 min 41 s and 5 min 5 s; after proof's merge, on `bab03e2`, 2026-11-30: 12 of 13 in 6 min 38 s, 486 s with the lock, made while an agent's leftover file search held a processor core, launch 13 failing at the resolver's close, which D485 repaired; launch 13 alone, `--filter-method "*Check_U_graph_row_and_names"`, on the repair's merge, 2026-12-01: passed in 1 min 8 s; whole on `start`'s merged code, on `99a6eb3`, 2026-12-03: 13 of 13 in 6 min 30 s, 398 s with the lock; on D490's merged code, on `140d794`, 2026-12-06: 13 of 13 in 6 min 30 s, 411 s with the lock; on D492's merged code, on `f8a8605`, 2026-12-07: 13 of 13 in 6 min 24 s, 393 s with the lock) |
-| The cold listener alone (Windows only; D474 (3), D477, D486 to D488, D490, D492; the lead's, the owner told: it takes the keyboard and the mouse and starts the app eleven times) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"`: its eleven facts (twelve until D490 removed `Cold_first_run_unconsulted` on 2026-12-06) in their own order (`Phase8aColdOrder`), each a fresh process of the app, and `run.txt` in `artifacts/visual/phase-8a-cold/real-window/`, which it empties alone, with no picture ("What to know" says what a fact meets; D477: before a gate's counted round it and launch 13 run twice on their own). At phase 8a's gate, on `68e13d1a`, 2026-12-31: the eleven facts whole, 11 of 11 in 6 min 55 s, 571 s with the lock and the build, and `Cold_rows` and `Cold_first_run` in one command three times, 2 of 2 each in 2 min 4 s to 2 min 11 s. On D492's merged code, on `f8a8605`, 2026-12-07: its three first-run facts and `Cold_notice_status` in one command, 4 of 4 in 2 min 14 s, 276 s with the lock and the build, and `Cold_rows` and `Cold_first_run` in one command, 2 of 2 in 1 min 58 s, 134 s with the lock. On D490's merged code, on `140d794`, 2026-12-06: its three first-run facts and `Cold_notice_status` in one command, 4 of 4 in 1 min 54 s, 158 s with the lock and the build. With the twelve facts it had then, on `start`'s merged code, on `99a6eb3`, 2026-12-03: 12 of 12 in 6 min 33 s, 448 s with the lock and the build; with the nine facts it had then, on `ccd0c36`, 2026-11-30: 6 min 10 s, 380 s with the lock, eight of nine held. One fact alone: `--filter-method "*Phase8aColdListener.Cold_first_run"`. A start in front by itself, as at a user's start: `--filter-method "*Phase8aColdListener.Cold_rows" --filter-method "*Phase8aColdListener.Cold_first_run"` in one command, so that `Cold_first_run` runs after `Cold_rows` in the same test process and the app takes the front by itself, while `Cold_first_run` run alone from a test process without the right to the foreground has its window clicked to the front at its first sight; either way it holds the start focus since D490, and since D492 the app's front lines say whether the window was in front at the look or waited for its front (until D490 this order met the start texts' race on purpose; first run so on 2026-12-01; 1 min 57 s on `start`'s merged code) |
+| The cold listener alone (Windows only; D474 (3), D477, D486 to D488, D490, D492, D493; the lead's, the owner told: it takes the keyboard and the mouse and starts the app eleven times) | `bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"`: its eleven facts (twelve until D490 removed `Cold_first_run_unconsulted` on 2026-12-06) in their own order (`Phase8aColdOrder`), each a fresh process of the app, and `run.txt` in `artifacts/visual/phase-8a-cold/real-window/`, which it empties alone, with no picture ("What to know" says what a fact meets). Before a gate's counted real-window pass it runs whole once on the round's commit, and the two facts in one command at this row's end three times; launch 13 runs inside the pass and no more on its own (D493, which amends D477). At phase 8a's gate, on `68e13d1a`, 2026-12-31: the eleven facts whole, 11 of 11 in 6 min 55 s, 571 s with the lock and the build, and `Cold_rows` and `Cold_first_run` in one command three times, 2 of 2 each in 2 min 4 s to 2 min 11 s. On D492's merged code, on `f8a8605`, 2026-12-07: its three first-run facts and `Cold_notice_status` in one command, 4 of 4 in 2 min 14 s, 276 s with the lock and the build, and `Cold_rows` and `Cold_first_run` in one command, 2 of 2 in 1 min 58 s, 134 s with the lock. Its earlier runs are in the 8a report's part U. One fact alone: `--filter-method "*Phase8aColdListener.Cold_first_run"`. A start in front by itself, as at a user's start: `--filter-method "*Phase8aColdListener.Cold_rows" --filter-method "*Phase8aColdListener.Cold_first_run"` in one command, so that `Cold_first_run` runs after `Cold_rows` in the same test process and the app takes the front by itself, while `Cold_first_run` run alone from a test process without the right to the foreground has its window clicked to the front at its first sight; either way it holds the start focus since D490, and since D492 the app's front lines say whether the window was in front at the look or waited for its front (until D490 this order met the start texts' race on purpose; first run so on 2026-12-01; 1 min 57 s on `start`'s merged code) |
 | The real-window project's classes with no window (Windows only, where the project builds; they open no window and take neither the mouse nor the keyboard, so they are safe on any Windows machine) | `dotnet test --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*ColdListenerRuleTests" --filter-class "*Phase8aOrderTests" --filter-class "*WaitForRuleTests" --filter-class "*GraphFocusShapeTests"`: the cold listener's rules (`ColdHearing`), the order of phase 8a's part, the rule of the pass's waits (`RealApp.Poll`, D473) and the rule of the graph focus's shape (`RealApp.ShapeOf`), on made-up inputs; each class also runs in the whole pass (first run of the four on 2026-11-30: 135 tests; on `start`'s merged code, `933d800`, 2026-12-01: 162 tests, `ColdListenerRuleTests` 96, `Phase8aOrderTests` 10, `WaitForRuleTests` 21 and `GraphFocusShapeTests` 35, in 2.7 s once built; on D490's merged code, `140d794`, 2026-12-06: 158 tests, `ColdListenerRuleTests` 92, `Phase8aOrderTests` 10, `WaitForRuleTests` 21 and `GraphFocusShapeTests` 35, in about 2 s once built; on D492's merged code, `3d318ee`, 2026-12-07: 169 tests, `ColdListenerRuleTests` 103, `Phase8aOrderTests` 10, `WaitForRuleTests` 21 and `GraphFocusShapeTests` 35, in 2.3 s once built) |
 | The performance series (Windows only; phase 8a's measures M2 to M7, its design 10.3.4 to 10.3.6, D457; the lead's, the owner told: it takes the desktop for about 8 minutes and clicks Fetch) | `VISUALCOMMIT_PERF_RUNS=5 bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aPerformance"` (five runs of each measure; `1` for one). Before it: `dotnet build tests/VisualCommit.RealWindowTests -c Release` on the very commit, at least ten minutes earlier, and nothing committed in between (after a new commit the command builds again, and a start straight after a build is slow); no agent at work; the laptop off its dock, with the one-thread reading taken first, and Windows' Task Scheduler read for what is due ("What to know" has both). It writes `artifacts/perf/phase-8a/series-<date>-<commit>.txt` and holds each counted run to the bounds in `Phase8aPerformance` (first taken on 2026-11-22, three times: 7 min 4 s, 433 s with the lock, with the build made beforehand; 549 s and 520 s when the command built first) |
 | The start-up measures alone, for two builds run alternately (Windows only; D436, D458, D461; the lead's, the owner told: each run of the command takes the desktop for about a minute and a half) | `VISUALCOMMIT_PERF_RUNS=1 bash scripts/heavy-run.sh --project tests/VisualCommit.RealWindowTests -c Release --filter-method "*Phase8aPerformance.M2_*" --filter-method "*Phase8aPerformance.M3_*"`, in each build's worktree by turns, the builds' order alternating by pair (odd pairs the base first, even pairs the other; D461): one counted run of M2 and one of M3 per command, each after a warm-up launch of its own (four starts of the app), written to that worktree's `artifacts/perf/phase-8a/series-<date>-<commit>.txt`. Both worktrees' Release builds are made at least ten minutes before and nothing is committed in either; the laptop is off its dock, as for the series above; before each run wait out what the scheduler has due within five minutes, any task that started in the last five minutes and still runs, and 90 s after any task's start, and after it read what ran from 60 s before its begin: a run that met a task is taken again with its pair. The lead's script for it is outside the repository (`D:/Projects/Personal/phase8-work/wave4/restore/series2/run_series2.sh <first pair> <last pair>`; it expects the two builds' worktrees at `D:/Projects/Personal/vc-wt/p8a-restore-base` and `p8a-restore`, which are removed: make them again or change its `BASE` and `FIX`, as the 8a handoff's Known issues say); the first series' script waited for less, and one of its kept runs could not be vouched for (D461) (first taken for the restore order on 2026-11-23: nine pairs in 67 minutes with the waits, four of them taken again, a run 62 to 112 s; taken again on 2026-11-24 with the second script, `run_series2.sh 1 10` and then one call for each void pair under its number plus ten: ten pairs and two taken again in 94 minutes, a run 43 to 83 s, D467) |
@@ -366,20 +371,17 @@ What to know about them:
 - `global.json` accepts any 10.0 SDK, and its `version` has to stay in the first feature band
   (10.0.1xx): Ubuntu's packages, which a cloud session builds with, never leave that band,
   while the Windows machine and most CI jobs use newer ones.
-- The default tests take about 1 h 55 min on the Windows machine with nothing else running and the
-  laptop off its dock (1 h 53 min 8 s at phase 8a's first gate on 2026-11-27, 8,936 tests at four
-  projects at once through the script, D343; 1 h 31 min 48 s at phase 7b's gate on 2026-11-08, 7,892
-  tests; 1 h 12 min 18 s at phase 7a's gate on 2026-10-31, rested, 5,952 tests; 56 min 25 s at phase
-  6's gate on 2026-10-24, 5,037 tests; 43 min 22 s at phase 5's, 3,233 tests).
-  On the dock (its bullet below) the run that stands for phase 8a's gate, 9,192 tests on `68e13d1a`
-  from 2026-12-30 to 31, took 3 h 45 min 1 s, one project at a time
+- The default tests took 1 h 53 min 8 s on the Windows machine with nothing else running in phase
+  8a's counted round of 2026-11-27 (its default run on `0f9099a`, its real-window pass on
+  `750eb33`): 8,936 tests at four projects at once through the script (D343). What today's 9,192
+  take so, off the dock, is not measured. Earlier: 1 h 31 min 48 s at phase 7b's gate on 2026-11-08,
+  7,892 tests; 1 h 12 min 18 s at phase 7a's gate on 2026-10-31, rested, 5,952 tests; 56 min 25 s at
+  phase 6's gate on 2026-10-24, 5,037 tests; 43 min 22 s at phase 5's, 3,233 tests. In phase 8a's
+  last round (on `68e13d1a` and `d89af2ee`, 2026-12-30 to 2027-01-01), on a laptop slowed, most
+  likely by its dock (its bullet below), the 9,192 took 3 h 45 min 1 s, one project at a time
   (`bash scripts/heavy-run.sh --max-parallel-test-modules 1`), after the hang watchdog had stopped
-  it at four and at two at once with no assertion failed (design 13.1's rulings 139 to 141):
-  `VisualCommit.App.Tests` 1 h 2 min 3 s, `VisualCommit.Git.Tests` 43 min 59 s,
-  `VisualCommit.Hosting.Tests` 22 min 50 s, phase 8a's walk-through 17 min 46 s, phase 5's undo
-  walk-through 15 min 56 s, phase 3's 14 min 12 s, phase 6's 13 min 39 s, phase 5's 7 min 52 s,
-  phase 4's 6 min 33 s, phase 7b's 6 min 27 s, phase 7a's 5 min 26 s, phases 0 to 2's 4 min 15 s and
-  part L's 3 min 51 s.
+  the run at four and at two at once with no assertion failed (design 13.1's rulings 139 to 141; the
+  8a report's "Run" has each project's time).
   Since D343 (phase 7a's gate) the whole run through `scripts/heavy-run.sh` runs at most four of
   the test projects side by side (thirteen since phase 8a's walk-through, twelve since phase 7b's, eleven before); plain `dotnet test` and CI run as many as the machine has
   processors (eight on the laptop). Before that,
@@ -387,9 +389,8 @@ What to know about them:
   and `.Phase6Look`), and the run is bound by the processors,
   which git's processes and the virus scanner keep busy: more tests side by side do not shorten
   it, and other load or a hot laptop lengthens it (a git call took 10 to 15 times as long as alone
-  at phase 6's gate, D237). In the default run of phase 8a's first gate (on `0f9099a`, whose code is
-  `e632e72`'s, 2026-11-27 02:36 to 04:33, four projects at once, with nothing else running on the
-  laptop) each project took about this long from its start to its end, with the others beside it:
+  at phase 6's gate, D237). In the run of 2026-11-27 (02:36 to 04:33) each project took about this
+  long from its start to its end, with up to three others beside it:
   `VisualCommit.App.Tests` 1 h 35 min 25 s, `VisualCommit.Git.Tests` 1 h 10 min 35 s,
   `VisualCommit.Hosting.Tests` 1 h 9 min 54 s, phase 5's undo walk-through
   (`VisualCommit.VisualTests.Phase5Undo`) 52 min 29 s, phase 8a's walk-through 33 min 53 s, phase
@@ -398,11 +399,11 @@ What to know about them:
   4's 13 min 9 s, phases 0 to 2's 7 min 3 s and part L's walk-through
   (`VisualCommit.VisualTests.Phase6Look`) 4 min 59 s. With four at once a project after the first
   four starts only when another ends.
-  `dotnet build` at the root takes about 2 minutes on the laptop. At phase 8a's first gate (run
-  46007767846, on `750eb33`, its Gate commit) CI's jobs took 48 min 53 s on Windows (its Test step
-  45 min 28 s), 28 min 7 s on macOS (Test step 26 min 53 s), 8 min 47 s on Linux (Test step 6 min
-  47 s), 9 min 44 s in the floor's job on git 2.34.1 (Test step 7 min 14 s), and 9 min 49 s and
-  14 min 18 s in the bare containers (Test steps 7 min 3 s with Microsoft's installer and 7 min 45 s
+  `dotnet build` at the root takes about 2 minutes on the laptop. In CI's run of the same round
+  (46007767846, on `750eb33`) the jobs took 48 min 53 s on Windows (its Test step 45 min 28 s), 28
+  min 7 s on macOS (Test step 26 min 53 s), 8 min 47 s on Linux (Test step 6 min 47 s), 9 min 44 s
+  in the floor's job on git 2.34.1 (Test step 7 min 14 s), and 9 min 49 s and 14 min 18 s in the
+  bare containers (Test steps 7 min 3 s with Microsoft's installer and 7 min 45 s
   with Ubuntu's packages); in the two runs before it, on 2026-11-26 and 2026-11-27, the Windows Test
   step took 34 min 2 s with nine tests fewer (45917903492) and 40 min 34 s with the same tests
   (45965143178). At phase 7b's gate (run 42522049151, on `9b044af`, the gate's code `cb9af6d`)
@@ -432,12 +433,9 @@ What to know about them:
   does not stand) lost two projects to the hang watchdog, with no assertion failed, while eight
   read-only agents, two picture inspectors, a download of CI's pictures and a headless browser ran
   beside it (the cause is not established); the second attempt, with nothing else running, passed.
-  Before the second, five leftover `git fsmonitor--daemon` processes were stopped, as phase 3's and
-  4's handoffs say ("Running the visual gate"); such a daemon may also be one of the owner's own
-  repositories', so none is stopped blindly (the bullet on `core.fsmonitor` below). Snagit's
-  editor, found before that round's real-window pass, had held a processor core for about 23 hours
-  (81,887 s on one thread) and stopped by itself between 22:23 and 22:35, so every run of
-  2026-11-26 before then was made under it and the gate's counted round of 2026-11-27 without it
+  Snagit's editor, found before that round's real-window pass, had held a processor core for about
+  23 hours (81,887 s on one thread) and stopped by itself between 22:23 and 22:35, so every run of
+  2026-11-26 before then was made under it and the counted round of 2026-11-27 without it
   (ruling 115; the performance series'
   bullet below says how such a process is found). The script's lock is the folder `heavy-run.lock`
   in the tests' temporary root (`VisualCommit.Tests` in `%TMP%` on Windows, `$TMPDIR` or `/tmp`
@@ -450,26 +448,18 @@ What to know about them:
   yet.
 - The owner's global git configuration has `core.fsmonitor=true`, so git starts a
   `git fsmonitor--daemon` for every working tree it runs in, the owner's own repositories among
-  them, and the daemon outlives the program that started it (phase 3's handoff, "Running the visual
-  gate"); the tests' repositories are isolated from that configuration and start none. So a daemon
-  is never stopped blindly. Phase 4's and 6's handoffs give the PowerShell that lists them
-  (`Get-CimInstance Win32_Process -Filter "Name='git.exe'" | Where-Object { $_.CommandLine -match 'fsmonitor--daemon run' }`)
-  and the pipe that stops every one listed
-  (`| ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`); stop only a leftover, a daemon of a
-  worktree or another temporary repository of this project's work, and never by that list alone,
-  whose command lines name no repository. The pipe each daemon serves tells them apart: it is named
-  after the git directory the daemon watches, the drive's colon written `_` (PowerShell, read only:
+  them, and the daemon outlives the program that started it; the tests' repositories are isolated
+  from that configuration and start none. A daemon is never stopped by the process list, whose
+  command lines name no repository (earlier handoffs give a `Stop-Process` pipe for it: do not use
+  it). The pipe each daemon serves tells them apart: it is named after the git directory the daemon
+  watches, the drive's colon written `_` (PowerShell, read only:
   `[System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'fsmonitor--daemon\.ipc$' }`;
-  on 2026-12-03 it listed thirteen pipes for thirteen daemons: the main tree's, two worktrees'
-  under `.git\worktrees\`, the hand checks' two repositories', two source clones' in the session's
-  scratch folder, and six of the owner's other projects and their tests' temporary repositories). A
-  daemon whose pipe names a path of this project's work is stopped through git,
-  `git -C <working tree> fsmonitor--daemon stop`, which reaches that one alone
-  (`git -C <path> fsmonitor--daemon status` says whether one runs; phase 3's handoff), and a
-  worktree's before the worktree is removed; a pipe under any other path is the owner's and is left.
-  A pipe whose folder is gone would name a leftover but not its process: none was on that list, and
-  stopping one by its process id needs the pipe's server process read first (Windows'
-  `GetNamedPipeServerProcessId`), which no session has done.
+  on 2026-12-03 six of the thirteen it listed were of the owner's other projects). A daemon whose
+  pipe names a path of this project's work, such as a worktree or a temporary repository, is stopped
+  through git, `git -C <working tree> fsmonitor--daemon stop`, which reaches that one alone
+  (`git -C <path> fsmonitor--daemon status` says whether one runs), and a worktree's before the
+  worktree is removed; a pipe under any other path is the owner's and is left, and so is a daemon
+  whose folder is gone, which git cannot reach.
 - An agent never searches a whole disk and never uses a browser tool. A file search that one of the
   agents of 2026-11-30 left running (`find / -maxdepth 6`) held a processor core from 19:34 until
   the lead stopped it at 21:43, and the real-window runs of that evening after 19:34 (phase 8a's and
@@ -518,7 +508,8 @@ What to know about them:
   in 40 min 56 s on 2026-11-27, before the cold listener joined it; 33 min 35 s for phases 0 to 7b
   at phase 7b's gate): tell the owner before starting it, and run it only as part of the gate. It
   needs an unlocked desktop, Windows' high contrast off, the laptop off its dock and the scripted
-  screenshots, so run `dotnet test` first. The command builds the app and the pass in Release; do
+  screenshots, so run `dotnet test` first, then the cold listener as its Commands row says (D493).
+  The command builds the app and the pass in Release; do
   not add `--no-build`: the solution leaves the pass's project out, so `dotnet build` at the root
   does not rebuild it, and a stale build of the pass would run. Its screenshots, the pictures of the
   differences and `run.txt` (scaling, sizes, how much each screenshot differs from the scripted one)
@@ -538,11 +529,12 @@ What to know about them:
   the pass. The part adds about 3 minutes (2 min 55 s alone in D246's second run). Run the pass
   rested and away from the night's scheduled tasks of other programs: at phase 7a's gate a pass at
   02:18 measured Q1 at 2,456 ms while they ran, and 1,400 ms an hour later; at phase 7b's, started
-  straight after the default run without a rest, 1,827 ms; at phase 8a's first, on code that is the
-  same for Q1, 1,912 and 1,938 ms in two passes that do not stand, started 14 and nine minutes after
-  a default run, and 1,626 ms in the pass that stood, started about an hour after the pass before
-  it ended (design 13.1's rulings 115 and 116; plan.md's risk 10); at its second, 3,023 ms on the
-  laptop's dock, in a pass that does not stand, and 1,862 ms off it in the one that does.
+  straight after the default run without a rest, 1,827 ms; at phase 8a's, on code that is the same
+  for Q1, 1,912 and 1,938 ms in two passes of 2026-11-26 and 27 that do not stand, started 14 and
+  nine minutes after a default run, 1,626 ms in the counted round of 2026-11-27, started about an
+  hour after the pass before it ended (design 13.1's rulings 115 and 116; plan.md's risk 10), and in
+  the last round 3,023 ms on the laptop's dock, in a pass that does not stand, and 1,862 ms off it
+  in the one that does.
 - Phase 7b's walk-through serves its three fakes, of Azure DevOps, GitLab and its own of GitHub, on
   ports 47397, 47398 and 47399, each falling back to a free port when its own is taken (D363, D265's
   fallback); 47396 stays reserved. Every other test uses port 0 or a fake in process.
@@ -651,9 +643,10 @@ What to know about them:
   app from Git Bash, whose PATH finds git itself (`ucrt64\bin\git.exe`); a user's desktop finds
   `cmd\git.exe`, the launcher, which costs a process more per git call (plan.md's risk 10).
 - On its dock the laptop's processor does not go above its base speed, about half of what it reaches
-  off it (design 13.1's rulings 143 and 144). So a gate's passes, the real-window pass and the
-  performance series run with the laptop off the dock, on its own charger, and before them the lead
-  reads the fastest core's speed under one busy thread (PowerShell, about 15 seconds, no desktop):
+  off it (design 13.1's rulings 143 and 144). So a gate's default run, its real-window pass and the
+  performance series run with the laptop off its dock, on its own charger (D493), and before them
+  the lead reads the fastest core's speed under one busy thread (PowerShell, about 15 seconds, no
+  desktop):
   `$job = Start-Job { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.Elapsed.TotalSeconds -lt 12) {} }; Start-Sleep 3; Get-Counter '\Processor Information(*)\% Processor Performance' -SampleInterval 1 -MaxSamples 6 | ForEach-Object { ($_.CounterSamples | Where-Object InstanceName -notlike '*_total' | Measure-Object CookedValue -Maximum).Maximum }; Remove-Job $job -Force`.
   Its six readings, in per cent of the base speed, have to go well above 100: 91 to 108 on the dock,
   185 to 197 off it. Neither the counter `% Performance Limit` (89 in both states) nor Windows'
@@ -842,6 +835,6 @@ so no machine runs 2.36 any more (D248).
 | `docs/phase-6-design.md` | Phase 6's design, kept as history; phase 6's decisions (the design's D203 to D230), report, handoff, status and plan cite its sections as "design N.N"; its "As built" notes and the lead's rulings say what the build and the review settled (what the gate found is in the report's "Found by the gate" and the handoff); its section 16.2 holds the plan's changes, section 18 the work packages |
 | `docs/phase-7a-design.md` | Phase 7a's design, kept as history: its decisions D265 to D338 and, in its sections 19 to 21, what D339 to D343 settled; its naming (0.3) and lagged list (0.4), the shared contracts (section 1), one section per work package (2 to 14) with its files, tests and "done when", the open points (15) and, as built, what each wave's build and reviews (16 to 18), the review before the gate (19), the live run (20) and the gate (21) settled; the phase's report, handoff and status cite its sections as "design N.N" |
 | `docs/phase-7b-design.md` | Phase 7b's design, kept as history: its decisions D357 to D372, its review's D377 and D378; its scope (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), the shared contracts (section 1), one section per work package (2 to 15) with its files, tests and "done when" and, as built, what its build, hunts and reviews settled (D379 to D390 among them), and the open points (16): what the live command, measurements and the lead settled, what was accepted with what would reopen it (D392 among them) and what waited on the owner; the phase's report, handoff, status and plan cite its sections as "design N.N" (what the gate found is in the report's "Found by the gate") |
-| `docs/phase-8a-design.md` | Phase 8a's design, kept as history: its decisions D416 to D446, its review's D447 to D452 and D453, the owner's answer on winget, and, as built, D454 to D473 (D460 and D469 the owner's answers) and, for the fix of the screen reader's route after the owner's first listen, D474 to D490 (D485 the focus event's route repaired, D486 to D488 the first-run screen's start texts, D489 an unchanged outcome said again, D490 the start focus, which retires D486 and D488) and D492 (the start focus given only once its window is in front); its scope against the plan's Delivers list (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), what it asks of the owner (0.8), the shared contracts (section 1, the lead's first package), one section per work package (2 to 12, and 14 for the restore order of ruling 76, written in wave 4, its 14.10 as built, proven and merged, the proof's series taken again by D461) with its files, behaviour, tests, checks and "done when", in section 13 the lead's rulings in short form (75 before the build, 116 by 2026-11-27, 123 by 2026-11-30, 126 by 2026-12-01, 135 by 2026-12-06, 137 by 2026-12-07, 140 by 2026-12-30, 142 by 2026-12-31, 144 by 2027-01-01), what waits on the owner, the open points with what the lead settled and what the review of 2026-11-19 changed (13.5), and in section 15 the narrator package, written on 2026-11-30 before its code: the shared contracts and the contract commit's list (15.1), the packages rows, speech and proof (15.2 to 15.5), what the gate needs after the build and which docs change (15.6), and the open points and decisions as the lead settled them (15.7); then the package start, written after the first real runs, each part before its code: the first-run screen's start texts said again until UI Automation consults their sender (15.8, D486, written on 2026-11-30), front, the release at the front and who has the front at a start (15.9, D487, 2026-12-01), and delivery, a start text that ends at a full consult or when a contact follows a partial one (15.10, D488, 2026-12-01); and the route's repair, the focus event's route to the window mended for every control (15.11, D485); and, after the owner's second listen (ruling 128, 2026-12-06), again: an outcome that leaves the words as they were is said again (15.12, D489); and, after the owner's third listen and the probe starts (ruling 130, 2026-12-06): at a start the first-run screen's first button takes the focus, the screen a group named by its message, D486 and D488 retired (15.13, D490, written on 2026-12-06 before its code, with its "As built"); and, after the owner's fourth listen (ruling 134, 2026-12-06): the first-run screen's start focus waits until its window is in front (15.14, D492, written on 2026-12-06 before its code, with its "As built"); the phase's report, handoff and status cite its sections as "design N.N" |
-| `docs/phase-8b-questions.md` | For the start of phase 8b: the questions it asks the owner before its design (plan.md's "Phase 8b"), each with the options, the recommendation and the corrections of the research made for the lead on 2026-11-18, carried here from a folder outside the repository; its prices, versions and terms are of that day, and it records no decision (the 8a handoff's "Do first") |
+| `docs/phase-8a-design.md` | Phase 8a's design, kept as history: its decisions D416 to D446, its review's D447 to D452 and D453, the owner's answer on winget, and, as built, D454 to D473 (D460 and D469 the owner's answers) and, for the fix of the screen reader's route after the owner's first listen, D474 to D490 (D485 the focus event's route repaired, D486 to D488 the first-run screen's start texts, D489 an unchanged outcome said again, D490 the start focus, which retires D486 and D488) and D492 (the start focus given only once its window is in front), and D493 on how a gate's passes are run; its scope against the plan's Delivers list (0.1), naming (0.3), work packages and waves with the lagged list (0.4), the visual checks' parts (0.5), cost in time (0.6) and earlier pictures (0.7), what it asks of the owner (0.8), the shared contracts (section 1, the lead's first package), one section per work package (2 to 12, and 14 for the restore order of ruling 76, written in wave 4, its 14.10 as built, proven and merged, the proof's series taken again by D461) with its files, behaviour, tests, checks and "done when", in section 13 the lead's rulings in short form (75 before the build, 145 by 2027-01-01), what waits on the owner, the open points with what the lead settled and what the review of 2026-11-19 changed (13.5), and in section 15 the narrator package, written on 2026-11-30 before its code: the shared contracts and the contract commit's list (15.1), the packages rows, speech and proof (15.2 to 15.5), what the gate needs after the build and which docs change (15.6), and the open points and decisions as the lead settled them (15.7); then the package start, written after the first real runs, each part before its code: the first-run screen's start texts said again until UI Automation consults their sender (15.8, D486, written on 2026-11-30), front, the release at the front and who has the front at a start (15.9, D487, 2026-12-01), and delivery, a start text that ends at a full consult or when a contact follows a partial one (15.10, D488, 2026-12-01); and the route's repair, the focus event's route to the window mended for every control (15.11, D485); and, after the owner's second listen (ruling 128, 2026-12-06), again: an outcome that leaves the words as they were is said again (15.12, D489); and, after the owner's third listen and the probe starts (ruling 130, 2026-12-06): at a start the first-run screen's first button takes the focus, the screen a group named by its message, D486 and D488 retired (15.13, D490, written on 2026-12-06 before its code, with its "As built"); and, after the owner's fourth listen (ruling 134, 2026-12-06): the first-run screen's start focus waits until its window is in front (15.14, D492, written on 2026-12-06 before its code, with its "As built"); the phase's report, handoff and status cite its sections as "design N.N" |
+| `docs/phase-8b-questions.md` | For the start of phase 8b: the questions it asks the owner before its design (plan.md's "Phase 8b"), each with the options, the recommendation and the corrections of the research made for the lead on 2026-11-18, carried here from a folder outside the repository; its prices, versions and terms are of that day, but for sections 14 (the live tokens) and 15 (the versions of Avalonia and SkiaSharp, the lead's to decide unless the owner wants to), which are of 2027-01-01; it records no decision (the 8a handoff's "Do first") |
 | `docs/review-before-phase-7.md` | The review of phase 6's cost in time, tokens and disk (2026-10-26), kept as history: what was measured, the causes and the ranked proposals; D239 to D248 cite its sections and proposal ids, and a proposal that no decision names is still only a proposal |

@@ -7281,14 +7281,14 @@ rows, 8 ms at the 95th percentile and 33 ms for the longest frame (D436), and th
 have lines and a class of their own (next section). At phase 8a's gate the pass that stood for the
 counted round of 2026-11-27 (on `750eb33`, begun about an hour after the pass before it ended)
 measured 1,626 ms, its 468 frames after the load at a 95th percentile of 0.9 ms and a longest of 4.8
-ms. The two passes before it, on code that is the same for Q1, did not stand: the first round's (on
-`e4b323c`, after a rest of 14 minutes; ruling 115) measured 1,912 ms, and the one on `0f9099a`, nine
-minutes after the default run, 1,938 ms (ruling 116). In the gate's last counted round the first
-pass (on `68e13d1a`, 2026-12-31) failed on Q1 alone, at 3,023 ms, with the laptop on its dock, where
-its processor does not go above its base speed; off the dock the check alone read 1,400 ms in
-`750eb33`'s build and 1,098 ms in the round's. The pass that stands (on `d89af2ee`, 2027-01-01, off
-the dock) measured 1,862 ms, about 26 minutes into the pass, its 468 frames at a 95th percentile of
-0.9 ms and a longest of 8.4 ms (rulings 141, 143 and 144; plan risk 10).
+ms. The two passes before it, on code that is the same for Q1, did not stand: the first counted
+round's (on `e4b323c`, 2026-11-26, after a rest of 14 minutes; ruling 115) measured 1,912 ms, and
+the one on `0f9099a`, nine minutes after the default run, 1,938 ms (ruling 116). In the last round
+the first pass (on `68e13d1a`, 2026-12-31) failed on Q1 alone, at 3,023 ms, with the laptop on its
+dock, where its processor does not go above its base speed; off the dock the check alone read 1,400
+ms in `750eb33`'s build and 1,098 ms in the round's. The pass that stands (on `d89af2ee`,
+2027-01-01, off the dock) measured 1,862 ms, about 26 minutes into the pass, its 468 frames at a
+95th percentile of 0.9 ms and a longest of 8.4 ms (rulings 141, 143 and 144; plan risk 10).
 
 ### Start-up, memory and reload measures (D436 to D438, D457, D458, D461, D467)
 
@@ -8118,7 +8118,7 @@ log, and the window, the group's message and the first button as it came to the 
   `GitSetupWingetButton` 134 ms after it; `Cold_rows` then `Cold_first_run` in one command passed, 2
   of 2 in 1 min 58 s, 134 s with the lock; and phase 8a's part of the pass passed, 13 of 13 in 6 min
   24 s, 393 s with the lock, its launch 7 finding the same button focused with the window in front
-  and no click. In the gate's last counted round, on the same code, the eleven facts passed whole on
+  and no click. In the last round, on the same code, the eleven facts passed whole on
   their own (on `68e13d1a`, 2026-12-31: 11 of 11 in 6 min 55 s, 571 s with the lock and the build),
   then `Cold_rows` with `Cold_first_run` in one command three times, 2 of 2 each, and the eleven
   again in both whole passes: the first (on `68e13d1a`, 2026-12-31), which failed on Q1 alone, and
@@ -8813,8 +8813,8 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   `iconutil` fact, D447, and two `SingleInstanceGuardTests` of Unix file modes), each project taking
   from 4 min 59 s (part L's walk-through) to 1 h 35 min 25 s (`VisualCommit.App.Tests`) from its
   start to its end; and the real-window pass of phases 0 to 8a, on `750eb33` (D246), passed 140 of
-  145 tests, the performance series' five skipped, in 40 min 56 s. In the gate's last counted round,
-  on the code after the fix of the screen reader's route (rulings 139 to 144), the whole run passed
+  145 tests, the performance series' five skipped, in 40 min 56 s. In the last round, on the code
+  after the fix of the screen reader's route (rulings 139 to 144), the whole run passed
   on `68e13d1a` (2026-12-30 and 31) with one project at a time: 9,185 of 9,192 tests, 7 skipped, in
   3 h 45 min 1 s, from 3 min 51 s (part L's walk-through) to 1 h 2 min 3 s
   (`VisualCommit.App.Tests`) a project. Two attempts before it, with four projects at once and with
@@ -8849,8 +8849,9 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   the script itself could not run. Builders and fixers run the classes they touch with plain `dotnet
   test`; CI does not use the script, which has run only on Windows. Since phase 8a's gate nothing
   runs beside a counted run on the laptop: no agent, no browser, no download (ruling 115's rule);
-  and since 2027-01-01 a gate's passes and the performance series run with the laptop off its dock,
-  after a reading of its processor's speed with one busy thread (ruling 144; plan risk 10).
+  and since 2027-01-01 a gate's default run, its real-window pass and the performance series run
+  with the laptop off its dock, after a reading of its processor's speed with one busy thread (D493;
+  plan risk 10).
 - **The lagged list** (R8, D262; design 0.4, 16 item 1). At each wave's merge the lead runs, through
   `scripts/heavy-run.sh` with `VISUALCOMMIT_WATCHER_LAG_MS=1500` (see "Watching and refreshing"):
   phases 0 to 2's `Phase2Checks`; App.Tests' `StageListRefreshTests`,
@@ -9308,7 +9309,8 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   tests/VisualCommit.RealWindowTests -c Release --filter-class "*Phase8aColdListener"` (Windows
   only; it takes the keyboard and the mouse and starts the app eleven times; 6 min 33 s at its first
   whole run with twelve facts, on 2026-12-03, 448 s with the lock and the build; 6 min 55 s at its
-  first with eleven, on 2026-12-31, 571 s with the lock and the build).
+  first with eleven, on 2026-12-31, 571 s with the lock and the build). Before a gate's counted pass
+  it runs so once, and `Cold_rows` then `Cold_first_run` in one command three times (D493).
 - The whole pass, phases 0 to 8a, held 145 tests: 86 test methods of the pass (phase 0 1, phase 1
   5, phase 2 8, phase 3 15, phase 4 10, phase 5 16, phase 6 8, phase 7a 5, phase 7b 5, phase 8a 13);
   the 4 of `Phase3ExpectationsTests`, which the link pattern `Phase3Expectations*.cs` compiles in
@@ -9352,11 +9354,12 @@ Tests run on xunit.v3 with Microsoft Testing Platform (D24). The commands are in
   holds 1,551 pictures, 1,150 scripted and 401 real-window files, which the gate's inspection
   passed with 45 of CI's (D247; the two it held in doubt were judged no defect). Phase 8a's list,
   `docs/test-reports/phase-8a-pictures.sha256`, held the 1,696 pictures of the counted round of
-  2026-11-27, 1,239 scripted and 457 real-window files; its inspection judged each against the first
-  round's, all of which had been read, and passed them all with 45 of CI's (ruling 116). Since
-  2027-01-01 it holds the last counted round's, the same names: 1,180 scripted and 65 real-window
-  pictures are the files of 2026-11-27, 345 real-window ones changed only in the window's two
-  rounded bottom corners, and the other 106, 59 scripted and 47 real-window, were each read whole by
+  2026-11-27, 1,239 scripted and 457 real-window files; its inspection judged each against
+  the first counted round's (on `e4b323c`, 2026-11-26), all of which had been read, and
+  passed them all with 45 of CI's (ruling 116). Since 2027-01-01 it holds the last round's
+  (`68e13d1a` with `d89af2ee`), the same names: 1,180 scripted and 65 real-window pictures are the
+  files of 2026-11-27, 345 real-window ones changed only in the window's two rounded bottom corners,
+  and the other 106, 59 scripted and 47 real-window, were each read whole by
   two readers; all passed (rulings 142 and 144) [LEAD: CI attempt 2 and its pictures]. Since phase
   8a `--expected <file>`, given once or more (D419), tells the changes a merge is meant to make from
   the rest: the file maps `phase-N/<folder>/<name>.png`, or an `fnmatch` pattern of such paths, to
@@ -10231,10 +10234,11 @@ GitLab's `Check_2` stopped on stalls of the network to gitlab.com and passed on 
 that github.com now answers a commit it lacks beside `author` with 404, which the fake of GitHub
 copied before any picture (D394, with D395's change to the avatars). The counted round's run (on
 `3dc0887`, `cb9af6d`'s code) passed 596 of 596 in 2 min 20 s, with nothing new for the fakes.
-Phase 8a changed nothing in the command's project. At its gate the run before the pictures (on
-`fab4073`, 2026-11-26), the run of the counted round of 2026-11-27 (on `750eb33`, 3 min 4 s) and the
-last counted round's (on `d89af2ee`, 2027-01-01, 2 min 30 s) each passed 596 of 596, after the
-offline classes' 582 of 582 on the same commit. The last one met one answer unlike the fakes':
+Phase 8a changed nothing in the command's project. At its gate four runs each passed 596 of 596,
+after the offline classes' 582 of 582 on the same commit: the one before the pictures (on
+`fab4073`, 2026-11-26), the first counted round's (on `e4b323c`, the same day, 3 min 0 s), that
+of the counted round of 2026-11-27 (on `750eb33`, 3 min 4 s) and the last round's (on
+`d89af2ee`, 2027-01-01, 2 min 30 s). The last one met one answer unlike the fakes':
 GitLab's merge request now has a member `lock_version`, which its fake does not send and phase 8b
 adds (plan risk 42); the app ignores members it does not know.
 
@@ -10372,11 +10376,11 @@ its pictures and publishes it to GitHub Pages from `master` alone (see "The user
 app's links"). CI's trigger leaves `docs/**` out, so a push that changes only the guide's pages
 starts the guide's run alone, whose step "App's links" runs the two App.Tests classes that read
 those pages (D451); a push that changes `src/**` starts both. The guide's runs are read and recorded
-as CI's are (`gh run list --workflow guide.yml --branch <branch>`). In the gate's round of
+as CI's are (`gh run list --workflow guide.yml --branch <branch>`). In the counted round of
 2026-11-27 its run on the app's code, 45965143205 on `e632e72`, passed; the push of that round's
 Gate commit changed nothing the workflow watches and started none, so the lead started one by hand
 (`gh workflow run guide.yml --ref <branch>`, D451: 46024262689 on `6120f86`, docs alone after it).
-The last counted round's was started by hand too, on the Gate commit itself (53253913684 on
+The last round's was started by hand too, on the Gate commit itself (53253913684 on
 `d89af2ee`), and passed; the links' check found nothing in its site, and the check by hand stands on
 the sites of the two rounds of November (rulings 114 and 116).
 
